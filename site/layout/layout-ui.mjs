@@ -1,5 +1,6 @@
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment} from './layout-state.mjs?v=2dc1141b4d0cc422359d';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=f47720d458b0ef894709';
+import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
@@ -456,6 +457,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
   const furnitureAdd = el('div', 'layout-add-furniture');
   furnitureAdd.append(button('layout.addDesk',()=>emit({type:'add',kind:'desk'}),'desk'),button('layout.addShelf',()=>emit({type:'add',kind:'shelf'}),'shelf'));
   furnitureAdd.append(button('layout.addBiquPopStation',()=>emit({type:'add',kind:'popstation_mini'}),'popstation_mini'));
+  for(const [i,rack]of WHALEN_RACKS.entries())furnitureAdd.append(button(i?'layout.addWhalen77':'layout.addWhalen48',()=>emit({type:'add',kind:'shelf',copy:createWhalenRack(rack.id)}),'shelf'));
   addSection.append(furnitureAdd);
   const search = el('input', 'layout-catalog-search'); search.type = 'search';search.id='layout-catalog-search';
   search.placeholder = tr('layout.searchPrinters'); search.setAttribute('aria-label', tr('layout.searchPrinters'));
@@ -641,6 +643,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     for(const remove of cleanups)if(!root.contains(remove.node)){remove();cleanups.delete(remove);}
   }
   function title(e) {
+    if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;
     if(isGroup(e))return String(e.name);
     if ('machineId' in e) return machineLabel(byMachine.get(e.machineId)) || e.machineId;
     const same=(state.furniture||[]).filter(v=>v.type===e.type), number=same.findIndex(v=>v.id===e.id)+1;
@@ -755,7 +758,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     if(group){buildGroupEditor(e);return;}
     editor.append(el('p','layout-editor-subtitle',title(e)));
     const isPrinter='machineId' in e;
-    if(!isPrinter&&e.type!=='popstation_mini'){
+    if(!isPrinter&&e.type!=='popstation_mini'&&!e.modelId){
       const dims=el('div','layout-fields');editor.append(dims);
       for(const [key,prop] of [['layout.width','widthMm'],['layout.depth','depthMm'],['layout.height','heightMm']])numberField(dims,key,prop,{min:1,action:v=>patchEntity(e,{[prop]:v})});
       const thick=el('div','layout-fields layout-two');editor.append(thick);
@@ -824,9 +827,10 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
       e.levels.forEach((level,index)=>{
         const row=el('div','layout-board-row');row.append(el('span','',tr('layout.boardNumber',{number:index+1})));
         const height=numberField(row,'layout.boardHeight',`board-${level.id}`,{min:1,action:v=>{const current=selected();patchEntity(current,{levels:current.levels.map(l=>({...l,topMm:l.id===level.id?v:l.topMm}))});}});height.dataset.rounded='true';
-        row.append(button('layout.removeBoard',()=>emit({type:'remove-level',id:e.id,levelId:level.id}),'minus',{titleOnly:true}));rows.append(row);
+        if(!e.modelId)row.append(button('layout.removeBoard',()=>emit({type:'remove-level',id:e.id,levelId:level.id}),'minus',{titleOnly:true}));rows.append(row);
       });
-      boards.append(rows,button('layout.addBoard',()=>emit({type:'add-level',id:e.id}),'plus'));editor.append(boards);
+      boards.append(rows);if(!e.modelId)boards.append(button('layout.addBoard',()=>emit({type:'add-level',id:e.id}),'plus'));editor.append(boards);
+      const rack=getWhalenRack(e.modelId);if(rack){editor.append(copy(el('p','layout-help'),'layout.whalenNotice'));const a=el('a','layout-button-label',rack.label);a.href=rack.sourceURL;a.target='_blank';a.rel='noopener noreferrer';editor.append(a);}
     }
     let detach=null;
     if(!isPrinter&&state.printers.some(p=>p.attachment.parentId===e.id)){
@@ -917,7 +921,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const needsDetach=editor.querySelector('[data-requires-detach]');if(needsDetach)needsDetach.disabled=status.busy||!editor.querySelector('#layout-detach')?.checked;
     const boundaryInvalid=currentIssues.some(issue=>issue.code==='ROOM_OUT_OF_BOUNDS'||issue.code==='SURFACE_OVERHANG');
     boundsNotice.hidden=!boundaryInvalid;
-    renderButton.disabled=status.busy||!state||(!floorplan&&(boundaryInvalid||(!state.printers?.length&&!state.furniture?.some(f=>f.type==='popstation_mini'))));
+    renderButton.disabled=status.busy||!state||(!floorplan&&(boundaryInvalid||(!state.printers?.length&&!state.furniture?.some(f=>f.type==='popstation_mini'||getWhalenRack(f.modelId)))));
     cancel.hidden=!status.busy;cancel.disabled=false;
     busyArea.hidden=!status.busy;
     progress.hidden=!status.busy;

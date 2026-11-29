@@ -179,3 +179,16 @@ Historical audit counts stay attached to their release or source baseline.
 For new evidence, record the actual input identity and scope instead of updating
 an old count or changing its date. Link the current generated support report
 when the reader needs the present catalog.
+
+## Retained Ender Bowden evidence
+
+The unchanged Ender Bowden evaluation is retained from public main
+`6a646b3187abd64fb2f6e8ba29667e5bf9ce7b1e`. Its original report and scope are
+preserved byte for byte in `docs/proofs`. The release gate freshly verifies
+all five stored and decoded model/profile/manifest bodies, the complete 27-file
+execution dependency closure, registration and configuration coverage. Every
+identity is exact; any source or input change rejects reuse. This gate uses
+streamed reads with a 512 MiB process cap and 120-second parent timeout. It
+reports retention explicitly, with no new geometry, motion, browser or native
+clearance evaluation. Changed inputs require a newly reviewed bounded audit;
+the legacy accumulating audit must not be silently retried.

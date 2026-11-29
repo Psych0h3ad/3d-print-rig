@@ -19,6 +19,7 @@
 
 # Locally imported assembly metadata.
 /site/*.json
+!/site/TOOLCHANGER_CONFIGURATIONS.json
 !/site/PUBLIC_CATALOG.json
 !/site/APPROVED_DELIVERY.json
 !/site/COMPONENT_LIBRARY.json

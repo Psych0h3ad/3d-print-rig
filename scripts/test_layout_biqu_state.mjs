@@ -11,6 +11,7 @@ import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const option = name => {const i=process.argv.indexOf(name); if(i<0)return null; assert(process.argv[i+1],`${name} requires a path`); return path.resolve(process.argv[i+1]);};
 const site = option('--site') ?? path.join(root, 'site');
+const {getWhalenRack}=await import(pathToFileURL(path.join(site,'layout/layout-whalen-racks.mjs')));
 const started=performance.now();
 const sha = value => createHash('sha256').update(value).digest('hex');
 const digest = value => sha(JSON.stringify(value));
@@ -625,9 +626,9 @@ await test('actual furniture preview keeps the source body rigidly lifted and us
   }
   const THREE={Group:NodePort,Mesh:class extends NodePort {constructor(geometry,material){super();this.geometry=geometry;this.material=material;}},
     MeshStandardMaterial:class {constructor(options){materialCalls.push(options);Object.assign(this,options);}}};
-  const makeFurniture=Function('getLayoutEquipment','THREE','furnitureGroup','record','previewPart','box','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',
+  const makeFurniture=Function('getWhalenRack','whalenRackCache','getLayoutEquipment','THREE','furnitureGroup','record','previewPart','box','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',
     `let popStationFootGeometry=null,popStationFootMaterial=null;${renderer.slice(start,end)};return makeFurniture;`)(
-    (id,variant)=>{resolved.push({id,variant});return E.getLayoutEquipment(id,variant);},
+    getWhalenRack,{create(){assert.fail('BIQU fixture must not request a rack')}},(id,variant)=>{resolved.push({id,variant});return E.getLayoutEquipment(id,variant);},
     THREE,{add:g=>rendered.push(g)},()=>{},
     ()=>assert.fail('Unprepared synthetic-port test must not load or fabricate source mesh parts'),
     ()=>assert.fail('No generic cabinet boards, legs, internal spools or cues may render'),feetModule.POPSTATION_STANDARD_FEET,

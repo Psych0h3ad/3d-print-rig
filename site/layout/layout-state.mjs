@@ -7,6 +7,7 @@ import {envelopeOverlaps,envelopeChange,prepareCollisionMotion} from './layout-c
 import {getLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {isGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
+import {getWhalenRack,whalenShelfProblems} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
 
 export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 128, maxRoomVertices: 32,
@@ -92,11 +93,12 @@ function roomCheck(room, errors) {
 }
 function furnitureCheck(f, path, errors) {
   if (!plain(f)) { issue(errors, 'EXPECTED_OBJECT', path); return; }
-  const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels'] : [])];
+   const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels', 'modelId'] : [])];
   keys(f, allowed, path, errors); identifier(f.id, `${path}.id`, errors);
   if (!['desk', 'shelf', 'popstation_mini', 'popstation_mini_biqu_v1'].includes(f.type)) issue(errors, 'UNKNOWN_FURNITURE_TYPE', `${path}.type`);
   for (const axis of ['widthMm', 'depthMm', 'heightMm']) num(f[axis], 30, LIMITS.maxDimensionMm, `${path}.${axis}`, errors);
   poseCheck(f.pose, `${path}.pose`, errors);
+  if(Object.hasOwn(f,'modelId'))for(const code of whalenShelfProblems(f))issue(errors,code,path);
   const fixed = f.type==='popstation_mini'?POPSTATION_MINI:f.type==='popstation_mini_biqu_v1'?{widthMm:BIQU_POPSTATION_CAD.dimensionsMm.width,depthMm:BIQU_POPSTATION_CAD.dimensionsMm.depth,heightMm:BIQU_POPSTATION_CAD.dimensionsMm.height}:null;
   if (fixed && ['widthMm','depthMm','heightMm'].some(key=>f[key]!==fixed[key]))
     issue(errors,'POPSTATION_FIXED_DIMENSIONS',path);
@@ -286,6 +288,11 @@ export function createShelf({id = 'shelf-1', widthMm = 900, depthMm = 450, heigh
     levels = Array.from({length: levelCount}, (_, i) => ({id: `level-${i + 1}`, topMm: levelCount === 1 ? heightMm : boardThicknessMm + (heightMm - boardThicknessMm) * i / (levelCount - 1)}));
   }
   return assertFurniture({id, type: 'shelf', widthMm, depthMm, heightMm, boardThicknessMm, levels, pose});
+}
+export function createWhalenRack(modelId,{id='whalen-rack-1',pose=defaultPose()}={}){
+  const r=getWhalenRack(modelId);if(!r)fail('UNKNOWN_FURNITURE_MODEL','modelId');
+  return assertFurniture({id,type:'shelf',modelId,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,boardThicknessMm:r.boardThicknessMm,
+    levels:r.shelfTopsMm.map((topMm,i)=>({id:`level-${i+1}`,topMm})),pose});
 }
 export function createDefaultLayout({room = createRoomRect(), furniture = [], printers = [], groups} = {}, catalog = []) {
   const originalFurniture=furniture;furniture=migratePopStationFurniture(furniture);
@@ -877,7 +884,8 @@ function surfaceUnchecked(state, parentId, surfaceId) {
   }
   const heightMm = f.type === 'desk' && surfaceId === 'top' ? f.heightMm : f.type === 'shelf' ? f.levels.find(l => l.id === surfaceId)?.topMm : undefined;
   if (heightMm === undefined) fail('UNKNOWN_SURFACE', 'surfaceId', {surfaceId});
-  const polygonMm = rectangle(f.widthMm, f.depthMm);
+  const rack=getWhalenRack(f.modelId),inset=rack?.insetMm??0;
+  const polygonMm = rectangle(f.widthMm-2*inset, f.depthMm-2*inset);
   return {parentId, surfaceId, heightMm, ...f.pose, positionM: {x: f.pose.xMm / 1000, y: heightMm / 1000, z: f.pose.zMm / 1000},
     yawRad: f.pose.yawDeg * Math.PI / 180, polygonMm, worldEnvelopeMm: transformPolygon(polygonMm, f.pose)};
 }
@@ -903,10 +911,11 @@ export function deriveScene(state, catalog = []) {
       }
       const thicknessMm = f.type === 'desk' ? 30 : f.boardThicknessMm;
       surfaces.push(surfaceUnchecked(state, f.id, l.id));
-      return {id: l.id, widthM: f.widthMm / 1000, depthM: f.depthMm / 1000, thicknessM: thicknessMm / 1000,
+      const inset=getWhalenRack(f.modelId)?.insetMm??0;
+      return {id: l.id, widthM: (f.widthMm-2*inset) / 1000, depthM: (f.depthMm-2*inset) / 1000, thicknessM: thicknessMm / 1000,
         localCenterYM: (l.topMm - thicknessMm / 2) / 1000, topYM: l.topMm / 1000};
     });
-    return {id: f.id, type: f.type, ...f.pose, widthMm: f.widthMm, depthMm: f.depthMm, heightMm: f.heightMm,
+    return {id: f.id, type: f.type, ...(f.modelId?{modelId:f.modelId}:{}), ...f.pose, widthMm: f.widthMm, depthMm: f.depthMm, heightMm: f.heightMm,
       ...(f.type==='popstation_mini_biqu_v1'?{equipmentVariant:'supplied'}:{}),
       ...(f.type==='popstation_mini'?{equipmentVariant:'standard-feet'}:{}),
       widthM: f.widthMm / 1000, depthM: f.depthMm / 1000, heightM: f.heightMm / 1000,
