@@ -195,14 +195,6 @@
       "source_approval_receipt_sha256": "e8571ad8c9ad286861c48e2d6ef0189248561fe1f13e56480cf5d0a74fc35c31"
     },
     {
-      "path": "TOOLCHANGER_CONFIGURATIONS.json",
-      "bytes": 95329,
-      "sha256": "0f1e0e7c6ef26a40cc7fcd130a697ea5e0b6383c41e8588d84c09514f795f33b",
-      "url": "https://psych0h3ad.github.io/3d-print-rig/TOOLCHANGER_CONFIGURATIONS.json",
-      "approval_receipt_sha256": "3e5309617b4bf9f002068e5ad2eda4575368f6dfb88a21ee38a956b7dd67b748",
-      "origin": "https://psych0h3ad.github.io/3d-print-rig/TOOLCHANGER_CONFIGURATIONS.json"
-    },
-    {
       "path": "TOOLHEAD_CONFIGURATIONS.json",
       "bytes": 8916573,
       "sha256": "c95523f09e893ed2b4a7603a3e3c74aa39aa0c97508f00b2d60202e26b33afbf",
@@ -11245,7 +11237,8 @@
     "viewer/trident-manual-data.mjs": "89aae9a1d36964be49de2a7a8334495e6474c8f10721153b4520d96a275f9b87",
     "viewer/data/trident-250-manual.source.json": "4bb1a3608ee9ffcc3c41aca5dc504f4e59dd945a9cc8efb4ee319a293f060d73",
     "viewer/data/trident-300-manual.source.json": "813e4a26724f4c0dd5189558dadb3f7db8da3877e64dddfd4005be3e959aa993",
-    "viewer/data/trident-350-manual.source.json": "51db22c962a96dca335b608530f9c513259df66b8c2b36ff6a8b3dd3aaae9925"
+    "viewer/data/trident-350-manual.source.json": "51db22c962a96dca335b608530f9c513259df66b8c2b36ff6a8b3dd3aaae9925",
+    "TOOLCHANGER_CONFIGURATIONS.json": "e5fedd76b904945b37cf82a727f6d7254c165536f10b7a04b938b7bbe8fff9c1"
   },
   "unresolved_release_findings": [],
   "source_projection_primary_URLs_preserved": true,

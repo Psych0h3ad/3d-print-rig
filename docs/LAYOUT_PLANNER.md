@@ -367,3 +367,6 @@ Small differences between the four reference foot heights remain; this is not
 a load, fastening or native-solid mounting qualification.
 
 Pad references: [BIQU installation and dimensions](https://neo.bttwiki.com/en/docs/more-series/pop-module/popstation-mini/).
+
+Whalen CUS48ZB-SV and CUS77IR4S-BS furniture references are described in
+[Whalen rack references](WHALEN_RACKS.md).

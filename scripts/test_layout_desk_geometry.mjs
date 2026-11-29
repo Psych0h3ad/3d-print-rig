@@ -26,7 +26,8 @@ const section=(start,end)=>{
   assert(a>=0&&b>a,'Production function boundary: '+start);return source.slice(a,b);
 };
 const mm=source.match(/const MM = [^;]+;/);assert(mm,'Production length unit');
-const factory=new Function('THREE','getLayoutEquipment','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',`
+const {getWhalenRack,createWhalenRackCache}=await import(binding('layout-whalen-racks.mjs'));
+const factory=new Function('getWhalenRack','whalenRackCache','THREE','getLayoutEquipment','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',`
   ${mm[0]}
   const furnitureGroup=new THREE.Group(),objects=new Map(),palette=new Map();
   const boxGeometry=new THREE.BoxGeometry(1,1,1),previewCalls=[];
@@ -36,7 +37,7 @@ const factory=new Function('THREE','getLayoutEquipment','POPSTATION_STANDARD_FEE
   ${section('function record(e,g){','function catalogMachine(')}
   return {makeFurniture,objects,previewCalls,dispose(){boxGeometry.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();for(const m of palette.values())m.dispose();}};
 `);
-const furnitureFixture=()=>factory(THREE,getLayoutEquipment,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
+const furnitureFixture=()=>factory(getWhalenRack,createWhalenRackCache(THREE),THREE,getLayoutEquipment,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
 
 const catalog=[{id:'contact-printer',widthMm:10,depthMm:10,heightMm:10,baseOffsetMm:0}];
 const angles=[-S.LIMITS.maxYawDeg,-180,-90,-37,0,37,90,180,S.LIMITS.maxYawDeg];

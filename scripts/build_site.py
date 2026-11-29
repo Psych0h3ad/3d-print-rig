@@ -437,10 +437,13 @@ def _audit_built_runtime(target):
     subprocess.run(['node', '--max-old-space-size=256',
                     str(ROOT/'scripts/audit_fox_ab_fan_assets.mjs'),
                     str(target), str(target/'review/fox-ab-fan-assets.json')], cwd=ROOT, check=True)
-    subprocess.run(['node', '--max-old-space-size=384', '--expose-gc',
-                    '--experimental-loader', './scripts/source-assembly-test-loader.mjs',
-                    str(ROOT/'scripts/audit_ender_bowden.mjs'), '--site', str(target),
-                    '--report', str(target/'review/ender-bowden.json')], cwd=ROOT, check=True)
+    # Retain the unchanged historical Bowden evaluation only after fresh
+    # checks of every exact model/profile/manifest body and all 27 execution
+    # dependencies. Changed input/code blocks reuse; this is not a fresh fit test.
+    subprocess.run([sys.executable, str(ROOT/'scripts/check_ender_bowden_retention.py'),
+                    '--site', str(target), '--report', str(target/'review/ender-bowden.json'),
+                    '--expected-contract-sha256', hashlib.sha256((ROOT/'site/APPROVED_DELIVERY.json').read_bytes()).hexdigest()],
+                   cwd=ROOT, check=True, timeout=120)
     # Verify E3NG installed interfaces from the actual checksum-pinned source
     # triangles, not only the source ledger or a visibility fixture.
     with tempfile.TemporaryDirectory(prefix='e3ng-installation-review-') as folder:
