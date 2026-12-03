@@ -370,3 +370,6 @@ Pad references: [BIQU installation and dimensions](https://neo.bttwiki.com/en/do
 
 Whalen CUS48ZB-SV and CUS77IR4S-BS furniture references are described in
 [Whalen rack references](WHALEN_RACKS.md).
+
+BIQU Vault Main and Expansion are fixed floor-standing filament racks. Their
+rails are not printer supports. See [Vault source and model scope](BIQU_VAULT.md).

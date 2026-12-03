@@ -71,3 +71,5 @@ Review archives: [Trident size / V2.4 color review](TRIDENT_SIZE_COLOR_QA.md) ·
 - [E3NG](E3NG_SOURCE509.md): public-STL assembly, toolhead view, colors and motion previews.
 
 - [Whalen rack layout references](WHALEN_RACKS.md)
+
+[BIQU Vault Layout references and source scope](BIQU_VAULT.md).

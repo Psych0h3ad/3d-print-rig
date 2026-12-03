@@ -1,5 +1,7 @@
+import {BIQU_VAULTS,getBiquVault} from './layout-biqu-vault.mjs?v=0686704888e26bb93fe5';
+import {createBiquVault} from './layout-state.mjs?v=1f902532350db5929ff8';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=f47720d458b0ef894709';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=1f902532350db5929ff8';
 import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -457,6 +459,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
   const furnitureAdd = el('div', 'layout-add-furniture');
   furnitureAdd.append(button('layout.addDesk',()=>emit({type:'add',kind:'desk'}),'desk'),button('layout.addShelf',()=>emit({type:'add',kind:'shelf'}),'shelf'));
   furnitureAdd.append(button('layout.addBiquPopStation',()=>emit({type:'add',kind:'popstation_mini'}),'popstation_mini'));
+  for(const [i,rack]of BIQU_VAULTS.entries())furnitureAdd.append(button(i?'layout.addVaultExpansion':'layout.addVaultMain',()=>emit({type:'add',kind:'storage',copy:createBiquVault(rack.id)}),'shelf'));
   for(const [i,rack]of WHALEN_RACKS.entries())furnitureAdd.append(button(i?'layout.addWhalen77':'layout.addWhalen48',()=>emit({type:'add',kind:'shelf',copy:createWhalenRack(rack.id)}),'shelf'));
   addSection.append(furnitureAdd);
   const search = el('input', 'layout-catalog-search'); search.type = 'search';search.id='layout-catalog-search';
@@ -643,6 +646,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     for(const remove of cleanups)if(!root.contains(remove.node)){remove();cleanups.delete(remove);}
   }
   function title(e) {
+    if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;
     if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;
     if(isGroup(e))return String(e.name);
     if ('machineId' in e) return machineLabel(byMachine.get(e.machineId)) || e.machineId;
@@ -794,6 +798,10 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
         link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),'layout.openPrinterSources'));editor.append(link);
       }
     }
+    if(e.type==='storage'){
+      const row=getBiquVault(e.modelId);editor.append(el('p','layout-help',tr('layout.machineSize',{width:row.widthMm,depth:row.depthMm,height:row.heightMm})),copy(el('p','layout-help'),'layout.vaultNotice'));
+      const link=el('a','layout-printer-source-link');link.href=row.sourceURL;link.target='_blank';link.rel='noopener noreferrer';link.append(icon('source'),copy(el('span'),'layout.equipmentSources'));editor.append(link);
+    }
     if(e.type==='popstation_mini'){
       const dimensions=el('p','layout-help');dimensions.dataset.layoutPopstationDimensions='';
       editor.append(dimensions,copy(el('p','layout-help'),'layout.popStationHelp'));
@@ -921,7 +929,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const needsDetach=editor.querySelector('[data-requires-detach]');if(needsDetach)needsDetach.disabled=status.busy||!editor.querySelector('#layout-detach')?.checked;
     const boundaryInvalid=currentIssues.some(issue=>issue.code==='ROOM_OUT_OF_BOUNDS'||issue.code==='SURFACE_OVERHANG');
     boundsNotice.hidden=!boundaryInvalid;
-    renderButton.disabled=status.busy||!state||(!floorplan&&(boundaryInvalid||(!state.printers?.length&&!state.furniture?.some(f=>f.type==='popstation_mini'||getWhalenRack(f.modelId)))));
+    renderButton.disabled=status.busy||!state||(!floorplan&&(boundaryInvalid||(!state.printers?.length&&!state.furniture?.some(f=>f.type==='popstation_mini'||getWhalenRack(f.modelId)||getBiquVault(f.modelId)))));
     cancel.hidden=!status.busy;cancel.disabled=false;
     busyArea.hidden=!status.busy;
     progress.hidden=!status.busy;
