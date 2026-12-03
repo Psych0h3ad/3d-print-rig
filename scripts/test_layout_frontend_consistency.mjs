@@ -591,5 +591,10 @@ await test('back-forward-cache-preserves-live-controls-and-real-unload-disposes'
 for(const [rel,h]of Object.entries(consumed))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(site,rel))).digest('hex'),h,'Source changed: '+rel);
 const report={schema:'layout-frontend-consistency-source-v1',passed:true,tests,sourceInputs:consumed,languages:supportedLanguages,actualSourceBodies:true,actualLanguageModule:true,DOMInterfaceFixture:true,WebGL:false,modelsLoaded:0,native:false};
 if(option('--report'))fs.writeFileSync(option('--report'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+await test('Selected Vault storage never becomes the automatic printer support',async()=>{
+ const initial=makePlan([S.createBiquVault('biqu-vault-main',{id:'vault'})]),r=replayCommands(initial,'vault');
+ await r.act({type:'add',kind:'printer',machineId:productionRows[0].id});
+ assert.equal(r.read().placement.parentId,null);assert.equal(r.read().placement.surfaceId,'floor');
+});
 console.log(JSON.stringify({passed:true,tests:tests.length,languages:supportedLanguages.length,modelsLoaded:0,scope:'Actual source replay with DOM-interface fixtures; no browser/full-model claim'}));
 

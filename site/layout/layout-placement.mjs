@@ -1,6 +1,6 @@
 // Pure placement transactions for static planning envelopes, never CAD fit proofs.
 import {LIMITS, createCatalog, createDesk, createShelf, createPopStation, createBiquPopStation, resolvePrinterEquipment, applyAction, validateState,
-  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=f47720d458b0ef894709';
+  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=1f902532350db5929ff8';
 import {rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 
 const MAGNET_MM = 14;
@@ -49,15 +49,16 @@ export function proposePlacement(state, input, catalog) {
   const issues = [];
   let sizeMm = {width: 0, depth: 0, height: 0}, furniture, machines, surface, equipment;
   const rejected = (problems = issues, pose = world) => ({valid: false, state: null, id, world: {...pose}, sizeMm, issues: problems, guides: []});
-  if (!['desk', 'shelf', 'popstation_mini', 'popstation_mini_biqu_v1', 'printer'].includes(kind)) issues.push(error('UNKNOWN_PLACEMENT_KIND', 'placement.kind'));
+  if (!['desk', 'shelf', 'popstation_mini', 'popstation_mini_biqu_v1', 'storage', 'printer'].includes(kind)) issues.push(error('UNKNOWN_PLACEMENT_KIND', 'placement.kind'));
   for (const key of ['xMm', 'zMm', 'yawDeg']) if (!finite(request[key], key === 'yawDeg' ? LIMITS.maxYawDeg : LIMITS.maxCoordinateMm))
     issues.push(error('NUMBER_OUT_OF_RANGE', `placement.${key}`));
   if (snapMm !== 0 && snapMm !== 10) issues.push(error('NUMBER_OUT_OF_RANGE', 'placement.snapMm'));
   if (template !== undefined && (!template || typeof template !== 'object' || Array.isArray(template)
     || (kind === 'printer' ? !Object.hasOwn(template, 'machineId') : template.type !== kind)))
     issues.push(error('COPY_KIND_MISMATCH', 'placement.copy'));
-  if (kind === 'desk' || kind === 'shelf' || kind==='popstation_mini'||kind==='popstation_mini_biqu_v1') {
+  if (kind === 'desk' || kind === 'shelf' || kind==='popstation_mini'||kind==='popstation_mini_biqu_v1'||kind==='storage') {
     try {
+      if(kind==='storage'&&template===undefined)throw Error('Storage model required');
       furniture = template === undefined ? (kind === 'desk' ? createDesk({id}) : kind==='shelf'?createShelf({id}):kind==='popstation_mini'?createPopStation({id}):createBiquPopStation({id})) : {...template, id};
       [furniture]=migratePopStationFurniture([furniture]);
       sizeMm = sizeOf(furniture);

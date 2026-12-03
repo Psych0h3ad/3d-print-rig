@@ -1,3 +1,4 @@
+import {getBiquVault} from './layout-biqu-vault.mjs?v=0686704888e26bb93fe5';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';
@@ -93,12 +94,13 @@ function roomCheck(room, errors) {
 }
 function furnitureCheck(f, path, errors) {
   if (!plain(f)) { issue(errors, 'EXPECTED_OBJECT', path); return; }
-   const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels', 'modelId'] : [])];
+   const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels', 'modelId'] : f.type === 'storage' ? ['modelId'] : [])];
   keys(f, allowed, path, errors); identifier(f.id, `${path}.id`, errors);
-  if (!['desk', 'shelf', 'popstation_mini', 'popstation_mini_biqu_v1'].includes(f.type)) issue(errors, 'UNKNOWN_FURNITURE_TYPE', `${path}.type`);
+  if (!['desk', 'shelf', 'storage', 'popstation_mini', 'popstation_mini_biqu_v1'].includes(f.type)) issue(errors, 'UNKNOWN_FURNITURE_TYPE', `${path}.type`);
   for (const axis of ['widthMm', 'depthMm', 'heightMm']) num(f[axis], 30, LIMITS.maxDimensionMm, `${path}.${axis}`, errors);
   poseCheck(f.pose, `${path}.pose`, errors);
-  if(Object.hasOwn(f,'modelId'))for(const code of whalenShelfProblems(f))issue(errors,code,path);
+  if(f.type==='storage'){const row=getBiquVault(f.modelId);if(!row)issue(errors,'UNKNOWN_FURNITURE_MODEL',path);else if(['widthMm','depthMm','heightMm'].some(k=>f[k]!==row[k]))issue(errors,'FIXED_EQUIPMENT_DIMENSIONS',path);}
+  else if(Object.hasOwn(f,'modelId'))for(const code of whalenShelfProblems(f))issue(errors,code,path);
   const fixed = f.type==='popstation_mini'?POPSTATION_MINI:f.type==='popstation_mini_biqu_v1'?{widthMm:BIQU_POPSTATION_CAD.dimensionsMm.width,depthMm:BIQU_POPSTATION_CAD.dimensionsMm.depth,heightMm:BIQU_POPSTATION_CAD.dimensionsMm.height}:null;
   if (fixed && ['widthMm','depthMm','heightMm'].some(key=>f[key]!==fixed[key]))
     issue(errors,'POPSTATION_FIXED_DIMENSIONS',path);
@@ -289,6 +291,10 @@ export function createShelf({id = 'shelf-1', widthMm = 900, depthMm = 450, heigh
   }
   return assertFurniture({id, type: 'shelf', widthMm, depthMm, heightMm, boardThicknessMm, levels, pose});
 }
+export function createBiquVault(modelId,{id='vault-1',pose=defaultPose()}={}){
+ const r=getBiquVault(modelId);if(!r)fail('UNKNOWN_FURNITURE_MODEL','modelId');
+ return assertFurniture({id,type:'storage',modelId,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,pose});
+}
 export function createWhalenRack(modelId,{id='whalen-rack-1',pose=defaultPose()}={}){
   const r=getWhalenRack(modelId);if(!r)fail('UNKNOWN_FURNITURE_MODEL','modelId');
   return assertFurniture({id,type:'shelf',modelId,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,boardThicknessMm:r.boardThicknessMm,
@@ -346,8 +352,8 @@ export function applyAction(state, action, catalog = []) {
     case 'UPDATE_FURNITURE': {
       const f = requireEntity(next.furniture, action.id, 'action.id');
       patchCheck(action.patch, ['widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'shelf' ? ['boardThicknessMm', 'levels'] : [])]);
-      const fixed=f.type==='popstation_mini'?POPSTATION_MINI:f.type==='popstation_mini_biqu_v1'?{widthMm:BIQU_POPSTATION_CAD.dimensionsMm.width,depthMm:BIQU_POPSTATION_CAD.dimensionsMm.depth,heightMm:BIQU_POPSTATION_CAD.dimensionsMm.height}:null;
-      if(fixed&&['widthMm','depthMm','heightMm'].some(key=>Object.hasOwn(action.patch,key)&&action.patch[key]!==fixed[key]))fail('POPSTATION_FIXED_DIMENSIONS','action.patch');
+      const fixed=f.type==='storage'?getBiquVault(f.modelId):f.type==='popstation_mini'?POPSTATION_MINI:f.type==='popstation_mini_biqu_v1'?{widthMm:BIQU_POPSTATION_CAD.dimensionsMm.width,depthMm:BIQU_POPSTATION_CAD.dimensionsMm.depth,heightMm:BIQU_POPSTATION_CAD.dimensionsMm.height}:null;
+      if(fixed&&['widthMm','depthMm','heightMm'].some(key=>Object.hasOwn(action.patch,key)&&action.patch[key]!==fixed[key]))fail(f.type==='storage'?'FIXED_EQUIPMENT_DIMENSIONS':'POPSTATION_FIXED_DIMENSIONS','action.patch');
       const oldHeight = f.heightMm, oldThickness = f.boardThicknessMm, oldPose = f.pose;
       Object.assign(f, copy(action.patch));
       if (Object.hasOwn(action.patch, 'pose')) { patchCheck(action.patch.pose, ['xMm', 'zMm', 'yawDeg']); f.pose = {...oldPose, ...action.patch.pose}; }
@@ -903,7 +909,7 @@ export function deriveScene(state, catalog = []) {
   assertState(state, machines);
   const surfaces = [surfaceUnchecked(state, null, 'floor')];
   const furniture = state.furniture.map(f => {
-    const boards = (f.type === 'desk' ? [{id: 'top', topMm: f.heightMm}] : f.type==='popstation_mini'?[{id:'top',topMm:POPSTATION_MINI.topMm}]:f.type==='popstation_mini_biqu_v1'?[]:f.levels).map(l => {
+    const boards = (f.type === 'desk' ? [{id: 'top', topMm: f.heightMm}] : f.type==='popstation_mini'?[{id:'top',topMm:POPSTATION_MINI.topMm}]:['storage','popstation_mini_biqu_v1'].includes(f.type)?[]:f.levels).map(l => {
       if(f.type==='popstation_mini'){
         surfaces.push(surfaceUnchecked(state,f.id,'top'));
         // A zero-thickness picking surface, not a procedural furniture board.

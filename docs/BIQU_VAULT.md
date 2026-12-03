@@ -1,0 +1,34 @@
+# BIQU Vault in Layout
+
+Layout includes Vault Main and Expansion as fixed-size filament storage racks.
+Place, rotate, duplicate and save them with the room. Both are included in the
+room PNG, without loading a full printer model. Their rails are not offered as
+printer support surfaces.
+
+These exterior meshes were independently authored for 3D Print Rig from
+[BIQU's public product photographs and dimension diagram](https://biqu.equipment/products/biqu-vault).
+They contain no manufacturer CAD, STEP, photographs or copied screen textures.
+The procedural model is maintained in
+[`layout-biqu-vault.mjs`](../site/layout/layout-biqu-vault.mjs).
+
+The published overall dimensions are **1061 mm wide, 280 mm deep and 1420 mm
+high**, including the floor-standing envelope. The side frame depth is 193.5 mm.
+Both models have five rows. Main has the weighing platform and illustrative
+screen; Expansion has neither. The modeled row slot counts, bottom to top, are
+10/10/10/6/10 for Main and 10/10/10/10/10 for Expansion.
+
+Tube sections, row heights, guides, casters, screen and weighing-platform
+details are visual estimates. These are layout references, not manufacturing
+models or load, docking, heating-clearance or mounting approvals. They do not
+establish compatibility with a dryer, spool or other equipment. Screen markings
+are original placeholders. BIQU product names identify the references; this
+project does not imply manufacturer endorsement.
+
+The independent geometry and implementation are covered by this repository's
+MIT license. The linked manufacturer photographs remain their owners' material
+and are not redistributed here.
+
+`scripts/test_layout_biqu_vault.mjs` checks both actual generated meshes,
+fixed dimensions, normal/winding consistency, floor placement and overlap
+rejection, unavailable printer supports, state round trips and A-to-B-to-A.
+Browser review and physical fit remain separate checks.

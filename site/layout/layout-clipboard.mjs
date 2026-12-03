@@ -1,7 +1,7 @@
 // Pure selection transactions. The caller owns clipboard I/O and instantiation.
 import {LIMITS, LayoutValidationError, createDefaultLayout, deriveScene, validatePlacement,
-  parseLayout, serializeLayout} from './layout-state.mjs?v=f47720d458b0ef894709';
-import {createGroup, captureGroupTemplate, validateGroupTemplate} from './layout-groups.mjs?v=6b8e1e657c580a32d802';
+  parseLayout, serializeLayout} from './layout-state.mjs?v=1f902532350db5929ff8';
+import {createGroup, captureGroupTemplate, validateGroupTemplate} from './layout-groups.mjs?v=f6ba8c151abfe182bd28';
 import {materializeGroupLabels} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 
 const MAX_BYTES = 2 * 1024 * 1024;
