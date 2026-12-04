@@ -768,7 +768,12 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
   function buildEditor() {
     editor.hidden=!!selectedOpening();
     const e=selectedOpening()?null:selected(), group=e&&isGroup(e);
-    const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?`${e.id}:${e.type||'printer'}:${e.attachment?.parentId||''}:${JSON.stringify(e.levels?.map(l=>l.id)||[])}:${JSON.stringify(state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]))}:${JSON.stringify(state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,p.attachment.surfaceId]))}`:'';
+    const otherSoloSlots=e?.machineId===VAULT_SOLO_MACHINE_ID
+      ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
+    const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
+      JSON.stringify([e.id,e.type||'printer',e.attachment?.parentId,e.levels?.map(l=>l.id),
+        state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
+        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId]),otherSoloSlots]):'';
     if(nextKey===editorKey)return;
     editorKey=nextKey;
     editor.className=group?'layout-editor layout-group-editor':'layout-editor';

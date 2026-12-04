@@ -106,7 +106,24 @@ assert.equal(local.get().printers.find(item=>item.id===solo.id).attachment.paren
 assert.deepEqual(local.get(),parseLayout(serializeLayout(local.get(),catalog),catalog));
 ui.update(local.get(),'detached');
 const menu=container.querySelector('#layout-support');
-assert(menu.options.some(o=>o.value===JSON.stringify([vault.id,'solo-1'])));
+const firstSlot=VAULT_SOLO_SLOTS[0];
+const slotValue=slot=>JSON.stringify([vault.id,slot.id]);
+const atSlot=slot=>({parentId:vault.id,surfaceId:slot.id,xMm:slot.xMm,zMm:slot.zMm,yawDeg:0});
+assert(menu.options.some(o=>o.value===slotValue(firstSlot)));
+const movedContainer=applyAction(local.get(),{type:'SET_ATTACHMENT',id:containerItem.id,attachment:atSlot(firstSlot)},catalog);
+ui.update(movedContainer,containerItem.id);
+assert(container.querySelector('#layout-support')===menu,'Changing a slot on the same rack preserves the support menu');
+assert.equal(menu.value,slotValue(firstSlot));
+const other=applyAction(movedContainer,{type:'ADD_PRINTER',printer:{id:'other-solo',machineId:containerItem.machineId,
+  configurationId:null,attachment:atSlot(slot)}},catalog);
+ui.update(other,containerItem.id);
+assert(!container.querySelector('#layout-support').options.some(o=>o.value===slotValue(slot)));
+const newPeerSlot=VAULT_SOLO_SLOTS[1];
+const movedPeer=applyAction(other,{type:'SET_ATTACHMENT',id:'other-solo',attachment:atSlot(newPeerSlot)},catalog);
+ui.update(movedPeer,containerItem.id);
+const updatedMenu=container.querySelector('#layout-support');
+assert(updatedMenu.options.some(o=>o.value===slotValue(slot)));
+assert(!updatedMenu.options.some(o=>o.value===slotValue(newPeerSlot)));
 ui.update(local.get(),solo.id);
 assert(!container.querySelector('#layout-support').options.some(o=>o.value.includes(vault.id)));
 for(const model of BQDRY_MODELS){

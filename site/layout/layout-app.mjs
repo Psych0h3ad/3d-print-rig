@@ -3,7 +3,7 @@ import {getBiquVault} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
 import {createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=7152590d92426a660f6d';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=301481256d93da181a0b';
+import {createLayoutUI} from './layout-ui.mjs?v=40df2c3961b40a416843';
 import {setupLayoutLanguage} from './layout-language.mjs?v=8d34a2c265efa8730632';
 import {proposePlacement} from './layout-placement.mjs?v=8d633adbc272586686fc';
 import {renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
