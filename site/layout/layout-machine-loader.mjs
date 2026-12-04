@@ -1,3 +1,4 @@
+import {createBqDryModel,getBqDry} from './layout-biqu-bqdry.mjs?v=be3f6b969699256a3f24';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {applyBiquSurfaceDisplay} from './layout-biqu-display.mjs?v=e3cd65f8c1a727ffcf79';
@@ -63,7 +64,25 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
   return async function loadLayoutMachine(id,options={}) {
     const selected=getEquipment(id,options.equipmentVariant);
     // Existing families keep their original provider, options and disposer.
-    if(!selected)return delegate(id,options);
+    if(!selected){
+      const dryer=getBqDry(id);
+      if(!dryer)return delegate(id,options);
+      abort(options.signal);
+      if(owned)throw fail('Dispose the previous equipment model before loading another','LAYOUT_MODEL_STILL_OWNED');
+      const lease={};owned=lease;let root;
+      let disposed=false;
+      const dispose=()=>{
+        if(disposed)return;disposed=true;
+        try{disposeRoot(root);}finally{root=null;if(owned===lease)owned=null;}
+      };
+      try{
+        root=createBqDryModel(THREE,dryer);
+        const dimensions=actualDimensions(root,dryer);
+        options.onProgress?.({phase:'ready',percent:100});
+        abort(options.signal);
+        return {root,dimensions,source:{category:'filament-dryer',machineId:id,manufacturerCAD:false},manifest:dryer,profile:null,dispose};
+      }catch(error){dispose();throw error;}
+    }
     const transfer=equipmentTransferIdentity(selected.model);
     // Keep the validated transport base in the lease snapshot, independently
     // of the decoded model path/hash used by parsing and source identity.

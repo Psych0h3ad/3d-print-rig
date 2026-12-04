@@ -39,25 +39,54 @@ export function createBiquVaultCache(THREE){
           [tr([sign,0,0]),tr([sign,0,0]),tr([sign,0,0])],sign>0?[0,1,2]:[0,2,1]);
       }
     }
-    for(const x of [-508.5,508.5]){
-      box([x,105,0],[44,36,280]);
-      for(const z of [-80.75,80.75])box([x,771.5,z],[32,1297,32]);
-      box([x,1404,0],[32,32,193.5]);
-      for(const y of [445,790,1135])box([x,y,0],[18,12,161.5],2);
-      for(const z of [-105,105]){cylinder([x,30,z],24,30,3);cylinder([x,30,z],30,7,2);
-        for(const dx of [-15,15])box([x+dx,49,z],[5,45,38],1);
-        cylinder([x,76,z],14,21,0,'y');cylinder([x,89,z],14,8,2,'y');box([x+18.5,59,z+8],[7,10,18],7);}
+    function chamfered(c,size,bevel,mat=0){
+      const [x,y,z]=size.map(v=>v/2);
+      const ring=[[-x+bevel,z],[x-bevel,z],[x,z-bevel],[x,-z+bevel],
+        [x-bevel,-z],[-x+bevel,-z],[-x,-z+bevel],[-x,z-bevel]];
+      const point=([u,v],h)=>[c[0]+u,c[1]+h,c[2]+v];
+      for(const [i,a] of ring.entries()){
+        const b=ring[(i+1)%ring.length], dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        const n=[-dz/length,0,dx/length];
+        poly(mat,[point(a,-y),point(b,-y),point(b,y),point(a,y)],[n,n,n,n],[0,1,2,0,2,3]);
+      }
+      for(const sign of [-1,1]){
+        const cap=sign===1?ring:[...ring].reverse();
+        poly(mat,cap.map(p=>point(p,sign*y)),cap.map(()=>[0,sign,0]),cap.slice(2).flatMap((_,i)=>[0,i+1,i+2]));
+      }
     }
-    [200,490,780,1070,1360].forEach((h,i)=>{
-      box([0,h,76],[985,24,22]);cylinder([0,h+1,-70],985,8,2);box([0,h-11,89],[985,5,6],2);
-      const count=row.slotsPerRow[i],pitch=count===6?105:80,start=count===6?-455:-400;
-      for(let j=0;j<count;j++){const x=start+(j+.5)*pitch;box([x,h-2,88],[20,7,1],4);
-        for(const dx of [-13,13])box([x+dx,h+18,71],[8,14,28],1);box([x,h+9,89.5],[7,3,2],4);}
+    for(const x of [-508.5,508.5]){
+      chamfered([x,105,0],[44,36,280],1.5);
+      for(const z of [-80.75,80.75])chamfered([x,771.5,z],[32,1297,32],1.15);
+      chamfered([x,1404,0],[32,32,193.5],1.15);
+      for(const z of [-105,105]){
+        const direction=Math.sign(z), axle=z+direction*8, pad=z-direction*21;
+        cylinder([x,25,axle],23,25,3);cylinder([x,25,axle],29,9,1);
+        cylinder([x,25,axle],33,4,2);
+        for(const dx of [-16,16])chamfered([x+dx,46,z],[5,42,55],1,1);
+        cylinder([x,23,pad],23,13,3,'y');
+        cylinder([x,39,pad],9,14,7,'y');
+        chamfered([x,57,z],[37,23,51],4,1);
+        cylinder([x,76,z],14,17,1,'y');cylinder([x,89,z],14,8,2,'y');
+      }
+    }
+    [134,435,735,1036,1337].forEach((h,i)=>{
+      box([0,h,76],[985,24,24]);box([0,h+1,-74],[985,13,13],1);
+      for(const x of [-508.5,508.5]){
+        box([x,h,0],[16,10,162]);
+        for(const y of [h-5,h+5])cylinder([x,y,97],1.5,2.4,2,'z');
+      }
+      const count=row.slotsPerRow[i],pitch=count===6?109:94,start=-470;
+      for(let j=0;j<count;j++){
+        const x=start+(j+.5)*pitch;
+        chamfered([x,h-1,88.4],[22,6,1.2],.45,4);
+        for(const dx of [-16,16])chamfered([x+dx,h+14,70],[11,8,32],2,1);
+      }
     });
     if(row.variant==='main'){
-      box([355,1085,0],[230,24,180]);box([355,1098,0],[232,3,182],2);
-      box([366,1035,111],[120,84,24],1);box([366,1035,123.5],[108,72,1],5);
-      for(let r=0;r<4;r++)for(let c=0;c<4;c++)box([331+c*22,1059-r*16,124.1],[13,6,.2],c<2?6:4);
+      chamfered([358,1056,0],[228,16,186],2,1);chamfered([358,1066,0],[232,4,188],2,2);
+      chamfered([356,1016,100],[126,82,25],2,1);box([356,1016,113],[112,68,1],5);
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++)
+        box([320+c*22,1039-r*15,113.6],[r===0?16:12,4,.2],c===0?6:4);
     }
     const root=new THREE.Group();root.name=row.label;
     groups.forEach((g,i)=>{if(!g.p.length)return;

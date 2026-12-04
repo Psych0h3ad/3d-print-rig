@@ -641,7 +641,7 @@ export async function auditGeometry(opts) {
   minRoundedPatchMarginM=Math.min(minRoundedPatchMarginM,margin);
   footChecks.push({mesh:foot.name,positionHash:foot.positionHash,indexHash:foot.indexHash,bottomAboveLowestFootM:low,primitiveFitToleranceM:.0001,primitiveCenterDeviationM:proxy.centerM.map((v,i)=>v-(foot.bounds[0][i]+foot.bounds[1][i])/2),actualBottomRingVertices:outline.length,conservativeCircleSamples:512,roundedSupportMarginM:margin});
  }
- const sourceInputs={...prepared.sourceInputs,...sourceHashes(context.site,['layout/layout-equipment.mjs','layout/layout-equipment-transfer.mjs','layout/layout-geometry.mjs','layout/layout-equipment-mesh.mjs','layout/layout-renderer.mjs','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'])};
+ const sourceInputs={...prepared.sourceInputs,...sourceHashes(context.site,['layout/layout-equipment.mjs','layout/layout-equipment-transfer.mjs','layout/layout-geometry.mjs','layout/layout-equipment-mesh.mjs','layout/layout-renderer.mjs','layout/layout-biqu-bqdry.mjs','layout/layout-biqu-vault.mjs','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'])};
  return {schema:'layout-equipment-geometry-audit-v2',status:prepared.triangleFindings.length?'FAIL':'PASS',passed:prepared.triangleFindings.length===0,findings:prepared.triangleFindings,assets:[...audited.values()].map(a=>a.result),sourceInputs,
   auditInputFiles:context.auditInputFiles,auditScriptSHA256:sha(fs.readFileSync(fileURLToPath(import.meta.url))),
   auditDependencies:{'scripts/audit_u1_bottom.mjs':sha(fs.readFileSync(new URL('./audit_u1_bottom.mjs',import.meta.url)))},

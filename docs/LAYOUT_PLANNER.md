@@ -373,3 +373,5 @@ Whalen CUS48ZB-SV and CUS77IR4S-BS furniture references are described in
 
 BIQU Vault Main and Expansion are fixed floor-standing filament racks. Their
 rails are not printer supports. See [Vault source and model scope](BIQU_VAULT.md).
+
+[BIQU BQDry Solo and Duo dimensions and model scope](BIQU_BQDRY.md).

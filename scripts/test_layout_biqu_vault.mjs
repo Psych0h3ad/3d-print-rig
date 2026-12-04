@@ -15,7 +15,7 @@ for(const [j,row]of BIQU_VAULTS.entries()){
   for(let i=0;i<p.count;i++){assert(Number.isFinite(p.getX(i))&&Number.isFinite(p.getY(i))&&Number.isFinite(p.getZ(i)));assert(Math.abs(new THREE.Vector3().fromBufferAttribute(norm,i).length()-1)<1e-6);}
   for(let i=0;i<ix.count;i+=3){const ids=[ix.getX(i),ix.getX(i+1),ix.getX(i+2)],v=ids.map(i=>new THREE.Vector3().fromBufferAttribute(p,i)),cross=v[1].sub(v[0]).cross(v[2].sub(v[0]));assert(cross.lengthSq()>0);assert(cross.dot(new THREE.Vector3().fromBufferAttribute(norm,ids[0]))>0);}
  }
- assert.equal(triangles,j?4176:4224);
+ assert.equal(triangles,j?8072:8024);
  const bounds=new THREE.Box3().setFromObject(a),size=bounds.getSize(new THREE.Vector3());
  for(const [x,y]of [[size.x,1.061],[size.y,1.42],[size.z,.28],[bounds.min.y,0]])assert(Math.abs(x-y)<2e-7);
  const state=S.createDefaultLayout({furniture:[f]},catalog),text=S.serializeLayout(state,catalog);
