@@ -155,22 +155,44 @@ export function createBiquVaultCache(THREE){
       }
     });
     if(row.variant==='main'){
-      chamfered([380,1056,0],[206,16,186],5,1);
-      chamfered([380,1064,0],[207,2,187],4,8);
-      chamfered([380,1067,0],[210,4,188],5,2);
+      // Continuous curved corners and a dark separation line under the scale pan.
+      function trayRing(y,w,d,r){
+        const ring=[];
+        for(let corner=0;corner<4;corner++){
+          const cx=380+(corner<2?1:-1)*(w/2-r),cz=(corner===0||corner===3?1:-1)*(d/2-r);
+          for(let i=0;i<=4;i++){
+            const a=Math.PI/2*(1-corner-i/4);
+            ring.push([cx+r*Math.cos(a),y,cz+r*Math.sin(a)]);
+          }
+        }
+        return ring;
+      }
+      const bands=[[1047,202,181,8,1],[1049,207,186,9,1],[1062,207,186,9,0],
+        [1063,204,184,9,3],[1065,204,184,9,3],[1066,210,188,10,8],[1070,210,188,10,2],[1071,208,186,9,2]];
+      let lower;
+      for(const [y,w,d,r,mat] of bands){
+        const ring=trayRing(y,w,d,r);
+        if(lower)for(let i=0;i<ring.length;i++){
+          const j=(i+1)%ring.length;face(mat,[lower[i],lower[j],ring[j],ring[i]]);
+        }else face(mat,[...ring].reverse());
+        lower=ring;
+      }
+      face(2,lower);
       cylinder([458,1056,94],3.2,5.9,3,'z');
       chamfered([380,1049,98],[16,21,19],2,1);
       chamfered([380,1017,108],[136,82,16],4,8);
       chamfered([380,1017,116.3],[121,69,1.2],.4,3);
       box([380,1017,117],[112,60,.24],5);
-      for(let r=0;r<4;r++){
-        for(let c=0;c<4;c++){
-          box([353+c*22,1037-r*14,117.3],[18,10,.3],r===0&&c%2===0?6:1);
-          box([353+c*22,1039-r*14,117.52],[r===0?13:9,1.6,.12],9);
-          box([353+c*22,1035-r*14,117.52],[r===0?8:12,1.3,.12],4);
-        }
-        cylinder([330,1038-r*14,117.4],.30,2.4,r===0?6:9,'z');
+      // Illustrative status card and navigation on the weighing-station screen.
+      box([333,1017,117.3],[12,56,.3],1);
+      for(let i=0;i<5;i++)cylinder([333,1037-i*10,117.55],.24,1.5,i?9:6,'z');
+      box([385,1017,117.3],[53,52,.3],8);
+      box([385,1037,117.55],[45,5,.2],6);
+      for(let i=0;i<5;i++){
+        box([373,1028-i*6,117.55],[16,1.4,.2],9);
+        box([395,1028-i*6,117.55],[i===0?14:9,1.4,.2],4);
       }
+      box([385,996,117.55],[43,3,.2],6);
     }
     const root=new THREE.Group();root.name=row.label;
     groups.forEach((g,i)=>{if(!g.p.length)return;

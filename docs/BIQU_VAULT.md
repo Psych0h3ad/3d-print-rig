@@ -20,7 +20,9 @@ The procedural model is maintained in
 The published overall dimensions are **1061 mm wide, 280 mm deep and 1420 mm
 high**, including the floor-standing envelope. The side frame depth is 193.5 mm.
 Both models have five rows. Main has the weighing platform and illustrative
-screen; Expansion has neither. The modeled row slot counts, bottom to top, are
+screen; Expansion has neither. The Main scale has a rounded metal pan,
+a recessed joint and a front display with an illustrative weighing readout.
+The modeled row slot counts, bottom to top, are
 10/10/10/6/10 for Main and 10/10/10/10/10 for Expansion.
 
 Tube sections, row heights, guides, casters, screen and weighing-platform

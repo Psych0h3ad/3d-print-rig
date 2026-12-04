@@ -1,5 +1,5 @@
-import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=25af03186703a05a7d2c';
-import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
+import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=531eac86f2e1829164cf';
+import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';
 import {createOpeningHandles} from './layout-opening-handles.mjs?v=51cfd40ea1f9a7739c30';
@@ -7,12 +7,12 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=7152590d92426a660f6d';
+import {deriveScene} from './layout-state.mjs?v=4312eafd850bb84170d4';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=0e7f271c883eb7ec8844';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4908029ca70fd9b43559';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=13f907586c6d381eb6d4';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=3c75e2550d7b0b4e9588';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=ac76d30472d22d0607ce';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
