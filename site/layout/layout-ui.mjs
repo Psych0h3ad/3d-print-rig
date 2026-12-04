@@ -1,7 +1,7 @@
-import {BIQU_VAULTS,getBiquVault} from './layout-biqu-vault.mjs?v=08910605eed7338c2775';
-import {createBiquVault} from './layout-state.mjs?v=715c299c6aa752915873';
+import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
+import {createBiquVault} from './layout-state.mjs?v=7152590d92426a660f6d';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=715c299c6aa752915873';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=7152590d92426a660f6d';
 import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -466,6 +466,8 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const label=dryer.variant==='solo'?'layout.bqdry.solo':'layout.bqdry.duo';
     furnitureAdd.append(button(label,()=>emit({type:'add',kind:'printer',machineId:dryer.id}),'dryer'));
   }
+  if(byMachine.has(VAULT_SOLO_MACHINE_ID))furnitureAdd.append(button('layout.bqdry.addSoloContainer',
+    ()=>emit({type:'add',kind:'printer',machineId:VAULT_SOLO_MACHINE_ID}),'dryer'));
   addSection.append(furnitureAdd);
   const search = el('input', 'layout-catalog-search'); search.type = 'search';search.id='layout-catalog-search';
   search.placeholder = tr('layout.searchPrinters'); search.setAttribute('aria-label', tr('layout.searchPrinters'));
@@ -766,7 +768,12 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
   function buildEditor() {
     editor.hidden=!!selectedOpening();
     const e=selectedOpening()?null:selected(), group=e&&isGroup(e);
-    const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?`${e.id}:${e.type||'printer'}:${e.attachment?.parentId||''}:${JSON.stringify(e.levels?.map(l=>l.id)||[])}:${JSON.stringify(state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]))}:${JSON.stringify(state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId]))}`:'';
+    const otherSoloSlots=e?.machineId===VAULT_SOLO_MACHINE_ID
+      ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
+    const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
+      JSON.stringify([e.id,e.type||'printer',e.attachment?.parentId,e.levels?.map(l=>l.id),
+        state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
+        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId]),otherSoloSlots]):'';
     if(nextKey===editorKey)return;
     editorKey=nextKey;
     editor.className=group?'layout-editor layout-group-editor':'layout-editor';
@@ -776,6 +783,9 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     if(group){buildGroupEditor(e);return;}
     editor.append(el('p','layout-editor-subtitle',title(e)));
     const isPrinter='machineId' in e;
+    const parent=isPrinter?state.furniture.find(f=>f.id===e.attachment.parentId):null;
+    const slotLocked=!!getVaultSoloSlot(parent?.modelId,e.attachment?.surfaceId);
+    const mountLocked=slotLocked||parent?.type==='popstation_mini';
     if(!isPrinter&&e.type!=='popstation_mini'&&!e.modelId){
       const dims=el('div','layout-fields');editor.append(dims);
       for(const [key,prop] of [['layout.width','widthMm'],['layout.depth','depthMm'],['layout.height','heightMm']])numberField(dims,key,prop,{min:1,action:v=>patchEntity(e,{[prop]:v})});
@@ -793,15 +803,23 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
         else if(f.type==='popstation_mini'){
           if(e.machineId==='snapmaker_u1_layout_reference'&&!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id))addOption(f.id,'top',title(f));
         }else if(f.type==='shelf')for(const [index,l]of f.levels.entries())addOption(f.id,l.id,tr('layout.shelfBoard',{name:title(f),number:index+1}));
+        else if(f.modelId==='biqu-vault-main'&&e.machineId===VAULT_SOLO_MACHINE_ID){
+          for(const [index,slot]of VAULT_SOLO_SLOTS.entries()){
+            if(!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id&&p.attachment.surfaceId===slot.id))
+              addOption(f.id,slot.id,tr('layout.vaultSoloSlot',{name:title(f),number:index+1}));
+          }
+        }
       }
       supportLabel.append(supports);editor.append(supportLabel);
       listen(supports,'change',()=>{
         const current=selected();if(!current||!('machineId'in current)){refreshValues();return;}
         const [parentId,surfaceId]=JSON.parse(supports.value);
         if(current.attachment.parentId===parentId&&current.attachment.surfaceId===surfaceId){refreshValues();return;}
-        emit({type:'SET_ATTACHMENT',id:current.id,attachment:{parentId,surfaceId,xMm:0,zMm:0,yawDeg:0}});
+        const slot=getVaultSoloSlot(state.furniture.find(f=>f.id===parentId)?.modelId,surfaceId);
+        emit({type:'SET_ATTACHMENT',id:current.id,attachment:{parentId,surfaceId,xMm:slot?.xMm??0,zMm:slot?.zMm??0,yawDeg:0}});
       });
-      editor.append(copy(el('p','layout-help'),'layout.supportHelp'));
+      if(slotLocked)editor.append(copy(el('p','layout-help'),'layout.vaultSoloNotice'));
+      else if(!isDryer(e))editor.append(copy(el('p','layout-help'),'layout.supportHelp'));
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
@@ -818,6 +836,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     }
     if(e.type==='storage'){
       const row=getBiquVault(e.modelId);editor.append(el('p','layout-help',tr('layout.machineSize',{width:row.widthMm,depth:row.depthMm,height:row.heightMm})),copy(el('p','layout-help'),'layout.vaultNotice'));
+      if(row.variant==='main')editor.append(copy(el('p','layout-help'),'layout.vaultSoloNotice'));
       const link=el('a','layout-printer-source-link');link.href=row.sourceURL;link.target='_blank';link.rel='noopener noreferrer';link.append(icon('source'),copy(el('span'),'layout.equipmentSources'));editor.append(link);
     }
     if(e.type==='popstation_mini'){
@@ -839,10 +858,10 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const pose=el('div','layout-fields');position.append(pose);editor.append(position);
     for(const [key,prop,unit]of [['layout.positionX','xMm','mm'],['layout.positionZ','zMm','mm'],['layout.rotation','yawDeg','°']]){
       const field=numberField(pose,key,prop,{unit,action:v=>patchEntity(e,{[isPrinter?'attachment':'pose']:{[prop]:v}})});
-      field.readOnly=!!(isPrinter&&state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini'));
+      field.readOnly=mountLocked;
     }
     const rotate=el('div','layout-row layout-rotate');
-    for(const delta of [-90,90]){const control=button(delta<0?'layout.rotateLeft':'layout.rotateRight',()=>{const current=selected();if(current)emit({type:'rotate-world',id:current.id,deltaDeg:delta});});if(isPrinter&&state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini'))control.dataset.mountLocked='true';rotate.append(control);}
+    for(const delta of [-90,90]){const control=button(delta<0?'layout.rotateLeft':'layout.rotateRight',()=>{const current=selected();if(current)emit({type:'rotate-world',id:current.id,deltaDeg:delta});});if(mountLocked)control.dataset.mountLocked='true';rotate.append(control);}
     position.append(rotate);
     // Keep the primary editing controls ahead of dimensions and source/help text.
     const primary=[...editor.children].filter(n=>n.className==='layout-editor-subtitle'||n.className?.includes('layout-support-field'));

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {BQDRY_MODELS,getBqDry} from '../site/layout/layout-biqu-bqdry.mjs';
+import {VAULT_SOLO_SLOTS} from '../site/layout/layout-biqu-vault.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
-import {applyAction,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,validatePlacement,worldTransform} from '../site/layout/layout-state.mjs';
+import {applyAction,createBiquVault,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,validatePlacement,worldTransform} from '../site/layout/layout-state.mjs';
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
 
@@ -88,9 +89,77 @@ for(const item of state.printers){
   await r.act({type:'undo'});
   assert.equal(serializeLayout(r.get(),catalog),text);
 }
+const vault=createBiquVault('biqu-vault-main',{id:'vault',pose:{xMm:510,zMm:900,yawDeg:90}});
+const withVault=applyAction(state,{type:'ADD_FURNITURE',furniture:vault},catalog);
+const solo=withVault.printers.find(row=>row.machineId==='biqu-bqdry-solo');
+const local=replay({initial:withVault,id:solo.id,rows:catalog,catalog,translate:createLayoutTranslator('en'),
+  getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement,serializeLayout});
+await local.act({type:'detach-bqdry',id:solo.id});
+const slot=VAULT_SOLO_SLOTS.at(-1);
+const stored=local.previewPlacement({xMm:510,zMm:900-slot.xMm,parentId:vault.id,surfaceId:slot.id,altKey:true});
+assert(stored.valid,JSON.stringify(stored.issues));
+local.placeProposal(stored);
+const containerItem=local.get().printers.find(item=>item.id==='detached');
+assert.equal(containerItem.attachment.parentId,vault.id);
+assert.equal(containerItem.attachment.surfaceId,slot.id);
+assert.equal(local.get().printers.find(item=>item.id===solo.id).attachment.parentId,'desk');
+assert.deepEqual(local.get(),parseLayout(serializeLayout(local.get(),catalog),catalog));
+ui.update(local.get(),'detached');
+const menu=container.querySelector('#layout-support');
+const firstSlot=VAULT_SOLO_SLOTS[0];
+const slotValue=slot=>JSON.stringify([vault.id,slot.id]);
+const atSlot=slot=>({parentId:vault.id,surfaceId:slot.id,xMm:slot.xMm,zMm:slot.zMm,yawDeg:0});
+assert(menu.options.some(o=>o.value===slotValue(firstSlot)));
+const movedContainer=applyAction(local.get(),{type:'SET_ATTACHMENT',id:containerItem.id,attachment:atSlot(firstSlot)},catalog);
+ui.update(movedContainer,containerItem.id);
+assert(container.querySelector('#layout-support')===menu,'Changing a slot on the same rack preserves the support menu');
+assert.equal(menu.value,slotValue(firstSlot));
+const other=applyAction(movedContainer,{type:'ADD_PRINTER',printer:{id:'other-solo',machineId:containerItem.machineId,
+  configurationId:null,attachment:atSlot(slot)}},catalog);
+ui.update(other,containerItem.id);
+assert(!container.querySelector('#layout-support').options.some(o=>o.value===slotValue(slot)));
+const newPeerSlot=VAULT_SOLO_SLOTS[1];
+const movedPeer=applyAction(other,{type:'SET_ATTACHMENT',id:'other-solo',attachment:atSlot(newPeerSlot)},catalog);
+ui.update(movedPeer,containerItem.id);
+const updatedMenu=container.querySelector('#layout-support');
+assert(updatedMenu.options.some(o=>o.value===slotValue(slot)));
+assert(!updatedMenu.options.some(o=>o.value===slotValue(newPeerSlot)));
+ui.update(local.get(),solo.id);
+assert(!container.querySelector('#layout-support').options.some(o=>o.value.includes(vault.id)));
 for(const model of BQDRY_MODELS){
   const {root,dimensions,dispose,source}=await load(model.id);
-  assert.equal(root.children.filter(child=>child.material.transparent).length,model.component==='base'?0:1);
+  assert.equal(root.children.filter(child=>child.material.transparent).length,model.component==='base'?0:2);
+  for(const mesh of root.children){
+    const {position,normal}=mesh.geometry.attributes,index=mesh.geometry.index.array;
+    assert([...position.array,...normal.array].every(Number.isFinite));
+    for(let i=0;i<index.length;i+=3){
+      const [a,b,c]=Array.from(index.subarray(i,i+3),vertex=>vertex*3);
+      const u=[0,1,2].map(k=>position.array[b+k]-position.array[a+k]);
+      const v=[0,1,2].map(k=>position.array[c+k]-position.array[a+k]);
+      const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      assert(cross.reduce((sum,value,k)=>sum+value*normal.array[a+k],0)>0,`${model.id}/${mesh.name} face ${i/3}`);
+    }
+  }
+  if(model.id==='biqu-bqdry-solo-base'){
+    const guard=root.children.find(child=>child.name==='heater housing').geometry.attributes.position;
+    const containerHalf=getBqDry('biqu-bqdry-solo-container').dimensionsMm.width/2000;
+    let crownVertices=0;
+    for(let i=0;i<guard.count;i++)if(guard.getY(i)>.125){
+      assert(guard.getX(i)>containerHalf&&guard.getZ(i)<0,'Solo base shield must sit behind and outside the container side');
+      crownVertices++;
+    }
+    assert(crownVertices>0,'The Solo base must retain its raised side shield after separation');
+  }
+  if(model.id==='biqu-bqdry-duo'){
+    const cover=root.children.find(child=>child.name==='smoked cover').geometry.attributes.position;
+    let rim=0,roof=0;
+    for(let i=0;i<cover.count;i++){
+      const y=cover.getY(i),x=Math.abs(cover.getX(i));
+      if(y>.326)roof=Math.max(roof,x);
+      if(y>.254&&y<.256)rim=Math.max(rim,x);
+    }
+    assert(roof>0&&rim-roof>.019,'Duo lid’s upper corners must narrow toward the roof');
+  }
   assert.equal(source.category,'filament-dryer');
   for(const axis of ['width','depth','height'])assert(Math.abs(dimensions[axis]*1000-model.dimensionsMm[axis])<.001);
   dispose();
