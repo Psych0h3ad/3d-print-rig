@@ -55,13 +55,13 @@
     },
     {
       "path": "docs/BIQU_BQDRY.md",
-      "bytes": 1814,
-      "sha256": "eab11be0d51fa829142d0d6dcdb4b8cb4e46d7d79efe8e07c968c1ae3b7fddb2"
+      "bytes": 2032,
+      "sha256": "a5fc3e5d243256cfa1ecdd3c9336d13554f5f1a54cec33026e9cd2fc75db1b4b"
     },
     {
       "path": "docs/BIQU_VAULT.md",
-      "bytes": 2345,
-      "sha256": "61f74cc9e8cb597d00fa1e6ed90515093f0498439f1d9352fb8881a96384cb35"
+      "bytes": 2461,
+      "sha256": "43f88161884fa01ce27f975dfae235e59bcf00f570ba4ecec1b949375ed2594f"
     },
     {
       "path": "docs/BRAND_MARK_QA_122.json",
@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1414793,
-      "sha256": "94103609f38a801f7f3dbdbf1c61a167a1804cb6776a8b21cef98e251fc8d34b"
+      "bytes": 1415050,
+      "sha256": "b8cb9623091a65c9db83c3afaa4bbeceb1ca230b4225895354c4c1d9a0d795ad"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2220,8 +2220,8 @@
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
-      "bytes": 10710,
-      "sha256": "fbe95e609cb62e178cd8f21e54b2884c69fb2361c6983ae782746ec8f28465c1"
+      "bytes": 11377,
+      "sha256": "f662bcb0e77cd346f1ba63e3e97218217ec097db76f26036461d33022d299dc2"
     },
     {
       "path": "scripts/test_layout_biqu_assets.mjs",
@@ -2246,7 +2246,7 @@
     {
       "path": "scripts/test_layout_biqu_vault.mjs",
       "bytes": 8592,
-      "sha256": "b2f5c31bb1c11a6437836acd80fb53aae88df29751ee184409a83550062944ce"
+      "sha256": "9131f5e33170a5ef07b668794c1793f68768c98cb69e27b93ae3613f83761c47"
     },
     {
       "path": "scripts/test_layout_build_toolbar.mjs",
@@ -6251,12 +6251,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10740,
-      "sha256": "7845389bd8d844d0bea202b2b3ee737cb55328c87d3165f27f7a4fe03e17694a"
+      "sha256": "def396201909f980d6c72e0ed1840209994c8325fe5e201ec576095ce594d88d"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 52550,
-      "sha256": "d8320af3fc4a005913f43d7bd29e0307ed469feab6784395b650cf07ef4b18d7"
+      "sha256": "99460fb42dbf9988b7be9737c01cb8474e5b5f1fd40f7d954d2e2663503ccca7"
     },
     {
       "path": "site/layout/layout-biqu-appearance.mjs",
@@ -6265,8 +6265,8 @@
     },
     {
       "path": "site/layout/layout-biqu-bqdry.mjs",
-      "bytes": 13994,
-      "sha256": "25af03186703a05a7d2cdcde0433fd0e4c976f95ef575ba03bdfd18d22217132"
+      "bytes": 16724,
+      "sha256": "531eac86f2e1829164cf0490dbae134283ce7039a7834103325decc31f1437c8"
     },
     {
       "path": "site/layout/layout-biqu-display.mjs",
@@ -6280,8 +6280,8 @@
     },
     {
       "path": "site/layout/layout-biqu-vault.mjs",
-      "bytes": 9637,
-      "sha256": "45d56b8943c0cb2e984c8badcd027f9cc715028ffe16ea65b8e13008ca471106"
+      "bytes": 10591,
+      "sha256": "81d1f88f5c62c6b9902e1daa88c5f729651592db9361e10361305d54c6496065"
     },
     {
       "path": "site/layout/layout-build-toolbar.css",
@@ -6301,7 +6301,7 @@
     {
       "path": "site/layout/layout-clipboard.mjs",
       "bytes": 10645,
-      "sha256": "db73fc2944f06431dd88b9d7c7c07a494c84e70b5f8789d61e7ae3062db993d3"
+      "sha256": "537ffac5892cdc60e6d1959948a5e42ee33c07f65de97ffaa2236aa79a163c6c"
     },
     {
       "path": "site/layout/layout-collision.mjs",
@@ -6356,7 +6356,7 @@
     {
       "path": "site/layout/layout-groups.mjs",
       "bytes": 20211,
-      "sha256": "3c75e2550d7b0b4e9588b833174e44ff9779db28b22e8098755de0d67e81a659"
+      "sha256": "ac76d30472d22d0607ce9c6060bd3f47b5af6fb5868c0c1ee8a1b173206a7523"
     },
     {
       "path": "site/layout/layout-i18n.mjs",
@@ -6371,7 +6371,7 @@
     {
       "path": "site/layout/layout-machine-loader.mjs",
       "bytes": 7601,
-      "sha256": "18b9533838cb28819b22bc2b0fcd0b698811506508c7f68a9b5dbc06673efaf7"
+      "sha256": "bd8d43ce8a8ae9baba8448565f3473beacea192c2694ae55be689ae1811e1e68"
     },
     {
       "path": "site/layout/layout-opening-blueprint.css",
@@ -6431,7 +6431,7 @@
     {
       "path": "site/layout/layout-placement.mjs",
       "bytes": 9298,
-      "sha256": "8d633adbc272586686fc37c5582ddcc4f12a9138adca321835aa4840450414a6"
+      "sha256": "31bc5090ca6bcf51c86ede922e3c63d00a01499848b8a2d79f0ae3980590d142"
     },
     {
       "path": "site/layout/layout-plan-measurements.mjs",
@@ -6461,7 +6461,7 @@
     {
       "path": "site/layout/layout-renderer.mjs",
       "bytes": 99730,
-      "sha256": "7dd05ff9342536888917fd2e822286e07c890834a98e130cf0ece1b0cf4a3cdc"
+      "sha256": "deea9bb20cb81230005231c068f1713e3b0a2f9ca9e4eacc58707cce7372abaf"
     },
     {
       "path": "site/layout/layout-room-editor.css",
@@ -6471,12 +6471,12 @@
     {
       "path": "site/layout/layout-room-editor.mjs",
       "bytes": 12901,
-      "sha256": "b73465389a68c6a8c13fbb58551848034a3938299f44772b6c2e1cdfee0bb4cf"
+      "sha256": "bb70561b32b10ec9ec056d10ca17bedc4251633b17192212fda856ca382af460"
     },
     {
       "path": "site/layout/layout-state.mjs",
       "bytes": 77268,
-      "sha256": "7152590d92426a660f6db0d41ef8608dacfc33a9826b0076e8333cd819d7ec28"
+      "sha256": "4312eafd850bb84170d4d83b05fa7196de43bd6b958d2566373dc45bf495aeb9"
     },
     {
       "path": "site/layout/layout-surfaces.mjs",
@@ -6491,7 +6491,7 @@
     {
       "path": "site/layout/layout-ui.mjs",
       "bytes": 84787,
-      "sha256": "40df2c3961b40a416843536f837368992bf36c345ee06e333838b50a53b45354"
+      "sha256": "51ab4b70477708cecb1f54b8ba1fdc3da10bc56420c8bce5651d82642a9cf16d"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",

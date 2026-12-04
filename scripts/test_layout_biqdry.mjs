@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {Raycaster,Vector3} from '../site/viewer/vendor-r180/three.module.js';
 import {readFileSync} from 'node:fs';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {BQDRY_MODELS,getBqDry} from '../site/layout/layout-biqu-bqdry.mjs';
@@ -159,6 +160,17 @@ for(const model of BQDRY_MODELS){
       if(y>.254&&y<.256)rim=Math.max(rim,x);
     }
     assert(roof>0&&rim-roof>.019,'Duo lid’s upper corners must narrow toward the roof');
+  }
+  if(model.component!=='base'){
+    const solo=model.variant==='solo', roofY=dimensions.height-.005;
+    const topAt=(x,z)=>new Raycaster(new Vector3(x,roofY+.02,z),new Vector3(0,-1,0))
+      .intersectObjects(root.children,false)[0]?.point.y;
+    for(const x of solo?[0]:[-.29*model.width/1000,.29*model.width/1000]){
+      for(const z of solo?[-.073,0,.067]:[-.04,.04]){
+        assert(Math.abs(topAt(x+.0085,z)-(roofY-.005))<1e-6,'Outlet pocket has an exposed floor');
+        assert(Math.abs(topAt(x+.019,z)-roofY)<1e-6,'Lid continues on either side of the pocket');
+      }
+    }
   }
   assert.equal(source.category,'filament-dryer');
   for(const axis of ['width','depth','height'])assert(Math.abs(dimensions[axis]*1000-model.dimensionsMm[axis])<.001);

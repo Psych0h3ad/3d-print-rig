@@ -37,7 +37,8 @@ export function createBqDryModel(THREE, row){
   const originY=component==='container'?base:0;
   const shellWidth=width-(solo?10:7), frontLimit=solo?d-1:d-2;
   const bays=solo?[0]:[-width*.23,width*.23];
-  const bores=[...bays.map(x=>({x,z:-5,r:25})),{x:0,z:solo?-94:-5,r:17}];
+  const bores=[...bays.map(x=>({x,z:solo?-5:85,r:25})),{x:0,z:solo?-94:84,r:17}];
+  const ductSeat=y=>section(y,27,76,5,-6);
 
   function face(material, vertices){
     if(!groups.has(material))groups.set(material,{positions:[],normals:[],indices:[]});
@@ -73,21 +74,23 @@ export function createBqDryModel(THREE, row){
       round(bore,axis,center,length/2),round(bore,axis,center,-length/2)];
     loft(material,[...rings,rings[0]],false);
   }
-  function plate(material,lower,upper,holes=[]){
-    const points=layer=>layer.map(([x,,z])=>new THREE.Vector2(x,z));
-    const rings=y=>holes.map(({x,z,r})=>round(r,'y',[x,y,z],0).reverse());
-    const lowHoles=rings(lower[0][1]),highHoles=rings(upper[0][1]);
-    loft(material,[lower,upper],false);
-    lowHoles.forEach((ring,i)=>loft(material,[ring,highHoles[i]],false));
-    const caps=THREE.ShapeUtils.triangulateShape(points(lower),lowHoles.map(points));
-    for(const [ring,rounds,flip] of [[lower,lowHoles,-1],[upper,highHoles,1]]){
-      const vertices=[...ring,...rounds.flat()];
-      for(const indices of caps){
-        const [a,b,c]=indices.map(i=>vertices[i]);
-        const up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
-        face(material,up*flip>0?[a,b,c]:[a,c,b]);
-      }
+  function flatCap(material,outer,holes,up){
+    const points=ring=>ring.map(([x,,z])=>new THREE.Vector2(x,z));
+    const vertices=[...outer,...holes.flat()];
+    for(const tri of THREE.ShapeUtils.triangulateShape(points(outer),holes.map(points))){
+      const [a,b,c]=tri.map(i=>vertices[i]);
+      const ny=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
+      face(material,ny*up>0?[a,b,c]:[a,c,b]);
     }
+  }
+  function plate(material,lower,upper,holes){
+    const rings=y=>[...holes.map(({x,z,r})=>round(r,'y',[x,y,z],0).reverse()),
+      ...(solo?[]:[ductSeat(y).reverse()])];
+    const low=rings(lower[0][1]),high=rings(upper[0][1]);
+    loft(material,[lower,upper],false);
+    low.forEach((ring,i)=>loft(material,[ring,high[i]],false));
+    flatCap(material,lower,low,-1);
+    flatCap(material,upper,high,1);
   }
   function panel(material,x0,x1,low,high,z,offset,bevel=0){
     const outline=bevel?[[x0+bevel,low],[x1-bevel,low],[x1,low+bevel],[x1,high-bevel],
@@ -142,16 +145,29 @@ export function createBqDryModel(THREE, row){
     panel(amber,temp,temp+4,digitY-6,digitY-4,caseFront,.38);
     for(const sign of [-1,1]){
       const x=y=>sign*(side(y)+.15);
-      const stripe=[[x(18),18,61],[x(57),57,-70],[x(61),61,-74]];
-      face(ink,sign>0?stripe:[...stripe].reverse());
+      // A shallow inset face and staggered printed bars on the sloping skirt.
+      const graphic=(mat,yz,offset)=>face(mat,(sign>0?yz:[...yz].reverse())
+        .map(([y,z])=>[x(y)+sign*offset,y,z]));
+      graphic(trim,[[18,86],[51,-97],[61,-96],[26,87]],.08);
+      graphic(ink,[[22,79],[53,-62],[56,-65]],.22);
+      for(let i=0;i<3;i++){
+        const z=-69-i*7,y=54+i*1.4;
+        graphic(ink,[[y,z],[y+1.2,z-4.5],[y+4,z-7],[y+2.8,z-2.5]],.22);
+      }
       for(let j=0;j<5;j++)box(trim,x(25+j*2.4),25+j*2.4,-88,.45,.8,17,.12);
     }
     for(const {x,z,r} of bores.slice(0,-1)){
+      if(!solo){
+        const rim=round(r-2,'y',[x,base+10,z],0);
+        const lip=ring=>ring.map(([px,y,pz])=>[px,y+.5+8*Math.max(0,(pz-z)/r)**2,pz]);
+        const inside=round(r-5,'y',[x,base+10,z],0);
+        loft(trim,[rim,lip(rim),lip(inside),inside],false);
+      }
       collar(trim,[x,base+5,z],r-2,r-7,10);
       cylinder(rubber,[x,base+.5,z],r-8,1.0,'y');
       for(let i=-2;i<=2;i++)box(housing,x+5*i,base+5,z,1.5,1,Math.sqrt((r-7)**2-(5*i)**2)*1.65,.35);
     }
-    const post=bores.at(-1),postHeight=solo?23:inletHeight;
+    const post=bores.at(-1),postHeight=solo?23:27;
     collar(trim,[post.x,base+postHeight/2,post.z],post.r-3,post.r-8,postHeight);
     collar(housing,[post.x,base+postHeight-3,post.z],post.r-2,post.r-8,6);
     if(solo){
@@ -162,15 +178,21 @@ export function createBqDryModel(THREE, row){
         [14,base+39],[30,base+22]];
       loft(housing,[inner,outer].map(x=>profile.map(([z,y])=>[x,y,z])));
     }else{
+      loft(housing,[section(base,24,73,4,-6),section(base+8,24,72,4,-6),
+        section(base+inletHeight-3,20,45,4,-15),section(base+inletHeight,18,40,3,-16)]);
       for(const x of [-88,88]){
         box(trim,x,base+3,-d+3.2,31,6,4,1);
         box(housing,x,base+11,-d+3.2,23,14,4,1);
       }
     }
-    const back=-d+5;
-    box(trim,width*.22,34,back,28,18,3,1.2);
-    box(screen,width*.22-6,34,back-1.5,10,9,1,1);
-    box(trim,width*.22+6,34,back-1.5,8,11,1,1);
+    const back=y=>-d+5.5*(y-9)/(base-13), socket=width*.22;
+    const rearFace=(mat,x0,x1,y0,y1,offset)=>
+      face(mat,[[x1,y0],[x0,y0],[x0,y1],[x1,y1]].map(([x,y])=>[socket+x,y,back(y)-offset]));
+    rearFace(trim,-19,19,24,43,.2);
+    rearFace(screen,-16,1,27,40,.5);
+    for(const x of [-12,-5])rearFace(silver,x,x+2,31,34,.75);
+    rearFace(housing,5,15,26,41,.5);
+    rearFace(ink,9,10,36,39,.72);
   }
   if(component!=='base'){
     const bottom=section(base,shellWidth-12,depth-16,15,1);
@@ -180,12 +202,30 @@ export function createBqDryModel(THREE, row){
       collar(rubber,[x,base+2,z],r-.30,r-2.4,3);
       cylinder(trim,[x,base+2,z],r-2.6,2,'y');
     }
+    if(!solo&&component==='container')box(trim,0,base+2,-6,25,2,74,4);
     const wall=(y,t)=>section(y,shellWidth-11+9*t,depth-15+6*t,15+3*t,1-2*t);
     loft(cover,[wall(base+5,0),wall(seam-3,1)],false);
     const gasket=y=>section(y,shellWidth,depth-7,17,-1);
     loft(rubber,[gasket(seam-3),gasket(seam+1.2)],false);
     loft(trim,[gasket(seam+1.2),section(seam+2,shellWidth-2,depth-9,17,-1)],false);
     for(const sign of [-1,1]){
+      const sideWindow=(mat,zy,offset)=>{
+        const area=zy.reduce((sum,[z,y],i)=>{
+          const [nz,ny]=zy[(i+1)%zy.length];return sum+y*nz-z*ny;
+        },0);
+        face(mat,(area*sign>0?zy:[...zy].reverse()).map(([z,y])=>[
+          sign*((shellWidth-11+9*(y-base-5)/(seam-base-8))/2+offset),y,z]));
+      };
+      const lowY=base+8, highY=seam-10;
+      for(const z of [-82,82])sideWindow(rib,[[z,lowY],[z,highY],[z+2,highY],[z+4,lowY]],.24);
+      sideWindow(rib,[[-54,lowY+2],[-49,lowY+8],[40,lowY+8],[48,lowY+2]],.25);
+      const y=highY-21;
+      sideWindow(ink,[[-67,y],[-71,y+15],[-68,y+15],[-62,y+2]],.42);
+      sideWindow(ink,[[-65,y],[-64,y+1.8],[50,y+1.8],[50,y]],.43);
+      for(let i=0;i<4;i++){
+        const z=51-i*5;
+        sideWindow(blue,[[z-3,y-14],[z-6,y-7],[z-3,y-7],[z,y-14]],.45);
+      }
       for(const z of [-73,-42,42,73]){
         const low=sign*(shellWidth/2-7),high=sign*(shellWidth/2-2.6);
         const ribFace=[[low,base+12,z-.75],[high,seam-8,z-.75],[high,seam-8,z+.75],[low,base+12,z+.75]];
@@ -210,13 +250,28 @@ export function createBqDryModel(THREE, row){
     const upperRing=section(shoulderY,shellWidth-(solo?9:13),depth-26,16,-4);
     const roof=section(crown,shellWidth-(solo?26:43),depth-45,13,-8);
     loft(cover,[lowRing,upperRing,roof],false);
-    face(cover,roof);
+    // The fittings sit down inside pockets in the lid molding.
+    const mouths=[];
+    for(const x of solo?[0]:[-width*.29,width*.29])for(const z of solo?[-73,0,67]:[-5]){
+      const length=solo?27:174;
+      const ring=(y,w,d)=>section(y,w,d,4,z).map(([px,py,pz])=>[px+x,py,pz]);
+      const mouth=ring(crown,solo?25:27,length), floor=ring(crown-5,solo?20:22,length-6);
+      mouths.push(mouth);
+      loft(rib,[mouth,floor],false);
+      face(trim,floor);
+    }
+    flatCap(cover,roof,mouths,1);
     loft(rib,[section(crown-2,shellWidth-(solo?24:42),depth-44,13,-8),roof],false);
     const latchW=solo?29:47;
     const latchPlane=y=>frontLimit-(solo?1.95:1.85)-(y-seam)*1.35/23;
     const latch=at=>[[-latchW+12,seam-23],[latchW-12,seam-23],[latchW,seam-13],
       [latchW,seam+12],[-latchW,seam+12],[-latchW,seam-13]].map(([x,y])=>[x,y,latchPlane(y)+at]);
-    loft(trim,[latch(-.4),latch(.6)]);
+    loft(trim,[latch(-2.4),latch(.6)]);
+    for(const sign of [-1,1]){
+      const x=sign*(latchW-3), y=seam+9;
+      cylinder(trim,[x,y,latchPlane(y)-1.2],3.1,6,'x');
+      cylinder(silver,[x+sign*3.2,y,latchPlane(y)-1.2],1.6,.5,'x');
+    }
     cylinder(rubber,[0,seam+10,latchPlane(seam+10)+.5],2,latchW*1.66,'x');
     panel(silver,-latchW*.53,latchW*.53,seam+8,seam+10,latchPlane,2.40);
     for(const x of bays){
@@ -238,9 +293,9 @@ export function createBqDryModel(THREE, row){
       panel(rubber,x-8,x+6,y+8,y+10,lidFront,.81,.6);
     }
     for(const x of solo?[0]:[-width*.29,width*.29])for(const z of solo?[-depth*.29]:[-depth*.29,depth*.25]){
-      box(trim,x,height-4.1,z,26,2.2,28,5);
-      collar(rubber,[x,height-2,z],6.2,3,4);
-      collar(blue,[x,height-.8,z],4.5,3.1,1.6);
+      collar(trim,[x,height-7,z],7.4,3,6);
+      collar(blue,[x,height-3.8,z],5.1,3,2.4);
+      collar(rubber,[x,height-1.4,z],4.4,2.7,2.8);
     }
     if(solo){
       const y=base+27;
@@ -248,9 +303,10 @@ export function createBqDryModel(THREE, row){
         const x=direction>0?-width*.17:0, z=direction>0?d-1:-d+2;
         collar(trim,[x,y,z-6*direction],11,4,10,'z');
         collar(blue,[x,y,z-2*direction],6.2,3,4,'z');
-        box(rubber,x,y-9,z-3*direction,11,11,5,2);
+        collar(rubber,[x,y-5.5,z-3.8*direction],8.4,5.6,2.4,'z');
       }
     }else for(const x of bays){
+      collar(rubber,[x+6,base+17,-d+6],9.5,6.8,2.4,'z');
       collar(trim,[x,base+20,-d+7],9,3.3,8,'z');
       collar(blue,[x,base+20,-d+3.6],5.5,3,3,'z');
     }

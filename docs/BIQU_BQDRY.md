@@ -16,6 +16,9 @@ The modeled heating base includes raised air outlets, and the detached container
 shows its bottom shutters closed. The Solo side shield stays with the heating
 base. The case includes the tapered corners of its clear shell, molded ribs,
 rollers, hinges and variant-specific feedthroughs.
+The Solo lid has three separate top recesses. The Duo lid has two long
+channels with four fittings. Separating the Duo exposes its front outlets
+and raised center duct, with corresponding openings under the container.
 
 The meshes were independently modeled from [BIQU's public product material](https://biqu.equipment/products/biqu-bqdry-duo-solo).
 The published dimensions include the heating base.
