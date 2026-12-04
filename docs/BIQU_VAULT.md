@@ -2,7 +2,11 @@
 
 Layout includes Vault Main and Expansion as fixed-size filament storage racks.
 The empty rails, slot guides and leveling casters are visible in both variants.
-The weighing deck and front display belong to Vault Main.
+The weighing deck and front display belong to Vault Main. The second tier of
+Vault Main has six placements for detached BQDry Solo containers. Each
+placement accepts one container, which follows the rack as it moves or rotates.
+You can snap a container into a position while placing it or select the position
+from the container's support menu.
 Place, rotate, duplicate and save them with the room. Both are included in the
 room PNG, without loading a full printer model. Their rails are not offered as
 printer support surfaces.

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {BQDRY_MODELS,getBqDry} from '../site/layout/layout-biqu-bqdry.mjs';
+import {VAULT_SOLO_SLOTS} from '../site/layout/layout-biqu-vault.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
-import {applyAction,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,validatePlacement,worldTransform} from '../site/layout/layout-state.mjs';
+import {applyAction,createBiquVault,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,validatePlacement,worldTransform} from '../site/layout/layout-state.mjs';
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
 
@@ -88,9 +89,40 @@ for(const item of state.printers){
   await r.act({type:'undo'});
   assert.equal(serializeLayout(r.get(),catalog),text);
 }
+const vault=createBiquVault('biqu-vault-main',{id:'vault',pose:{xMm:510,zMm:900,yawDeg:90}});
+const withVault=applyAction(state,{type:'ADD_FURNITURE',furniture:vault},catalog);
+const solo=withVault.printers.find(row=>row.machineId==='biqu-bqdry-solo');
+const local=replay({initial:withVault,id:solo.id,rows:catalog,catalog,translate:createLayoutTranslator('en'),
+  getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement,serializeLayout});
+await local.act({type:'detach-bqdry',id:solo.id});
+const slot=VAULT_SOLO_SLOTS.at(-1);
+const stored=local.previewPlacement({xMm:510,zMm:900-slot.xMm,parentId:vault.id,surfaceId:slot.id,altKey:true});
+assert(stored.valid,JSON.stringify(stored.issues));
+local.placeProposal(stored);
+const containerItem=local.get().printers.find(item=>item.id==='detached');
+assert.equal(containerItem.attachment.parentId,vault.id);
+assert.equal(containerItem.attachment.surfaceId,slot.id);
+assert.equal(local.get().printers.find(item=>item.id===solo.id).attachment.parentId,'desk');
+assert.deepEqual(local.get(),parseLayout(serializeLayout(local.get(),catalog),catalog));
+ui.update(local.get(),'detached');
+const menu=container.querySelector('#layout-support');
+assert(menu.options.some(o=>o.value===JSON.stringify([vault.id,'solo-1'])));
+ui.update(local.get(),solo.id);
+assert(!container.querySelector('#layout-support').options.some(o=>o.value.includes(vault.id)));
 for(const model of BQDRY_MODELS){
   const {root,dimensions,dispose,source}=await load(model.id);
-  assert.equal(root.children.filter(child=>child.material.transparent).length,model.component==='base'?0:1);
+  assert.equal(root.children.filter(child=>child.material.transparent).length,model.component==='base'?0:2);
+  for(const mesh of root.children){
+    const {position,normal}=mesh.geometry.attributes,index=mesh.geometry.index.array;
+    assert([...position.array,...normal.array].every(Number.isFinite));
+    for(let i=0;i<index.length;i+=3){
+      const [a,b,c]=Array.from(index.subarray(i,i+3),vertex=>vertex*3);
+      const u=[0,1,2].map(k=>position.array[b+k]-position.array[a+k]);
+      const v=[0,1,2].map(k=>position.array[c+k]-position.array[a+k]);
+      const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      assert(cross.reduce((sum,value,k)=>sum+value*normal.array[a+k],0)>0,`${model.id}/${mesh.name} face ${i/3}`);
+    }
+  }
   assert.equal(source.category,'filament-dryer');
   for(const axis of ['width','depth','height'])assert(Math.abs(dimensions[axis]*1000-model.dimensionsMm[axis])<.001);
   dispose();

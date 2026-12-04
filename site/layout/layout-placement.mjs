@@ -1,6 +1,6 @@
 // Pure placement transactions for static planning envelopes, never CAD fit proofs.
 import {LIMITS, createCatalog, createDesk, createShelf, createPopStation, createBiquPopStation, resolvePrinterEquipment, applyAction, validateState,
-  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=715c299c6aa752915873';
+  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=7152590d92426a660f6d';
 import {rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 
 const MAGNET_MM = 14;
@@ -93,7 +93,11 @@ export function proposePlacement(state, input, catalog) {
   const polygon = kind === 'printer' ? equipment.footprintMm : rectangle(furniture.widthMm, furniture.depthMm);
   const grid = {...world};
   const fixedMount=kind==='printer'&&surface.fixedMount===true;
-  if(fixedMount)Object.assign(grid,{xMm:surface.xMm,zMm:surface.zMm,yawDeg:surface.yawDeg});
+  const mount=surface.mountLocal??{xMm:0,zMm:0};
+  if(fixedMount){
+    const [dx,dz]=rotateXZ([mount.xMm,mount.zMm],surface.yawDeg);
+    Object.assign(grid,{xMm:surface.xMm+dx,zMm:surface.zMm+dz,yawDeg:surface.yawDeg});
+  }
   else if (snapMm) for (const key of ['xMm', 'zMm']) grid[key] = Math.round(world[key] / snapMm) * snapMm || 0;
   function trial(pose, alignments = []) {
     try {
@@ -101,7 +105,7 @@ export function proposePlacement(state, input, catalog) {
       if (kind === 'printer') {
         const local = rotateXZ([pose.xMm - surface.xMm, pose.zMm - surface.zMm], -surface.yawDeg);
         action = {type: 'ADD_PRINTER', printer: {id, machineId, configurationId: template?.configurationId ?? null,
-          attachment: {parentId, surfaceId, xMm: fixedMount?0:local[0], zMm: fixedMount?0:local[1], yawDeg: fixedMount?0:pose.yawDeg - surface.yawDeg}}};
+          attachment: {parentId, surfaceId, xMm: fixedMount?mount.xMm:local[0], zMm: fixedMount?mount.zMm:local[1], yawDeg: fixedMount?0:pose.yawDeg - surface.yawDeg}}};
       } else action = {type: 'ADD_FURNITURE', furniture: {...furniture, pose: {xMm: pose.xMm, zMm: pose.zMm, yawDeg: pose.yawDeg}}};
       const next = applyAction(state, action, machines);
       const problems = validatePlacement(next, machines).filter(warning => !['DOOR_SWING_OBSTRUCTED','DOOR_SWING_WALL'].includes(warning.code)&&warning.entityIds.includes(id));

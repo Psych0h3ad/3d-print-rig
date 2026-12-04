@@ -1,5 +1,5 @@
-import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=be3f6b969699256a3f24';
-import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=08910605eed7338c2775';
+import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=15f7b0975e50de9753f4';
+import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';
 import {createOpeningHandles} from './layout-opening-handles.mjs?v=51cfd40ea1f9a7739c30';
@@ -7,12 +7,12 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=715c299c6aa752915873';
+import {deriveScene} from './layout-state.mjs?v=7152590d92426a660f6d';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=0e7f271c883eb7ec8844';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4908029ca70fd9b43559';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=13f907586c6d381eb6d4';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=1d4556b558332b17e8c0';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=3c75e2550d7b0b4e9588';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
@@ -395,7 +395,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }
     objectTools.style.top=`${Math.max(Math.min(100,height),Math.min(height-12,bottom))}px`;
     const entity=entityInfo(selectedId),row=entity?.machineId?catalogMachine(entity.machineId):null,dimensions=row?.dimensionsMm;
-    const mountLocked=entity?.type==='printer'&&derived.furniture.some(f=>f.id===entity.parentId&&f.type==='popstation_mini');
+    const mountLocked=entity?.type==='printer'&&derived.surfaces.some(surface=>
+      surface.parentId===entity.parentId&&surface.surfaceId===entity.surfaceId&&surface.fixedMount);
     for(const button of [rotateLeft,rotateRight,rotateHandle])button.disabled=!!mountLocked;
     if(entity){selectedName.textContent=selectedLabel(entity);selectedName.title=selectedName.textContent;selectedSize.textContent=[entity.widthMm??row?.widthMm??dimensions?.width,entity.depthMm??row?.depthMm??dimensions?.depth,entity.heightMm??row?.heightMm??dimensions?.height].map(n=>Math.round(n)).join(' × ')+` ${t('common.mm')}`;selectedSize.title=t('layout.dimensions');}
     objectTools.setAttribute('aria-label',t('layout.rotationControls'));objectTools.title=t('layout.rotationHint');
@@ -588,6 +589,15 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function placementPoint(event){
     scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);eventPoint(event);
     let best=null;
+    if(placing?.kind==='printer')for(const slot of derived.surfaces){
+      if(!slot.mountLocal||slot.mountMachineId!==placing.machineId)continue;
+      const y=isPlan()?0:slot.positionM.y,p=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());
+      if(!p)continue;
+      const dx=p.x-slot.positionM.x,dz=p.z-slot.positionM.z,c=Math.cos(slot.yawRad),s=Math.sin(slot.yawRad);
+      if(Math.abs(c*dx-s*dz)>slot.widthM/2||Math.abs(s*dx+c*dz)>slot.depthM/2)continue;
+      const distance=raycaster.ray.origin.distanceToSquared(p);
+      if(!best||distance<best.distance)best={point:p,parentId:slot.parentId,surfaceId:slot.surfaceId,distance};
+    }
     if(placing?.kind==='printer')for(const e of derived.furniture)for(const board of e.boards){
       const y=isPlan()?0:board.topYM,p=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());if(!p)continue;
       const dx=p.x-e.positionM.x,dz=p.z-e.positionM.z,c=Math.cos(e.yawRad),s=Math.sin(e.yawRad),x=c*dx-s*dz,z=s*dx+c*dz;

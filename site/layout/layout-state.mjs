@@ -1,4 +1,4 @@
-import {getBiquVault} from './layout-biqu-vault.mjs?v=08910605eed7338c2775';
+import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';
@@ -129,6 +129,13 @@ function attachmentCheck(a, path, furniture, errors, machineId) {
   const parent = furniture.find(f => f?.id === a.parentId);
   if (!parent) { issue(errors, 'UNKNOWN_PARENT', `${path}.parentId`, {parentId: a.parentId}); return; }
   if (parent.type === 'popstation_mini_biqu_v1') { issue(errors,'UNKNOWN_SURFACE',`${path}.surfaceId`,{surfaceId:a.surfaceId}); return; }
+  if(parent.type==='storage'){
+    const slot=getVaultSoloSlot(parent.modelId,a.surfaceId);
+    if(!slot)issue(errors,'UNKNOWN_SURFACE',`${path}.surfaceId`,{surfaceId:a.surfaceId});
+    else if(machineId!==VAULT_SOLO_MACHINE_ID)issue(errors,'VAULT_SOLO_ONLY',path);
+    else if(a.xMm!==slot.xMm||a.zMm!==slot.zMm||a.yawDeg!==0)issue(errors,'VAULT_SLOT_FIXED',path);
+    return;
+  }
   if (parent.type === 'popstation_mini') {
     if(a.surfaceId!=='top')issue(errors,'UNKNOWN_SURFACE',`${path}.surfaceId`,{surfaceId:a.surfaceId});
     if(machineId!==U1_LAYOUT_MACHINE_ID)issue(errors,'POPSTATION_U1_ONLY',path);
@@ -207,6 +214,15 @@ export function validateState(state, catalog = []) {
   for(const parent of furniture.filter(f=>f?.type==='popstation_mini')){
     const children=printers.filter(p=>p?.attachment?.parentId===parent.id);
     if(children.length>1)issue(errors,'POPSTATION_CAPACITY','printers',{parentId:parent.id,capacity:1});
+  }
+  const occupiedVaultSlots=new Set();
+  for(const p of printers){
+    const parent=furniture.find(f=>f?.id===p?.attachment?.parentId);
+    const slot=getVaultSoloSlot(parent?.modelId,p?.attachment?.surfaceId);
+    if(!slot)continue;
+    const key=JSON.stringify([parent.id,slot.id]);
+    if(occupiedVaultSlots.has(key))issue(errors,'VAULT_SLOT_OCCUPIED','printers',{parentId:parent.id,surfaceId:slot.id});
+    occupiedVaultSlots.add(key);
   }
   if (state.groups !== undefined) {
     if (!Array.isArray(state.groups) || state.groups.length > LIMITS.maxGroups) issue(errors, 'GROUP_LIMIT', 'groups');
@@ -395,7 +411,11 @@ function affectedEntities(state, next, action) {
   return []; // Deletion/detach does not silently repair an imported invalid placement.
 }
 function localPrinterPolygon(p, machines, state) { return transformPolygon(printerEquipment(state,p,machines).footprintMm, p.attachment); }
-function supportPolygon(parent) { return parent.type==='popstation_mini'?POPSTATION_MINI.supportPolygonMm:rectangle(parent.widthMm,parent.depthMm); }
+function supportPolygon(parent,surfaceId) {
+  const slot=getVaultSoloSlot(parent.modelId,surfaceId);
+  if(slot)return transformPolygon(rectangle(slot.widthMm,slot.depthMm),{...slot,yawDeg:0});
+  return parent.type==='popstation_mini'?POPSTATION_MINI.supportPolygonMm:rectangle(parent.widthMm,parent.depthMm);
+}
 function printerSupportPolygon(p,machines,state) {const m=printerEquipment(state,p,machines);return m.supportFootprintMm??m.footprintMm;}
 function localPrinterSupportPolygon(p,machines,state) {return transformPolygon(printerSupportPolygon(p,machines,state),p.attachment);}
 function containmentIssues(state, scene, machines, ids) {
@@ -405,7 +425,7 @@ function containmentIssues(state, scene, machines, ids) {
   for (const p of state.printers) if (wanted.has(p.id) && p.attachment.parentId !== null) {
     const parent = state.furniture.find(f => f.id === p.attachment.parentId);
     // Compare in parent-local coordinates: a rotated shared edge is still a shared edge.
-    if (!polygonContains(supportPolygon(parent), localPrinterSupportPolygon(p, machines, state)))
+    if (!polygonContains(supportPolygon(parent,p.attachment.surfaceId), localPrinterSupportPolygon(p, machines, state)))
       result.push({code: 'SURFACE_OVERHANG', path: 'action', params: {entityIds: [p.id, parent.id]}});
   }
   return result;
@@ -469,8 +489,8 @@ function restrictPlacementChange(state, next, action, machines) {
     const parent = next.furniture.find(f => f.id === current.attachment.parentId);
     const oldParent = old && state.furniture.find(f => f.id === old.attachment.parentId);
     const sameSurface = oldParent && old.attachment.parentId === current.attachment.parentId && old.attachment.surfaceId === current.attachment.surfaceId;
-    const outer = supportPolygon(parent), polygon = localPrinterSupportPolygon(current, machines, next);
-    const oldOuter = sameSurface ? supportPolygon(oldParent) : null;
+    const outer = supportPolygon(parent,current.attachment.surfaceId), polygon = localPrinterSupportPolygon(current, machines, next);
+    const oldOuter = sameSurface ? supportPolygon(oldParent,old.attachment.surfaceId) : null;
     const oldPolygon = sameSurface ? localPrinterSupportPolygon(old, machines, state) : null;
     const surfacePath = sameSurface && old.machineId === current.machineId && samePolygon(oldOuter, outer)
       ? () => rigidMotionStaysInside(outer, printerSupportPolygon(current,machines,next), old.attachment, current.attachment) : null;
@@ -517,6 +537,10 @@ function sumAtMost(a, b, limit) {
 function applyPrinterMove(state, printer, xMm, zMm, machines, parent) {
   const a = printer.attachment;
   if(parent?.type==='popstation_mini'&&(xMm!==0||zMm!==0))fail('POPSTATION_MOUNT_FIXED','action',{entityIds:[printer.id,parent.id]});
+  if(getVaultSoloSlot(parent?.modelId,a.surfaceId)){
+    if(xMm!==a.xMm||zMm!==a.zMm)fail('VAULT_SLOT_FIXED','action',{entityIds:[printer.id,parent.id]});
+    return state;
+  }
   if (parent && numberOK(xMm, -LIMITS.maxCoordinateMm, LIMITS.maxCoordinateMm)
     && numberOK(zMm, -LIMITS.maxCoordinateMm, LIMITS.maxCoordinateMm) && (xMm !== a.xMm || zMm !== a.zMm)) {
     const inside = printerSupportPolygon(printer,machines,state).every(p => {
@@ -605,7 +629,7 @@ export function resolveWorldMove(state, {id, x, z}, catalog = [], {snapMm = 10, 
           return sumAtMost(goal.x,x,support.widthMm/2)&&sumAtMost(-goal.x,-x,support.widthMm/2)
             &&sumAtMost(goal.z,z,support.depthMm/2)&&sumAtMost(-goal.z,-z,support.depthMm/2);
         }))return false;
-        if(!rigidMotionStaysInside(supportPolygon(support),contact,a,{...a,xMm:goal.x,zMm:goal.z}))return false;
+        if(!rigidMotionStaysInside(supportPolygon(support,a.surfaceId),contact,a,{...a,xMm:goal.x,zMm:goal.z}))return false;
       }
       const endpoints=new Map();
       for(const [entityId,local]of locals){
@@ -656,7 +680,7 @@ export function resolveWorldMove(state, {id, x, z}, catalog = [], {snapMm = 10, 
   if(parent){
     // Prefer exact support-local tangents before any parallel room tangent;
     // converting a shared rotated edge back to local can add a false normal.
-    domains.unshift([supportPolygon(parent),localPrinterSupportPolygon(best.printers.find(p=>p.id===id),machines,best),true]);
+    domains.unshift([supportPolygon(parent,printer.attachment.surfaceId),localPrinterSupportPolygon(best.printers.find(p=>p.id===id),machines,best),true]);
   }
   const obstacleMotion=prepareCollisionMotion(scene,ids,worldTransform(best,id,machines));
   const obstacleTangents=obstacleMotion.tangents(worldTransform(best,id,machines));
@@ -684,7 +708,7 @@ function rotateInPlace(state,id,goal,machines,exactLocalYaw=null){
   const ids=furniture?[id,...state.printers.filter(p=>p.attachment.parentId===id).map(p=>p.id)]:[id];
   const local=furniture?rectangle(furniture.widthMm,furniture.depthMm):printerEquipment(state,printer,machines).footprintMm;
   const locals=new Map([[id,local],...(furniture?state.printers.filter(p=>p.attachment.parentId===id).map(p=>[p.id,localPrinterPolygon(p,machines,state)]):[])]);
-  const surface=parent&&supportPolygon(parent),contact=printer&&printerSupportPolygon(printer,machines,state);
+  const surface=parent&&supportPolygon(parent,printer.attachment.surfaceId),contact=printer&&printerSupportPolygon(printer,machines,state);
   const collision=prepareCollisionMotion(deriveScene(state,machines),ids,origin,locals);
   const delta=goal-origin.yawDeg,count=Math.max(1,Math.ceil(Math.abs(delta)/90));
   let next=state,previous=origin;
@@ -734,7 +758,7 @@ export function resolveWorldRotation(state, input, catalog = [], options = {}) {
     if (placementViolations(state, machines).some(e => ids.includes(e.entityIds[0]))) return false;
     const local = furniture ? rectangle(furniture.widthMm, furniture.depthMm) : printerEquipment(state,printer,machines).footprintMm;
     const followers = furniture ? state.printers.filter(p => p.attachment.parentId === id).map(p => localPrinterPolygon(p, machines, state)) : [];
-    const surface = parent && supportPolygon(parent), supportLocal=printer&&printerSupportPolygon(printer,machines,state);
+    const surface = parent && supportPolygon(parent,printer.attachment.surfaceId), supportLocal=printer&&printerSupportPolygon(printer,machines,state);
     const accepted = (goal,from=state) => {
       try { return rotateInPlace(from,id,goal,machines,goal===target?targetLocalYawDeg:null); }
       catch (error) {
@@ -881,6 +905,15 @@ function surfaceUnchecked(state, parentId, surfaceId) {
       positionM: {x: 0, y: 0, z: 0}, yawRad: 0, polygonMm: copy(state.room.polygonMm), worldEnvelopeMm: copy(state.room.polygonMm)};
   }
   const f = requireEntity(state.furniture, parentId, 'parentId');
+  const slot=getVaultSoloSlot(f.modelId,surfaceId);
+  if(slot){
+    const polygonMm=supportPolygon(f,surfaceId);
+    const [dx,dz]=rotateXZ([slot.xMm,slot.zMm],f.pose.yawDeg),{heightMm}=slot;
+    return {parentId,surfaceId,heightMm,...f.pose,positionM:{x:(f.pose.xMm+dx)/1000,y:heightMm/1000,z:(f.pose.zMm+dz)/1000},
+      yawRad:f.pose.yawDeg*Math.PI/180,polygonMm,worldEnvelopeMm:transformPolygon(polygonMm,f.pose),
+      furnitureType:f.type,mountMachineId:VAULT_SOLO_MACHINE_ID,fixedMount:true,capacity:1,
+      mountLocal:{xMm:slot.xMm,zMm:slot.zMm},widthM:slot.widthMm/1000,depthM:slot.depthMm/1000};
+  }
   if(f.type==='popstation_mini'){
     if(surfaceId!=='top')fail('UNKNOWN_SURFACE','surfaceId',{surfaceId});
     const polygonMm=copy(POPSTATION_MINI.supportPolygonMm),heightMm=POPSTATION_MINI.topMm;
@@ -909,6 +942,7 @@ export function deriveScene(state, catalog = []) {
   assertState(state, machines);
   const surfaces = [surfaceUnchecked(state, null, 'floor')];
   const furniture = state.furniture.map(f => {
+    if(f.modelId==='biqu-vault-main')for(const slot of VAULT_SOLO_SLOTS)surfaces.push(surfaceUnchecked(state,f.id,slot.id));
     const boards = (f.type === 'desk' ? [{id: 'top', topMm: f.heightMm}] : f.type==='popstation_mini'?[{id:'top',topMm:POPSTATION_MINI.topMm}]:['storage','popstation_mini_biqu_v1'].includes(f.type)?[]:f.levels).map(l => {
       if(f.type==='popstation_mini'){
         surfaces.push(surfaceUnchecked(state,f.id,'top'));
@@ -960,7 +994,7 @@ export function validatePlacement(state, catalog = []) {
     const s = scene.surfaces.find(s => s.parentId === p.parentId && s.surfaceId === p.surfaceId);
     const parent = state.furniture.find(f => f.id === p.parentId);
     const source = state.printers.find(e => e.id === p.id), machines = catalogOf(catalog);
-    if (!polygonContains(supportPolygon(parent), localPrinterSupportPolygon(source, machines, state))) warn('SURFACE_OVERHANG', [p.id, p.parentId], {surfaceId: p.surfaceId});
+    if (!polygonContains(supportPolygon(parent,p.surfaceId), localPrinterSupportPolygon(source, machines, state))) warn('SURFACE_OVERHANG', [p.id, p.parentId], {surfaceId: p.surfaceId});
     if (parent.type === 'shelf') for (const level of parent.levels) {
       const bottom = level.topMm - parent.boardThicknessMm;
       if (level.topMm > s.heightMm && p.verticalRangeMm[1] > bottom && p.verticalRangeMm[0] < level.topMm
