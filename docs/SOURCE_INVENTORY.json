@@ -55,8 +55,8 @@
     },
     {
       "path": "docs/BIQU_BQDRY.md",
-      "bytes": 1759,
-      "sha256": "cc5469da6cb432a1035cddd5324c27f617a53fe7b7fedfac1b9ea0855944fb5d"
+      "bytes": 1814,
+      "sha256": "eab11be0d51fa829142d0d6dcdb4b8cb4e46d7d79efe8e07c968c1ae3b7fddb2"
     },
     {
       "path": "docs/BIQU_VAULT.md",
@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1414793,
-      "sha256": "2873c1e7df31c985e12a6a4ef20b936c255edb0f31a49dbd3243a938bb3a565e"
+      "sha256": "ae08c325ea1047e52b576986ea83cf31bfa0bcd9eec339d9af8fd3b901e9e115"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2220,8 +2220,8 @@
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
-      "bytes": 8491,
-      "sha256": "f76d80057e8a4f471b7b491d91b04bf40ad779d52fa4d09dc1edee51da7d246f"
+      "bytes": 9495,
+      "sha256": "987f9aa022e95ddc8d37fc1f8b3a6d96edfcb9b1337abc5122df2d56b4d9834e"
     },
     {
       "path": "scripts/test_layout_biqu_assets.mjs",
@@ -6251,12 +6251,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10740,
-      "sha256": "988087c6728c319c560a88b9f68802ce466eae2b59d83db1fc8d6700695a214f"
+      "sha256": "5cd77d27dc19d1bc7dd7eab6808446dbf3b855e10273518c03e6e6b40902a917"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 52550,
-      "sha256": "ad873f022ffd4e438e8b11fd29fae893a1baf04eda1e0f9c6a3f1f6511cc04af"
+      "sha256": "c8a33d23cbb9e28f5afa2d1c50877af9ee27bce47365aa12466704796e3f63e6"
     },
     {
       "path": "site/layout/layout-biqu-appearance.mjs",
@@ -6265,8 +6265,8 @@
     },
     {
       "path": "site/layout/layout-biqu-bqdry.mjs",
-      "bytes": 12213,
-      "sha256": "15f7b0975e50de9753f4c4d0ebdccbdd9c36afd9d72ca8dcdc68edcb85c8f937"
+      "bytes": 13994,
+      "sha256": "25af03186703a05a7d2cdcde0433fd0e4c976f95ef575ba03bdfd18d22217132"
     },
     {
       "path": "site/layout/layout-biqu-display.mjs",
@@ -6371,7 +6371,7 @@
     {
       "path": "site/layout/layout-machine-loader.mjs",
       "bytes": 7601,
-      "sha256": "c96d0c5363bbbaa068bbe92ffda48cd36d3f8994e58bdb64ad9c7752f9895e6e"
+      "sha256": "18b9533838cb28819b22bc2b0fcd0b698811506508c7f68a9b5dbc06673efaf7"
     },
     {
       "path": "site/layout/layout-opening-blueprint.css",
@@ -6461,7 +6461,7 @@
     {
       "path": "site/layout/layout-renderer.mjs",
       "bytes": 99730,
-      "sha256": "a6e755bc5d5d50b68cbd339db010ff3377e57ec7b02ae234fa8681a1dbe1493e"
+      "sha256": "7dd05ff9342536888917fd2e822286e07c890834a98e130cf0ece1b0cf4a3cdc"
     },
     {
       "path": "site/layout/layout-room-editor.css",

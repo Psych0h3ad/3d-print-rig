@@ -123,6 +123,26 @@ for(const model of BQDRY_MODELS){
       assert(cross.reduce((sum,value,k)=>sum+value*normal.array[a+k],0)>0,`${model.id}/${mesh.name} face ${i/3}`);
     }
   }
+  if(model.id==='biqu-bqdry-solo-base'){
+    const guard=root.children.find(child=>child.name==='heater housing').geometry.attributes.position;
+    const containerHalf=getBqDry('biqu-bqdry-solo-container').dimensionsMm.width/2000;
+    let crownVertices=0;
+    for(let i=0;i<guard.count;i++)if(guard.getY(i)>.125){
+      assert(guard.getX(i)>containerHalf&&guard.getZ(i)<0,'Solo base shield must sit behind and outside the container side');
+      crownVertices++;
+    }
+    assert(crownVertices>0,'The Solo base must retain its raised side shield after separation');
+  }
+  if(model.id==='biqu-bqdry-duo'){
+    const cover=root.children.find(child=>child.name==='smoked cover').geometry.attributes.position;
+    let rim=0,roof=0;
+    for(let i=0;i<cover.count;i++){
+      const y=cover.getY(i),x=Math.abs(cover.getX(i));
+      if(y>.326)roof=Math.max(roof,x);
+      if(y>.254&&y<.256)rim=Math.max(rim,x);
+    }
+    assert(roof>0&&rim-roof>.019,'Duo lid’s upper corners must narrow toward the roof');
+  }
   assert.equal(source.category,'filament-dryer');
   for(const axis of ['width','depth','height'])assert(Math.abs(dimensions[axis]*1000-model.dimensionsMm[axis])<.001);
   dispose();

@@ -1,4 +1,4 @@
-import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=15f7b0975e50de9753f4';
+import {createBqDryModel} from './layout-biqu-bqdry.mjs?v=25af03186703a05a7d2c';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=45d56b8943c0cb2e984c';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';
