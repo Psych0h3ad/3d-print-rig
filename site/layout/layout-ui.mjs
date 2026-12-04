@@ -1,7 +1,7 @@
-import {BIQU_VAULTS,getBiquVault} from './layout-biqu-vault.mjs?v=0686704888e26bb93fe5';
-import {createBiquVault} from './layout-state.mjs?v=1f902532350db5929ff8';
+import {BIQU_VAULTS,getBiquVault} from './layout-biqu-vault.mjs?v=08910605eed7338c2775';
+import {createBiquVault} from './layout-state.mjs?v=715c299c6aa752915873';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=1f902532350db5929ff8';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=715c299c6aa752915873';
 import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -29,6 +29,7 @@ const PATHS = {
   desk: 'M3 9h18M4 9V6h16v3M5 9v12M19 9v12',
   shelf: 'M4 3h16v18H4ZM4 9h16M4 15h16',
   popstation_mini: 'M4 4h16v17H4ZM4 7h16M7 10v7m10-7v7M12 7v14',
+  dryer: 'M6 3h12l2 4v13H4V7Zm-2 13h16M10 18h4M4 7h16',
   printer: 'M5 3h14v18H5ZM5 7h14M8 17h8M12 7v6m-2 0h4l-2 3Z',
   plus: 'M12 5v14M5 12h14',
   duplicate: 'M8 8h13v13H8ZM4 16H3V3h13v1',
@@ -461,6 +462,10 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
   furnitureAdd.append(button('layout.addBiquPopStation',()=>emit({type:'add',kind:'popstation_mini'}),'popstation_mini'));
   for(const [i,rack]of BIQU_VAULTS.entries())furnitureAdd.append(button(i?'layout.addVaultExpansion':'layout.addVaultMain',()=>emit({type:'add',kind:'storage',copy:createBiquVault(rack.id)}),'shelf'));
   for(const [i,rack]of WHALEN_RACKS.entries())furnitureAdd.append(button(i?'layout.addWhalen77':'layout.addWhalen48',()=>emit({type:'add',kind:'shelf',copy:createWhalenRack(rack.id)}),'shelf'));
+  for(const dryer of machines.filter(row=>row.component==='assembled')){
+    const label=dryer.variant==='solo'?'layout.bqdry.solo':'layout.bqdry.duo';
+    furnitureAdd.append(button(label,()=>emit({type:'add',kind:'printer',machineId:dryer.id}),'dryer'));
+  }
   addSection.append(furnitureAdd);
   const search = el('input', 'layout-catalog-search'); search.type = 'search';search.id='layout-catalog-search';
   search.placeholder = tr('layout.searchPrinters'); search.setAttribute('aria-label', tr('layout.searchPrinters'));
@@ -472,6 +477,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const old = machineSelect.value, query = search.value.trim().toLocaleLowerCase();
     machineSelect.replaceChildren();
     for (const m of machines) {
+      if(m.category==='filament-dryer')continue;
       const label = machineLabel(m);
       if (query && !`${label} ${m.id}`.toLocaleLowerCase().includes(query)) continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
@@ -600,8 +606,11 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const key=expanded?'layout.browser.hideItems':'layout.browser.showItems';copy(browserToggle.querySelector('span'),key);browserToggle.dataset.layoutLabel=key;browserToggle.setAttribute('aria-label',tr(key));
   }
 
-  function machineLabel(m) { return String(m?.label || m?.name || m?.title || m?.id || ''); }
-  function selectedSourceURL(m){return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function machineLabel(m) {
+    if(m?.category==='filament-dryer'&&m.component!=='assembled')return tr(`layout.bqdry.${m.component}`,{name:m.label});
+    return String(m?.label || m?.name || m?.title || m?.id || '');
+  }
+  function selectedSourceURL(m){if(m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -615,7 +624,11 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
     const printers=(state?.printers||[]).filter(p=>furnitureIds.has(p.attachment?.parentId)||(p.attachment?.parentId===null&&p.attachment.surfaceId==='floor'&&rootIds.has(p.id)));
     return [...furniture,...printers];
   }
-  function counts(all) { return {furniture:all.filter(e=>!('machineId' in e)).length,printers:all.filter(e=>'machineId' in e).length}; }
+  function isDryer(e){return byMachine.get(e.machineId)?.category==='filament-dryer';}
+  function counts(all) {
+    const printers=all.filter(e=>'machineId' in e&&!isDryer(e)).length;
+    return {furniture:all.length-printers,printers};
+  }
   function prunePickedRoots() {
     const available=new Set(roots().map(e=>e.id));
     for(const id of pickedRoots)if(!available.has(id))pickedRoots.delete(id);
@@ -662,8 +675,9 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
       listKey=key; list.replaceChildren();memberChecks.clear();
       for(const [id,row]of browserRows)if(row.type!=='units')browserRows.delete(id);
       for(const e of all){
-        const li=el('li','layout-object-row'), b=button('layout.selectObject',()=>selectObject(e.id),e.type||'printer');
-        b.className='layout-object-button'; b.dataset.layoutEntity=e.id;b.replaceChildren(icon(e.type||'printer'));
+        const iconName=isDryer(e)?'dryer':e.type||'printer';
+        const li=el('li','layout-object-row'), b=button('layout.selectObject',()=>selectObject(e.id),iconName);
+        b.className='layout-object-button'; b.dataset.layoutEntity=e.id;b.replaceChildren(icon(iconName));
         const c=el('span','layout-object-copy');c.append(el('span','layout-object-name',title(e)));b.append(c);
         b.setAttribute('aria-label',title(e));
         if(rootIds.has(e.id)){
@@ -681,7 +695,7 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
         }else li.classList.add('layout-object-child');
         const parent=state.furniture?.find(f=>f.id===e.attachment?.parentId),unit=assignedGroup(e.id);
         if(parent)c.append(el('span','layout-object-detail',`${title(parent)}${unit?` · ${unitTitle(unit)}`:''}`));
-        browserRows.set(e.id,{node:li,type:'machineId'in e?'printers':'furniture',entity:e});
+        browserRows.set(e.id,{node:li,type:'machineId'in e&&!isDryer(e)?'printers':'furniture',entity:e});
         li.append(b);list.append(li);
       }
     }
@@ -791,11 +805,15 @@ export function createLayoutUI({container, onAction, t, catalog = [], onReveal =
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
+      if(isDryer(e)){
+        if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
+        editor.append(copy(el('p','layout-help'),'layout.bqdry.notice'));
+      }
       if(m?.id==='snapmaker_u1_layout_reference')editor.append(copy(el('p','layout-help'),mounted?'layout.u1Mounted':'layout.u1Standalone'),copy(el('p','layout-help'),'layout.u1OperatingHeight'));
       const href=selectedSourceURL(m);
       if(href){
         const link=el('a','layout-printer-source-link');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
-        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),'layout.openPrinterSources'));editor.append(link);
+        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),isDryer(e)?'layout.equipmentSources':'layout.openPrinterSources'));editor.append(link);
       }
     }
     if(e.type==='storage'){

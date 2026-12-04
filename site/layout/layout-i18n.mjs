@@ -13,6 +13,12 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+  ["layout.bqdry.solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo"],
+  ["layout.bqdry.duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo"],
+  ["layout.bqdry.container", "{name} container", "{name} 収納容器", "Recipiente {name}", "{name} 보관 용기", "Контейнер {name}", "{name} Behälter"],
+  ["layout.bqdry.base", "{name} heating base", "{name} 加熱ベース", "Base calefactora {name}", "{name} 가열 받침대", "Основание {name}", "{name} Heizsockel"],
+  ["layout.bqdry.split", "Detach container", "収納容器を取り外す", "Separar recipiente", "보관 용기 분리", "Снять контейнер", "Behälter abnehmen"],
+  ["layout.bqdry.notice", "Placement reference; component dimensions are estimated.", "配置用の外観モデルです。分離時の寸法は推定値です。", "Referencia de colocación. Las medidas de las piezas son estimadas.", "배치용 모델입니다. 분리한 부품의 치수는 추정값입니다.", "Модель для планировки. Размеры деталей приблизительные.", "Planungsmodell mit geschätzten Einzelmaßen."],
   ["layout.addVaultMain", "BIQU Vault Main", "BIQU Vault 本体", "BIQU Vault principal", "BIQU Vault 본체", "BIQU Vault — основной", "BIQU Vault Hauptrack"],
   ["layout.addVaultExpansion", "BIQU Vault Expansion", "BIQU Vault 拡張ラック", "BIQU Vault ampliación", "BIQU Vault 확장 랙", "BIQU Vault — расширение", "BIQU Vault Erweiterungsrack"],
   ["layout.vaultNotice", "Exterior modeled independently from official dimensions and photos. Details are estimated. Filament storage only; no printer support surfaces.", "公式の外形寸法と写真を基に独自作成した外観モデルです。細部は推定です。フィラメント用のためプリンターの支持面はありません。", "Exterior modelado de forma independiente a partir de dimensiones y fotos oficiales. Los detalles son estimados. Solo para filamento; sin superficies de apoyo para impresoras.", "공식 치수와 사진을 바탕으로 독립 제작한 외관 모델입니다. 세부 형상은 추정입니다. 필라멘트 보관용이며 프린터 지지면은 없습니다.", "Внешняя модель создана независимо по официальным размерам и фотографиям. Детали приблизительные. Только хранение филамента; опоры для принтеров не предусмотрены.", "Eigenständig nach offiziellen Maßen und Fotos erstelltes Außenmodell. Details sind geschätzt. Nur Filamentlagerung; keine Stellflächen für Drucker."],

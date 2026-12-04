@@ -78,7 +78,7 @@ export async function auditAssets(opts){
  // Run the extra placement/serialization witnesses sequentially in this job.
  const u1Bottom=await auditU1Bottom(opts);assert.equal(u1Bottom.passed,true,'U1 bottom audit failed');
  const sourceInputs={...prepared.sourceInputs,...sourceHashes(site,['layout/layout-equipment.mjs','layout/layout-machine-loader.mjs',
-  'layout/layout-equipment-transfer.mjs','layout/layout-equipment-mesh.mjs','layout/layout-renderer.mjs','viewer/vendor-r180/GLTFLoader.js','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'])};
+  'layout/layout-equipment-transfer.mjs','layout/layout-equipment-mesh.mjs','layout/layout-renderer.mjs','layout/layout-biqu-bqdry.mjs','layout/layout-biqu-vault.mjs','viewer/vendor-r180/GLTFLoader.js','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'])};
  return {schema:'layout-equipment-actual-asset-audit-v2',passed:prepared.triangleFindings.length===0,findings:prepared.triangleFindings,checks,assets:receipts,sourceInputs,
   auditInputFiles:context.auditInputFiles,plateAttribution:prepared.plateAttribution,loads:reports,u1Bottom,preview:{model:equipment.LAYOUT_EQUIPMENT_PREVIEW_MODEL,geometries:used.size,arrayReceipts:prepared.arrayReceipts,triangles:prepared.previewTriangles,productionRenderer:rendererPreview,body:prepared.descriptor.body,gzip:prepared.descriptor.gzip},
   representationComparison:{basis:'Catalog-declared simplified exterior preview versus full GLB; distinct prepared representations',differences:representationDifferences},

@@ -1,4 +1,4 @@
-import {getBiquVault} from './layout-biqu-vault.mjs?v=0686704888e26bb93fe5';
+import {getBiquVault} from './layout-biqu-vault.mjs?v=08910605eed7338c2775';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';

@@ -69,7 +69,8 @@ EQUIPMENT_METADATA = tuple(EQUIPMENT_PREFIX + name for name in (
     'U1_BED_SOURCE_RECEIPT.json', 'Snapmaker_OrcaSlicer_LICENSE.txt'))
 EQUIPMENT_COMMON_SOURCES = (*EQUIPMENT_METADATA, LAYOUT_EQUIPMENT_SOURCE,
     'layout/layout-equipment-transfer.mjs', 'layout/layout-equipment-mesh.mjs',
-    'layout/layout-renderer.mjs', 'viewer/vendor-r180/three.module.js',
+    'layout/layout-renderer.mjs', 'layout/layout-biqu-bqdry.mjs', 'layout/layout-biqu-vault.mjs',
+    'viewer/vendor-r180/three.module.js',
     'viewer/vendor-r180/three.core.js')
 EQUIPMENT_AUDIT_SOURCES = {
     LAYOUT_EQUIPMENT_AUDITS[0]: (*EQUIPMENT_COMMON_SOURCES, 'layout/layout-geometry.mjs'),
