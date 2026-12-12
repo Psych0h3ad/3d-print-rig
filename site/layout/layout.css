@@ -1,20 +1,20 @@
 :root {
   font-family: Inter, 'Segoe UI', 'Yu Gothic UI', sans-serif;
   font-size: 14px;
-  color: #293b49;
+  color: #10131b;
   background: #eef0f1;
   color-scheme: light;
   --paper: #ffffff;
-  --line: #d7dee0;
-  --muted: #596c75;
-  --ink: #253940;
-  --accent: #246f82;
-  --layout-soft: #f3f5f5;
-  --layout-selected: #e7f0f2;
+  --line: #d4dae4;
+  --muted: #525c70;
+  --ink: #10131b;
+  --accent: #2549c4;
+  --layout-soft: #f2f4f8;
+  --layout-selected: #e9efff;
   --layout-scene: #e9edef;
   --layout-warn: #89601e;
   --layout-error: #b34343;
-  --layout-action: #246c80;
+  --layout-action: #244eff;
   --layout-on-action: #ffffff;
   --layout-shadow: none;
 }
@@ -25,19 +25,19 @@ body[data-layout-ready="true"] .layout-app { position: fixed; inset: 0; overflow
 body.night, :root[data-theme="dark"] {
   color-scheme: dark;
   color: #dce5ee;
-  background: #111a24;
-  --paper: #1c262b;
-  --line: #36474e;
-  --muted: #a8b8bf;
-  --ink: #e2eaec;
-  --accent: #8dccd7;
-  --layout-soft: #232f35;
-  --layout-selected: #29464f;
+  background: #101218;
+  --paper: #191d26;
+  --line: #343b4b;
+  --muted: #b8c2d7;
+  --ink: #f4f6fc;
+  --accent: #90aeff;
+  --layout-soft: #222735;
+  --layout-selected: #2c3449;
   --layout-scene: #172329;
   --layout-warn: #e5c380;
   --layout-error: #f3a3a3;
-  --layout-action: #8dccd7;
-  --layout-on-action: #142a35;
+  --layout-action: #90aeff;
+  --layout-on-action: #141720;
   --layout-shadow: none;
 }
 button, input, select, textarea { font: inherit; color: inherit; }

@@ -1,4 +1,4 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=b4627744c21b6a784eb3';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=76b7122f12be12bd185b';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 import {setupLayoutNavigation} from './layout-nav.mjs?v=71024d33e479f0822497';
 ensureWorkspaceEntry(import.meta.url);

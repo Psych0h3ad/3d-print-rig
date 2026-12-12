@@ -1,4 +1,4 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=b4627744c21b6a784eb3';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=76b7122f12be12bd185b';
 import {setupLayoutNavigation} from './layout-nav.mjs?v=71024d33e479f0822497';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=def15e6e5867393ab8db';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=2e376566920474c0f57c';

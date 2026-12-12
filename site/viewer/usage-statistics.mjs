@@ -64,7 +64,7 @@ export function setupUsageStatistics(container, {
   }
   if (!document.querySelector('link[data-usage-statistics]')) {
     const style = document.createElement('link');
-    style.rel = 'stylesheet'; style.href = new URL('./usage-statistics.css?v=a56b6e0d3268434ac7aa', import.meta.url).href;
+    style.rel = 'stylesheet'; style.href = new URL('./usage-statistics.css?v=f74963b7a58dbe282ec7', import.meta.url).href;
     style.setAttribute('data-usage-statistics', ''); document.head.append(style);
   }
 
