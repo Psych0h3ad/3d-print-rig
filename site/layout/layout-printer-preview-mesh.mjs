@@ -9,6 +9,75 @@ const fail = message => Object.assign(new Error(`Printer preview mesh: ${message
 const bytesOf = geometry => Object.values(geometry.attributes).reduce((n, a) => n + a.array.byteLength, 0)
   + (geometry.index?.array.byteLength ?? 0);
 
+// Normalized face coordinates travel with the merged boxes. The markings
+// remain visual cues: no new pick targets, textures, geometry or model loads.
+function surfaceCode(role, size, nx, ny, nz) {
+  const [x,y,z]=size;
+  if(role==='bracket'||role==='rail')return 0;
+  if(role==='bed'||role==='bed-cue')return ny>0?2:0;
+  if(role==='head'||role==='head-cue')return nz>0&&x>.025&&y>.025?3:0;
+  if(role==='display')return nz>0?4:0;
+  if(role==='motor')return ny===0?5:0;
+  if(role==='base'||role==='base-cue')return ny===0&&(nx?z:x)>y*1.5?6:0;
+  if(role==='panel'||role==='panel-cue'||role==='rear-panel-cue')return 0;
+  const a=nx?z:x,b=ny?z:y;
+  return Math.min(a,b)<.048&&Math.max(a,b)>3*Math.min(a,b)?1:0;
+}
+
+function finishMaterial(material){
+  material.customProgramCacheKey=()=>'layout-finish-1';
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec4 layoutFace; varying vec4 vFace;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=layoutFace;');
+    shader.fragmentShader='varying vec4 vFace;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      {
+        vec2 p=vFace.xy, a=abs(p), fw=max(fwidth(p),vec2(0.0001));
+        float k=floor(vFace.z+.5),ratio=vFace.w;
+        vec3 c=diffuseColor.rgb;
+        float edge=min((1.-a.x)/fw.x,(1.-a.y)/fw.y);
+        if(k==1.){
+          // Anodized extrusion with a narrow recessed slot.
+          float t=ratio>1.?a.y:a.x;
+          float aa=min(0.38,ratio>1.?fw.y:fw.x);
+          c*=.26+.74*smoothstep(.20-aa,.20+aa,t);
+          c+=.035*(1.-smoothstep(.015,.075+aa,abs(t-.30)));
+        }else if(k==2.){
+          vec2 grid=abs(fract(p*5.+.5)-.5);
+          float line=min(grid.x/fw.x,grid.y/fw.y);
+          c*=.83+.17*smoothstep(0.,1.9,line);
+          c*=1.-.55*smoothstep(.956,.978,max(a.x,a.y));
+        }else if(k==3.){
+          vec2 q=vec2(p.x,(p.y+.21)/max(.55,ratio));
+          float r=length(q),aa=max(.002,fwidth(r));
+          float fan=1.-smoothstep(.65-aa,.65+aa,r);
+          float blade=sin(7.*atan(q.y,q.x+.0001)+r*5.);
+          vec3 hub=mix(vec3(.013),vec3(.062),smoothstep(.1,.21,r));
+          vec3 vanes=vec3(.007+.026*smoothstep(-.12,.16,blade));
+          c=mix(c,mix(hub,vanes,smoothstep(.21,.24,r)),fan);
+          c+=.068*(1.-smoothstep(.01,.035+aa,abs(r-.64)));
+          c*=.68+.32*smoothstep(.035,.11,length(a-vec2(.79,.83)));
+        }else if(k==4.){
+          if(abs(p.x+.21)<.54&&a.y<.61){
+            c=vec3(.008,.062,.095);
+            if(abs(p.y-.24)<.06||abs(p.y+.25)<.046&&p.x<-.1)c=vec3(.13,.56,.69);
+          }
+          float dial=length(vec2((p.x-.64)*ratio,p.y));
+          c+=vec3(.26)*(1.-smoothstep(.39,.46,dial));
+        }else if(k==5.){
+          c*=.65+.35*smoothstep(.01,.08,abs(fract(p.y*5.)-.5));
+          if(a.y>.71)c+=vec3(.075);
+        }else if(k==6.){
+          vec2 q=vec2(p.x*ratio,p.y);
+          float slit=abs(fract((q.x-q.y*.45)*2.6)-.5);
+          if(a.x<.88&&a.y<.69)c*=.22+.78*smoothstep(.20,.32,slit);
+        }
+        diffuseColor.rgb=c+vec3(.026)*(1.-smoothstep(0.,1.15,edge));
+      }`);
+  };
+}
+
+
 /**
  * One renderer owns this cache until shutdown, including across scene resets.
  * Parts arrays AND their descriptors must stay unchanged while cached. Copies
@@ -19,7 +88,8 @@ const bytesOf = geometry => Object.values(geometry.attributes).reduce((n, a) => 
  * omitted color uses the Layout default. Optional opacity is metadata only.
  * stats().bytes includes templates and every retained attribute/index buffer.
  */
-export function createPrinterPreviewMeshCache(THREE) {
+export function createPrinterPreviewMeshCache(THREE, material = null) {
+  if(material)finishMaterial(material);
   let lookup = new WeakMap(), disposed = false, bytes = 0, triangles = 0;
   const retained = new Set(), templates = new Map();
   for (const [shape, template] of [
@@ -57,7 +127,7 @@ export function createPrinterPreviewMeshCache(THREE) {
     // Unknown CSS strings leave the sentinel unchanged instead of silently white.
     const color = new THREE.Color(NaN, NaN, NaN).set(input);
     if (![color.r, color.g, color.b].every(v => Number.isFinite(v) && v >= 0 && v <= 1)) throw fail('invalid color');
-    return {shape, axis, size: [...part.sizeM], center: [...part.centerM], color};
+    return {role:part.proxyRole, shape, axis, size: [...part.sizeM], center: [...part.centerM], color};
   }
 
   function geometry(parts) {
@@ -75,10 +145,11 @@ export function createPrinterPreviewMeshCache(THREE) {
       indexCount += template.index.count;
     }
     if (indexCount / 3 > MAX_TRIANGLES) throw fail('2500 triangle cap exceeded');
-    const addedBytes = vertexCount * 3 * 4 * 3 + indexCount * 2;
+    const addedBytes = vertexCount * (material ? 52 : 36) + indexCount * 2;
     if (bytes + addedBytes > MAX_BYTES) throw fail('retained geometry byte cap exceeded');
     const position = new Float32Array(vertexCount * 3), normal = new Float32Array(vertexCount * 3);
     const color = new Float32Array(vertexCount * 3), index = new Uint16Array(indexCount);
+    const face = material ? new Float32Array(vertexCount * 4) : null;
     let vertexOffset = 0, indexOffset = 0;
     for (const part of plan) {
       const template = templates.get(part.shape), p = template.attributes.position, n = template.attributes.normal;
@@ -93,6 +164,12 @@ export function createPrinterPreviewMeshCache(THREE) {
         } else if (part.shape === 'cylinder' && part.axis === 'z') {
           [y, z] = [-z, y]; [ny, nz] = [-nz, ny];
         }
+        if (face && part.shape === 'box') {
+          const j=(vertexOffset+i)*4;
+          face[j]=2*(nx?z:x); face[j+1]=2*(ny?z:y);
+          face[j+2]=surfaceCode(part.role,part.size,nx,ny,nz);
+          face[j+3]=(nx?sz:sx)/(ny?sz:sy);
+        }
         const j = (vertexOffset + i) * 3;
         position[j] = cx + x * sx; position[j + 1] = cy + y * sy; position[j + 2] = cz + z * sz;
         nx /= sx; ny /= sy; nz /= sz;
@@ -103,7 +180,7 @@ export function createPrinterPreviewMeshCache(THREE) {
       for (const i of template.index.array) index[indexOffset++] = vertexOffset + i;
       vertexOffset += p.count;
     }
-    if (!position.every(Number.isFinite) || !normal.every(Number.isFinite)) throw fail('nonfinite GPU coordinates');
+    if (!position.every(Number.isFinite) || !normal.every(Number.isFinite) || (face && !face.every(Number.isFinite))) throw fail('nonfinite GPU coordinates');
     // Translation/quantization can still collapse cylinder edges despite valid
     // bounding extents. Reject such triangles before retaining any new resource.
     for (let i = 0; i < index.length; i += 3) {
@@ -121,6 +198,7 @@ export function createPrinterPreviewMeshCache(THREE) {
     merged.setAttribute('position', new THREE.BufferAttribute(position, 3));
     merged.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
     merged.setAttribute('color', new THREE.BufferAttribute(color, 3));
+    if(face)merged.setAttribute('layoutFace',new THREE.BufferAttribute(face,4));
     merged.setIndex(new THREE.BufferAttribute(index, 1));
     merged.computeBoundingBox();
     if (!vertexCount) { merged.boundingBox.min.set(0, 0, 0); merged.boundingBox.max.set(0, 0, 0); }

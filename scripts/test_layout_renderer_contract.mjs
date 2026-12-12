@@ -161,17 +161,17 @@ const {createOpeningInteraction}=(await realModule(path.join(A,'layout/layout-op
 const {wallFrame,openingFrame}=(await realModule(path.join(A,'layout/layout-openings.mjs'))).namespace;
 const {createOpeningHandles}=(await realModule(path.join(A,'layout/layout-opening-handles.mjs'))).namespace;
 const importLines=source.match(/^import [^\n]+;\r?$/gm);assert.equal(importLines?.length,21,'Renderer dependency boundary changed');
-for(const line of importLines)assert(/(?:three\.module\.js|OrbitControls\.js|RoomEnvironment\.js|layout-state\.mjs|layout-surfaces\.mjs|layout-plan-measurements\.mjs|layout-groups\.mjs|layout-group-labels\.mjs|layout-equipment\.mjs|layout-equipment-mesh\.mjs|layout-popstation-feet\.mjs|layout-opening-handles\.mjs|layout-opening-interaction\.mjs|layout-opening-picking\.mjs|layout-openings\.mjs|layout-opening-renderer\.mjs|layout-printer-shapes\.mjs|layout-printer-preview-mesh\.mjs|layout-whalen-racks\.mjs|layout-biqu-vault\.mjs|layout-biqu-bqdry\.mjs)(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd()));
+for(const line of importLines)assert(/(?:three\.module\.js|OrbitControls\.js|RoomEnvironment\.js|layout-state\.mjs|layout-surfaces\.mjs|layout-plan-measurements\.mjs|layout-groups\.mjs|layout-group-labels\.mjs|layout-equipment\.mjs|layout-equipment-mesh\.mjs|layout-popstation-feet\.mjs|layout-opening-handles\.mjs|layout-opening-interaction\.mjs|layout-opening-picking\.mjs|layout-openings\.mjs|layout-opening-renderer\.mjs|layout-printer-shapes\.mjs|layout-printer-preview-mesh\.mjs|layout-whalen-racks\.mjs|layout-biqu-vault\.mjs|layout-dryers\.mjs)(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd()));
 assert.equal(importLines.filter(line=>/^import \{POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads\} from ['"]\.\/layout-popstation-feet\.mjs(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd())).length,1,'Exact renderer foot producer binding');
 assert.equal(source.split('export function createLayoutRenderer(').length,2);
 // Replace imports with controlled API boundaries; execute every product function body unchanged.
 const {createWhalenRackCache,getWhalenRack}=await import(pathToFileURL(path.join(A,'layout/layout-whalen-racks.mjs')));
 const {createBiquVaultCache,getBiquVault}=await import(pathToFileURL(path.join(A,'layout/layout-biqu-vault.mjs')));
-const {createBqDryModel}=await import(pathToFileURL(path.join(A,'layout/layout-biqu-bqdry.mjs')));
+const {createDryerModel}=await import(pathToFileURL(path.join(A,'layout/layout-dryers.mjs')));
 const body=source.replace(/^import [^\n]+;\r?\n/gm,'').replace('export function createLayoutRenderer(','function createLayoutRenderer(');
 const replacement={...THREE,WebGLRenderer:RendererFixture,PMREMGenerator:PMREMFixture,InstancedMesh:TrackedInstancedMesh,WebGLRenderTarget:TrackedRenderTarget,ShaderMaterial:TrackedShaderMaterial,PlaneGeometry:TrackedPlaneGeometry};
-const factory=new Function('createBqDryModel','createBiquVaultCache','getBiquVault','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',body+'\nreturn createLayoutRenderer;')(
- createBqDryModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,ControlsFixture,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
+const factory=new Function('createDryerModel','createBiquVaultCache','getBiquVault','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',body+'\nreturn createLayoutRenderer;')(
+ createDryerModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,ControlsFixture,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
 function setup(dimensions={width:400,height:300}){
  size={...dimensions};const container=makeContainer();
  const catalog=[{id:'test-machine',dimensionsMm:{width:200,depth:200,height:300}}];
@@ -193,6 +193,30 @@ function resource({transparent=false,big=false,texture=false}={}){
  return r;
 }
 const findings=[],passed=[],observations=[];
+{
+ const {api,p}=setup(),r=resource();r.source={machineId:p.machineId};
+ assert.throws(()=>api.showDetail('missing',r),/Stale/);
+ assert.throws(()=>api.showDetail(p.id,{...r,source:{machineId:'other'}}),/Stale/);
+ assert.equal(api.detailId(),null);
+ api.showDetail(p.id,r);assert.equal(api.detailId(),p.id);
+ assert.equal(r.root.parent.userData.entityId,p.id);
+ assert.equal(r.root.parent.children.length,1);
+ assert.equal(r.root.parent.position.y,p.supportYM);
+ const scene=printers=>({room:{polygonMm:[[-2000,-1500],[2000,-1500],[2000,1500],[-2000,1500]],wallHeightMm:2400},
+  derived:{furniture:[],printers,surfaces:[]}});
+ api.setState(scene([{...p,positionM:{...p.positionM,x:1.3},yawRad:1}]),p.id);
+ assert.equal(r.root.parent.position.x,1.3);assert.equal(r.root.parent.rotation.y,1);
+ assert.equal(r.disposes,0);
+ api.view('top');api.view('perspective');
+ const parent=r.root.parent;
+ api.clearDetail();api.clearDetail();
+ assert.equal(r.disposes,1);assert.equal(api.detailId(),null);
+ assert(parent.userData.simplePreview&&parent.children.length);
+ const b=resource();b.source=r.source;api.showDetail(p.id,b);
+ api.setState(scene([]),null);assert.equal(b.disposes,1);assert.equal(api.detailId(),null);
+ api.dispose();assert.equal(b.disposes,1);
+ passed.push('One detailed printer follows placement, checks identity and releases on toggle or removal.');
+}
 {
  const {api,renderer}=setup(),r=resource({transparent:true});
  await api.exportImage({width:320,loadMachine:async()=>r});
@@ -654,8 +678,8 @@ const orbitToken="from 'three';";assert.equal(orbitRaw.split(orbitToken).length,
 const orbitSnapshot=path.join(intake,'OrbitControls.import-map.snapshot.mjs');
 fs.writeFileSync(orbitSnapshot,orbitRaw.replace(orbitToken,`from '${pathToFileURL(path.join(A,'viewer/vendor-r180/three.module.js')).href}';`),{flag:'wx'});
 const orbitModule=await import(pathToFileURL(orbitSnapshot));
-const factoryRealOrbit=new Function('createBqDryModel','createBiquVaultCache','getBiquVault','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives',body+'\nreturn createLayoutRenderer;')(
- createBqDryModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,orbitModule.OrbitControls,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives);
+const factoryRealOrbit=new Function('createDryerModel','createBiquVaultCache','getBiquVault','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives',body+'\nreturn createLayoutRenderer;')(
+ createDryerModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,orbitModule.OrbitControls,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives);
 const settled=()=>new Promise(resolve=>setTimeout(resolve,5));
 function operationSetup(realOrbit=false,options={}){
  size={width:800,height:600};const catalog=[{id:'test-machine',label:'Test printer',widthMm:200,depthMm:180,heightMm:300,dimensionsMm:{width:200,depth:180,height:300}}];
@@ -902,11 +926,26 @@ for(const mode of ['top','perspective']){
  const file=path.join(A,'layout/layout-catalog.json'),catalog=JSON.parse(fs.readFileSync(file,'utf8'));
  assert.deepEqual(catalog.machines.map(row=>row.id).sort(),machineChoices.filter(row=>row.available!==false).map(row=>row.id).sort(),'Every registered placement preview must be covered');
  const helper=source.slice(source.indexOf('function printerPreviewParts(row) {'),source.indexOf('export function createLayoutRenderer('));
+ const material=new THREE.MeshStandardMaterial(),allFinishes=createPrinterPreviewMeshCache(THREE,material);
  assert(helper.startsWith('function printerPreviewParts(row) {'));
  const preview=new Function('printerSilhouetteParts','printerSilhouetteSourceRoles',helper+'\nreturn printerPreviewParts;')(printerSilhouetteParts,printerSilhouetteSourceRoles),sourceCatalogJSON=JSON.stringify(catalog),results=[];
  for(const original of catalog.machines){
   const shape=preview(original),parts=original.proxy?.parts||[];
   assert(shape.simplePreview&&shape.parts.length<=128,original.id+' preview cell budget');
+  if(shape.style!=='exterior'){
+   for(const clear of [false,true]){
+    const parts=shape.parts.filter(p=>!p.wireframe&&(p.opacity<1)===clear);
+    if(!parts.length)continue;
+    const g=allFinishes.geometry(parts);
+    assert.equal(g.attributes.layoutFace.count,g.attributes.position.count);
+    assert(g.attributes.layoutFace.array.every(Number.isFinite));
+   }
+  }
+  if(/^voron_trident_(250|300|350)$/.test(original.id)){
+   const bed=shape.parts.find(p=>p.proxyRole==='bed'),head=shape.parts.find(p=>p.proxyRole==='head-cue');
+   assert(head.centerM[1]-head.sizeM[1]/2>bed.centerM[1]+bed.sizeM[1]/2,'Head above bed');
+   assert(shape.parts.some(p=>p.proxyRole==='gantry'&&p.centerM[1]===.441));
+  }
   assert(shape.parts.slice(0,parts.length).every((p,i)=>p===parts[i]),original.id+' original source bounds retained');
   assert(shape.parts.some(p=>p.proxyRole==='bed'||p.proxyRole==='bed-cue'||shape.sourceRoles?.[p.sourcePartKey]==='bed'));
   assert(shape.parts.some(p=>p.proxyRole==='base'||p.proxyRole==='base-cue'||shape.sourceRoles?.[p.sourcePartKey]==='base'));
@@ -958,6 +997,9 @@ for(const mode of ['top','perspective']){
   results.push({id:original.id,style:shape.style,cells:shape.parts.length,triangles:shape.parts.filter(p=>!p.wireframe).length*12});
  }
  assert.equal(JSON.stringify(catalog),sourceCatalogJSON,'Preview must not edit source catalog');
+ assert(allFinishes.stats().bytes<=16*1024*1024);
+ observations.push({case:'merged-printer-finish-buffers',...allFinishes.stats()});
+ allFinishes.dispose();material.dispose();
  observations.push({case:'lightweight-printer-preview-all-registered',catalog:pin(file),machines:results,sourceAndPositiveBaseOffsetContact:true,fullCADLoaded:false});
  passed.push('All registered catalog printers retain source bounds/colors, gain bounded source silhouettes and bed/base/contact cues using shared merged geometry, and opaque feet meet actual deriveScene supportYM on floor and desk even with positive native baseOffset; final CAD remains separate.');
 }

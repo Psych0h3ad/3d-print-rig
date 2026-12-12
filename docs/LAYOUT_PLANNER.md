@@ -22,11 +22,30 @@ tool for another placement. Cancel or Escape exits the tool without removing
 openings already placed. Switching a settings tab exits placement and restores
 the normal panel. These preferences do not change the saved plan format.
 
-Placement shows simplified printer silhouettes: frames, beds, toolheads and
-major body panels. Geometry is shared between copies of the same printer, and
-small hardware and wiring are omitted. These shapes help identify machines;
-the registered outside dimensions still control placement. Full printer CAD
-is loaded separately for the final render.
+By default, copies of a printer share lightweight geometry. Grooves, fans,
+bed markings and screens help identify the printer at a glance. They are
+visual references. The registered outside dimensions still control placement.
+
+Select a printer and choose **Detailed view** to move or rotate its full
+default model directly in the room. Only one printer uses this view at a time.
+Choosing **Simple view**, loading another printer in detail, removing the
+printer or starting a 3D image export releases the model. This display choice
+does not alter the saved plan or undo history.
+
+## Filament dryers
+
+In **Add**, choose a dryer, point at a desk, shelf or the floor and click to
+place it. The same exterior appears during editing and in exported images.
+
+| Model and product reference | Width | Depth | Height |
+| --- | ---: | ---: | ---: |
+| [SUNLU FilaDryer S4](https://store.sunlu.com/products/sunlu-filadryer-s4) | 458 mm | 218 mm | 312 mm |
+| [EIBOS Polyphemus](https://shop.eibos3d.com/products/pre-order-eibos-3d-filament-dryer-polyphemus) | 205 mm | 275 mm | 317 mm |
+
+These two models use original geometry based on published dimensions and
+product photos. Spools illustrate capacity. The Polyphemus uses the standard
+case with the handle included in its height. Allow extra space to open or
+remove covers and route filament.
 
 ## Arrange the room
 
@@ -204,8 +223,7 @@ then **AA**, **AB** and so on. The code appears in the list, beside the unit in
 the scene and in exported 2D plans. It stays separate from the name and survives
 renaming, save/load and undo/redo. Deleting another unit does not renumber the
 remaining ones. A newly placed copy receives a new code in the destination
-plan. Placement stays lightweight; full printer CAD is loaded only for
-the final render.
+plan. New copies always start in simple view.
 
 Groups are included in the normal layout JSON and survive save/load and
 undo/redo. Saved sets are stored separately in the current browser, with up to
@@ -315,8 +333,8 @@ device; a PNG does not contain an editable plan.
 
 ## Preview and PNG
 
-Arranging the room uses lightweight proxies and does **not** download full
-printer models. Simple bed, base and foot shapes help show contact with the
+Simple view uses lightweight proxies without downloading full printer
+models. Simple bed, base and foot shapes help show contact with the
 floor or furniture. The shown printer dimensions are static outer envelopes from
 the registered source models, **not build volumes** or complete motion/service
 envelopes.

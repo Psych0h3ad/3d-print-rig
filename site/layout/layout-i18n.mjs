@@ -13,6 +13,9 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+  ["layout.dryer.s4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4"],
+  ["layout.dryer.polyphemus", "EIBOS Polyphemus", "EIBOS Polyphemus", "EIBOS Polyphemus", "EIBOS Polyphemus", "EIBOS Polyphemus", "EIBOS Polyphemus"],
+  ["layout.dryer.notice", "Based on published dimensions and photos. Allow room to open the lid.", "公称寸法と製品写真をもとにした外観です。ふたを開けるスペースも確保してください。", "Basado en medidas y fotos publicadas. Deja espacio para abrir la tapa.", "공식 치수와 사진을 참고한 모델입니다. 뚜껑을 열 공간을 남겨 두세요.", "По опубликованным размерам и фото. Оставьте место для открывания крышки.", "Nach Produktmaßen und Fotos. Platz zum Öffnen des Deckels lassen."],
   ["layout.bqdry.solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo", "BIQU BQDry Solo"],
   ["layout.bqdry.duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo", "BIQU BQDry Duo"],
   ["layout.bqdry.container", "{name} container", "{name} 収納容器", "Recipiente {name}", "{name} 보관 용기", "Контейнер {name}", "{name} Behälter"],
@@ -285,6 +288,8 @@ const rows = [
   ['layout.walls', 'Walls', '壁', 'Paredes', '벽', 'Стены', "Wände"],
   ['layout.dimensions', 'Dimensions', '寸法', 'Dimensiones', '치수', 'Размеры', "Maße"],
   ['layout.simple_view', 'Simple view', 'シンプル表示', 'Vista sencilla', '간단히 보기', 'Упрощённый вид', "Vereinfachte Ansicht"],
+  ['layout.detailBadge','1 detailed printer','1台を詳細表示','1 impresora en detalle','프린터 1대 상세 표시','1 принтер подробно','1 Drucker im Detail'],
+  ['layout.detailHint','Load one printer at a time and move it in 3D. PNG export returns to simple view.','1台だけ実モデルを読み込み、そのまま移動・回転できます。3DのPNG出力時に簡易表示に戻ります。','Carga una impresora y muévela en 3D. Exportar el PNG 3D restaura la vista sencilla.','한 대씩 실제 모델을 불러와 움직일 수 있습니다. 3D PNG를 내보내면 간단히 보기로 돌아갑니다.','Загрузите один принтер и перемещайте его в 3D. Экспорт 3D в PNG вернёт простой вид.','Einen Drucker laden und in 3D bewegen. Nach dem 3D-PNG-Export erscheint die einfache Ansicht.'],
   ['layout.detailed_view', 'Detailed view', '詳細表示', 'Vista detallada', '자세히 보기', 'Подробный вид', "Detailansicht"],
   ['layout.simple_note', 'Simple shapes make it easier to arrange your space.', '配置しやすいよう、シンプルな形で表示します。', 'Las formas sencillas facilitan la distribución del espacio.', '간단한 모양으로 공간을 쉽게 배치할 수 있습니다.', 'Простые формы помогают расставить объекты.', "Einfache Formen erleichtern die Raumplanung."],
   ['layout.details_note', 'Load printer models to see more detail.', 'プリンターモデルを読み込むと詳しく見られます。', 'Carga los modelos de impresora para ver más detalles.', '프린터 모델을 불러오면 자세히 볼 수 있습니다.', 'Загрузите модели принтеров для подробного просмотра.', "Druckermodelle laden, um mehr Details zu sehen."],
