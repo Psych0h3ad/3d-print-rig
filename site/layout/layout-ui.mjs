@@ -830,11 +830,18 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const add=button('layout.nav.add',()=>{showPanel('add');panelHost.scrollTop=0;tabButtons.get('add').focus();},'plus');
     add.dataset.layoutCommand='show-add';add.classList.add('layout-primary');editor.append(add);
   }
+  function vaultName(rack){
+    const racks=state.furniture.filter(f=>f.modelId===rack.modelId);
+    return title(rack)+(racks.length>1?' '+(racks.indexOf(rack)+1):'');
+  }
+  function setSupport(id,parentId,surfaceId){
+    const slot=getVaultSoloSlot(state.furniture.find(f=>f.id===parentId)?.modelId,surfaceId);
+    emit({type:'SET_ATTACHMENT',id,attachment:{parentId,surfaceId,xMm:slot?.xMm??0,zMm:slot?.zMm??0,yawDeg:0}});
+  }
   function vaultSlots(rack,from){
     const section=el('div','vault-slots'),row=el('div');
     const mounted=state.printers.filter(p=>p.attachment.parentId===rack.id);
-    const racks=state.furniture.filter(f=>f.modelId===rack.modelId);
-    const name=title(rack)+(racks.length>1?' '+(racks.indexOf(rack)+1):'');
+    const name=vaultName(rack);
     section.append(el('strong','',from?name:tr('layout.bqdry.addSoloContainer')),
       el('span','',mounted.length+' / '+VAULT_SOLO_SLOTS.length),row);
     VAULT_SOLO_SLOTS.forEach((slot,i)=>{
@@ -847,7 +854,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(item&&from)b.dataset.mountLocked='true';
       listen(b,'click',()=>{
         if(item){selectObject(item.id);return;}
-        emit({type:'vault-solo',parentId:rack.id,surfaceId:slot.id,from});
+        if(from?.machineId===VAULT_SOLO_MACHINE_ID)return setSupport(from.id,rack.id,slot.id);
+        emit({type:'vault-solo',parentId:rack.id,surfaceId:slot.id,from:from?.id});
         if(!from)editor.querySelector('[data-vault-slot="'+slot.id+'"]')?.focus({preventScroll:true});
       });
       row.append(b);
@@ -881,9 +889,11 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const duo=button('layout.vaultDuo',()=>emit({type:'add',kind:'printer',machineId:'biqu-bqdry-duo'}),'dryer');
       if(byMachine.has('biqu-bqdry-duo'))editor.append(duo);
     }
-    if(e.machineId==='biqu-bqdry-solo'&&state.furniture.some(f=>f.modelId==='biqu-vault-main')){
-      editor.append(copy(el('strong'),'layout.vaultTransfer'));
-      for(const rack of state.furniture)if(rack.modelId==='biqu-vault-main')vaultSlots(rack,e.id);
+    if(e.machineId==='biqu-bqdry-solo'||e.machineId===VAULT_SOLO_MACHINE_ID){
+      // The support menu already handles moving within the current rack.
+      const targets=state.furniture.filter(f=>f.modelId==='biqu-vault-main'&&f.id!==e.attachment.parentId);
+      if(targets.length)editor.append(copy(el('strong'),'layout.vaultTransfer'));
+      for(const rack of targets)vaultSlots(rack,e);
     }
     const isPrinter='machineId' in e;
     const parent=isPrinter?state.furniture.find(f=>f.id===e.attachment.parentId):null;
@@ -909,7 +919,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         else if(f.modelId==='biqu-vault-main'&&e.machineId===VAULT_SOLO_MACHINE_ID){
           for(const [index,slot]of VAULT_SOLO_SLOTS.entries()){
             if(!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id&&p.attachment.surfaceId===slot.id))
-              addOption(f.id,slot.id,tr('layout.vaultSoloSlot',{name:title(f),number:index+1}));
+              addOption(f.id,slot.id,tr('layout.vaultSoloSlot',{name:vaultName(f),number:index+1}));
           }
         }
       }
@@ -918,8 +928,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         const current=selected();if(!current||!('machineId'in current)){refreshValues();return;}
         const [parentId,surfaceId]=JSON.parse(supports.value);
         if(current.attachment.parentId===parentId&&current.attachment.surfaceId===surfaceId){refreshValues();return;}
-        const slot=getVaultSoloSlot(state.furniture.find(f=>f.id===parentId)?.modelId,surfaceId);
-        emit({type:'SET_ATTACHMENT',id:current.id,attachment:{parentId,surfaceId,xMm:slot?.xMm??0,zMm:slot?.zMm??0,yawDeg:0}});
+        setSupport(current.id,parentId,surfaceId);
       });
       if(slotLocked)editor.append(copy(el('p','layout-help'),'layout.vaultSoloNotice'));
       else if(!isDryer(e))editor.append(copy(el('p','layout-help'),'layout.supportHelp'));
