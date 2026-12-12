@@ -13,6 +13,8 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+  ["layout.bambu.add", "Add Bambu Lab equipment", "Bambu Labの機器を追加", "Añadir equipo Bambu Lab", "Bambu Lab 장비 추가", "Добавить устройство Bambu Lab", "Bambu Lab-Gerät hinzufügen"],
+  ["layout.bambu.notice", "Approximate exterior from published dimensions and photos. Allow extra space for moving beds, lids, spools and tubes.", "公称寸法と写真をもとにした外観です。ベッドの移動、扉の開閉、スプールやチューブの分は別途余裕を見てください。", "Exterior aproximado según medidas y fotos. Deja espacio para la cama móvil, tapas, bobinas y tubos.", "공식 치수와 사진을 참고한 외관입니다. 베드 이동, 덮개, 스풀과 튜브에 필요한 공간을 추가로 확보하세요.", "Вид по размерам и фото. Оставьте место для подвижного стола, крышек, катушек и трубок.", "Außenansicht nach Maßangaben und Fotos. Platz für Bettbewegung, Deckel, Spulen und Schläuche einplanen."],
   ["layout.dryer.x4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4"],
   ["layout.dryer.ht", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT"],
   ["layout.dryer.drywise", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5"],

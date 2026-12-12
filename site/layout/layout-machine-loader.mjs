@@ -1,3 +1,4 @@
+import {createBambuModel,getBambu} from './layout-bambu.mjs?v=f127144aceb55e369b9c';
 import {createDryerModel,getDryer} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -40,7 +41,7 @@ async function parseAsset(bytes,row) {
 }
 
 async function delegateMachine(id,options) {
-  const module=await import('../viewer/layout-machine-loader.mjs?v=4a517b3643ce0ec73010');
+  const module=await import('../viewer/layout-machine-loader.mjs?v=d4ab8371577cba93e109');
   return module.loadLayoutMachine(id,options);
 }
 
@@ -65,8 +66,8 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
     const selected=getEquipment(id,options.equipmentVariant);
     // Existing families keep their original provider, options and disposer.
     if(!selected){
-      const dryer=getDryer(id);
-      if(!dryer)return delegate(id,options);
+      const equipment=getDryer(id)??getBambu(id);
+      if(!equipment)return delegate(id,options);
       abort(options.signal);
       if(owned)throw fail('Dispose the previous equipment model before loading another','LAYOUT_MODEL_STILL_OWNED');
       const lease={};owned=lease;let root;
@@ -76,11 +77,11 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
         try{disposeRoot(root);}finally{root=null;if(owned===lease)owned=null;}
       };
       try{
-        root=createDryerModel(THREE,dryer);
-        const dimensions=actualDimensions(root,dryer);
+        root=equipment.family==='bambu'?createBambuModel(THREE,equipment):createDryerModel(THREE,equipment);
+        const dimensions=actualDimensions(root,equipment);
         options.onProgress?.({phase:'ready',percent:100});
         abort(options.signal);
-        return {root,dimensions,source:{category:'filament-dryer',machineId:id,manufacturerCAD:false},manifest:dryer,profile:null,dispose};
+        return {root,dimensions,source:{category:equipment.category,machineId:id,manufacturerCAD:false},manifest:equipment,profile:null,dispose};
       }catch(error){dispose();throw error;}
     }
     const transfer=equipmentTransferIdentity(selected.model);

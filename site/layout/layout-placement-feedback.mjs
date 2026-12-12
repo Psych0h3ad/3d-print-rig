@@ -1,5 +1,5 @@
 // Present existing placement findings without changing the placement decision.
-import {hasMessage} from './layout-i18n.mjs?v=c1a99f6d17b756f558e1';
+import {hasMessage} from './layout-i18n.mjs?v=5f01634a59f4d00aa675';
 export function placementStatus(proposal,t){
   if(proposal?.valid)return t('layout.place.ready');
   const fallback=t('layout.place.blocked');

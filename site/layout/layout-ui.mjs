@@ -471,6 +471,19 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))furnitureAdd.append(button('layout.bqdry.addSoloContainer',
     ()=>emit({type:'add',kind:'printer',machineId:VAULT_SOLO_MACHINE_ID}),'dryer'));
+  const bambu=machines.filter(m=>m.family==='bambu');
+  if(bambu.length){
+    if(byMachine.has('bambu-ams-ht'))bambu.push(byMachine.get('bambu-ams-ht'));
+    const bar=el('div','layout-add-printer'),select=el('select');
+    select.id='layout-bambu';select.setAttribute('aria-label','Bambu Lab');
+    for(const m of bambu){
+      const {width,depth,height}=m.dimensionsMm;
+      const opt=el('option','',machineLabel(m)+' · '+[width,depth,height].join(' × ')+' mm');
+      opt.value=m.id;select.append(opt);
+    }
+    const add=button('layout.bambu.add',()=>emit({type:'add',kind:'printer',machineId:select.value}),'plus',{titleOnly:true});
+    bar.append(select,add);addSection.append(bar);
+  }
   addSection.append(furnitureAdd);
   const search = el('input', 'layout-catalog-search'); search.type = 'search';search.id='layout-catalog-search';
   search.placeholder = tr('layout.searchPrinters'); search.setAttribute('aria-label', tr('layout.searchPrinters'));
@@ -482,7 +495,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const old = machineSelect.value, query = search.value.trim().toLocaleLowerCase();
     machineSelect.replaceChildren();
     for (const m of machines) {
-      if(m.category==='filament-dryer')continue;
+      if(m.category==='filament-dryer'||m.category==='filament-system')continue;
       const label = machineLabel(m);
       if (query && !`${label} ${m.id}`.toLocaleLowerCase().includes(query)) continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
@@ -615,7 +628,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(m?.family==='bambu'||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -629,7 +642,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const printers=(state?.printers||[]).filter(p=>furnitureIds.has(p.attachment?.parentId)||(p.attachment?.parentId===null&&p.attachment.surfaceId==='floor'&&rootIds.has(p.id)));
     return [...furniture,...printers];
   }
-  function isDryer(e){return byMachine.get(e.machineId)?.category==='filament-dryer';}
+  function isDryer(e){return ['filament-dryer','filament-system'].includes(byMachine.get(e.machineId)?.category);}
   function counts(all) {
     const printers=all.filter(e=>'machineId' in e&&!isDryer(e)).length;
     return {furniture:all.length-printers,printers};
@@ -942,7 +955,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
-      if(isDryer(e)){
+      if(m?.family==='bambu')editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
+      else if(isDryer(e)){
         if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
         const notice=m.variant==='drywise'?'layout.dryer.drywiseNotice':m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice';
         editor.append(copy(el('p','layout-help'),notice));
