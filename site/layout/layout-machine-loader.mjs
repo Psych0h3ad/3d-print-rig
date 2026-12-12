@@ -40,7 +40,7 @@ async function parseAsset(bytes,row) {
 }
 
 async function delegateMachine(id,options) {
-  const module=await import('../viewer/layout-machine-loader.mjs?v=0c7e83148b0c5a60b349');
+  const module=await import('../viewer/layout-machine-loader.mjs?v=4a517b3643ce0ec73010');
   return module.loadLayoutMachine(id,options);
 }
 

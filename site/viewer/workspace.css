@@ -539,3 +539,5 @@ html[data-theme=dark] #stage { background:#101820; }
  .sponsor-menu{max-height:calc(100cqh - 100% - 24px)}
 }
 @media(min-width:541px) and (max-width:680px) and (max-height:540px){.sponsor-menu{width:min(300px,calc(100vw - 304px))}}
+
+body.ui-workspace>header a.brand{color:#f4f6fc;text-decoration:none}

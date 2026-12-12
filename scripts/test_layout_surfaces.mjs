@@ -54,6 +54,28 @@ for(const [length,heightM]of [[1,2.4],[9.7,3.1],[.5,1]]){
   }
   for(const attr of Object.values(g.attributes))assert.ok([...attr.array].every(Number.isFinite));g.dispose();
 }
+// Cutaways must remove both contact shading and window highlights.
+const program=owner=>{
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  owner.finish('oak').onBeforeCompile(shader);return shader.uniforms;
+};
+const uniforms=program(surfaces),isolated=program(other);
+const walls=Array.from({length:32},(_,i)=>{
+  const wall=new THREE.Group();
+  wall.userData={openingWall:true,inward:[0,1],innerPoint:[i,2],along:[2,0]};
+  for(const role of ['frame-head','window-glass','window-glass']){
+    const part=new THREE.Object3D();part.position.set(i,1,2);part.scale.set(.8,.6,.006);
+    part.userData.openingRole=role;wall.add(part);
+  }
+  return wall;
+});
+surfaces.shadeEdges(walls);
+assert.equal(uniforms.wallCount.value,32);assert.equal(uniforms.lights.value,64);
+assert.deepEqual(uniforms.panes.value[63].toArray(),[31,2,.4,.3]);
+assert.deepEqual(uniforms.roomWalls.value[31].toArray(),[30,2,2,0]);
+assert.equal(isolated.lights.value,0);
+for(const w of walls)w.visible=false;
+surfaces.shadeEdges(walls);assert.equal(uniforms.wallCount.value,0);assert.equal(uniforms.lights.value,0);
 const counts=new Map([...owned].map(o=>[o,0]));for(const o of owned)o.addEventListener('dispose',()=>counts.set(o,counts.get(o)+1));
 surfaces.dispose();surfaces.dispose();for(const count of counts.values())assert.equal(count,1);
 assert.throws(()=>surfaces.finish('oak'),/disposed/);assert.throws(()=>surfaces.trim(),/disposed/);assert.throws(()=>surfaces.occlusion(),/disposed/);other.dispose();

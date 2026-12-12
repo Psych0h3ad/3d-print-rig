@@ -1,6 +1,6 @@
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {wallFrame,openingFrame,wallPanels,doorPlan} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
-import {wallSurfaceGeometry} from './layout-surfaces.mjs?v=0e7f271c883eb7ec8844';
+import {wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 
 // Architectural planning geometry, in metres. The room polygon is the clear
 // inner wall face; the 50 mm wall and the door hinge are outside that boundary.
@@ -15,9 +15,18 @@ const rotate=([x,y],angle)=>[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angl
 
 export function createLayoutOpeningRenderer({surfaces}){
   const boxGeometry=new THREE.BoxGeometry(1,1,1),geometries=new Set(),ventGeometries=new Map();let disposed=false;
-  const frame=new THREE.MeshStandardMaterial({color:'#deded7',roughness:.76,metalness:.05});frame.name='layout-opening-frame';
-  const leaf=new THREE.MeshStandardMaterial({color:'#ad9475',roughness:.78});leaf.name='layout-door-leaf';
-  const glass=new THREE.MeshStandardMaterial({color:'#a9c9d5',roughness:.18,metalness:0,transparent:true,opacity:.28,depthWrite:false});glass.name='layout-window-glass';
+  const frame=new THREE.MeshStandardMaterial({color:'#394354',roughness:.57,metalness:.21});frame.name='layout-opening-frame';
+  const leaf=new THREE.MeshStandardMaterial({color:'#af7959',roughness:.78});leaf.name='layout-door-leaf';
+  const glass=new THREE.MeshStandardMaterial({color:'#accff9',emissive:'#8ca6c4',roughness:.24,metalness:0,transparent:true,opacity:.55,depthWrite:false});glass.name='layout-window-glass';
+  glass.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float sky=smoothstep(-.5,.5,vGlassHeight);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.32,.54,.8),sky);
+      totalEmissiveRadiance*=1.-sky*.8;`);
+    const varying='varying float vGlassHeight;\n';
+    shader.fragmentShader=varying+shader.fragmentShader;
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlassHeight=position.y;');
+  };
   const ventRecess=new THREE.MeshStandardMaterial({color:'#23343d',roughness:.85});ventRecess.name='layout-vent-recess';
   const ventBlade=new THREE.MeshStandardMaterial({color:'#80939d',roughness:.66,metalness:.12});ventBlade.name='layout-vent-blade';
   function box(root,f,offset,bottom,width,height,depth,normal,mat,role,id){

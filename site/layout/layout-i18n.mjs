@@ -166,6 +166,7 @@ const rows = [
   ['layout.nav.add', 'Add', '追加', 'Añadir', '추가', 'Добавить', "Hinzufügen"],
   ['layout.nav.objects', 'Objects', '一覧', 'Objetos', '목록', 'Объекты', "Objekte"],
   ['layout.nav.farm', 'Farm', 'セット', 'Granja', '팜', 'Ферма', "Druckfarm"],
+  ['layout.nav.overview', 'Overview', '全体', 'Resumen', '개요', 'Обзор', 'Übersicht'],
   ['layout.nav.selection', 'Selected', '選択中', 'Selección', '선택 항목', 'Выбранное', "Auswahl"],
   ['common.language', 'Language', '言語', 'Idioma', '언어', 'Язык', "Sprache"],
   ['common.name', 'Name', '名前', 'Nombre', '이름', 'Название', "Name"],

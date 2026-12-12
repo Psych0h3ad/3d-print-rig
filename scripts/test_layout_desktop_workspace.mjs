@@ -24,7 +24,7 @@ function seed(){
 }
 function fixture(selection='desk-a',initial=seed()){
  const document=new TestDocument(),container=document.createElement('aside');document.body.append(container);const actions=[];let escapes=0;
- const ui=createLayoutUI({container,catalog,t:createLayoutTranslator('en'),onAction:a=>actions.push(a),onObjectSearchEscape:()=>escapes++});ui.update(initial,selection);
+ const ui=createLayoutUI({sceneFor:plan=>S.deriveScene(plan,catalog),container,catalog,t:createLayoutTranslator('en'),onAction:a=>actions.push(a),onObjectSearchEscape:()=>escapes++});ui.update(initial,selection);
  const find=q=>{const n=container.querySelector(q);assert.ok(n,'Missing '+q);return n;};
  const command=k=>find(`[data-layout-command="${k}"]`);
  const query=value=>{const input=find('#layout-object-search');input.value=value;input.dispatch('input');};
@@ -134,6 +134,31 @@ await test('all supported locales retain filter/query, active tab, unit identity
 await test('empty selection and empty layout preserve navigation and actionable unit controls',()=>{
  const x=fixture(null);assert.equal(x.find('#layout-nav-selection').hidden,false);assert.equal(x.command('layout.nav.selection').disabled,false);x.ui.setPickedRootIds(['desk-a']);assert.equal(x.command('layout.group.create').disabled,false);x.command('layout.group.create').click();assert.equal(x.actions[0].type,'group-create');
  x.ui.update(S.createDefaultLayout(),null);assert.equal(x.visible().length,0);assert.equal(x.find('#layout-object-no-matches').hidden,true);assert.equal(x.command('layout.group.create').disabled,true);x.ui.dispose();
+});
+await test('overview respects polygon area, footprints, surface choices, locale and busy state',()=>{
+ const x=fixture(null),tab=x.command('layout.nav.selection');
+ assert.equal(x.find('#layout-nav-selection').querySelector('button').querySelector('strong').textContent,'48 m²');
+ assert.equal(x.find('#layout-nav-selection').querySelector('button').querySelector('svg').children.length,3);
+ assert.equal(x.container.querySelectorAll('[data-quick]').length,5);
+ for(const lang of supportedLanguages){
+  const t=createLayoutTranslator(lang);x.ui.setLocale(t);
+  assert.equal(tab.getAttribute('aria-label'),t('layout.nav.overview'));
+  assert.equal(x.find('[data-finish="tile"]').getAttribute('aria-label'),t('layout.appearance.floor.tile'));
+ }
+ x.ui.setStatus({busy:true});x.find('[data-finish="tile"]').click();
+ x.ui.setStatus({busy:false});x.find('[data-finish="oak"]').click();assert.deepEqual(x.actions,[]);
+ const old=x.find('[data-finish="tile"]');old.click();
+ assert.equal(x.actions.length,1);assert.equal(x.actions[0].type,'SET_ROOM');
+ const next=S.applyAction(x.initial,x.actions[0],catalog);
+ assert.deepEqual(next.furniture,x.initial.furniture);assert.deepEqual(next.printers,x.initial.printers);
+ assert.deepEqual(next.room.appearance,{wall:'paint',floor:'tile'});
+ x.ui.update(next,null);old.click();assert.equal(x.actions.length,1);
+ assert.equal(x.find('[data-finish="tile"]').getAttribute('aria-pressed'),'true');
+ x.find('[data-quick="desk-b"]').click();assert.deepEqual(x.actions.at(-1),{type:'select',id:'desk-b'});
+ x.ui.update(next,'desk-b');assert.equal(tab.getAttribute('aria-label'),createLayoutTranslator('de')('layout.nav.selection'));
+ x.ui.update(S.createDefaultLayout({room:S.createRoomL()}),null);
+ assert.equal(x.find('#layout-nav-selection').querySelector('button').querySelector('strong').textContent,'12 m²');
+ x.find('#layout-nav-selection').querySelector('button').click();assert.equal(x.find('#layout-nav-room').hidden,false);x.ui.dispose();
 });
 assert.deepEqual(pins(),before,'Presentation inputs changed while the focused job ran');
 const report={status:results.every(t=>t.pass)?'PASS':'FAIL',cases:results.length,results,sourceSHA256:before,languages:supportedLanguages,scope:'Actual UI, label helper and state/group source with DOM fixtures. No browser pixels, layout sizing, provider/model assets or native-clearance evidence.'};

@@ -1,5 +1,5 @@
 import {loadCustomVoron} from './custom-voron-loader.mjs?v=96c2a05646e84785faf5';
-import {hasLayoutZeroFaceAdmission,applyParsedLayoutZeroFaces} from '../layout/layout-zero-face-source-binding.mjs?v=8d97ec65fb8b10aa4eec';
+import {hasLayoutZeroFaceAdmission,applyParsedLayoutZeroFaces} from '../layout/layout-zero-face-source-binding.mjs?v=c9e911215894baceca97';
 
 function releaseUnreturned(root){
  const geometries=new Set(),materials=new Set(),textures=new Set();
