@@ -41,8 +41,9 @@ place it. The same exterior appears during editing and in exported images.
 | --- | ---: | ---: | ---: |
 | [SUNLU FilaDryer S4](https://store.sunlu.com/products/sunlu-filadryer-s4) | 458 mm | 218 mm | 312 mm |
 | [EIBOS Polyphemus](https://shop.eibos3d.com/products/pre-order-eibos-3d-filament-dryer-polyphemus) | 205 mm | 275 mm | 317 mm |
+| [Drywise v1.5 with Autoloader](https://drywise.co/products/drywise-in-line-filament-dryer-v1-5-with-autoloader) | 145 mm | 590 mm | 540 mm (estimated) |
 
-These two models use original geometry based on published dimensions and
+These models use original geometry based on published dimensions and
 product photos. Spools illustrate capacity. The Polyphemus uses the standard
 case with the handle included in its height. Allow extra space to open or
 remove covers and route filament.
@@ -53,6 +54,16 @@ Three more outlets sit above the display and two at the rear of the base.
 See the [EIBOS manual, pages 2 and 8](https://cdn.shopify.com/s/files/1/0816/2449/8462/files/Polyphemus_instruction_manual.pdf?v=1780310032)
 and [product description](https://eibos3d.com/pages/polyphemus-page-2).
 Outlet positions and diameters are approximate.
+
+Drywise is an inline dryer. The model includes the rear desiccant cartridge,
+the upper input and angled lower output, and a top controller. Layout adds
+an estimated 40 mm for that controller to the published 500 mm case height.
+Choosing a shallow shelf in the support menu turns the unit 90° when its
+footprint fits sideways. The usual checks for obstructions and height still apply.
+Leave **at least 100 mm free on the right** and space behind for tubing.
+The placement check only uses the model envelope. It does not reserve that
+extra space or include an external spool. See the
+[Drywise manual, pages 7–10 and 33](https://cdn.shopify.com/s/files/1/0553/2155/9178/files/Drywise_User_Manual_b2e70c65-460b-45d3-9864-5ad8e18f8c80.pdf?v=1790659899).
 
 ## Arrange the room
 

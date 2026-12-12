@@ -3,7 +3,7 @@ import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
-import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
+import {createDefaultLayout,createDesk,createShelf,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
 import {DRYERS,createDryerModel} from '../site/layout/layout-dryers.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
@@ -11,6 +11,7 @@ import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.
 const expected=new Map([
   ['sunlu-filadryer-s4',[458,218,312,'store.sunlu.com']],
   ['eibos-polyphemus',[205,275,317,'shop.eibos3d.com']],
+  ['drywise-v15',[145,590,540,'drywise.co']],
 ]);
 const rows=DRYERS.filter(m=>m.component==='unit').map(m=>({...m,widthMm:m.dimensionsMm.width,
   depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
@@ -47,7 +48,7 @@ const load=createLayoutEquipmentLoader({delegate(){assert.fail('Unexpected print
 const doc=new TestDocument(),container=doc.createElement('aside'),actions=[];
 doc.body.append(container);
 const ui=createLayoutUI({container,catalog:rows,t:createLayoutTranslator('ja'),onAction:a=>actions.push(a)});
-let state=createDefaultLayout({furniture:[createDesk({id:'desk',widthMm:1350,depthMm:600,heightMm:750})]},rows);
+let state=createDefaultLayout({furniture:[createDesk({id:'desk',widthMm:1600,depthMm:600,heightMm:750})]},rows);
 ui.update(state,null);
 for(const [i,row] of rows.entries()){
   const [width,depth,height,host]=expected.get(row.id);
@@ -56,9 +57,9 @@ for(const [i,row] of rows.entries()){
   const id='appliance-'+i;
   container.querySelector('[data-layout-command="layout.dryer.'+row.variant+'"]').click();
   assert.deepEqual(actions.at(-1),{type:'add',kind:'printer',machineId:row.id});
-  const spec={...actions.at(-1),id,parentId:'desk',surfaceId:'top',xMm:i?280:-280,zMm:0,yawDeg:i?90:0,snapMm:0};
+  const spec={...actions.at(-1),id,parentId:'desk',surfaceId:'top',xMm:[-480,0,470][i],zMm:0,yawDeg:i===1?90:0,snapMm:0};
   assert(!proposePlacement(state,{...spec,zMm:290},rows).valid);
-  if(i)assert(!proposePlacement(state,{...spec,xMm:-280},rows).valid);
+  if(i)assert(!proposePlacement(state,{...spec,xMm:-480},rows).valid);
   const result=proposePlacement(state,spec,rows);
   assert(result.valid,JSON.stringify(result.issues));
   state=result.state;
@@ -67,12 +68,44 @@ for(const [i,row] of rows.entries()){
   assert(!container.querySelector('[data-layout-command="layout.bqdry.split"]'));
   const placed=deriveScene(state,rows).printers.find(p=>p.id===id);
   assert.equal(placed.positionM.y,.75);
-  assert.equal(placed.yawRad,i*Math.PI/2);
+  assert.equal(placed.yawRad,spec.yawDeg*Math.PI/180);
   const model=await load(row.id),preview=createDryerModel(THREE,row);
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.root.children.length,4);
   if(row.id==='eibos-polyphemus')checkPolyphemusPorts(model.root);
+  if(row.id==='drywise-v15'){
+    assert.match(container.textContent,/右側に100 mm/);
+    assert.doesNotMatch(container.textContent,/ふたを開ける/);
+    const shelf=createShelf({id:'rack'});
+    ui.update(createDefaultLayout({furniture:[...state.furniture,{...shelf,pose:{xMm:0,zMm:970,yawDeg:0}}],
+      printers:state.printers},rows),id);
+    const menu=container.querySelector('#layout-support');
+    menu.value=JSON.stringify(['rack','level-2']);menu.dispatch('change');
+    assert.deepEqual(actions.at(-1),{type:'SET_ATTACHMENT',id,attachment:{
+      parentId:'rack',surfaceId:'level-2',xMm:0,zMm:0,yawDeg:90}});
+    ui.update(state,id);
+    const place=(rack,yawDeg,surfaceId='level-2')=>proposePlacement(
+      createDefaultLayout({furniture:[rack]},rows),{...spec,parentId:rack.id,surfaceId,xMm:0,yawDeg},rows);
+    assert(!place(shelf,0).valid,'Too deep for a 450 mm shelf');
+    for(const level of ['level-1','level-2','level-3','level-4']){
+      const turned=place(shelf,90,level);
+      assert(turned.valid,JSON.stringify(turned.issues));
+      const saved=serializeLayout(turned.state,rows);
+      assert.equal(serializeLayout(parseLayout(saved,rows),rows),saved);
+    }
+    assert(!place(createShelf({id:'low',heightMm:1640}),90).valid,'Allow for controller above case');
+    assert(proposePlacement(createDefaultLayout({},rows),{...spec,parentId:null,surfaceId:'floor'},rows).valid);
+    model.root.updateMatrixWorld(true);
+    const ray=(x,y,z,dy,dz)=>new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),
+      new THREE.Vector3(0,dy,dz)).intersectObject(model.root,true)[0];
+    assert.equal(ray(0,392,330,0,-1).object.name,'Display');
+    assert.equal(ray(38,320,-330,0,1).object.name,'Cover');
+    assert.equal(ray(-22,470,-330,0,1).object.name,'Metal trim','Rear input fitting');
+    const a=.65;
+    assert.equal(ray(11,128+120*Math.sin(a),-225-120*Math.cos(a),-Math.sin(a),Math.cos(a)).object.name,'Metal trim','Rear output fitting');
+    assert(Math.abs(ray(0,600,238,-1,0).point.y-.54)<1e-6);
+  }
   const bounds=new THREE.Box3().setFromObject(model.root);
   for(const [key,value] of [['min',[-width/2,0,-depth/2]],['max',[width/2,height,depth/2]]])
     bounds[key].toArray().forEach((x,k)=>assert(Math.abs(x*1000-value[k])<.001,key+' axis '+k));

@@ -836,8 +836,14 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     return title(rack)+(racks.length>1?' '+(racks.indexOf(rack)+1):'');
   }
   function setSupport(id,parentId,surfaceId){
-    const slot=getVaultSoloSlot(state.furniture.find(f=>f.id===parentId)?.modelId,surfaceId);
-    emit({type:'SET_ATTACHMENT',id,attachment:{parentId,surfaceId,xMm:slot?.xMm??0,zMm:slot?.zMm??0,yawDeg:0}});
+    const target=state.furniture.find(f=>f.id===parentId);
+    const slot=getVaultSoloSlot(target?.modelId,surfaceId);
+    const unit=byMachine.get(state.printers.find(p=>p.id===id)?.machineId);
+    // The inline dryer fits shallow shelves sideways. The normal placement
+    // checks still decide clearance, support posts and occupied space.
+    const sideways=unit?.variant==='drywise'&&target?.type==='shelf'&&
+      target.depthMm<unit.depthMm&&target.widthMm>=unit.depthMm&&target.depthMm>=unit.widthMm;
+    emit({type:'SET_ATTACHMENT',id,attachment:{parentId,surfaceId,xMm:slot?.xMm??0,zMm:slot?.zMm??0,yawDeg:sideways?90:0}});
   }
   function vaultSlots(rack,from){
     const section=el('div','vault-slots'),row=el('div');
@@ -938,7 +944,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
       if(isDryer(e)){
         if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
-        editor.append(copy(el('p','layout-help'),m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice'));
+        const notice=m.variant==='drywise'?'layout.dryer.drywiseNotice':m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice';
+        editor.append(copy(el('p','layout-help'),notice));
       }
       if(m?.id==='snapmaker_u1_layout_reference')editor.append(copy(el('p','layout-help'),mounted?'layout.u1Mounted':'layout.u1Standalone'),copy(el('p','layout-help'),'layout.u1OperatingHeight'));
       if(m?.fullScene?.machineId===e.machineId){
