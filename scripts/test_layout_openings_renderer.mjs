@@ -23,6 +23,7 @@ const {printerSilhouetteParts,printerSilhouetteSourceRoles}=await load('layout/l
 const {createPrinterPreviewMeshCache}=await load('layout/layout-printer-preview-mesh.mjs');
 const {createWhalenRackCache,getWhalenRack}=await load('layout/layout-whalen-racks.mjs');
 const {createBiquVaultCache,getBiquVault}=await load('layout/layout-biqu-vault.mjs');
+const {createBambuModel}=await load('layout/layout-bambu.mjs');
 const {createDryerModel}=await load('layout/layout-dryers.mjs');
 const passed=[];
 const near=(a,b,tol=1e-6)=>assert.ok(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=tol,`${a} != ${b}, tolerance ${tol}`);
@@ -247,7 +248,7 @@ class Renderer{
 }
 class PMREM{fromScene(){const texture=new THREE.Texture();return {texture,dispose(){texture.dispose();}};}dispose(){}}
 class Environment extends THREE.Scene{dispose(){}}
-const ports={createDryerModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,createOpeningInteraction,defaultOpeningDraft,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,THREE:{...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},OrbitControls:Controls,RoomEnvironment:Environment,
+const ports={createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,createOpeningInteraction,defaultOpeningDraft,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,THREE:{...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},OrbitControls:Controls,RoomEnvironment:Environment,
   deriveScene:()=>({furniture:[],printers:[],surfaces:[]}),document:{createElement:node,createElementNS:(_,tag)=>node(tag)},devicePixelRatio:1,
   requestAnimationFrame:f=>{frames.set(++rafId,f);return rafId;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{observe(){}disconnect(){}},
   createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,groupInfo(){},groupingForEntity(){},groupLabel(){},getLayoutEquipment(){},resolveLayoutEquipment(){},createEquipmentMeshCache:()=>({dispose(){}}),createLayoutOpeningRenderer,

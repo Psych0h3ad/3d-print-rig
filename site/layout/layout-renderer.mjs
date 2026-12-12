@@ -1,3 +1,4 @@
+import {createBambuModel} from './layout-bambu.mjs?v=f127144aceb55e369b9c';
 import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -474,13 +475,13 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }
     return printerPreviews.get(row.id);
   }
-  const dryerPreviews=new Map();
+  const equipmentPreviews=new Map();
   function addPrinterPreview(parent,row,ghost=false){
-    if(row.category==='filament-dryer'){
-      if(!dryerPreviews.has(row.id))dryerPreviews.set(row.id,createDryerModel(THREE,row));
-      const root=dryerPreviews.get(row.id).clone(true);
+    if(row.category==='filament-dryer'||row.family==='bambu'){
+      if(!equipmentPreviews.has(row.id))equipmentPreviews.set(row.id,row.family==='bambu'?createBambuModel(THREE,row):createDryerModel(THREE,row));
+      const root=equipmentPreviews.get(row.id).clone(true);
       if(ghost)for(const part of root.children){part.material=ghostMaterial;part.castShadow=part.receiveShadow=false;}
-      parent.add(root);return {style:'filament-dryer',parts:root.children};
+      parent.add(root);return {style:row.category,parts:root.children};
     }
     const preview=previewFor(row);
     if(row.proxy?.appendGenericPrinterCues===false){
@@ -1118,7 +1119,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       openingFeedback.visible=openingFeedbackWasVisible;exporting=false;exportAbort=null;externalSignal?.removeEventListener('abort',forwardAbort);presentView();if(disposed)releaseResources();else{resize();draw();}
     }
   }
-  function releaseResources(){if(resourcesDisposed)return;whalenRackCache.dispose();biquVaultCache.dispose();for(const root of dryerPreviews.values())disposeTree(root);dryerPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;clearDetail(false);ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
+  function releaseResources(){if(resourcesDisposed)return;whalenRackCache.dispose();biquVaultCache.dispose();for(const root of equipmentPreviews.values())disposeTree(root);equipmentPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;clearDetail(false);ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
   function dispose(){if(disposed)return;cancel();disposed=true;exportAbort?.abort();if(frame)cancelAnimationFrame(frame);if(placementFrame)cancelAnimationFrame(placementFrame);observer.disconnect();perspectiveControls.dispose();planControls.dispose();eventWindow?.removeEventListener('blur',cancel);eventWindow?.removeEventListener('keydown',keyCancel);for(const [element,type,handler]of toolListeners)element.removeEventListener(type,handler);clearUnitMarkers();unitLabels.remove();marquee.remove();objectTools.remove();openingHandles.dispose();measurementsCanvas.remove();for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.removeEventListener(type,handler,true);if(!exporting)releaseResources();}
   resize();setTool();return {showDetail,clearDetail,detailId:()=>detail?.id??null,beginOpening,configureOpening:options=>openingInteraction.configure(options),setOpeningSelection,cancelOpening:()=>openingInteraction.cancel(),setState,setPickedRoots,cancelGesture:()=>{if(openingInteraction.cancel())return true;if(!drag)return false;cancel();return true;},setTool,setOptions,setPlacement,refreshPlacement:()=>updatePlacement(),view,getView,focusSelected,exportImage,dispose,canvas,getPreviewMetrics:()=>({cache:printerMeshCache.stats(),render:{...renderer.info?.render},memory:{...renderer.info?.memory}})};
 }

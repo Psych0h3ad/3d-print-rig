@@ -5,6 +5,6 @@ ensureWorkspaceEntry(import.meta.url);
 // Select the delegated renderer before importing ordinary community features.
 export async function mount(scope) {
   const machine = new URLSearchParams(location.search).get('machine');
-  if (isElegooMachine(machine)) return (await import('./elegoo.mjs?v=4d3e0b293ab6c92ca738')).mount(scope);
-  return (await import('./community-renderer.mjs?v=ae9bbfeebfa3e55cc59d')).mount(scope);
+  if (isElegooMachine(machine)) return (await import('./elegoo.mjs?v=18d4c3d1aa2c691d3f50')).mount(scope);
+  return (await import('./community-renderer.mjs?v=c9eaa5a2d3acb53c13eb')).mount(scope);
 }
