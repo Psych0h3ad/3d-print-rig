@@ -22,11 +22,57 @@ tool for another placement. Cancel or Escape exits the tool without removing
 openings already placed. Switching a settings tab exits placement and restores
 the normal panel. These preferences do not change the saved plan format.
 
-Placement shows simplified printer silhouettes: frames, beds, toolheads and
-major body panels. Geometry is shared between copies of the same printer, and
-small hardware and wiring are omitted. These shapes help identify machines;
-the registered outside dimensions still control placement. Full printer CAD
-is loaded separately for the final render.
+By default, copies of a printer share lightweight geometry. Grooves, fans,
+bed markings and screens help identify the printer at a glance. They are
+visual references. The registered outside dimensions still control placement.
+
+Select a printer and choose **Detailed view** to move or rotate its full
+default model directly in the room. Only one printer uses this view at a time.
+Choosing **Simple view**, loading another printer in detail, removing the
+printer or starting a 3D image export releases the model. This display choice
+does not alter the saved plan or undo history.
+
+## Filament dryers
+
+In **Add**, choose a dryer, point at a desk, shelf or the floor and click to
+place it. The same exterior appears during editing and in exported images.
+
+| Model and product reference | Width | Depth | Height |
+| --- | ---: | ---: | ---: |
+| [SUNLU FilaDryer S4](https://store.sunlu.com/products/sunlu-filadryer-s4) | 458 mm | 218 mm | 312 mm |
+| [EIBOS Polyphemus](https://shop.eibos3d.com/products/pre-order-eibos-3d-filament-dryer-polyphemus) | 205 mm | 275 mm | 317 mm |
+| [Drywise v1.5 with Autoloader](https://drywise.co/products/drywise-in-line-filament-dryer-v1-5-with-autoloader) | 145 mm | 590 mm | 540 mm (estimated) |
+| [Creality SpacePi X4](https://www.creality.com/uk/products/creality-spacepi-x4) | 382 mm | 290 mm | 270 mm |
+| [Bambu Lab AMS HT](https://wiki.bambulab.com/en/ams-ht/manual/intro-and-connection-guide) | 114 mm | 280 mm | 245 mm |
+
+These models use original geometry based on published dimensions and
+product photos. Spools illustrate capacity. The Polyphemus uses the standard
+case with the handle included in its height. Allow extra space to open or
+remove covers and route filament.
+
+The [SpacePi X4](https://cdn.creality.com/ow/official/091e8007-39af-4418-aa46-75e97f1fd6ef.pdf#page=4)
+has two chambers, each with two plugs on the lid and two at the rear.
+On the [AMS HT](https://cdn1.bambulab.com/documentation/h2d/en/AMS_HT_20250109.pdf#page=20),
+the upper rear outlet is the bypass and the lower outlet is the standard feed.
+These features help orient the units. Their positions are approximate.
+Placement checks use the closed cases and exclude tubing and lid travel.
+
+With the controls facing you, the Polyphemus has three filament outlets
+at the back of the lid and an adjustable vent in front of the handle.
+Three more outlets sit above the display and two at the rear of the base.
+See the [EIBOS manual, pages 2 and 8](https://cdn.shopify.com/s/files/1/0816/2449/8462/files/Polyphemus_instruction_manual.pdf?v=1780310032)
+and [product description](https://eibos3d.com/pages/polyphemus-page-2).
+Outlet positions and diameters are approximate.
+
+Drywise is an inline dryer. The model includes the rear desiccant cartridge,
+the upper input and angled lower output, and a top controller. Layout adds
+an estimated 40 mm for that controller to the published 500 mm case height.
+Choosing a shallow shelf in the support menu turns the unit 90° when its
+footprint fits sideways. The usual checks for obstructions and height still apply.
+Leave **at least 100 mm free on the right** and space behind for tubing.
+The placement check only uses the model envelope. It does not reserve that
+extra space or include an external spool. See the
+[Drywise manual, pages 7–10 and 33](https://cdn.shopify.com/s/files/1/0553/2155/9178/files/Drywise_User_Manual_b2e70c65-460b-45d3-9864-5ad8e18f8c80.pdf?v=1790659899).
 
 ## Arrange the room
 
@@ -204,8 +250,7 @@ then **AA**, **AB** and so on. The code appears in the list, beside the unit in
 the scene and in exported 2D plans. It stays separate from the name and survives
 renaming, save/load and undo/redo. Deleting another unit does not renumber the
 remaining ones. A newly placed copy receives a new code in the destination
-plan. Placement stays lightweight; full printer CAD is loaded only for
-the final render.
+plan. New copies always start in simple view.
 
 Groups are included in the normal layout JSON and survive save/load and
 undo/redo. Saved sets are stored separately in the current browser, with up to
@@ -315,8 +360,8 @@ device; a PNG does not contain an editable plan.
 
 ## Preview and PNG
 
-Arranging the room uses lightweight proxies and does **not** download full
-printer models. Simple bed, base and foot shapes help show contact with the
+Simple view uses lightweight proxies without downloading full printer
+models. Simple bed, base and foot shapes help show contact with the
 floor or furniture. The shown printer dimensions are static outer envelopes from
 the registered source models, **not build volumes** or complete motion/service
 envelopes.

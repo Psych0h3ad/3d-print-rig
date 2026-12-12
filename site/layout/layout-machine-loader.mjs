@@ -1,4 +1,4 @@
-import {createBqDryModel,getBqDry} from './layout-biqu-bqdry.mjs?v=531eac86f2e1829164cf';
+import {createDryerModel,getDryer} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {applyBiquSurfaceDisplay} from './layout-biqu-display.mjs?v=e3cd65f8c1a727ffcf79';
@@ -65,7 +65,7 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
     const selected=getEquipment(id,options.equipmentVariant);
     // Existing families keep their original provider, options and disposer.
     if(!selected){
-      const dryer=getBqDry(id);
+      const dryer=getDryer(id);
       if(!dryer)return delegate(id,options);
       abort(options.signal);
       if(owned)throw fail('Dispose the previous equipment model before loading another','LAYOUT_MODEL_STILL_OWNED');
@@ -76,7 +76,7 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
         try{disposeRoot(root);}finally{root=null;if(owned===lease)owned=null;}
       };
       try{
-        root=createBqDryModel(THREE,dryer);
+        root=createDryerModel(THREE,dryer);
         const dimensions=actualDimensions(root,dryer);
         options.onProgress?.({phase:'ready',percent:100});
         abort(options.signal);
