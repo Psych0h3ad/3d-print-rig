@@ -66,13 +66,13 @@ function verifyDesk(widthMm,depthMm,heightMm,yawDeg){
       assert.notEqual(bounds.max.y,boardLocal.max.y,'Leg top cannot share tabletop plane');
       assert.deepEqual([leg.scale.x,leg.scale.z],[.045,.045]);
       assert.deepEqual([leg.position.x,leg.position.z],expectedXZ[i],'Horizontal leg placement unchanged');
-      assert.equal(leg.material.color.getHexString(),'535d61');
+      assert.equal(leg.material.color.getHexString(),'353d4d');
       assert.equal(leg.castShadow,true);assert.equal(leg.receiveShadow,true);
       const contact=bounds.clone().intersect(boardLocal);
       assert.equal(contact.isEmpty(),false,'Each leg contacts the board');
       assert.equal(contact.min.y,contact.max.y,'Board and leg only share a contact plane');
     }
-    assert.equal(board.material.color.getHexString(),'c7bda9');
+    assert.equal(board.material.color.getHexString(),'bf9a75');
     group.updateMatrixWorld(true);
     const worldBoard=new THREE.Box3().setFromObject(board);
     for(const leg of legs){

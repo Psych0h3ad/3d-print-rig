@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1415589,
-      "sha256": "d62bc9d57d3a7997af1692606df3dcde08cde1634d1cc9d07062cb85d2f770f3"
+      "sha256": "26b3368a41fe6ed7b2ca9ab8fd069b6524ea24a9e6f385b8c0570596a83584f8"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2215,8 +2215,8 @@
     },
     {
       "path": "scripts/test_layout_app_units.mjs",
-      "bytes": 39450,
-      "sha256": "ff669a5d531b3d561d2229ce94eadc32350aec3dd39d0f871761a59cf9efc9b9"
+      "bytes": 39462,
+      "sha256": "5fdcf1667db7bef557103d2c4208e82653127fb2d661a6a6636f92c028621b15"
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
@@ -2281,7 +2281,7 @@
     {
       "path": "scripts/test_layout_desk_geometry.mjs",
       "bytes": 10045,
-      "sha256": "8a9168fb461f11e8f378b407d78442d006108a412d34e1772002651878d80976"
+      "sha256": "9c97ddb6aeff46d3ceb98d45acd5f17dab6a1330ca50b7da226d8819c0d946ba"
     },
     {
       "path": "scripts/test_layout_desktop_workspace.mjs",
