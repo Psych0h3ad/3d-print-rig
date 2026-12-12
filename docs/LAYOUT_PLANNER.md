@@ -42,11 +42,20 @@ place it. The same exterior appears during editing and in exported images.
 | [SUNLU FilaDryer S4](https://store.sunlu.com/products/sunlu-filadryer-s4) | 458 mm | 218 mm | 312 mm |
 | [EIBOS Polyphemus](https://shop.eibos3d.com/products/pre-order-eibos-3d-filament-dryer-polyphemus) | 205 mm | 275 mm | 317 mm |
 | [Drywise v1.5 with Autoloader](https://drywise.co/products/drywise-in-line-filament-dryer-v1-5-with-autoloader) | 145 mm | 590 mm | 540 mm (estimated) |
+| [Creality SpacePi X4](https://www.creality.com/uk/products/creality-spacepi-x4) | 382 mm | 290 mm | 270 mm |
+| [Bambu Lab AMS HT](https://wiki.bambulab.com/en/ams-ht/manual/intro-and-connection-guide) | 114 mm | 280 mm | 245 mm |
 
 These models use original geometry based on published dimensions and
 product photos. Spools illustrate capacity. The Polyphemus uses the standard
 case with the handle included in its height. Allow extra space to open or
 remove covers and route filament.
+
+The [SpacePi X4](https://cdn.creality.com/ow/official/091e8007-39af-4418-aa46-75e97f1fd6ef.pdf#page=4)
+has two chambers, each with two plugs on the lid and two at the rear.
+On the [AMS HT](https://cdn1.bambulab.com/documentation/h2d/en/AMS_HT_20250109.pdf#page=20),
+the upper rear outlet is the bypass and the lower outlet is the standard feed.
+These features help orient the units. Their positions are approximate.
+Placement checks use the closed cases and exclude tubing and lid travel.
 
 With the controls facing you, the Polyphemus has three filament outlets
 at the back of the lid and an adjustable vent in front of the handle.

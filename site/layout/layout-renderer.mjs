@@ -1,4 +1,4 @@
-import {createDryerModel} from './layout-dryers.mjs?v=143ecac426eb72e0dff5';
+import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';

@@ -8,6 +8,8 @@ export const DRYERS = Object.freeze([...BQDRY_MODELS, ...[
   ['eibos-polyphemus','EIBOS Polyphemus','polyphemus',205,275,317,'https://shop.eibos3d.com/products/pre-order-eibos-3d-filament-dryer-polyphemus'],
   // 500 mm case plus an estimated 40 mm for the top Autoloader controller.
   ['drywise-v15','Drywise v1.5','drywise',145,590,540,'https://drywise.co/products/drywise-in-line-filament-dryer-v1-5-with-autoloader'],
+  ['creality-spacepi-x4','Creality SpacePi X4','x4',382,290,270,'https://www.creality.com/uk/products/creality-spacepi-x4'],
+  ['bambu-ams-ht','Bambu Lab AMS HT','ht',114,280,245,'https://wiki.bambulab.com/en/ams-ht/manual/intro-and-connection-guide'],
 ].map(([id,label,variant,width,depth,height,sourceURL])=>Object.freeze({
   id,label,variant,sourceURL,component:'unit',category:'filament-dryer',available:true,
   dimensionsMm:Object.freeze({width,depth,height}),
@@ -17,7 +19,8 @@ export const getDryer = id => DRYERS.find(row=>row.id===id);
 export function createDryerModel(T,row){
   if(row.component!=='unit')return createBqDryModel(T,row);
   const s4=row.id==='sunlu-filadryer-s4';
-  if(!s4&&row.id!=='eibos-polyphemus'&&row.id!=='drywise-v15')throw new Error('Unknown dryer');
+  const x4=row.id==='creality-spacepi-x4',ht=row.id==='bambu-ams-ht';
+  if(!s4&&!ht&&!x4&&row.id!=='eibos-polyphemus'&&row.id!=='drywise-v15')throw new Error('Unknown dryer');
   const root=new T.Group(), batches=new Map();
   root.name=row.label;
   const black=0x111419, body=0x292c31, edge=0x41454b, rubber=0x090b0e;
@@ -57,7 +60,7 @@ export function createDryerModel(T,row){
   }
   // Annular sections leave the reel centres open.
   function reel(x,y,z,color){
-    const half=s4?36:38;
+    const half=ht?32:x4?35:s4?36:38;
     function ring(c,lo,hi,r0,r1,m,start=0,sweep=2*Math.PI){
       const profile=[[r0,lo],[r1,lo],[r1,hi],[r0,hi],[r0,lo]].map(p=>new T.Vector2(...p));
       const g=new T.LatheGeometry(profile,Math.ceil(40*sweep/(2*Math.PI)),start,sweep);
@@ -73,9 +76,13 @@ export function createDryerModel(T,row){
     }
     for(const side of [-1,1]){
       const t=side*half;
-      ring(s4?edge:0xc5d5d8,t-1,t+1,26,100,s4?shell:glass);
-      ring(s4?edge:steel,t-1.5,t+1.5,98,100.4);
+      ring(x4?0xc09a70:ht?body:s4?edge:0xc5d5d8,t-1,t+1,26,100,(s4||x4||ht)?shell:glass);
+      ring(x4?0x886b4c:ht?black:s4?edge:steel,t-1.5,t+1.5,98,100.4);
       ring(black,t-2,t+2,25,29);
+      if(ht)for(let u=-88;u<=88;u+=8)for(let v=-16;v<=88;v+=8){
+        if(Math.hypot(u,v)>92||Math.hypot(u,v)<43)continue;
+        add(new T.CircleGeometry(1.55,6).rotateY(side*Math.PI/2),rubber,x+t+side*1.1,y+v,z+u);
+      }
       if(s4){
         const face=t+side*1.4;
         ring(body,face-.3,face+.3,30,35);
@@ -92,23 +99,26 @@ export function createDryerModel(T,row){
       }
     }
   }
-  function digits(x,y,z,c){
+  function digits(x,y,z,c,scale=1,text='50 04:00'){
     const bars=[[0,6,5,1],[3,3,1,5],[3,-3,1,5],[0,-6,5,1],[-3,-3,1,5],[-3,3,1,5],[0,0,5,1]];
-    for(const [k,num] of [5,0,0,4,0,0].entries()){
-      const dx=x+k*9+(k>1?8:0)+(k>3?4:0);
-      for(const b of num===0?[0,1,2,3,4,5]:num===4?[1,2,5,6]:[0,2,3,5,6]){
-        const [u,v,w,h]=bars[b];box(c,dx+u,y+v,z,w,h,.5,lcd);
+    const segments={0:'012345',1:'12',4:'1256',5:'02356',7:'012',8:'0123456'};
+    for(const ch of text){
+      if(ch===':')for(const dy of [-3,3])box(c,x-2.5*scale,y+dy*scale,z,scale,scale,.5,lcd);
+      for(const b of segments[ch]||''){
+        const [u,v,w,h]=bars[b];box(c,x+u*scale,y+v*scale,z,w*scale,h*scale,.5,lcd);
       }
+      x+=scale*(ch===' '?8:ch===':'?4:9);
     }
-    for(const dy of [-3,3])box(c,x+41.5,y+dy,z,1,1,.5,lcd);
   }
   // Small block lettering on the face, built from strokes.
   function mark(word,x,y,z,c,k){
-    const letters={S:'02536',U:'13245',N:'1245',L:'543',E:'05463',I:'7',B:'0123456',O:'012345'};
+    const letters={S:'02536',U:'13245',N:'1245',L:'543',E:'05463',I:'7',B:'0123456',O:'012345',
+      A:'012456',M:'012457',H:'12456',T:'07',C:'0345',R:'01456',Y:'157',' ':''};
     const strokes=[[0,4,5,1],[2.5,2,1,4],[2.5,-2,1,4],[0,-4,5,1],[-2.5,-2,1,4],[-2.5,2,1,4],[0,0,5,1],[0,0,1,8]];
     for(const ch of word){
       for(const i of letters[ch]){const [a,b,w,h]=strokes[i];box(c,x+a*k,y+b*k,z,w*k,h*k,.4);}
       if(ch==='N')box(c,x,y,z,k,9*k,.4,shell,.54);
+      if(ch==='R')box(c,x+1.25*k,y-2*k,z,k,5*k,.4,shell,.55);
       x+=8*k;
     }
   }
@@ -227,7 +237,119 @@ export function createDryerModel(T,row){
     box(0xc02d18,-30,31,-232,15,10,5);
     box(white,-34,31,-235,1,4,.5);
   }
-  if(row.id==='drywise-v15')drywise();
+  // Sweep a side profile (depth, height) across the width of a cover or wall.
+  function across(f,c,x,w,m){
+    const g=new T.ExtrudeGeometry(f,{depth:w,curveSegments:20,bevelEnabled:false});
+    // Leave the underside of the cover open above the spool.
+    if(m===glass){
+      const v=g.attributes.position,keep=[];
+      for(let i=0;i<v.count;i+=3){
+        if([i,i+1,i+2].every(k=>Math.abs(v.getY(k)-(ht?120:180-v.getX(k)*84/276))<.001))continue;
+        keep.push(i,i+1,i+2);
+      }
+      g.setIndex(keep);
+    }
+    add(g.translate(0,0,-w/2).rotateY(-Math.PI/2),c,x,0,0,m);
+  }
+  function spacePi(){
+    const grey=0x96959a;
+    const wall=new T.Shape();
+    wall.moveTo(-138,222);wall.lineTo(-138,26);wall.quadraticCurveTo(-138,6,-119,6);
+    wall.lineTo(119,6);wall.quadraticCurveTo(138,6,138,26);wall.lineTo(138,138);
+    const lid=new T.Shape();
+    lid.moveTo(-138,222);lid.lineTo(138,138);lid.lineTo(138,196);
+    lid.bezierCurveTo(138,242,95,258,48,258);
+    lid.lineTo(-115,258);lid.quadraticCurveTo(-138,258,-138,238);
+    const skirt=new T.Shape();
+    skirt.moveTo(-138,26);skirt.quadraticCurveTo(-138,6,-119,6);
+    skirt.lineTo(119,6);skirt.quadraticCurveTo(138,6,138,26);
+    across(skirt,grey,0,366);
+    box(grey,0,82,134,366,112,8);
+    box(grey,0,124,-134,366,196,8);
+    box(body,0,80,0,5,108,260);
+    for(const s of [-1,1]){
+      const x=95*s;
+      across(wall,grey,187*s,8);
+      across(lid,0x373135,x,184,glass);
+      disk(black,x,224,-140,5,145,'x');
+      for(const t of [-1,1]){
+        disk(black,x,3,103*t,11,6,'y');
+        const u=x+40*t;
+        disk(edge,x,42,43*t,Math.hypot(107,43)-100.4,174,'x');
+        reel(u,149,0,s<0?(t<0?0xf2e9d0:0xfa853c):(t<0?0x80d741:0x43445e));
+        // Plugged top and rear outlets, two per chamber on each face.
+        disk(rubber,u,257,76,6,8,'y');
+        plate(black,u,262,76,12,26,4,5,'y');
+        disk(edge,u,267,76,4,6,'y');
+        disk(rubber,u,204,-141,6,6);
+        plate(black,u,197,-143,10,24,4,4);
+        add(new T.BoxGeometry(3,4,288).rotateX(Math.atan2(84,276)),black,x+89*t,180,0);
+      }
+      for(let j=-7;j<=7;j++)
+        plate(edge,x+11*j,258,-31,1.8,167,.75,.8,'y');
+      plate(black,x,139,139,64,20,6,8);
+      plate(0xbcbec2,x,139,142.8,59,16,4,7,'z',trim);
+      box(white,x,139,144.95,21,1,.1,lcd);
+      mark(s<0?'L':'R',x,121,138.3,edge,1);
+      disk(rubber,x,176,-138.4,20,1);
+      for(let r=7;r<=17;r+=5)
+        add(new T.TorusGeometry(r,1.4,6,28),grey,x,176,-139);
+      for(const a of [0,1,2])box(grey,x,176,-139,39,1.6,2,shell,a*Math.PI/3);
+    }
+    plate(rubber,0,77,140,88,76,4,6);
+    for(const s of [-1,1]){
+      const x=s*20;
+      add(new T.RingGeometry(14,16,24,1,-.7,4.54),s<0?mint:0xffaf38,x,80,143,lcd);
+      digits(x-3,80,143,white,.68,s<0?'40':'80');
+      box(edge,x,54,143,17,5,.6);
+    }
+    mark('CREALITY',118,43,138.3,white,.92);
+    plate(black,-73,71,-139,46,23,2,2);
+    box(edge,-81,71,-141,22,16,3);
+    box(rubber,-60,71,-141,10,14,4);
+  }
+  function amsHT(){
+    plate(black,0,7,0,102,262,10,8,'y');
+    for(const s of [-1,1]){
+      plate(0x252629,52*s,66,1,10,272,108,4,'y');
+      plate(0x252629,0,66,1+131*s,108,10,108,4,'y');
+    }
+    const cover=new T.Shape();
+    cover.moveTo(-129,120);
+    cover.bezierCurveTo(-129,202,-80,245,-15,245);
+    cover.bezierCurveTo(50,245,94,204,94,120);
+    across(cover,0x39495e,0,94,glass);
+    plate(edge,0,119,114,94,37,2,4,'y',glass);
+    for(const s of [-1,1]){
+      box(body,47*s,120,-15,2,2,223);
+      disk(edge,0,31,-15+s*49,Math.hypot(106,49)-100.4,82,'x');
+    }
+    reel(0,137,-15,0x37383d);
+    disk(black,0,123,111,15,6,'y');
+    disk(steel,0,127,111,14,3,'y',trim);
+    box(body,0,129,111,4,1,16);
+    for(const s of [-1,1]){
+      for(const t of [-1,1])disk(rubber,41*s,1,118*t,7,2,'y');
+      disk(black,s*33,122,-129,3,24,'x');
+    }
+    plate(black,0,61,138,87,95,2,3);
+    plate(body,0,92,139.25,78,18,.5,2);
+    digits(-32,92,139.75,white,.61,'07 85 01:15:08');
+    mark('AMS HT',-17,33,139.3,steel,.82);
+    // The bypass is in the hood. The regular feed path exits below the vent.
+    disk(black,0,143,-127,7,8);
+    disk(rubber,0,143,-131.5,2,.8);
+    disk(0xe3a335,0,97,-136,8,2);
+    disk(black,0,97,-137,6,2);
+    plate(black,0,70,-136,15,25,3,6);
+    disk(edge,0,76,-138,5,4);
+    disk(rubber,0,76,-139.8,2,.4);
+    plate(edge,0,30,-136,74,30,2,4);
+    for(const x of [24,6,-24])box(rubber,x,30,-137.7,14,12,2);
+  }
+  if(x4)spacePi();
+  else if(ht)amsHT();
+  else if(row.id==='drywise-v15')drywise();
   else if(s4){
     plate(body,0,52,-1,458,216,78,12,'y');
     plate(black,0,15,0,451,209,8,11,'y');
@@ -356,7 +478,7 @@ export function createDryerModel(T,row){
     const clear=name===glass,metal=name===trim;
     const mat=name===lcd?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({
       vertexColors:true,roughness:clear?.18:metal?.32:.57,metalness:metal?.6:.07,
-      transparent:clear,depthWrite:!clear,opacity:clear?(s4?.43:.14):1,
+      transparent:clear,depthWrite:!clear,opacity:clear?(x4?.39:ht?.34:s4?.43:.14):1,
     });
     // A grazing highlight makes the transparent cover visible in the
     // editor even without the optional environment used for stills.

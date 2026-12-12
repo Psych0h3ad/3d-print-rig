@@ -13,6 +13,8 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+  ["layout.dryer.x4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4", "Creality SpacePi X4"],
+  ["layout.dryer.ht", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT", "Bambu Lab AMS HT"],
   ["layout.dryer.drywise", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5", "Drywise v1.5"],
   ["layout.dryer.drywiseNotice", "Includes the rear cartridge and an estimated 40 mm for the top controller. Leave 100 mm clear on the right and space behind for tubing.", "背面の乾燥剤容器と天面のコントローラー（高さ約40 mm）を含みます。右側に100 mm以上、背面にチューブを通す余裕を確保してください。", "Incluye el cartucho trasero y unos 40 mm para el controlador superior. Deja 100 mm libres a la derecha y espacio detrás para los tubos.", "후면 건조제 통과 상단 컨트롤러 높이 약 40 mm를 포함합니다. 오른쪽은 100 mm 이상, 뒤쪽은 튜브를 위한 공간을 비워 두세요.", "Учтены задний картридж и верхний контроллер высотой около 40 мм. Оставьте от 100 мм справа и место для трубок сзади.", "Mit rückseitiger Kartusche und etwa 40 mm für das Steuergerät oben. Rechts mindestens 100 mm und hinten Platz für Schläuche freihalten."],
   ["layout.dryer.s4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4", "SUNLU FilaDryer S4"],

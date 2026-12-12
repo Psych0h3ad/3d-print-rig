@@ -12,6 +12,8 @@ const expected=new Map([
   ['sunlu-filadryer-s4',[458,218,312,'store.sunlu.com']],
   ['eibos-polyphemus',[205,275,317,'shop.eibos3d.com']],
   ['drywise-v15',[145,590,540,'drywise.co']],
+  ['creality-spacepi-x4',[382,290,270,'www.creality.com']],
+  ['bambu-ams-ht',[114,280,245,'wiki.bambulab.com']],
 ]);
 const rows=DRYERS.filter(m=>m.component==='unit').map(m=>({...m,widthMm:m.dimensionsMm.width,
   depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
@@ -43,6 +45,27 @@ function checkPolyphemusPorts(root){
     assert.equal(top(12*Math.cos(a),60-12*Math.sin(a)),undefined,'Open exhaust slot');
   }
 }
+// Check the external landmarks on the closed units. The plugs are represented
+// by their visible faces. The model does not simulate a path for filament.
+function checkClosedDryer(root,variant){
+  root.updateMatrixWorld(true);
+  const ray=(x,y,z,dy,dz)=>new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),
+    new THREE.Vector3(0,dy,dz)).intersectObject(root,true)[0];
+  if(variant==='x4'){
+    for(const x of [-135,-55,55,135]){
+      assert(ray(x,300,76,-1,0).point.y>.269,'Lid plug');
+      assert(ray(x,204,-170,0,1).point.z<-.143,'Rear plug');
+      assert.equal(ray(x,300,35,-1,0).object.name,'Cover');
+    }
+    for(const x of [-95,95])assert.equal(ray(x,144,170,0,-1).object.name,'Metal trim','Lid latch');
+  }else{
+    assert.equal(ray(0,300,-15,-1,0).object.name,'Cover');
+    assert.equal(ray(7,300,111,-1,0).object.name,'Metal trim','Front lock');
+    assert(ray(0,143,-170,0,1).point.z<-.13,'Bypass outlet');
+    assert(ray(0,76,-170,0,1).point.z<-.139,'Standard outlet');
+    assert(ray(0,76,170,0,-1).point.z>.138,'Front panel');
+  }
+}
 assert.deepEqual(rows.map(m=>m.id),[...expected.keys()]);
 const load=createLayoutEquipmentLoader({delegate(){assert.fail('Unexpected printer download');}});
 const doc=new TestDocument(),container=doc.createElement('aside'),actions=[];
@@ -57,7 +80,7 @@ for(const [i,row] of rows.entries()){
   const id='appliance-'+i;
   container.querySelector('[data-layout-command="layout.dryer.'+row.variant+'"]').click();
   assert.deepEqual(actions.at(-1),{type:'add',kind:'printer',machineId:row.id});
-  const spec={...actions.at(-1),id,parentId:'desk',surfaceId:'top',xMm:[-480,0,470][i],zMm:0,yawDeg:i===1?90:0,snapMm:0};
+  const spec={...actions.at(-1),id,parentId:'desk',surfaceId:'top',xMm:[-540,-150,90,390,700][i],zMm:0,yawDeg:i===1?90:0,snapMm:0};
   assert(!proposePlacement(state,{...spec,zMm:290},rows).valid);
   if(i)assert(!proposePlacement(state,{...spec,xMm:-480},rows).valid);
   const result=proposePlacement(state,spec,rows);
@@ -73,6 +96,7 @@ for(const [i,row] of rows.entries()){
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.root.children.length,4);
+  if(['x4','ht'].includes(row.variant))checkClosedDryer(model.root,row.variant);
   if(row.id==='eibos-polyphemus')checkPolyphemusPorts(model.root);
   if(row.id==='drywise-v15'){
     assert.match(container.textContent,/右側に100 mm/);
@@ -137,3 +161,16 @@ for(const [i,row] of rows.entries()){
 const text=serializeLayout(state,rows);
 assert.equal(serializeLayout(parseLayout(text,rows),rows),text);
 ui.dispose();
+
+const rack=createShelf({id:'rack',widthMm:900,depthMm:450});
+let grouped=createDefaultLayout({furniture:[rack]},rows);
+for(let i=0;i<4;i++){
+  const spec={type:'add',kind:'printer',id:'ht-'+i,machineId:'bambu-ams-ht',
+    parentId:rack.id,surfaceId:'level-2',xMm:-216+i*144,zMm:0,yawDeg:0,snapMm:0};
+  if(i)assert(!proposePlacement(grouped,{...spec,xMm:spec.xMm-31},rows).valid,'1 mm overlap');
+  const next=proposePlacement(grouped,spec,rows);
+  assert(next.valid,JSON.stringify(next.issues));
+  grouped=next.state;
+}
+const lineup=serializeLayout(grouped,rows);
+assert.deepEqual(parseLayout(lineup,rows).printers.map(p=>p.attachment.xMm),[-216,-72,72,216]);
