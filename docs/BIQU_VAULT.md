@@ -5,8 +5,16 @@ The empty rails, slot guides and leveling casters are visible in both variants.
 The weighing deck and front display belong to Vault Main. The second tier of
 Vault Main has six placements for detached BQDry Solo containers. Each
 placement accepts one container, which follows the rack as it moves or rotates.
-You can snap a container into a position while placing it or select the position
-from the container's support menu.
+Select **Vault Main** and click an empty number to add a new Solo container.
+To move an existing container, select it first and click an empty number under
+**Move container to Vault**. Selecting an assembled Solo instead leaves its
+heating base in place. Undo reverses the whole transfer in one step.
+
+With several Main racks in the room, each has its own numbered list of slots.
+Use the support menu to switch slots within the same rack. Occupied positions
+are unavailable for transfers. You can also snap a container into place while
+positioning it. The Duo action starts a separate desk or floor placement.
+
 Place, rotate, duplicate and save them with the room. Both are included in the
 room PNG, without loading a full printer model. Their rails are not offered as
 printer support surfaces.

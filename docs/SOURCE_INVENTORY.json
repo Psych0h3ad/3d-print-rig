@@ -60,8 +60,8 @@
     },
     {
       "path": "docs/BIQU_VAULT.md",
-      "bytes": 2461,
-      "sha256": "43f88161884fa01ce27f975dfae235e59bcf00f570ba4ecec1b949375ed2594f"
+      "bytes": 2956,
+      "sha256": "d96933f311fdb97465b1b207c488da08093cf1f4a376178ec7564565b0532d1d"
     },
     {
       "path": "docs/BRAND_MARK_QA_122.json",
@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1415665,
-      "sha256": "f3d1594172c7a9e734bf13821e65f27eb7e8e1c192733e07b0d2a96ffbf6cdad"
+      "sha256": "46f0c512d469eda1f79e4ef4570b23988f4c1318e449eabaf628e48e812a767b"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2220,8 +2220,8 @@
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
-      "bytes": 14167,
-      "sha256": "b0971c1e1b5fe36133042e237e49425ecbec7754e5a80db2d2039c766af09655"
+      "bytes": 15434,
+      "sha256": "baa4d087bf61f77bdf9429da83caeb13bcc2d54085e188af776c9ca23d3ad6a3"
     },
     {
       "path": "scripts/test_layout_biqu_assets.mjs",
@@ -6251,12 +6251,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10809,
-      "sha256": "1285e0b378b91e1404c09464eba54fa65f6f608665dce1b40848663464345faf"
+      "sha256": "fa20e7157f4a3b47fa4ba25fbdada889e6a20c9e19a14f9fcede2ae6feb906d5"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 53613,
-      "sha256": "c87fbe782c311038fe8784a10daa2378db370078726c90f0f300192f909dc43b"
+      "sha256": "5527c12cf65cc1655e4e9ca7c810f7953b099e79b83f31f0d7ed34ef023bff3d"
     },
     {
       "path": "site/layout/layout-biqu-appearance.mjs",
@@ -6490,8 +6490,8 @@
     },
     {
       "path": "site/layout/layout-ui.mjs",
-      "bytes": 90805,
-      "sha256": "3133286fa094d73345c9f57c4228c0ecd09243a524c32b9995cf86236b569cf4"
+      "bytes": 91189,
+      "sha256": "d956d9245825677098c44ec973a622bbc7c8e5b42ba0b2a808020b2d8f1482dd"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",

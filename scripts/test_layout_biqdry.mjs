@@ -131,6 +131,24 @@ await rackAction.act({...put,from:duo.id});assert.deepEqual(rackAction.get(),wit
 const expansion=createBiquVault('biqu-vault-expansion',{id:'extension'});
 ui.update(createDefaultLayout({furniture:[expansion]},catalog),expansion.id);
 assert.equal(container.querySelector(first),null);
+// Transfer a loose container without duplicating it or moving another dryer.
+const loose=applyAction(attached,{type:'ADD_PRINTER',printer:{id:'loose',machineId:VAULT_SOLO_MACHINE_ID,
+  configurationId:null,attachment:{parentId:null,surfaceId:'floor',xMm:-350,zMm:530,yawDeg:90}}},catalog);
+ui.update(loose,'loose');
+assert.equal(container.querySelector(first).disabled,true);
+container.querySelector('[data-vault-slot="solo-2"]').click();
+const moveLoose=actions.at(-1),move=direct(loose,'loose');
+assert.deepEqual(moveLoose,{type:'SET_ATTACHMENT',id:'loose',attachment:{
+  parentId:vault.id,surfaceId:'solo-2',xMm:VAULT_SOLO_SLOTS[1].xMm,zMm:0,yawDeg:0}});
+await move.act(moveLoose);
+const relocated=move.get();
+assert.deepEqual(relocated.printers,[...attached.printers,{...loose.printers.at(-1),attachment:moveLoose.attachment}]);
+assert.deepEqual(parseLayout(serializeLayout(relocated,catalog),catalog),relocated);
+await move.act({type:'undo'});assert.deepEqual(move.get(),loose);
+await move.act({type:'redo'});assert.deepEqual(move.get(),relocated);
+const staleLoose=direct(loose,'loose');
+await assert.rejects(staleLoose.act({...moveLoose,attachment:{...attached.printers.at(-1).attachment}}),/Unexpected layout failure/);
+assert.equal(staleLoose.get(),loose);
 const local=replay({initial:withVault,id:solo.id,rows:catalog,catalog,translate:createLayoutTranslator('en'),
   getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement,serializeLayout});
 await local.act({type:'detach-bqdry',id:solo.id});
