@@ -1,4 +1,4 @@
-import {createDryerModel,getDryer} from './layout-dryers.mjs?v=cb8b4eca42d358ff9220';
+import {createDryerModel,getDryer} from './layout-dryers.mjs?v=a19bf164b0132b5247b8';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {applyBiquSurfaceDisplay} from './layout-biqu-display.mjs?v=e3cd65f8c1a727ffcf79';

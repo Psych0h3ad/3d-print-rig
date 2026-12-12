@@ -14,6 +14,34 @@ const expected=new Map([
 ]);
 const rows=DRYERS.filter(m=>m.component==='unit').map(m=>({...m,widthMm:m.dimensionsMm.width,
   depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
+// Test the emitted geometry, including the transparent lid. Only probe the
+// corresponding panel thickness, not the reels or the filament path.
+function checkPolyphemusPorts(root){
+  root.updateMatrixWorld(true);
+  const hit=(origin,dir,limit)=>new THREE.Raycaster(
+    new THREE.Vector3(...origin).multiplyScalar(.001),new THREE.Vector3(...dir),0,limit*.001
+  ).intersectObject(root,true)[0]?.object.name;
+  const top=(x,z)=>hit([x,320,z],[0,-1,0],48);
+  const seam=(x,side)=>hit([x,67.8,side*141],[0,0,-side],22);
+  const body='Housing and spools';
+  for(const x of [-48,0,48]){
+    assert.equal(top(x,-112),undefined,'Rear lid bore must pierce the clear panel');
+    assert.equal(top(x+4,-112),body,'Outlet collar');
+    assert.equal(top(x,-104),'Cover');
+    assert.equal(top(x,112),'Cover','No front row on the lid');
+    assert.equal(seam(x,1),undefined,'Front outlet over the display');
+    assert.equal(seam(x,-1),x===0?body:undefined,'Two rear outlets');
+    for(const s of [-1,1])assert.equal(seam(x+4,s),body,'Material beside base outlet');
+  }
+  for(const x of [-43,43])for(const z of [-109,-42,42,109])
+    assert.equal(top(x,z),'Cover','Old two-column outlet layout');
+  assert.equal(top(0,-73),'Cover','No exhaust behind the handle');
+  assert.equal(top(0,60),'Metal trim','Exhaust in front of the handle');
+  for(let i=0;i<3;i++){
+    const a=i*2*Math.PI/3;
+    assert.equal(top(12*Math.cos(a),60-12*Math.sin(a)),undefined,'Open exhaust slot');
+  }
+}
 assert.deepEqual(rows.map(m=>m.id),[...expected.keys()]);
 const load=createLayoutEquipmentLoader({delegate(){assert.fail('Unexpected printer download');}});
 const doc=new TestDocument(),container=doc.createElement('aside'),actions=[];
@@ -44,6 +72,7 @@ for(const [i,row] of rows.entries()){
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.root.children.length,4);
+  if(row.id==='eibos-polyphemus')checkPolyphemusPorts(model.root);
   const bounds=new THREE.Box3().setFromObject(model.root);
   for(const [key,value] of [['min',[-width/2,0,-depth/2]],['max',[width/2,height,depth/2]]])
     bounds[key].toArray().forEach((x,k)=>assert(Math.abs(x*1000-value[k])<.001,key+' axis '+k));

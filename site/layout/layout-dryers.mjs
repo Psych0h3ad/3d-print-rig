@@ -162,8 +162,24 @@ export function createDryerModel(T,row){
       reel(s*42,172,0,s<0?0x8ed32e:0xebe5b8);
     }
     plate(body,0,36,-1.5,205,272,58,6,'y');
-    plate(black,0,67,0,205,275,9,5,'y');
+    // Manual pp. 2 and 8. Front is +Z. Five outlets sit on the
+    // base seam, three on the rear edge of the lid. Positions estimated.
+    const xs=[-48,0,48],tau=2*Math.PI;
+    function circle(x,y,r){
+      return new T.Shape(Array.from({length:32},(_,i)=>
+        new T.Vector2(x+r*Math.cos(i*tau/32),y+r*Math.sin(i*tau/32))));
+    }
+    function panel(f,c,y,z,d,top=true,m){
+      const g=new T.ExtrudeGeometry(f,{depth:d,bevelEnabled:false}).translate(0,0,-d/2);
+      if(top)g.rotateX(-Math.PI/2);
+      add(g,c,0,y,z,m);
+    }
     for(const s of [-1,1]){
+      box(black,s*93,67,0,19,9,245);
+      const lip=new T.Shape();
+      lip.moveTo(-102.5,0);lip.lineTo(102.5,0);lip.lineTo(102.5,9);lip.lineTo(-102.5,9);
+      for(const x of s>0?xs:[-48,48])lip.holes.push(circle(x,5.3,2.6));
+      panel(lip,body,62.5,s*130,15,false);
       for(const t of [-1,1]){
         box(black,97*s,172,132*t,10,202,10);
         disk(steel,97*s,277,132*t,2.5,1,'y',trim);
@@ -176,11 +192,31 @@ export function createDryerModel(T,row){
       box(edge,s*89,36,135,3,56,2,shell,-s*.12);
       box(black,s*79,36,135,14,56,2,shell,-s*.12);
       disk(edge,0,71,66*s,5,179,'x',trim);
-      for(const t of [-1,1])for(const j of [42,109])disk(black,s*43,277.5,t*j,4,4,'y');
     }
-    box(0x9bb5bc,0,275,0,186,2,255,glass);
-    disk(black,0,277,-73,18,3,'y');
-    for(let i=-2;i<=2;i++)box(edge,0,279,-73+i*5,22-Math.abs(i)*3,1,2);
+    // In the horizontal panel's local coordinates +Y points toward the back.
+    const lid=new T.Shape(),rear=112,vent=60;
+    lid.moveTo(-93,-127.5);lid.lineTo(93,-127.5);lid.lineTo(93,127.5);lid.lineTo(-93,127.5);
+    for(const x of xs){
+      lid.holes.push(circle(x,rear,3));
+      const collar=circle(x,0,5);
+      collar.holes.push(circle(x,0,3));
+      panel(collar,rubber,277,-rear,2);
+    }
+    lid.holes.push(circle(0,-vent,16));
+    panel(lid,0x9bb5bc,275,0,2,true,glass);
+    const dial=circle(0,0,20);
+    for(let i=0;i<3;i++){
+      const slot=new T.Path(),a=tau*i/3;
+      slot.absarc(0,0,15,a-.62,a+.62);
+      slot.absarc(0,0,10,a+.62,a-.62,true);
+      dial.holes.push(slot);
+    }
+    panel(dial,black,277.5,vent,3);
+    disk(steel,0,279.5,vent,4,1,'y',trim);
+    for(let i=0;i<3;i++){
+      const a=(i+.5)*tau/3;
+      add(new T.BoxGeometry(10,1.3,2).rotateY(a),edge,12*Math.cos(a),279.65,vent-12*Math.sin(a));
+    }
     for(const s of [-1,1]){
       box(black,s*69,292,0,15,37,22,shell,s*.29);
       disk(steel,s*72,282,11,2,1,'z',trim);

@@ -47,6 +47,13 @@ product photos. Spools illustrate capacity. The Polyphemus uses the standard
 case with the handle included in its height. Allow extra space to open or
 remove covers and route filament.
 
+With the controls facing you, the Polyphemus has three filament outlets
+at the back of the lid and an adjustable vent in front of the handle.
+Three more outlets sit above the display and two at the rear of the base.
+See the [EIBOS manual, pages 2 and 8](https://cdn.shopify.com/s/files/1/0816/2449/8462/files/Polyphemus_instruction_manual.pdf?v=1780310032)
+and [product description](https://eibos3d.com/pages/polyphemus-page-2).
+Outlet positions and diameters are approximate.
+
 ## Arrange the room
 
 1. Choose a rectangular, L-shaped or custom room. Enter width, depth and wall
