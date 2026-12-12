@@ -71,6 +71,22 @@ const gallery=JSON.parse(read('assets/machines/index.json'));
 const thumb=gallery.machines.find(r=>r.id==='voron_trident_350');
 assert.equal(createHash('sha256').update(fs.readFileSync(new URL('assets/machines/'+thumb.thumbnail,root))).digest('hex'),thumb.thumbnail_sha256);
 assert.equal(thumb.page,'./trident.html');
+const search=html.match(/<form\b[^>]*role="search"[^>]*>[\s\S]*?<\/form>/u)?.[0];
+assert(search && attributes(search).action===destinations[0].href);
+assert.match(search,/<input type="search" name="q"/u);
+assert.match(search,/<input type="hidden" name="lang"/u);
+for(const locale of Object.values(homeMessages))assert(locale.search.trim());
+const hero=[...html.matchAll(/<a\b[^>]*>/gu)].map(m=>m[0]);
+for(const [name,page,view] of [['model',thumb.page,null],['assembly','./source-map.html','assembly'],['map','./source-map.html',null]]){
+ const anchor=hero.find(a=>hasClass(a,name));
+ const href=attributes(anchor).href.replaceAll('&amp;','&');
+ const target=new URL(homeDestination(href,current,'ko'));
+ assert.equal(target.pathname,new URL(page,new URL('./viewer/',current)).pathname);
+ assert.equal(target.searchParams.get('machine'),thumb.id);
+ assert.equal(target.searchParams.get('view'),view);
+ assert.equal(target.searchParams.get('analytics'),'off');
+ assert.equal(target.searchParams.get('lang'),'ko');
+}
 // Read only image headers and source metadata: no model loading or renderer.
 function webpDimensions(data){
  assert.equal(data.toString('ascii',0,4),'RIFF','WebP RIFF signature');

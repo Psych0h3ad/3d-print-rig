@@ -99,7 +99,7 @@ export async function loadLayoutRecipe(recipe,{signal,onProgress}) {
     const g=await loadModel(new GLTFLoader(),url('machines/'+id+'/model.glb'),onProgress,{signal,progressOptions});loaded={root:g.scene,manifest,profile};own(loaded);
     const {createMicronAdapter}=await import('./micron-adapter.mjs?v=c8d1c557b6589c52d28a');loaded.adapter=createMicronAdapter(loaded.root,manifest,profile);
    }else{
-    const {loadLayoutCustomVoron:loadCustomVoron}=await import('./layout-custom-source.mjs?v=2a491ec6cfb8d905ee10');loaded=await loadCustomVoron(id,options);own(loaded);
+    const {loadLayoutCustomVoron:loadCustomVoron}=await import('./layout-custom-source.mjs?v=b83a5b418fe73985f7e3');loaded=await loadCustomVoron(id,options);own(loaded);
     if(loaded.profile.kinematics==='trident'){const {isolateLayoutPaletteMaterials}=await import('./layout-material-ownership.mjs?v=9c2148661b8089152e3d');loaded.layoutMaterialOwnership=isolateLayoutPaletteMaterials(loaded.root);}
     if(loaded.profile.kinematics==='trident'){const {createTridentMotion}=await import('./trident-motion.mjs?v=77312c6bfbf6c7e7563d');loaded.adapter=createTridentMotion(loaded.profile);loaded.adapter.register(loaded.root,loaded.manifest)}
     else {const {createV24Adapter}=await import('./v24_matrix_adapter.mjs?v=4505d42f4dbfffc94454');loaded.adapter=createV24Adapter(loaded.root,loaded.manifest,loaded.profile)}

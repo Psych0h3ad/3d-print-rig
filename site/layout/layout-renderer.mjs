@@ -8,7 +8,7 @@ import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
 import {deriveScene} from './layout-state.mjs?v=4312eafd850bb84170d4';
-import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=0e7f271c883eb7ec8844';
+import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4908029ca70fd9b43559';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=13f907586c6d381eb6d4';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
@@ -17,7 +17,7 @@ import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
-import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=b035a46e0d76f7c9b6df';
+import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=498a54d1f9e0b0879570';
 import {pickPlanOpening} from './layout-opening-picking.mjs?v=7fb5b88e49bcd5be6497';
 
 const MM = .001;
@@ -135,7 +135,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const rotationValue=document.createElement('output');rotationValue.setAttribute('aria-hidden','true');rotateHandle.append(rotationValue);
   const rotateRight=rotateButton('right','M21 10V4m0 0h-6m6 0-4 4a8 8 0 1 0 1 9');
   const focusButton=rotateButton('focus-selected','M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M9 12h6m-3-3v6','data-layout-action');
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#e9edef');
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#e6eaf2');
   const planCamera=new THREE.OrthographicCamera(-2,2,2,-2,.01,1000);planCamera.up.set(0,0,-1);
   const planControls=new OrbitControls(planCamera,canvas);planControls.enabled=false;planControls.enableRotate=false;planControls.enableDamping=false;planControls.screenSpacePanning=true;planControls.minZoom=.05;planControls.maxZoom=10000;
   planControls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
@@ -143,9 +143,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const perspectiveControls=new OrbitControls(perspectiveCamera,canvas);perspectiveControls.enableDamping=false;perspectiveControls.maxPolarAngle=Math.PI*.495;perspectiveControls.minDistance=.15;perspectiveControls.maxDistance=10000;
   perspectiveControls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE};
   let camera=perspectiveCamera,controls=perspectiveControls;
-  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();scene.environment=environment.texture;scene.environmentIntensity=.7;
-  const hemi=new THREE.HemisphereLight(0xffffff,0x879195,.85);scene.add(hemi);
-  const keyLight=new THREE.DirectionalLight(0xffffff,1.4),fillLight=new THREE.DirectionalLight(0xffffff,.7);
+  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();scene.environment=environment.texture;scene.environmentIntensity=.44;
+  const hemi=new THREE.HemisphereLight(0xe4edff,0x9c8776,.62);scene.add(hemi);
+  const keyLight=new THREE.DirectionalLight(0xfff3df,2.05),fillLight=new THREE.DirectionalLight(0xc5d8ff,.78);
   keyLight.position.set(3,6,4);fillLight.position.set(-4,3,-2);keyLight.castShadow=true;
   keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.bias=-.00015;keyLight.shadow.normalBias=.002;keyLight.shadow.radius=3;
   scene.add(keyLight,keyLight.target,fillLight);
@@ -154,8 +154,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const planGroup=new THREE.Group(),planObjects=new Map();planGroup.visible=false;scene.add(planGroup);
   const grid=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8b9da8,transparent:true,opacity:.35,depthWrite:false}));grid.position.y=.0002;scene.add(grid);
   grid.userData.layoutGrid=true;
-  const selectionBox=new THREE.Box3Helper(new THREE.Box3(),0xc35734);selectionBox.visible=false;scene.add(selectionBox);
-  const planSelection=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xc35734,depthTest:false,depthWrite:false}));planSelection.visible=false;planSelection.renderOrder=30;scene.add(planSelection);
+  const selectionBox=new THREE.Box3Helper(new THREE.Box3(),0x315eff);selectionBox.visible=false;scene.add(selectionBox);
+  const planSelection=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x315eff,depthTest:false,depthWrite:false}));planSelection.visible=false;planSelection.renderOrder=30;scene.add(planSelection);
   const pickedMaterial=new THREE.LineBasicMaterial({color:0x2997ad,depthTest:false,depthWrite:false});
   const pickedSolid=new THREE.LineSegments(new THREE.BufferGeometry(),pickedMaterial),pickedPlan=new THREE.LineSegments(new THREE.BufferGeometry(),pickedMaterial);
   pickedSolid.userData.layoutPicked=true;pickedPlan.userData.layoutPicked=true;pickedPlan.renderOrder=pickedSolid.renderOrder=31;scene.add(pickedSolid,pickedPlan);
@@ -212,13 +212,15 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const show=!isPlan()&&wallsVisible;
     if(show)forCamera.updateMatrixWorld(true);
     const near=show?[-1,1].flatMap(x=>[-1,1].map(y=>new THREE.Vector3(x,y,-1).unproject(forCamera))):[];
-    for(const o of roomGroup.children)if(o.userData.wall||o.userData.openingWall){
+    for(const o of roomGroup.children)if(o.userData.fascia)o.visible=!isPlan();else if(o.userData.wall||o.userData.openingWall){
       const n=o.userData.inward,p=o.userData.innerPoint;
       // The clear room ends at the inner face, not at the slab's centre.
       // A near-frustum corner crossing that face can expose the inside of an
       // opaque wall even before the camera eye crosses its centre plane.
       o.visible=show&&near.every(q=>n[0]*(q.x-p[0])+n[1]*(q.z-p[1])>=0);
     }
+    shade.visible=!isPlan();
+    surfaces.shadeEdges(roomGroup.children);
   }
   function planLabelLayout(g,forCamera=planCamera,pixelHeight=lastHeight){
     const unit=(forCamera.top-forCamera.bottom)/forCamera.zoom/Math.max(1,pixelHeight),points=g.userData.planPoints,xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
@@ -262,10 +264,10 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       g.userData.equipment=true;return g;
     }
     const w=e.widthMm*MM,d=e.depthMm*MM,h=e.heightMm*MM;
-    for(const b of e.boards)box(g,[b.widthM,b.thicknessM,b.depthM],[0,b.localCenterYM,0],'#c7bda9');
+    for(const b of e.boards)box(g,[b.widthM,b.thicknessM,b.depthM],[0,b.localCenterYM,0],'#bf9a75');
     const leg=e.type==='desk'?.045:.035;
     const legHeight=e.type==='desk'?e.boards[0].localCenterYM-e.boards[0].thicknessM/2:h;
-    for(const x of [-1,1])for(const z of [-1,1])box(g,[leg,legHeight,leg],[x*(w-leg)/2,legHeight/2,z*(d-leg)/2],'#535d61');
+    for(const x of [-1,1])for(const z of [-1,1])box(g,[leg,legHeight,leg],[x*(w-leg)/2,legHeight/2,z*(d-leg)/2],'#353d4d');
     return g;
   }
   function catalogMachine(id){const rows=Array.isArray(catalog)?catalog:catalog.machines;return rows.find(m=>(m.id||m.machineId)===id);}
@@ -479,13 +481,40 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const xs=roomState.polygonMm.map(p=>p[0]*MM),zs=roomState.polygonMm.map(p=>p[1]*MM);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),height=roomState.wallHeightMm*MM;
     const span=Math.max(maxX-minX,maxZ-minZ,height,1),pad=.15+span*.04;
-    keyLight.target.position.set((minX+maxX)/2,0,(minZ+maxZ)/2);keyLight.position.copy(keyLight.target.position).add(new THREE.Vector3(span*.6,span*1.2,span*.8));
+    keyLight.target.position.set((minX+maxX)/2,0,(minZ+maxZ)/2);keyLight.position.copy(keyLight.target.position).add(new THREE.Vector3(span*.8,span*1.45,span*.58));
     keyLight.updateMatrixWorld(true);keyLight.target.updateMatrixWorld(true);keyLight.shadow.updateMatrices(keyLight);
     const camera=keyLight.shadow.camera,bounds=new THREE.Box3();
     for(const x of [minX,maxX])for(const y of [-.003,height])for(const z of [minZ,maxZ])bounds.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
     camera.left=bounds.min.x-pad;camera.right=bounds.max.x+pad;camera.bottom=bounds.min.y-pad;camera.top=bounds.max.y+pad;
     camera.near=Math.max(.01,-bounds.max.z-pad);camera.far=Math.max(camera.near+.1,-bounds.min.z+pad);camera.updateProjectionMatrix();
     keyLight.shadow.needsUpdate=true;
+  }
+  // Bake one soft silhouette per room outline. Keep it below the cut edge
+  // and outside placement, picking and the 2D drawing.
+  const matCanvas=document.createElement('canvas');
+  matCanvas.width=matCanvas.height=256;
+  const matMap=new THREE.CanvasTexture(matCanvas);
+  const matShadow=new THREE.MeshBasicMaterial({map:matMap,color:0x10182a,transparent:true,opacity:.32,depthWrite:false});
+  const shade=new THREE.Mesh(contactPlaneGeometry,matShadow);
+  shade.rotation.x=-Math.PI/2;shade.raycast=()=>{};scene.add(shade);
+  let matKey=null;
+  function ground(polygon,minX,minZ,width,depth){
+    const key=JSON.stringify(polygon),pad=Math.max(width,depth)*.15;
+    const w=width+pad*2,d=depth+pad*2;
+    if(matKey!==key){
+      const ctx=matCanvas.getContext('2d');
+      if(!ctx?.clearRect||!ctx?.closePath||!ctx?.fill)return;
+      ctx.clearRect(0,0,256,256);ctx.fillStyle='white';
+      ctx.shadowBlur=13;ctx.shadowColor='white';ctx.shadowOffsetX=256;
+      ctx.beginPath();
+      polygon.forEach(([x,z],i)=>{
+        const u=(x-minX+pad)*256/w-256,v=(z-minZ+pad)*256/d;
+        if(i)ctx.lineTo(u,v);else ctx.moveTo(u,v);
+      });
+      ctx.closePath();ctx.fill();matMap.needsUpdate=true;matKey=key;
+    }
+    shade.scale.set(w*MM,d*MM,1);
+    shade.position.set((minX+width/2)*MM,-.082,(minZ+depth/2)*MM);
   }
   function makeRoom(roomState){
     const appearance=resolveSurfaceAppearance(roomState.appearance),key=JSON.stringify([roomState.polygonMm,roomState.wallHeightMm,appearance,roomState.openings]);
@@ -503,13 +532,26 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const shape=new THREE.Shape(polygon.map(([x,z])=>new THREE.Vector2(x*MM,-z*MM)));
     const geometry=new THREE.ShapeGeometry(shape);roomGeometries.add(geometry);const floor=new THREE.Mesh(geometry,surfaces.finish(appearance.floor));
     floor.rotation.x=-Math.PI/2;floor.position.y=-.003;floor.receiveShadow=true;floor.userData.roomOwned=true;floor.userData.finishMaterial=floor.material;roomGroup.add(floor);
+    ground(polygon,minX,minZ,maxX-minX,maxZ-minZ);
+    // Recessed section edge under the floor, with no horizontal cap or hit target.
+    const fascia=[];
+    for(const [i,p] of polygon.entries()){
+      const q=polygon[(i+1)%polygon.length],a=[p[0]*MM,-.003,p[1]*MM],b=[q[0]*MM,-.003,q[1]*MM];
+      const c=[a[0],-.08,a[2]],d=[b[0],-.08,b[2]];
+      fascia.push(...a,...b,...c,...c,...b,...d);
+    }
+    const face=new THREE.BufferGeometry();
+    face.setAttribute('position',new THREE.Float32BufferAttribute(fascia,3));face.computeVertexNormals();roomGeometries.add(face);
+    const edge=new THREE.Mesh(face,surfaces.trim());edge.raycast=()=>{};edge.userData.fascia=true;roomGroup.add(edge);
     const height=roomState.wallHeightMm*MM,area=polygon.reduce((sum,a,i)=>{const b=polygon[(i+1)%polygon.length];return sum+a[0]*b[1]-b[0]*a[1];},0),sign=Math.sign(area);
     for(let i=0;i<polygon.length;i++){
-      if(roomState.openings?.some(o=>o.wallIndex===i)){roomGroup.add(openingRenderer.makeWall(roomState,i,surfaces.finish(appearance.wall)));continue;}
+      if(roomState.openings?.some(o=>o.wallIndex===i)){const panel=openingRenderer.makeWall(roomState,i,surfaces.finish(appearance.wall));
+        panel.userData.along=polygon[i].map((v,k)=>(polygon[(i+1)%polygon.length][k]-v)*MM);
+        roomGroup.add(panel);continue;}
       const a=polygon[i],b=polygon[(i+1)%polygon.length],dx=(b[0]-a[0])*MM,dz=(b[1]-a[1])*MM,len=Math.hypot(dx,dz);
       const inward=[-dz*sign,dx*sign],wallGeometry=wallSurfaceGeometry(len,height,.05),wall=new THREE.Mesh(wallGeometry,surfaces.finish(appearance.wall));roomGeometries.add(wallGeometry);
       wall.scale.set(len,height,.05);wall.position.set((a[0]+b[0])*MM/2-inward[0]/len*.025,height/2,(a[1]+b[1])*MM/2-inward[1]/len*.025);roomGroup.add(wall);
-      wall.rotation.y=-Math.atan2(dz,dx);wall.visible=wallsVisible;wall.userData.wall=true;wall.userData.inward=inward;
+      wall.rotation.y=-Math.atan2(dz,dx);wall.visible=wallsVisible;wall.userData.wall=true;wall.userData.inward=inward;wall.userData.along=[dx,dz];
       wall.userData.innerPoint=[(a[0]+b[0])*MM/2,(a[1]+b[1])*MM/2];
       wall.receiveShadow=true;wall.castShadow=false;
       // A shallow painted trim follows its wall's cutaway mask. Almost all of
@@ -889,7 +931,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   for(const button of [rotateLeft,rotateHandle,rotateRight])listen(button,'keydown',event=>{if(drag||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;const delta=event.key==='ArrowLeft'?-(event.shiftKey?1:15):event.key==='ArrowRight'?(event.shiftKey?1:15):event.key.toLowerCase()==='r'?(event.shiftKey?-90:90):0;if(delta){event.preventDefault();turnBy(delta);}});
   for(const [type,handler]of [['pointerdown',rotationDown],['pointermove',rotationMove],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])listen(rotateHandle,type,handler);
   function setTool(){enableControls();canvas.style.cursor=placing?'crosshair':'grab';return 'auto';}
-  function setOptions({grid:showGrid=true,walls=wallsVisible,dark=false,measurements=measurementsVisible}={}){if(exporting||disposed)return;grid.visible=showGrid;wallsVisible=walls;measurementsVisible=measurements;darkTheme=dark;for(const o of roomGroup.children)if(o.userData.wall||o.userData.openingWall)o.visible=walls;scene.background.set(dark?'#14222a':'#e9edef');draw();}
+  function setOptions({grid:showGrid=true,walls=wallsVisible,dark=false,measurements=measurementsVisible}={}){if(exporting||disposed)return;grid.visible=showGrid;wallsVisible=walls;measurementsVisible=measurements;darkTheme=dark;for(const o of roomGroup.children)if(o.userData.wall||o.userData.openingWall)o.visible=walls;scene.background.set(dark?'#141821':'#e6eaf2');draw();}
 
   async function exportPlanImage({width=1920,signal,onProgress=()=>{}}){
     cancel();const externalSignal=signal,controller=new AbortController(),forward=()=>controller.abort();exportAbort=controller;
@@ -998,7 +1040,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       openingFeedback.visible=openingFeedbackWasVisible;exporting=false;exportAbort=null;externalSignal?.removeEventListener('abort',forwardAbort);presentView();if(disposed)releaseResources();else{resize();draw();}
     }
   }
-  function releaseResources(){if(resourcesDisposed)return;whalenRackCache.dispose();biquVaultCache.dispose();for(const root of dryerPreviews.values())disposeTree(root);dryerPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
+  function releaseResources(){if(resourcesDisposed)return;whalenRackCache.dispose();biquVaultCache.dispose();for(const root of dryerPreviews.values())disposeTree(root);dryerPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
   function dispose(){if(disposed)return;cancel();disposed=true;exportAbort?.abort();if(frame)cancelAnimationFrame(frame);if(placementFrame)cancelAnimationFrame(placementFrame);observer.disconnect();perspectiveControls.dispose();planControls.dispose();eventWindow?.removeEventListener('blur',cancel);eventWindow?.removeEventListener('keydown',keyCancel);for(const [element,type,handler]of toolListeners)element.removeEventListener(type,handler);clearUnitMarkers();unitLabels.remove();marquee.remove();objectTools.remove();openingHandles.dispose();measurementsCanvas.remove();for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.removeEventListener(type,handler,true);if(!exporting)releaseResources();}
   resize();setTool();return {beginOpening,configureOpening:options=>openingInteraction.configure(options),setOpeningSelection,cancelOpening:()=>openingInteraction.cancel(),setState,setPickedRoots,cancelGesture:()=>{if(openingInteraction.cancel())return true;if(!drag)return false;cancel();return true;},setTool,setOptions,setPlacement,refreshPlacement:()=>updatePlacement(),view,getView,focusSelected,exportImage,dispose,canvas,getPreviewMetrics:()=>({cache:printerMeshCache.stats(),render:{...renderer.info?.render},memory:{...renderer.info?.memory}})};
 }

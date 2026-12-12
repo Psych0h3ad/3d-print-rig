@@ -1,15 +1,15 @@
 import {BQDRY_MODELS,getBqDry} from './layout-biqu-bqdry.mjs?v=531eac86f2e1829164cf';
-import {getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
+import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=4312eafd850bb84170d4';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=51ab4b70477708cecb1f';
-import {setupLayoutLanguage} from './layout-language.mjs?v=8d34a2c265efa8730632';
+import {createLayoutUI} from './layout-ui.mjs?v=3133286fa094d73345c9';
+import {setupLayoutLanguage} from './layout-language.mjs?v=cd592d4dcea69e86000b';
 import {proposePlacement} from './layout-placement.mjs?v=31bc5090ca6bcf51c86e';
 import {renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=ac76d30472d22d0607ce';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=537ffac5892cdc60e6d1';
-import {placementStatus} from './layout-placement-feedback.mjs?v=ccfc5cba820b229cf5b8';
+import {placementStatus} from './layout-placement-feedback.mjs?v=be0ea5a6883d13b8e03d';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
@@ -348,7 +348,7 @@ async function render(){
   document.body.dataset.layoutRendering='loading';message(()=>t(floorplan?'layout.render.planLoading':'layout.render.loading'));
   try{
     // Genuine CAD and its loaders are intentionally absent from the placement path.
-    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=bd8d43ce8a8ae9baba84')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=ce8446af96f229b759b4')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -440,6 +440,23 @@ async function act(action){
       case 'delete':{
         if(state.groups?.some(e=>e.id===action.id)){commit(removeGroup(state,action.id,catalog),{selection:null});return;}
         const isFurniture=state.furniture.some(e=>e.id===action.id);commit(applyAction(state,isFurniture?{type:'REMOVE_FURNITURE',id:action.id,detachChildren:action.detachChildren===true}:{type:'REMOVE_PRINTER',id:action.id},catalog));return;
+      }
+      case 'vault-solo':{
+        const {parentId,surfaceId,from}=action;
+        const rack=state.furniture.find(f=>f.id===parentId);
+        if(!getVaultSoloSlot(rack?.modelId,surfaceId))return;
+        let next=state;
+        if(from!==undefined){
+          const item=state.printers.find(p=>p.id===from);
+          if(item?.machineId!=='biqu-bqdry-solo')return;
+          next=applyAction(state,{type:'UPDATE_PRINTER',id:from,patch:{machineId:item.machineId+'-base'}},catalog);
+        }
+        // Recheck the selected slot on the current plan. Only commit once,
+        // so a failed placement never separates the dryer from its container.
+        const result=proposePlacement(next,{kind:'printer',machineId:VAULT_SOLO_MACHINE_ID,
+          id:id('solo'),parentId,surfaceId,...rack.pose,snapMm:0},catalog);
+        if(!result.valid)throw Object.assign(Error('Vault placement failed'),{errors:result.issues});
+        commit(result.state,{selection:parentId});return;
       }
       case 'detach-bqdry':{
         const item=state.printers.find(p=>p.id===action.id);
@@ -582,8 +599,8 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=deea9bb20cb812300052');
-  ui=createLayoutUI({container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=2948d49fdb77f4be09b3');
+  ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
     onBuildToolKey:event=>buildTools?.handleKey(event)??false,onPickedChange:ids=>{

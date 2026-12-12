@@ -67,7 +67,7 @@ class StoragePort{
 }
 
 const factory=new Function('deps',`"use strict";
- const {localStorage,document,canvas,container,createLayoutUI,serializeLayout,parseLayout,validatePlacement,
+ const {localStorage,document,canvas,container,createLayoutUI,serializeLayout,parseLayout,validatePlacement,deriveScene,
   createDefaultLayout,applyAction,applyWorldMove,worldTransform,getPopStationMigrations,renameGroup,ungroup,removeGroup,transformGroup,
   captureLayoutClipboard,regroupLayoutSelection}=deps;
  ${keys}
