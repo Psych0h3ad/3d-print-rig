@@ -3,7 +3,7 @@ import {Raycaster,Vector3} from '../site/viewer/vendor-r180/three.module.js';
 import {readFileSync} from 'node:fs';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {BQDRY_MODELS,getBqDry} from '../site/layout/layout-biqu-bqdry.mjs';
-import {VAULT_SOLO_SLOTS} from '../site/layout/layout-biqu-vault.mjs';
+import {getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from '../site/layout/layout-biqu-vault.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
 import {applyAction,createBiquVault,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,validatePlacement,worldTransform} from '../site/layout/layout-state.mjs';
@@ -49,7 +49,7 @@ function section(begin,end){
   return app.slice(start,stop);
 }
 const replay=new Function('deps',`
-  const {rows,catalog,getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement}=deps;
+  const {rows,catalog,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement}=deps;
   let state=deps.initial,selected=deps.id,placement=null,lastPlacementTarget=null,interactionGeneration=0,operation=null;
   const past=[],future=[],busy=false,roomEditing=false,disposed=false;
   const statusNode={},ustatus={};let shown=state;
@@ -93,6 +93,44 @@ for(const item of state.printers){
 const vault=createBiquVault('biqu-vault-main',{id:'vault',pose:{xMm:510,zMm:900,yawDeg:90}});
 const withVault=applyAction(state,{type:'ADD_FURNITURE',furniture:vault},catalog);
 const solo=withVault.printers.find(row=>row.machineId==='biqu-bqdry-solo');
+// Direct rack placement and moving an existing Solo each create one history entry.
+const direct=(initial,id)=>replay({initial,id,rows:catalog,catalog,translate:createLayoutTranslator('en'),
+  getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement,serializeLayout});
+const first='[data-vault-slot="solo-1"]';
+ui.update(withVault,vault.id);
+assert.equal(container.querySelectorAll('[data-vault-slot]').length,6);
+container.querySelector(first).click();
+const add=actions.at(-1);
+assert.deepEqual(add,{type:'vault-solo',parentId:vault.id,surfaceId:'solo-1',from:undefined});
+const rackAction=direct(withVault,vault.id);
+await rackAction.act(add);
+const attached=rackAction.get();
+assert.equal(attached.printers.length,withVault.printers.length+1);
+assert.equal(attached.printers.at(-1).machineId,VAULT_SOLO_MACHINE_ID);
+assert.equal(attached.printers.at(-1).attachment.surfaceId,'solo-1');
+assert.equal(worldTransform(attached,'detached',catalog).yawDeg,90);
+ui.update(attached,vault.id);container.querySelector(first).click();
+assert.deepEqual(actions.at(-1),{type:'select',id:'detached'});
+container.querySelector('[data-layout-command="layout.vaultDuo"]').click();
+assert.deepEqual(actions.at(-1),{type:'add',kind:'printer',machineId:'biqu-bqdry-duo'});
+await rackAction.act({type:'undo'});assert.deepEqual(rackAction.get(),withVault);
+ui.update(withVault,solo.id);container.querySelector(first).click();
+const put=actions.at(-1),transfer=direct(withVault,solo.id);
+assert.equal(put.from,solo.id);await transfer.act(put);
+assert.deepEqual(transfer.get().printers.find(p=>p.id===solo.id),{...solo,machineId:solo.machineId+'-base'});
+assert.deepEqual(transfer.get().printers.at(-1),attached.printers.at(-1));
+await transfer.act({type:'undo'});assert.deepEqual(transfer.get(),withVault);
+await transfer.act({type:'redo'});assert.equal(transfer.get().printers.at(-1).attachment.parentId,vault.id);
+const stale=direct({...attached,printers:attached.printers.map(p=>p.id==='detached'?{...p,id:'occupied'}:p)},solo.id);
+const old=stale.get();
+await assert.rejects(stale.act(put),/Unexpected layout failure/);assert.equal(stale.get(),old);
+ui.update(old,solo.id);assert.equal(container.querySelector(first).disabled,true);
+const duo=withVault.printers.find(p=>p.machineId==='biqu-bqdry-duo');
+ui.update(withVault,duo.id);assert.equal(container.querySelector(first),null);
+await rackAction.act({...put,from:duo.id});assert.deepEqual(rackAction.get(),withVault);
+const expansion=createBiquVault('biqu-vault-expansion',{id:'extension'});
+ui.update(createDefaultLayout({furniture:[expansion]},catalog),expansion.id);
+assert.equal(container.querySelector(first),null);
 const local=replay({initial:withVault,id:solo.id,rows:catalog,catalog,translate:createLayoutTranslator('en'),
   getBqDry,applyAction,validatePlacement,worldTransform,proposePlacement,serializeLayout});
 await local.act({type:'detach-bqdry',id:solo.id});

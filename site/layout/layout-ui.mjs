@@ -830,10 +830,34 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const add=button('layout.nav.add',()=>{showPanel('add');panelHost.scrollTop=0;tabButtons.get('add').focus();},'plus');
     add.dataset.layoutCommand='show-add';add.classList.add('layout-primary');editor.append(add);
   }
+  function vaultSlots(rack,from){
+    const section=el('div','vault-slots'),row=el('div');
+    const mounted=state.printers.filter(p=>p.attachment.parentId===rack.id);
+    const racks=state.furniture.filter(f=>f.modelId===rack.modelId);
+    const name=title(rack)+(racks.length>1?' '+(racks.indexOf(rack)+1):'');
+    section.append(el('strong','',from?name:tr('layout.bqdry.addSoloContainer')),
+      el('span','',mounted.length+' / '+VAULT_SOLO_SLOTS.length),row);
+    VAULT_SOLO_SLOTS.forEach((slot,i)=>{
+      const item=mounted.find(p=>p.attachment.surfaceId===slot.id);
+      const b=el('button');b.type='button';b.dataset.vaultSlot=slot.id;
+      b.title=tr('layout.vaultSoloSlot',{name,number:i+1})+' · '+tr(item?(from?'layout.error.VAULT_SLOT_OCCUPIED':'layout.tools.select'):from?'layout.vaultTransfer':'layout.bqdry.addSoloContainer');
+      b.setAttribute('aria-label',b.title);
+      b.append(icon(item?'dryer':'plus'),el('span','',String(i+1)));
+      if(item)b.dataset.filled='true';
+      if(item&&from)b.dataset.mountLocked='true';
+      listen(b,'click',()=>{
+        if(item){selectObject(item.id);return;}
+        emit({type:'vault-solo',parentId:rack.id,surfaceId:slot.id,from});
+        if(!from)editor.querySelector('[data-vault-slot="'+slot.id+'"]')?.focus({preventScroll:true});
+      });
+      row.append(b);
+    });
+    editor.append(section);
+  }
   function buildEditor() {
     editor.hidden=!!selectedOpening();
     const e=selectedOpening()?null:selected(), group=e&&isGroup(e);
-    const otherSoloSlots=e?.machineId===VAULT_SOLO_MACHINE_ID
+    const otherSoloSlots=(e?.machineId===VAULT_SOLO_MACHINE_ID||e?.modelId==='biqu-vault-main'||e?.machineId==='biqu-bqdry-solo')
       ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
     const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
       JSON.stringify([e.id,e.type||'printer',e.attachment?.parentId,e.levels?.map(l=>l.id),
@@ -852,6 +876,15 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(!e){roomSummary();return;}
     if(group){buildGroupEditor(e);return;}
     editor.append(el('p','layout-editor-subtitle',title(e)));
+    if(e.modelId==='biqu-vault-main'&&byMachine.has(VAULT_SOLO_MACHINE_ID)){
+      vaultSlots(e);
+      const duo=button('layout.vaultDuo',()=>emit({type:'add',kind:'printer',machineId:'biqu-bqdry-duo'}),'dryer');
+      if(byMachine.has('biqu-bqdry-duo'))editor.append(duo);
+    }
+    if(e.machineId==='biqu-bqdry-solo'&&state.furniture.some(f=>f.modelId==='biqu-vault-main')){
+      editor.append(copy(el('strong'),'layout.vaultTransfer'));
+      for(const rack of state.furniture)if(rack.modelId==='biqu-vault-main')vaultSlots(rack,e.id);
+    }
     const isPrinter='machineId' in e;
     const parent=isPrinter?state.furniture.find(f=>f.id===e.attachment.parentId):null;
     const slotLocked=!!getVaultSoloSlot(parent?.modelId,e.attachment?.surfaceId);
