@@ -83,6 +83,38 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
     assert(hit,row.id+' missing '+batch+' at '+origin);
     return hit.point.multiplyScalar(1000);
   };
+  if(['k2','k2-pro','k2-plus'].includes(row.variant)){
+    const plus=row.variant==='k2-plus',radius=plus?14:row.variant==='k2-pro'?34:31;
+    const base=plus?18:10,top=height-14,front=depth/2-32,rear=-depth/2+13;
+    const pane=model.root.getObjectByName('Glazing').material,copy=pane.clone();
+    assert.notEqual(copy,pane);
+    assert.equal(copy.onBeforeCompile,pane.onBeforeCompile,'Export keeps the side panel tint');
+    assert.equal(copy.customProgramCacheKey(),pane.customProgramCacheKey());
+    copy.dispose();
+    // Probe the shoulders on each side of the fascia joint and down both
+    // rails. The outside is a twelve-facet quarter arc at every section.
+    for(const s of [-1,1])for(const t of [-1,1]){
+      const x=s*(width/2-radius),y=t>0?top-radius:base+radius;
+      const footX=x-20*s,footZ=t>0?front-38:rear+38;
+      for(const dx of [-15,15]){
+        const foot=surface('Housing',[footX+dx,-5,footZ],[0,1,0]);
+        assert(Math.abs(foot.y)<.001,row.id+' foot under flat base');
+      }
+      for(const j of [1,5,10]){
+        const angle=(j+.5)*Math.PI/24,u=s*Math.cos(angle),v=t*Math.sin(angle);
+        for(const z of [front-13,front-21,0,rear+9]){
+          const hit=surface('Hardware',[x+u*(radius+20),y+v*(radius+20),z],[-u,-v,0]);
+          assert(Math.abs(Math.hypot(hit.x-x,hit.y-y)-radius*Math.cos(Math.PI/48))<.001,
+            row.id+' continuous rounded frame '+[s,t,j,z]);
+        }
+      }
+    }
+    for(const sign of [-1,1]){
+      const side=surface(plus?'Hardware':'Glazing',[sign*(width/2+20),height/2,64],[-sign,0,0]);
+      assert(Math.abs(sign*side.x-(width/2-(plus?2.6:1.6)))<.001,row.id+' panel inset');
+    }
+    assert(Math.abs(surface('Glazing',[0,height/2,depth/2+20],[0,0,-1]).z-front+1.5)<.001,'Door reveal');
+  }
   if(flash||elegoo){
     const cc1=row.variant==='centauri-carbon',ad=row.variant==='ad5x';
     const offsets=cc1?[0]:[ad?-101:-108,ad?101:108];

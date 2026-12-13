@@ -69,6 +69,7 @@ export function createDesktopPrinter(T,row){
   const max=k==='max4',q1=k==='q1-pro',q2=k==='q2'||k==='q2c',five=k==='plus5';
   const xm=k==='x-max-3',xp=k==='x-plus-3',xs=k==='x-smart-3',legacyX=xm||xp||xs;
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
+  const k2Shell=k==='k2'||pro||plus,caseRadius=plus?14:pro?34:31;
   const root=new T.Group(),batches=new Map(),labels=[];
   const {vec,polymer,metal,light,glass,emit,block,rod,hose}=createModelParts(T,batches);
   root.name=spec.label;
@@ -228,19 +229,28 @@ export function createDesktopPrinter(T,row){
     face(w-12,h-11,5.32,0xffffff,light,[486,0,244]);
     root.userData.panelCenter=[x*.001,y*.001,z*.001];
   }
-  function polygon(points,d,x,y,z,color,side=false,finish=polymer){
+  function polygon(points,d,x,y,z,color,side=false,finish=polymer,railRadius=0){
     const shape=new T.Shape(points.map(([u,v])=>new T.Vector2(u,v)));
     const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}).translate(0,0,-d/2);
+    if(railRadius){
+      // Blend only the outside of the rail, leaving the end faces square.
+      const {normal:n,position:p}=g.attributes;
+      for(let i=0;i<p.count;i++){
+        const u=p.getX(i),v=p.getY(i),r=Math.hypot(u,v);
+        if(Math.abs(r-railRadius)<.001&&n.getX(i)*u+n.getY(i)*v>r*.99)n.setXYZ(i,u/r,v/r,0);
+      }
+    }
     if(side)g.rotateY(-pi/2);
     emit(g.translate(x,y,z),color,finish);
   }
   // Bridge two rounded profiles with actual sloping returns, leaving the
   // aperture open. Keeping each face separate gives the facets crisp normals.
-  function rim(x,y,w,h,r,z,ix,iy,iw,ih,ir,iz,col,finish=polymer){
+  function rim(x,y,w,h,r,z,ix,iy,iw,ih,ir,iz,col,finish=polymer,roll=null){
+    const n=k2Shell?12:5;
     function loop(cx,cy,a,b,t,f){
       const points=[];
-      for(let j=0;j<4;j++)for(let i=0;i<=5;i++){
-        const angle=(j+i/5)*pi/2;
+      for(let j=0;j<4;j++)for(let i=0;i<=n;i++){
+        const angle=(j+i/n)*pi/2;
         points.push([(j===0||j===3?1:-1)*(a/2-t)+cx+t*Math.cos(angle),
           (j<2?1:-1)*(b/2-t)+cy+t*Math.sin(angle),f]);
       }
@@ -252,7 +262,20 @@ export function createDesktopPrinter(T,row){
       arr.push(...v,...outer[n],...inner[n],...v,...inner[n],...inner[j]);
     });
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(arr,3));
-    g.computeVertexNormals();emit(g,col,finish);
+    g.computeVertexNormals();
+    if(roll){
+      // Carry the tangents of the corner rails onto the rolled front edge.
+      const set=(idx,j,angle)=>{
+        const u=(Math.floor(j/(n+1))+(j%(n+1))/n)*pi/2;
+        g.attributes.normal.setXYZ(idx,Math.cos(u)*Math.cos(angle),Math.sin(u)*Math.cos(angle),Math.sin(angle));
+      };
+      outer.forEach((_,j)=>{
+        const next=(j+1)%outer.length,o=j*6;
+        set(o,j,roll[0]);set(o+1,next,roll[0]);set(o+2,next,roll[1]);
+        set(o+3,j,roll[0]);set(o+4,next,roll[1]);set(o+5,j,roll[1]);
+      });
+    }
+    emit(g,col,finish);
   }
   function fan(x,y,z,r,side=0){
     const axis=side?'x':'z';
@@ -271,7 +294,8 @@ export function createDesktopPrinter(T,row){
   }
   function feet(){
     for(const s of sides)for(const t of sides){
-      const x=s*(half-(se?26:34)),z=mid+t*(depth/2-30);
+      // The K2 feet bear on the flat underside between the rounded rails.
+      const x=s*(half-(se?26:k2Shell?caseRadius+20:34)),z=mid+t*(depth/2-(k2Shell?38:30));
       emit(new T.CylinderGeometry(se?15:20,se?23:18,foot,20).translate(x,foot/2,z),black);
       rod(16,2,x,2,z,pitch);
     }
@@ -311,8 +335,9 @@ export function createDesktopPrinter(T,row){
     const h=bodyTop-foot,y=foot+h/2;
     const edge=legacyX||se?coal:k3?white:creality?silver:shell;
     const panel=k3?0x444549:creality||five?0x22252a:k==='plus4'?steel:slate;
-    block(W-2,h-2,6,0,y,R+10,edge,polymer,k3?28:creality?20:11);
+    block(W-2,h-2,6,0,y,R+10,edge,polymer,k3?28:k2Shell?caseRadius-1:creality?20:11);
     block(W-(k3?43:29),h-(k3?40:24),3,0,y,R+6.5,panel,polymer,k3?16:creality?13:6);
+    if(k2Shell)block(W-51,h-44,2,0,y,rear+1,0x24262a,polymer,10);
     const socketX=(plus||k3?-1:1)*(half-(se?68:83)),socketY=foot+43;
     block(58,31,3,socketX,socketY,R+4,pitch,polymer,4);
     for(const s of sides)rod(2.5,3,socketX+33*s,socketY,R+4,black,'z',metal,6);
@@ -389,7 +414,7 @@ export function createDesktopPrinter(T,row){
   }
   function chamber(){
     const rail=bodyTop-(se?65:k3?128:q1||xm?137:xp?124:108),bed=se?172:k3?189:bodyTop*.277;
-    const headX=se?0:k3?49:plate*(q1?.23:creality?-.16:.07);
+    const headX=se?0:k3?49:plate*(q1?.23:k2Shell?.17:.07);
     const z=se?21:31;
     for(const s of sides){
       const post=(W/2-(q1?85:k3?44:26))*s;
@@ -471,6 +496,15 @@ export function createDesktopPrinter(T,row){
         block(w,.82,.75,x,hy+3.5*j,hz+34.2,slate);
         block(.82,w,.75,x+3.5*j,hy,hz+34.2,slate);
       }
+    }else if(k2Shell){
+      // A brushed faceplate, vertical grille and a recessed nozzle guard.
+      block(49,89,22,hx,hy+7,hz+17,0xbabcc3,metal,8);
+      block(39,27,2,hx,hy+32,hz+28,steel,polymer,4);
+      polygon([[-7,0],[0,12],[7,0],[0,3]],.45,hx,hy+31,hz+29.25,white,false,light);
+      label('CREALITY',hx,hy+26,hz+29.4,31,5);
+      for(let i=-5;i<=5;i++)block(2.2,19,.85,hx+i*3.5,hy+3,hz+28.35,pitch);
+      block(20,25,4,hx,hy-25,hz+27,coal,polymer,8);
+      for(const s of sides)block(11,23,7,hx+s*16,hy-22,hz+27,0xc2c4ca,metal,5);
     }else{
       block(se?46:56,72,31,hx,hy,hz+13,se?coal:grey,polymer,6);
       if(q1||se)fan(hx,hy-9,hz+30,17);
@@ -482,7 +516,7 @@ export function createDesktopPrinter(T,row){
       block(se?45:54,21,3,hx,hy+23,hz+30,slate);
       label(creality?'CREALITY':'QIDI',hx,hy+23,hz+31.8,36,8);
     }
-    if(creality&&!se&&!k3){
+    if(k2Shell){
       for(const t of sides){
         block(5,47,12,hx+t*26,hy-2,hz+22,steel,metal,2);
         rod(1.5,3,hx+t*19,hy-28,hz+30,black,'z');
@@ -510,25 +544,87 @@ export function createDesktopPrinter(T,row){
     }
     if(!plus&&!five&&!q2&&!k3)for(let i=0;i<14;i++)block(3,68,1,W*.13+i*6,bodyTop*.56,rear+.7,pitch);
   }
+  // The K2 perimeter turns from the fascia into four longitudinal rails.
+  // Keep one radius and tangent line all the way to the rear cap.
+  function k2Side(s,span,centerY,centerZ){
+    const r=caseRadius,run=bodyTop-foot-2*r,tone=plus?0x9ea1a7:0x898c93;
+    const arc=[];
+    for(const [radius,reverse] of [[r,false],[r-9,true]]){
+      for(let j=0;j<=12;j++){
+        const a=(reverse?12-j:j)*pi/24;
+        arc.push([radius*Math.cos(a),radius*Math.sin(a)]);
+      }
+    }
+    for(const t of sides){
+      polygon(arc.map(([u,v])=>[s*u,t*v]),span,s*(half-r),centerY+t*run/2,centerZ,tone,false,metal,r);
+    }
+    // A real aperture keeps the smoked panels transparent. The Plus uses
+    // an opaque embossed side panel within its narrower return.
+    const opening=new T.Shape();
+    const a=span/2,b=run/2,w=a-11,h=b-5,fillet=plus?5:11;
+    opening.moveTo(-a,-b);opening.lineTo(a,-b);opening.lineTo(a,b);opening.lineTo(-a,b);
+    const cut=new T.Path();
+    cut.moveTo(w-fillet,-h);cut.lineTo(-w+fillet,-h);cut.quadraticCurveTo(-w,-h,-w,-h+fillet);
+    cut.lineTo(-w,h-fillet);cut.quadraticCurveTo(-w,h,-w+fillet,h);
+    cut.lineTo(w-fillet,h);cut.quadraticCurveTo(w,h,w,h-fillet);
+    cut.lineTo(w,-h+fillet);cut.quadraticCurveTo(w,-h,w-fillet,-h);cut.closePath();
+    opening.holes.push(cut);
+    const rail=new T.ExtrudeGeometry(opening,{depth:9,bevelEnabled:false,curveSegments:6});
+    emit(rail.rotateY(s*pi/2).translate(s*(half-9),centerY,centerZ),tone,metal);
+    const side=(inset,d,y,z,height,width,col,mat=polymer,rad=0)=>
+      block(d,height,width,s*(half-inset-d/2),centerY+y,centerZ+z,col,mat,rad,'x');
+    if(plus){
+      side(2.6,3,0,0,run-6,span-18,0x9c9da3,metal,6);
+      for(const t of sides){
+        const arrow=pts=>polygon(pts.map(([z,y])=>[z*span*t,y*run]),1,s*(half-2.1),centerY,centerZ,0xc3c4c9,true,metal);
+        arrow([[0,.202],[.17,-.235],[.042,-.139],[0,-.005]]);
+        arrow([[0,-.033],[.034,-.148],[.015,-.137],[0,-.113]]);
+      }
+    }else{
+      side(1.6,3,0,0,2*h,2*w,0x111216,glass,fillet);
+      if(pro&&s===-1){
+        side(11,16,1,span*.19,175,96,0x34363b,polymer,6);
+        fan(-half+29,centerY-5,centerZ+span*.19,39,1);
+      }
+    }
+    for(const t of sides){
+      side(4.6,6,0,t*(w-8),2*h-29,16,black);
+      side(4.6,6,t*(h-7),0,14,2*w,black);
+      side(1.35,.25,0,t*(w-1.1),2*h-23,2,pitch);
+      side(1.35,.25,t*(h-1.1),0,2,2*w-23,pitch);
+    }
+    if(s===1){
+      side(.7,.85,h-49,2,28,32,0x35363b,polymer,3);
+      for(const t of sides)rod(2,1,half-.5,centerY+h-49,centerZ+2+10*t,silver,'x');
+      side(.3,.38,h-49,2,4,12,grey);
+      side(.6,.95,h-49,67,7,12,coal,polymer,1);
+    }
+    block(5,3,span*.75,s*(half-19),bodyTop-20,centerZ,0xe4f4ff,light);
+    block(18,run,11,s*(half-20),centerY,centerZ+a-9,coal);
+  }
   function sidesAndRoof(front){
     const depth=front-rear,mid=(rear+front)/2;
     const h=bodyTop-foot,y=(bodyTop+foot)/2;
     const round=k3?28:q1?37:legacyX?20:creality?18:3;
     const highWindow=k==='q2'||five||max;
-    const darkWindow=xs||(creality&&!plus&&!k3);
+    const darkWindow=xs;
     const c=k3?white:legacyX?black:plus?silver:shell;
-    const wrap=k3?30:q1?42:0;
-    block(W-2*wrap,22,depth,0,foot+11,mid,c,polymer,round,'y');
+    const wrap=k3?30:q1?42:k2Shell?caseRadius:0;
+    block(W-2*wrap,22,depth,0,foot+11,mid,c,polymer,k2Shell?0:round,'y');
     block(W-24,7,depth-34,0,foot+24,mid-10,pitch,polymer,6,'y');
     // Separate rails keep the cover clear of any coplanar backing.
     for(const s of sides){
       if(!wrap)block(30,12,depth,s*(half-15),bodyTop-6,mid,c,polymer,Math.min(round,13),'y');
       block(W-(wrap?2*wrap:60),12,29,0,bodyTop-6,mid+s*(depth-29)/2,c);
-      block(12,7,depth-40,s*(half-(wrap?wrap:32)),bodyTop-8,mid,k3?white:pitch);
+      if(k2Shell){
+        const ledge=Math.max(32,wrap+4)-wrap;
+        block(ledge,12,depth-58,s*(half-wrap-ledge/2),bodyTop-6,mid,c);
+        block(9,5,depth-60,s*(half-wrap-ledge-3),bodyTop-6.5,mid,pitch);
+      }else block(12,7,depth-40,s*(half-(wrap?wrap:32)),bodyTop-8,mid,k3?white:pitch);
       block(W-60,7,12,0,bodyTop-8,mid+s*(depth-62)/2,k3?white:pitch);
     }
     const rise=xp?46:xs?21:0;
-    const coverW=W-65,coverD=depth-62;
+    const coverW=k2Shell?W-2*Math.max(32,wrap+4):W-65,coverD=depth-62;
     if(rise){
       const a=coverD/2;
       const outline=[[-a,-4],[-a,0]];
@@ -584,6 +680,7 @@ export function createDesktopPrinter(T,row){
       block(W*.24+5,3,25,0,top-1.5,front-72,silver,metal,1.4);
     }
     for(const s of sides){
+      if(k2Shell){k2Side(s,depth,y,mid);continue;}
       const x=s*(half-7),frontZ=front-2;
       const plateSide=(p,col,thick=5,inset=1.1)=>polygon(p.map(([a,b])=>[a*depth,b*h]),thick,s*(half-inset-thick/2),foot,mid,col,true);
       if(k3||q1){
@@ -639,7 +736,6 @@ export function createDesktopPrinter(T,row){
             rod(2.9,3,s*(half-1.5),wy+dy*(a/2-9),cz+dz*(w/2-11),slate,'x');
           }
         }
-        if(pro&&s===-1)fan(s*(half-13),bodyTop-84,mid-depth*.31,29,s);
       }else if(xm){
         plateSide([[-.45,.96],[.45,.96],[0,.62]],white);
         plateSide([[-.45,.04],[0,.38],[.45,.04]],white);
@@ -656,15 +752,6 @@ export function createDesktopPrinter(T,row){
       }else if(xp){
         for(const t of sides)plateSide([[-.46,.5+t*.465],[.46,.5+t*.465],[.46,.5+t*.23],
           [.31,.5+t*.088],[.08,.5+t*.033],[-.29,.5+t*.085],[-.46,.5+t*.22]],white);
-      }else if(plus){
-        // Inlaid double chevron on each of the solid K2 Plus side panels.
-        block(2,h-47,depth-63,s*(half-2.6),y,mid,0x97999e,polymer,6,'x');
-        for(const t of sides){
-          plateSide([[0,.696],[.176*t,.27],[.046*t,.354],[0,.496]],0xc2c5ca,2,.61);
-          plateSide([[0,.462],[.032*t,.344],[.015*t,.36],[0,.383]],0xd5d8db,2,.41);
-          if(t>0)block(2,8,depth-34,s*(half-1.4),bodyTop-19,mid,grey);
-          block(2,h-36,4,s*(half-1.4),y,mid+t*(depth*.45),steel);
-        }
       }else if(q1){
         block(3,h-148,depth-64,s*(half-1.55),foot+h*.439,mid,black,polymer,27,'x');
         block(2,h-154,depth-70,s*(half-1),foot+h*.439,mid,0x373941,polymer,25,'x');
@@ -717,30 +804,32 @@ export function createDesktopPrinter(T,row){
     }
   }
   function facade(){
-    const topBand=k3?96:creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.15:five?.134:.14);
-    const sill=k3?26:plus?47:creality?24:xp?87:xm?78:q1?64:xs?36:bodyTop*.078;
-    const stile=creality?(k3?38:plus?27:20):xs?30:xm?42:xp?13:q1?52:W*(five?.105:.092);
+    const topBand=k3?96:k2Shell?Math.round(W*.124):creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.15:five?.134:.14);
+    const sill=k3?26:plus?47:k2Shell?20:creality?24:xp?87:xm?78:q1?64:xs?36:bodyTop*.078;
+    const stile=creality?(k3?38:plus?24:19):xs?30:xm?42:xp?13:q1?52:W*(five?.105:.092);
     const right=q1?118:stile,cx=(stile-right)/2,cy=(foot+bodyTop+sill-topBand)/2;
     const w=W-stile-right,h=bodyTop-foot-sill-topBand;
-    const round=q1?42:k3?30:pro||k==='k2'?28:xs?31:legacyX?14:plus?9:2;
+    const round=q1?42:k3?30:k2Shell?caseRadius:xs?31:legacyX?14:2;
     const inner=q1?32:k3?5:xs?20:xp?23:xm?12:creality&&!plus?12:4;
-    const trim=five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:creality?0xb2b4b9:0xb6b7ba;
-    const y=(foot+bodyTop)/2,bh=bodyTop-foot,seat=front-(k3?6:q1||creality||legacyX?9:18);
+    const trim=five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:k2Shell?0xc1c2c6:creality?0xb2b4b9:0xb6b7ba;
+    const y=(foot+bodyTop)/2,bh=bodyTop-foot,seat=front-(k3?6:k2Shell?16:q1||creality||legacyX?9:18);
     // The mitres on Q2, Max4 and Plus5 run forward from the case to the door.
-    const raised=k==='q2'||max||five,outerZ=raised?seat+3:front,backZ=raised?front-3:seat;
-    const lipZ=raised?front:backZ;
+    const raised=k==='q2'||max||five,outerZ=raised?seat+3:front,backZ=raised?front-3:k2Shell?front-4:seat;
+    const lipZ=raised||k2Shell?front:backZ;
     // The door sits behind the bevel. A narrow black reveal runs into the
     // metal chassis, independent of the glass, handle and hinge leaves.
     const finish=k3||q1||legacyX?polymer:metal;
     // A rolled outer edge on K2 / K3 and Q1, crisp mitres on the Q series.
-    const rolled=creality||q1||xs,lip=k3?15:q1?8:plus?4:rolled?6:.8;
-    rim(0,y,W,bh,round,k3?front-20:seat-1,0,y,W,bh,round,outerZ-lip,trim,finish);
-    for(let j=0;j<4;j++){
+    const rolled=creality||q1||xs,lip=k3?15:q1?8:plus?7:k2Shell?10:rolled?6:.8;
+    rim(0,y,W,bh,round,k3?front-20:seat-1,0,y,W,bh,round,outerZ-lip,trim,finish,k2Shell?[0,0]:null);
+    const steps=k2Shell?8:4;
+    for(let j=0;j<steps;j++){
       const profile=t=>{
         const d=lip*(1-Math.cos(t));
         return [0,y,W-2*d,bh-2*d,round-d,outerZ-lip+lip*Math.sin(t)];
       };
-      rim(...profile(j*pi/8),...profile((j+1)*pi/8),trim,finish);
+      const start=j*pi/(2*steps),end=(j+1)*pi/(2*steps);
+      rim(...profile(start),...profile(end),trim,finish,k2Shell?[start,end]:null);
     }
     if(k3){
       // Flat fascia with a small return. The screen is flush with this face.
@@ -762,7 +851,7 @@ export function createDesktopPrinter(T,row){
       block(W-round*2,(s<0?sill:topBand)-1,16,0,s<0?foot+sill/2:bodyTop-topBand/2,seat-9,coal);
     }
     const t=bodyTop-topBand*.49;
-    if(!k3&&(q1||creality||legacyX)){
+    if(!k3&&!k2Shell&&(q1||creality||legacyX)){
       // Dark reveal between the window seals and the wraparound fascia.
       rim(cx,cy,w+8,h+8,inner+3,backZ+.1,cx,cy,w+3,h+3,inner+1,backZ-1,black);
     }
@@ -808,15 +897,16 @@ export function createDesktopPrinter(T,row){
         lcd(109,bodyTop-49,front-4.9,113,66);
       }
       else{
-        const x=half-89;
-        label('CREALITY',-half+87,t+3,front+1,104,16,white);
-        label(name.toUpperCase(),-half+66,t-13,front+1,57,9);
+        const x=half-(plus?118:113);
+        label('CREALITY',-half+79,t+4,front+.25,88,14,white);
+        if(pro||plus)label(name.toUpperCase(),-half+54,t-11,front+.25,38,8);
+        else label('K2',-half+136,t+4,front+.25,19,13);
         block(70,22,16,x,bodyTop-13,front+4,slate,polymer,4);
         for(const t of sides){
           block(18,24,22,x+t*34,bodyTop-17,front+3,black,polymer,4);
           rod(6.6,13,x+t*43,bodyTop-14,front+5,steel,'x');
         }
-        lcd(x,top-34,F-15,126,63,.29);
+        lcd(x,top-34,F-15,116,63,.29);
       }
     }else{
       const x=max?-W*.235:0,w=max?133:five?114:111;
@@ -891,13 +981,13 @@ export function createDesktopPrinter(T,row){
       block(26,108,9,handleX,cy,face+6,0x111116,polymer,12);
       block(24,105,2,handleX,cy,F-1,0x222225,polymer,11.8);
     }else{
-      const len=xm?154:creality?95:q1?66:five?106:107;
+      const len=xm?154:k2Shell?(plus?106:pro?108:99):creality?95:q1?66:five?106:107;
       for(const s of sides)block(11,17,F-face-9,handleX,cy+len*.32*s,(F+face-9)/2,black,polymer,3);
       const pull=creality||max||xm||k==='q3d'?silver:coal;
       block(19,len,8,handleX,cy,F-5,black,polymer,9);
-      block(17,len-2,3,handleX,cy,F-1.5,pull,metal,8);
+      block(k2Shell?21:17,len-2,3,handleX,cy,F-1.5,k2Shell?0xd0d1d3:pull,metal,k2Shell?10:8);
       for(const s of sides){
-        block(1.2,len-17,2,handleX+s*8.3,cy,F-1.3,pull===silver?white:slate,metal);
+        block(1.2,len-17,2,handleX+s*(k2Shell?9.8:8.3),cy,F-1.3,pull===silver?white:slate,metal);
         block(8,12,1,handleX,cy+s*len*.32,face-1.5,grey,metal,2);
       }
       for(const sign of sides)rod(3,4,handleX,cy+len*.32*sign,face-1,grey,'z');
@@ -1549,7 +1639,7 @@ export function createDesktopPrinter(T,row){
   else if(plate){
     feet();back();chamber();
     if(se)openFrame();
-    else{sidesAndRoof(front-(k3?20:q1||creality||legacyX?10:19));facade();}
+    else{sidesAndRoof(front-(k3?20:k2Shell?17:q1||creality||legacyX?10:19));facade();}
   }else if(k==='box')box();
   else if(k==='polar-cooler')polarCooler();
   else throw new RangeError('Missing Layout equipment geometry');
@@ -1567,7 +1657,17 @@ export function createDesktopPrinter(T,row){
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
       const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(reels?'-reels':'');
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':'')+(reels?'-reels':'');
+      if(k2Shell&&glazed){
+        // The export pass clones transparent materials after rendering the
+        // opaque parts. Three's default copy omits the two shading hooks.
+        mat.clone=function(){
+          const copy=new T.MeshStandardMaterial().copy(this);
+          copy.onBeforeCompile=this.onBeforeCompile;
+          copy.customProgramCacheKey=this.customProgramCacheKey;
+          return copy;
+        };
+      }
       mat.onBeforeCompile=shader=>{
         shader.uniforms.rigScale={value:vec(1000/W,1000/H,1000/D)};
         shader.vertexShader='varying vec3 rigPoint;\n'+shader.vertexShader.replace(
@@ -1608,6 +1708,16 @@ export function createDesktopPrinter(T,row){
           ${k3?'outgoingLight=vec3(.0023,.0019,.0037)+vec3(.84,.83,1.)*(.009*sky+.36*shine+.085*fresnel+.004*overhead);':''}
           float sideGlass=smoothstep(.41,.475,abs(point.x));
           diffuseColor.a=min(.94,diffuseColor.a+.19*fresnel+.55*shine+.17*sideGlass);
+          ${k2Shell?`
+            // The lateral glass is darker than the door and roof. A grazing
+            // reflection wraps up the side without shading the metal frame.
+            float flank=smoothstep(.481,.49,abs(point.x));
+            float fade=smoothstep(.07,.83,point.y);
+            float reflection=1.-smoothstep(.0,.64,abs(span+.34*point.y-.42));
+            vec3 smoke=vec3(.005,.0054,.0068)+tint*(.004+.34*shine+.025*reflection+.055*fresnel)*fade;
+            outgoingLight=mix(outgoingLight*.68,smoke,flank);
+            diffuseColor.a=mix(min(.89,diffuseColor.a),.93,flank);
+          `:''}
         `:isMetal?`
           float stroke=sin(4100.*rigPoint.y)*max(0.,1.-fwidth(rigPoint.y)*950.);
           float glint=1.-smoothstep(.015,.22,abs(span-.46*point.y+.36));
