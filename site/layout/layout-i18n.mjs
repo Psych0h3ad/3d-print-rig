@@ -14,6 +14,12 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
   ["layout.bambu.add", "Add Bambu Lab equipment", "Bambu Labの機器を追加", "Añadir equipo Bambu Lab", "Bambu Lab 장비 추가", "Добавить устройство Bambu Lab", "Bambu Lab-Gerät hinzufügen"],
+  ["layout.e1.alias","Air purifier","空気清浄機","Purificador de aire","공기청정기","Очиститель воздуха","Luftreiniger"],
+  ["layout.e1.notice","Leave 50 mm in front and 200 mm behind the E1. Allow extra space for the hose.","前に50mm、背面に200mmの空間を確保し、排気チューブを通す余裕も見てください。","Deja 50 mm delante y 200 mm detrás del E1, más espacio para el tubo.","앞쪽 50mm, 뒤쪽 200mm와 호스 공간을 확보하세요.","Оставьте 50 мм спереди и 200 мм сзади E1, а также место для шланга.","Vorne 50 mm und hinten 200 mm sowie Platz für den Schlauch freihalten."],
+  ["layout.cfs.notice", "CFS is shown closed with four example spools. Leave room to open the lid and route the rear tubes.", "CFSはスプール4本を入れ、蓋を閉じた状態です。蓋を開ける高さと背面のチューブ用のスペースを確保してください。", "La CFS se muestra cerrada con cuatro bobinas de ejemplo. Deja espacio para abrir la tapa y pasar los tubos por detrás.", "CFS는 스풀 4개를 넣고 뚜껑을 닫은 예시입니다. 뚜껑을 열고 뒤쪽 튜브를 연결할 공간을 확보하세요.", "CFS показан с закрытой крышкой и четырьмя катушками для примера. Оставьте место для открытия крышки и трубок сзади.", "Die CFS ist mit geschlossenem Deckel und vier Beispielspulen dargestellt. Platz zum Öffnen und für die Schläuche hinten lassen."],
+  ["layout.cfs.onTop","Add CFS on top","天面にCFSを追加","Colocar CFS encima","위에 CFS 추가","Установить CFS сверху","CFS oben aufsetzen"],
+  ["layout.cfs.takeOff","Remove CFS","天面のCFSを外す","Quitar CFS","CFS 제거","Снять CFS","CFS abnehmen"],
+  ["layout.cfs.side","Place CFS separately","CFSを別置きする","Colocar CFS por separado","CFS 따로 배치","Поставить CFS отдельно","CFS separat platzieren"],
   ["layout.qidi.boxNotice", "QIDI BOX is shown closed with four example spools. Leave room to open the lid and route the rear tubes.", "QIDI BOXはスプール4本を入れ、蓋を閉じた状態です。蓋を開ける高さと背面のチューブ用のスペースを確保してください。", "La QIDI BOX se muestra cerrada con cuatro bobinas de ejemplo. Deja espacio para abrir la tapa y pasar los tubos por detrás.", "QIDI BOX는 스풀 4개를 넣고 뚜껑을 닫은 예시입니다. 뚜껑을 열고 뒤쪽 튜브를 연결할 공간을 확보하세요.", "QIDI BOX показан с закрытой крышкой и четырьмя катушками для примера. Оставьте место для открытия крышки и трубок сзади.", "Die QIDI BOX ist mit geschlossenem Deckel und vier Beispielspulen dargestellt. Platz zum Öffnen und für die Schläuche hinten lassen."],
   ["layout.qidi.coolerNotice", "Place the Polar Cooler beside the printer. Allow extra room for the hose and keep the vents clear.", "Polar Coolerはプリンターの横に置けます。通気口をふさがず、ホースの取り回しに余裕を見てください。", "Coloca el Polar Cooler junto a la impresora. Deja espacio para la manguera y mantén libres las rejillas.", "Polar Cooler를 프린터 옆에 놓으세요. 통풍구를 막지 말고 호스가 지나갈 공간을 확보하세요.", "Поставьте Polar Cooler рядом с принтером. Оставьте место для шланга и не закрывайте вентиляционные отверстия.", "Polar Cooler neben den Drucker stellen. Platz für den Schlauch lassen und Lüftungsöffnungen frei halten."],
   ["layout.flashforge.add", "Add Flashforge printer", "Flashforgeを追加", "Añadir impresora Flashforge", "Flashforge 추가", "Добавить принтер Flashforge", "Flashforge hinzufügen"],
@@ -113,6 +119,10 @@ const rows = [
   ["layout.openings.lowerEdgeHeight","Lower-edge height above floor","床から下端までの高さ","Altura del borde inferior sobre el suelo","바닥에서 하단까지 높이","Высота нижнего края от пола","Unterkantenhöhe über dem Boden"],
   ['layout.openings.angle','Door opening angle','ドアの開き角度','Ángulo de apertura','문 열림 각도','Угол открытия двери', "Türöffnungswinkel"],
   ['layout.openings.hinge','Hinge side','蝶番の位置','Lado de las bisagras','경첩 위치','Сторона петель', "Anschlagseite"],
+  ['layout.openings.windowType','Window type','窓の種類','Tipo de ventana','창 유형','Тип окна','Fenstertyp'],
+  ['layout.openings.fixed','Fixed','固定窓','Fija','고정창','Глухое','Festverglasung'],
+  ['layout.openings.glide','Two-panel slider','引き違い窓','Corredera de dos hojas','두 짝 미닫이창','Раздвижное','Schiebefenster'],
+  ['layout.openings.sashOpen','Sash travel','窓の開き具合','Apertura','열림 정도','Открытие','Öffnung'],
   ['layout.openings.motion','Door type','ドアの種類','Tipo de puerta','문 종류','Тип двери', "Türart"],
   ['layout.openings.hinged','Hinged','開き戸','Abatible','여닫이','Распашная', "Drehtür"],
   ['layout.openings.sliding','Sliding','引き戸','Corredera','미닫이','Раздвижная', "Schiebetür"],

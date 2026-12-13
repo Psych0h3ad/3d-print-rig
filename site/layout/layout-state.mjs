@@ -10,7 +10,7 @@ import {getLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b'
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {isGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getWhalenRack,whalenShelfProblems,whalenLimits,canSplitWhalen,lowWhalenRows} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
-import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
+import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=d9067043b36a340dd901';
 
 export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 128, maxRoomVertices: 32,
   maxFootprintVertices: 32, maxLevels: 32, maxCoordinateMm: 1000000, maxDimensionMm: 100000,
@@ -391,8 +391,12 @@ export function applyAction(state, action, catalog = []) {
     case 'UPDATE_ROOM_OPENING': {
       const opening=next.room.openings?.find(o=>o.id===action.id);
       if(!opening)fail('OPENING_NOT_FOUND','action.id');
-      patchCheck(action.patch,['wallIndex','offsetMm','widthMm','heightMm','sillMm',...(opening.type==='door'?(opening.motion==='sliding'?['slideDirection','openPercent']:['hinge','openAngleDeg']):[])]);
-      Object.assign(opening,copy(action.patch));break;
+      patchCheck(action.patch,['wallIndex','offsetMm','widthMm','heightMm','sillMm',...(opening.type==='door'?(opening.motion==='sliding'?['slideDirection','openPercent']:['hinge','openAngleDeg']):opening.type==='window'?['sash','sashOpen']:[])]);
+      Object.assign(opening,copy(action.patch));
+      if(opening.type==='window'&&action.patch.sash==='fixed'&&!Object.hasOwn(action.patch,'sashOpen')){
+        delete opening.sash;delete opening.sashOpen;
+      }
+      break;
     }
     case 'SET_ROOM_OPENING_MOTION': {
       const index=next.room.openings?.findIndex(o=>o.id===action.id)??-1;

@@ -1,4 +1,4 @@
-import {wallFrame,newRoomOpening,withDoorMotion,MAX_ROOM_OPENINGS,openingProblems} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
+import {wallFrame,newRoomOpening,withDoorMotion,MAX_ROOM_OPENINGS,openingProblems} from './layout-openings.mjs?v=d9067043b36a340dd901';
 
 // Free spans respect vertical overlap, just like the saved room contract.
 export function openingSpans(room,opening){

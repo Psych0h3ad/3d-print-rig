@@ -63,6 +63,25 @@ function assertMotion(x,motion){
  }
 }
 
+for(const language of supportedLanguages)await test(language+' sliding window, direction and fixed roundtrip',async()=>{
+ const x=fixture(language),id='window-seed',read=()=>x.engine.read().state;
+ try{
+  x.pick(id);
+  const select=async(key,next)=>{const n=x.find('#layout-window-'+key);n.value=next;n.dispatch('change');await x.settle();};
+  const saved=S.serializeLayout(read(),catalog);
+  await select('type','glide');
+  assert.equal(opening(read(),id).sashOpen,0);
+  await select('slide','right');
+  const p=x.field('sashOpen');input(p,57.25);finish(p,'enter');await x.settle();
+  assert.equal(x.field('sashOpen'),p);
+  const result=S.parseLayout(S.serializeLayout(read(),catalog),catalog);
+  assert.deepEqual(opening(result,id),{...windowOpening,sash:'right',sashOpen:57.25});
+  for(const patch of [{sashOpen:-1},{sashOpen:101},{sashOpen:'12'},{sash:'up'}])
+   assert.throws(()=>S.applyAction(read(),{type:'UPDATE_ROOM_OPENING',id,patch},catalog));
+  await select('type','fixed');
+  assert.equal(S.serializeLayout(read(),catalog),saved);
+ }finally{x.dispose();}
+});
 for(const language of supportedLanguages)await test(`${language}: optional schema, wall labels/coordinates, add selection and delete undo`,async()=>{
  const x=fixture(language,seed(null));
  try{
@@ -188,7 +207,7 @@ for(const language of supportedLanguages)await test(`${language}: Room retains o
  const x=fixture(language);try{
   const panel=x.find('#layout-nav-room'),section=x.find('#layout-openings'),card=x.find('#layout-opening-editor'),manual=x.find('#layout-opening-add-wall').parentNode.parentNode;
   assert.equal(panel.children[1],section);assert.equal(panel.children[2].tagName,'DETAILS');assert(!panel.children[2].open);assert.equal(panel.children[3].tagName,'DETAILS');assert(!panel.children[3].open);assert.equal(manual.tagName,'DETAILS');assert(!manual.open);
-  assert.equal(card.parentNode,x.find('#layout-nav-selection'));assert.equal(section.contains(card),false);assert.equal(section.contains(x.find('#layout-opening-list')),true);assert.equal(card.querySelectorAll('fieldset').length,1);
+  assert.equal(card.parentNode,x.find('#layout-nav-selection'));assert.equal(section.contains(card),false);assert.equal(section.contains(x.find('#layout-opening-list')),true);assert.equal(card.querySelectorAll('fieldset').length,2);assert(card.contains(x.find('#layout-window-type')));
   const host=panel.parentNode;host.scrollTop=900;x.ui.setOpeningSelection('door-seed');assert.equal(host.scrollTop,0);assert.equal(card.querySelectorAll('fieldset').length,2);assert.equal(x.find('#layout-browser-body').hidden,true);assert.equal(x.find('#layout-nav-selection').hidden,false);assert.equal(panel.hidden,true);
  }finally{x.dispose();}
 });

@@ -33,9 +33,10 @@ export function openingProblems(room){
   room.openings.forEach((o,i)=>{
     const path=`room.openings[${i}]`;
     if(!plain(o)){add('OPENING_INVALID',path);return;}
-    const motion=o.motion??'hinged',allowed=o.type==='door'?[...common,...(motion==='sliding'?slidingFields:hingedFields)]:common;
+    const motion=o.motion??'hinged',allowed=o.type==='door'?[...common,...(motion==='sliding'?slidingFields:hingedFields)]:o.type==='window'&&Object.hasOwn(o,'sash')?[...common,'sash','sashOpen']:common;
     if(!['window','door','vent'].includes(o.type)||Object.keys(o).some(k=>!allowed.includes(k))||!safeId(o.id)
       ||!['offsetMm','widthMm','heightMm','sillMm'].every(k=>finite(o[k]))
+      ||(o.type==='window'&&Object.hasOwn(o,'sash')&&(!['left','right'].includes(o.sash)||!finite(o.sashOpen)||o.sashOpen<0||o.sashOpen>100))
       ||o.widthMm<1||o.heightMm<1||o.offsetMm<0||o.sillMm<0
       ||(o.type==='door'&&(o.sillMm!==0||(Object.hasOwn(o,'motion')&&!['hinged','sliding'].includes(o.motion))||!['hinged','sliding'].includes(motion)
         ||(motion==='sliding'?(!['left','right'].includes(o.slideDirection)||!finite(o.openPercent)||o.openPercent<0||o.openPercent>100)
@@ -166,7 +167,9 @@ export function retainRoomOpenings(previous,next){
       if(index<0)changed();
     }
     const result={...o,wallIndex:index};
-    if(reversed){result.offsetMm=wallFrame(previous,o.wallIndex).lengthMm-(o.offsetMm+o.widthMm);if(o.type==='door'){
+    if(reversed){result.offsetMm=wallFrame(previous,o.wallIndex).lengthMm-(o.offsetMm+o.widthMm);
+      if(o.type==='window'&&o.sash)result.sash=o.sash==='left'?'right':'left';
+      if(o.type==='door'){
       if(o.motion==='sliding')result.slideDirection=o.slideDirection==='left'?'right':'left';else result.hinge=o.hinge==='left'?'right':'left';
     }}
     return result;

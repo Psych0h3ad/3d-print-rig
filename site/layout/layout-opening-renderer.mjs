@@ -1,5 +1,5 @@
 import * as THREE from '../viewer/vendor-r180/three.module.js';
-import {wallFrame,openingFrame,wallPanels,doorPlan} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
+import {wallFrame,openingFrame,wallPanels,doorPlan} from './layout-openings.mjs?v=d9067043b36a340dd901';
 import {wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 
 // Architectural planning geometry, in metres. The room polygon is the clear
@@ -7,6 +7,14 @@ import {wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21'
 const MM=.001,DEPTH=50;
 const point=(f,d,n=0)=>[f.startMm[0]+f.along[0]*d+f.inward[0]*n,f.startMm[1]+f.along[1]*d+f.inward[1]*n];
 const frameWidth=o=>Math.min(35,o.widthMm*.1,o.heightMm*.1);
+// Two parallel tracks stay inside the 50 mm wall. The meeting stiles
+// overlap in elevation when closed, and stack exactly at full travel.
+function sashes(o){
+  const w=frameWidth(o),clear=o.widthMm-2*w;
+  if(!o.sash)return [[w,clear,-25]];
+  const travel=(clear-w)/2,span=clear-travel,d=o.sash==='left'?0:travel;
+  return [[w+d,span,-37],[w+d+(travel-2*d)*(1-o.sashOpen/100),span,-13]];
+}
 // The same static four-blade motif supplies the wall mesh and plan/PNG symbol.
 // This is a generic planning representation, with no airflow or product data.
 const fanBlade=[[.16,-.08],[.43,-.23],[.75,-.16],[.81,.1],[.54,.3],[.17,.16]];
@@ -16,16 +24,20 @@ const rotate=([x,y],angle)=>[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angl
 export function createLayoutOpeningRenderer({surfaces}){
   const boxGeometry=new THREE.BoxGeometry(1,1,1),geometries=new Set(),ventGeometries=new Map();let disposed=false;
   const frame=new THREE.MeshStandardMaterial({color:'#394354',roughness:.57,metalness:.21});frame.name='layout-opening-frame';
+  const satin=new THREE.MeshStandardMaterial({color:'#9ba8af',roughness:.39,metalness:.27});
   const leaf=new THREE.MeshStandardMaterial({color:'#af7959',roughness:.78});leaf.name='layout-door-leaf';
   const glass=new THREE.MeshStandardMaterial({color:'#accff9',emissive:'#8ca6c4',roughness:.24,metalness:0,transparent:true,opacity:.55,depthWrite:false});glass.name='layout-window-glass';
   glass.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float sky=smoothstep(-.5,.5,vGlassHeight);
       diffuseColor.rgb*=mix(vec3(1.),vec3(.32,.54,.8),sky);
-      totalEmissiveRadiance*=1.-sky*.8;`);
-    const varying='varying float vGlassHeight;\n';
+      float stripe=vGlassX+.38*vGlassHeight;
+      float shine=smoothstep(-.35,-.19,stripe)*(1.-smoothstep(-.19,-.16,stripe));
+      totalEmissiveRadiance*=1.-sky*.72;
+      totalEmissiveRadiance+=vec3(.12,.14,.15)*shine;`);
+    const varying='varying float vGlassHeight,vGlassX;\n';
     shader.fragmentShader=varying+shader.fragmentShader;
-    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlassHeight=position.y;');
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlassHeight=position.y;vGlassX=position.x;');
   };
   const ventRecess=new THREE.MeshStandardMaterial({color:'#23343d',roughness:.85});ventRecess.name='layout-vent-recess';
   const ventBlade=new THREE.MeshStandardMaterial({color:'#80939d',roughness:.66,metalness:.12});ventBlade.name='layout-vent-blade';
@@ -67,6 +79,46 @@ export function createLayoutOpeningRenderer({surfaces}){
       add('vent-hub',frame,6);
     }
   }
+  function windowUnit(root,f,o,w){
+    const base=o.sillMm+w,h=o.heightMm-2*w,parts=new Map();
+    function bar(x,y,a,b,d,z,mat){
+      if(!parts.has(mat))parts.set(mat,{p:[],n:[],ix:[]});
+      const {p,n,ix}=parts.get(mat),offset=p.length/3;
+      const {position,normal}=boxGeometry.attributes;
+      const sign=Math.sign(f.along[0]*f.inward[1]-f.along[1]*f.inward[0]);
+      for(let j=0;j<position.count;j++){
+        p.push((x+a*(.5+position.getX(j)))*MM,(y-base+b*(.5+position.getY(j)))*MM,(sign*z+d*position.getZ(j))*MM);
+        n.push(normal.getX(j),normal.getY(j),normal.getZ(j));
+      }
+      for(const j of boxGeometry.index.array)ix.push(offset+j);
+    }
+    const t=w*.84,g=w*.12;
+    for(const [i,[x,a,z]]of sashes(o).entries()){
+      const depth=o.sash?18:28;
+      function surround(r,b,d,mat){
+        for(const left of [x+r,x+a-r-b])bar(left,base+r,b,h-2*r,d,z,mat);
+        for(const y of [base+r,base+h-r-b])bar(x+r+b,y,a-2*(r+b),b,d,z,mat);
+      }
+      surround(0,t,depth,satin);surround(t,g,10,frame);
+      const inset=t+g;
+      box(root,f,x+inset,base+inset,a-2*inset,h-2*inset,6,z,glass,'window-glass',o.id);
+      if(i===1){
+        const left=x+(o.sash==='left'?a-t:0),b=Math.min(120,h*.28);
+        bar(left+.2*t,base+(h-b)/2,t*.6,b,2,z+10,frame);
+        bar(left+.4*t,base+(h-b*.74)/2,t*.2,b*.74,1,z+11.5,satin);
+      }
+    }
+    bar(w,o.sillMm,o.widthMm-2*w,w,2,-1,satin);
+    for(const [mat,{p,n,ix}]of parts){
+      const geo=new THREE.BufferGeometry();geometries.add(geo);
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));geo.setIndex(ix);
+      const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;
+      mesh.position.set(f.startMm[0]*MM,base*MM,f.startMm[1]*MM);
+      mesh.rotation.y=-Math.atan2(f.along[1],f.along[0]);
+      mesh.userData.openingId=o.id;mesh.userData.openingRole='window-trim';root.add(mesh);
+    }
+  }
   function makeWall(room,index,finish){
     if(disposed)throw Error('Layout opening renderer disposed');
     const f=wallFrame(room,index),root=new THREE.Group();root.userData.openingWall=true;root.userData.wallIndex=index;
@@ -87,8 +139,8 @@ export function createLayoutOpeningRenderer({surfaces}){
       box(root,f,o.widthMm-w,s,w,h,DEPTH,-25,frame,'frame-jamb',o.id);
       box(root,f,w,s+h-w,o.widthMm-2*w,w,DEPTH,-25,frame,'frame-head',o.id);
       if(o.type==='window'){
-        box(root,f,w,s,o.widthMm-2*w,w,DEPTH,-25,frame,'frame-sill',o.id);
-        box(root,f,w,s+w,o.widthMm-2*w,h-2*w,6,-25,glass,'window-glass',o.id);
+        box(root,f,w,s,o.widthMm-2*w,w,48,-26,frame,'frame-sill',o.id);
+        windowUnit(root,f,o,w);
       }else if(o.type==='vent'){
         box(root,f,w,s,o.widthMm-2*w,w,DEPTH,-25,frame,'frame-sill',o.id);
         vent(root,f,o,w);
@@ -102,7 +154,7 @@ export function createLayoutOpeningRenderer({surfaces}){
     return root;
   }
   function clear(){for(const g of geometries)g.dispose();geometries.clear();}
-  return {makeWall,clear,dispose(){if(disposed)return;disposed=true;clear();for(const g of ventGeometries.values())g.dispose();ventGeometries.clear();boxGeometry.dispose();frame.dispose();leaf.dispose();glass.dispose();ventRecess.dispose();ventBlade.dispose();}};
+  return {makeWall,clear,dispose(){if(disposed)return;disposed=true;clear();for(const g of ventGeometries.values())g.dispose();ventGeometries.clear();boxGeometry.dispose();frame.dispose();satin.dispose();leaf.dispose();glass.dispose();ventRecess.dispose();ventBlade.dispose();}};
 }
 
 // Both native top view and flat PNG use these same source-mm paths. Symbols
@@ -121,7 +173,7 @@ export function openingPlanPrimitives(room){
     const f=openingFrame(room,o),w=frameWidth(o);
     for(const x of [0,o.widthMm-w])add('frame',[point(f,x),point(f,x+w),point(f,x+w,-DEPTH),point(f,x,-DEPTH)],o.id,true);
     if(o.type==='window'){
-      for(const n of [-19,-31])add('window-line',[point(f,w,n),point(f,o.widthMm-w,n)],o.id);
+      for(const [x,a,z]of sashes(o))for(const n of [z+6,z-6])add('window-line',[point(f,x,n),point(f,x+a,n)],o.id);
     }else if(o.type==='vent'){
       add('vent-panel',[point(f,0),point(f,o.widthMm),point(f,o.widthMm,-DEPTH),point(f,0,-DEPTH)],o.id,true);
       // A conventional face-on fan badge identifies the elevated wall vent in

@@ -15,7 +15,7 @@ const expected={
   plus4:[505,487,550],'q1-pro':[477,467,489],'x-max-3':[553,553,601],'x-plus-3':[511,527,529],
   'x-smart-3':[370,362,397],box:[357,300,234],'polar-cooler':[234,92,214],
   k2:[404,436,545],'k2-pro':[445,477,573],'k2-plus':[495,515,640],
-  'k2-se':[355,355,482],'k2-se-4c':[355,355,715],'k3-4':[600,482,536],k3:[420,482,536],
+  'k2-se':[355,355,482],'k2-se-4c':[355,355,715],'k3-4':[600,482,536],k3:[420,482,536],cfs:[379,314,276],
   ad5x:[462,402,542],'creator-5':[520,443,710],'creator-5-pro':[520,425,722],
   'centauri-carbon':[496,442,490],'centauri-carbon-2-combo':[500,480,743],
 };
@@ -28,13 +28,13 @@ doc.body.append(container);
 const ui=createLayoutUI({container,catalog:rows,t:createLayoutTranslator('ja'),onAction:a=>actions.push(a)});
 let state=createDefaultLayout({furniture:[createDesk({id:'desk',widthMm:1600,depthMm:600,heightMm:750})]},rows);
 ui.update(state,null);
-assert.deepEqual(rows.filter(m=>m.boxBase).map(m=>m.boxBase),['qidi-plus5','qidi-max4','qidi-q2','qidi-q2c']);
+assert.deepEqual(rows.filter(m=>m.boxBase).map(m=>m.boxBase),['qidi-plus5','qidi-max4','qidi-q2','qidi-q2c','creality-k2','creality-k2-pro','creality-k2-plus']);
 for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   const chooser=container.querySelector('#layout-'+row.family);
   assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>!m.boxBase&&m.family===row.family).map(m=>m.id));
   assert.equal(row.id,row.family+'-'+row.variant);
   const flash=['ad5x','creator-5','creator-5-pro'].includes(row.variant),elegoo=row.variant.startsWith('centauri-');
-  assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')?'creality':'qidi');
+  assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')||row.variant==='cfs'?'creality':'qidi');
   const [width,depth,height]=expected[row.variant];
   assert.deepEqual(row.dimensionsMm,{width,depth,height});
   assert.equal(new URL(row.sourceURL).protocol,'https:');
@@ -257,6 +257,22 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
       assert(Math.abs(head.y-474.5)<.001,'rear dock '+x);
     }
   }
+  if(row.variant==='cfs'){
+    assert.equal(row.label,'Creality CFS');
+    assert.equal(row.category,'filament-system');
+    assert.equal(model.root.children.length,4);
+    const topAt=z=>surface('Glazing',[4,300,z],[0,-1,0]).y;
+    assert(Math.abs(topAt(-61)-276)<.001);
+    assert(topAt(35)>topAt(70)&&topAt(70)>topAt(109),'Curved hood');
+    for(const x of [-121.5,-40.5,40.5,121.5]){
+      assert(Math.abs(surface('Hardware',[x+.2,71,-175],[0,0,1]).z+157)<.001);
+      const c=surface('Housing',[x,300,-7],[0,-1,0]);
+      assert(c.y>238&&c.y<241,'Wound reel');
+    }
+    const front=x=>surface('Housing',[x,62,185],[0,0,-1]).z;
+    assert(front(175)>front(0)+12,'Recessed display');
+    assert(Math.abs(surface('Display',[0,62,185],[0,0,-1]).z-140.15)<.001);
+  }
   if(row.variant==='box'){
     const crown=z=>surface('Glazing',[20,260,z],[0,-1,0]).y;
     for(const z of [-108,-67,0,20,64,108]){
@@ -382,24 +398,59 @@ for(const row of rows.filter(m=>m.boxBase)){
   const start=proposePlacement(state,{kind:'printer',machineId:base.id,id:'combo',parentId:'desk',surfaceId:'top',xMm:0,zMm:0,yawDeg:90},rows);
   assert(start.valid,base.id);
   ui.update(start.state,'combo');
-  container.querySelector('[data-layout-command="layout.box.onTop"]').click();
+  const cfs=base.family==='creality',key=cfs?'layout.cfs.':'layout.box.';
+  const action=s=>container.querySelector('[data-layout-command="'+key+s+'"]');
+  if(cfs){
+    action('side').click();
+    assert.deepEqual(actions.at(-1),{type:'add',kind:'printer',machineId:'creality-cfs'});
+    assert.equal(row.heightMm,base.heightMm-14+276);
+  }
+  action('onTop').click();
   const mounted=applyAction(start.state,actions.at(-1),rows);
   assert.equal(mounted.printers[0].machineId,row.id);
   const saved=serializeLayout(mounted,rows);
   ui.update(parseLayout(saved,rows),'combo');
-  container.querySelector('[data-layout-command="layout.box.takeOff"]').click();
+  if(cfs)assert(container.textContent.includes('CFS')&&!container.textContent.includes('天面のQIDI BOXを外す'));
+  action('takeOff').click();
   assert.deepEqual(applyAction(mounted,actions.at(-1),rows),start.state);
   const model=await load(row.id);
-  const box=model.root.getObjectByName('QIDI BOX');
+  const box=model.root.getObjectByName(cfs?'Creality CFS':'QIDI BOX');
   const b=new THREE.Box3().setFromObject(box),p=new THREE.Box3().setFromObject(model.root);
   assert(Math.abs(b.min.y*1000-row.roofMm)<.001&&Math.abs(b.max.y-p.max.y)<1e-6);
-  assert(b.max.z*1000<base.depthMm/2-95 && b.min.z*1000>-base.depthMm/2+13);
+  assert(b.max.z*1000<base.depthMm/2-(cfs?49:95)&&b.min.z*1000>-base.depthMm/2+13);
+  if(cfs){
+    assert(Math.abs(p.max.y*1000-row.heightMm)<.001);
+    assert.equal(b.min.y,Math.fround(row.roofMm*.001));
+    const local=new THREE.Vector3();
+    for(const child of box.children){
+      const pos=child.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        local.fromBufferAttribute(pos,i).multiplyScalar(1000);
+        if(local.y<16.99)assert(Math.abs(local.x)>=95.99&&Math.abs(local.x)<=150.01&&
+          Math.abs(Math.abs(local.z)-101)<17.01,'Only the four feet extend below the tray');
+      }
+    }
+    const handle=base.depthMm/2-49-72,front=b.max.z*1000;
+    const origin=new THREE.Vector3(.001,base.heightMm*.001+.0001,
+      (front>handle-12.5?Math.min(handle,front-4.5):handle)*.001);
+    const [tray]=new THREE.Raycaster(origin,new THREE.Vector3(0,1,0)).intersectObject(box,true);
+    const [grip]=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(model.root,true);
+    assert(Math.abs(grip.point.y*1000-base.heightMm)<.001);
+    // On Plus the handle faces the 45-degree bevel 1.5 mm above the tray.
+    const gap=base.variant==='k2-plus'?4.5:3;
+    assert(front>handle-12.5&&Math.abs((tray.point.y-grip.point.y)*1000-gap)<.001,'Clearance above the lid handle');
+  }
   const glass=model.root.getObjectByName('Glazing');
   const down=new THREE.Vector3(0,-1,0);
-  for(const x of [-142,142])for(const z of [-117,117]){
+  for(const x of (cfs?[-123,123]:[-142,142]))for(const z of (cfs?[-101,101]:[-117,117])){
     const origin=new THREE.Vector3(x*.001,b.min.y+.001,(z+row.boxZMm)*.001);
     const [hit]=new THREE.Raycaster(origin,down).intersectObject(glass);
-    assert(hit&&Math.abs(hit.point.y-b.min.y)<.000001,row.id+' glass below BOX foot');
+    assert(hit&&Math.abs(hit.point.y-b.min.y)<.000001,row.id+' glass below foot');
+    if(cfs)for(const dx of [-24,24])for(const dz of [-14,14]){
+      const corner=origin.clone().add(new THREE.Vector3(dx*.001,0,dz*.001));
+      const [pane]=new THREE.Raycaster(corner,down).intersectObject(glass);
+      assert(pane&&Math.abs(pane.point.y-b.min.y)<.000001,row.id+' pane beneath pad corner');
+    }
   }
   model.dispose();
 }
@@ -417,6 +468,8 @@ for(const lang of ['ja','en','es','ko','ru','de']){
   assert(item('qidi-polar-cooler').hidden);
   container.querySelector('[data-catalog-type="gear"]').click();
   assert(!item('qidi-polar-cooler').hidden);
+  query('CFS');assert(!item('creality-cfs').hidden);
+  item('creality-cfs').click();assert.equal(actions.at(-1).machineId,'creality-cfs');
   query('Whalen');
   const shelf=container.querySelector('[data-layout-command="layout.addWhalen48"]');
   assert(shelf.hidden);
