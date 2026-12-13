@@ -297,6 +297,7 @@ const productionRows=[{...shipped,widthMm:shipped.dimensionsMm.width,depthMm:shi
 const productionCatalog=createCatalog(productionRows);
 const printer=(id,parentId=null,surfaceId='floor',xMm=0,zMm=0,yawDeg=0)=>({id,machineId:shipped.id,configurationId:null,attachment:{parentId,surfaceId,xMm,zMm,yawDeg}});
 const makePlan=(furniture=[],printers=[],size=8000)=>createDefaultLayout({room:createRoomRect({widthMm:size,depthMm:size}),furniture,printers},productionCatalog);
+const whalen=await import(pathToFileURL(path.join(site,'layout/layout-whalen-racks.mjs')));
 function replayCommands(initial,selection){
  const header=unique(app,'const id=prefix=>','function makeDefault(');
  const moves=unique(app,'let pendingMove=','\nasync function render(');
@@ -304,10 +305,11 @@ function replayCommands(initial,selection){
  const keyStart="view.canvas.addEventListener('keydown',event=>{";
  const keyboard=unique(app,keyStart,'\n  });').slice(keyStart.length);
  const shortcuts=unique(app,'function placementKey(event){','\nfunction historyKey(');
- const engine=new Function('S','G','H','initial','selection','rows','catalog','proposePlacement',`
+ const engine=new Function('whalen','S','G','H','initial','selection','rows','catalog','proposePlacement',`
  const needsEquipmentPreview=${needsEquipmentPreview.toString()},isLayoutEquipmentPreviewPrepared=()=>false,prepareLayoutEquipmentPreview=()=>{throw Error('Unexpected equipment request in native-only fixture');};const equipmentRows=[];
 
-  const {createDefaultLayout,createDesk,createShelf,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,deriveScene,worldTransform,serializeLayout,parseLayout,getPopStationMigrations,validatePlacement,resolveSupportedPrinterRotation}=S;
+  const {getWhalenRack,whalenLimits}=whalen;
+  const {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,deriveScene,worldTransform,serializeLayout,parseLayout,getPopStationMigrations,validatePlacement,resolveSupportedPrinterRotation}=S;
   const {createGroup,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT}=G;
   const {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection}=H;
   let state=initial,selected=selection,busy=false,roomEditing=false,disposed=false,interactionGeneration=0,operation=null,nextId=1,placement=null,lastPlacementTarget=null,clipboardText='';
@@ -320,7 +322,7 @@ function replayCommands(initial,selection){
   ${shortcuts}
   function key(event){${keyboard}}
   return {act,key,shortcut:placementKey,constrainMove,worldMove,preview:previewPlacement,place:(target,options={})=>{const result=previewPlacement(target);placeProposal(result,options);return result;},cancel:cancelPlacement,read:()=>({state,selected,past:[...past],future:[...future],writes:[...writes],updates:[...updates],status:{...status},placement})};
- `)(S,G,H,initial,selection,productionRows,productionCatalog,proposePlacement);
+ `)(whalen,S,G,H,initial,selection,productionRows,productionCatalog,proposePlacement);
  return engine;
 }
 const encoded=engine=>serializeLayout(engine.read().state,productionCatalog);
@@ -476,6 +478,22 @@ await test('canvas-arrows-move-in-world-axes-with-rotated-support-reversal-and-b
  const p=replayCommands(makePlan([],[printer('pointer',null,'floor',0.25,-0.5)]),'pointer');
  const preview=p.constrainMove({id:'pointer',x:10.25,z:-0.5},{previous:{x:0.25,z:-0.5},origin:{x:0.25,z:-0.5}});
  assert.ok(preview);assert.equal(p.read().past.length,0);assert.equal(p.worldMove({id:'pointer',x:preview.x,z:preview.z}),true);assert.equal(p.read().past.length,1);assert.equal(S.worldTransform(p.read().state,'pointer',productionCatalog).xMm,preview.x);
+});
+await test('Whalen edits keep stable surfaces and place a second low rack as one action',async()=>{
+ const rack=S.createWhalenRack('whalen-cus48zb-sv',{id:'w'});
+ const initial=makePlan([rack]),r=replayCommands(initial,'w');
+ await r.act({type:'remove-level',id:'w',levelId:'level-2'});
+ assert.deepEqual(r.read().state.furniture[0].levels,rack.levels.filter(l=>l.id!=='level-2'));
+ await r.act({type:'add-level',id:'w'});
+ assert.deepEqual(r.read().state,initial);
+ await r.act({type:'whalen-split',id:'w'});
+ assert.equal(r.preview({xMm:0,zMm:0}).valid,false);
+ r.cancel();assert.deepEqual(r.read().state,initial);assert.equal(r.read().past.length,2);
+ await r.act({type:'whalen-split',id:'w'});
+ assert.equal(r.place({xMm:1520,zMm:0},{repeat:true}).valid,true);
+ assert.deepEqual(r.read().state.furniture.map(f=>f.levels.length),[3,2]);
+ assert.equal(r.read().placement,null);assert.equal(r.read().past.length,3);
+ await r.act({type:'undo'});assert.deepEqual(r.read().state,initial);
 });
 await test('add-board-uses-upper-bay-thickness-and-occupied-envelope-with-stable-surfaces',async()=>{
  const shelf=(options={})=>S.createShelf({id:'shelf',heightMm:1800,widthMm:1600,depthMm:1400,boardThicknessMm:20,levels:[{id:'level-1',topMm:20}],...options});

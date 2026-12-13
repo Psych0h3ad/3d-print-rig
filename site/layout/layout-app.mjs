@@ -7,7 +7,7 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=432479dce9
 import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=6e9a9d0e00abb01c6106';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=c8ecb35ee0aed12b3465';
+import {createLayoutUI} from './layout-ui.mjs?v=412381451b506537073b';
 import {setupLayoutLanguage} from './layout-language.mjs?v=6bb9f88bf9071f286fe3';
 import {proposePlacement} from './layout-placement.mjs?v=8a3350f8e8257f58598f';
 import {renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,

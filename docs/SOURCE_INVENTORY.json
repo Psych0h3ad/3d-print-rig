@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1416426,
-      "sha256": "3c5ecf173d7227819e34e5f5e916bf76f18f53d977537b9bff0fc20fab1a540d"
+      "sha256": "5e9e5d3402ec904a3b8438fb98a1376b27b897ab1c02fcb3d75f497457fef14b"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2355,8 +2355,8 @@
     },
     {
       "path": "scripts/test_layout_frontend_consistency.mjs",
-      "bytes": 60670,
-      "sha256": "2910dfd9aad45a68f8c1225d208da47833d52c4278a666d35c50c2c6e3bcd091"
+      "bytes": 61833,
+      "sha256": "ae542df9a049e010d03272b1d271961fd5be4a4f222047aa5fa58c9af567cf1e"
     },
     {
       "path": "scripts/test_layout_group_edge_cases.mjs",
@@ -2525,8 +2525,8 @@
     },
     {
       "path": "scripts/test_layout_support_controls.mjs",
-      "bytes": 10218,
-      "sha256": "4f0db1933e8ccf252c8d1fb3852039f3c0caaec6ca1e72127aa491140ebee006"
+      "bytes": 10210,
+      "sha256": "1c1200cfd690cd9c6f411501adcc4509fefe1d9f6430d5d0a0cb9eb8301168b1"
     },
     {
       "path": "scripts/test_layout_supported_pickup_rotation.mjs",
@@ -6266,12 +6266,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10809,
-      "sha256": "a23e770dbdeda8329f9ee208771d16fd887461f574418ec04749f2040277fc44"
+      "sha256": "c9844fbd7457a54ffc2bf8678c47296094a3ea19ebc96de5add5099a44ad013f"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 56033,
-      "sha256": "28986af17a06d76ae15e659f6186add96b89a4da0ab16c940361f9027f9ac4d3"
+      "sha256": "90a250c96906b0120c616782144560af1ebc6ab06953118e13b6280ce4f2fcf3"
     },
     {
       "path": "site/layout/layout-bambu.mjs",
@@ -6525,8 +6525,8 @@
     },
     {
       "path": "site/layout/layout-ui.mjs",
-      "bytes": 94784,
-      "sha256": "c8ecb35ee0aed12b34658d943a732fc7a79a2199463c61e0c30ebb0203d9c38a"
+      "bytes": 94847,
+      "sha256": "412381451b506537073b6a36e77ad311dc9f2a747f13d1a3ea59a8ec94c149ca"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",

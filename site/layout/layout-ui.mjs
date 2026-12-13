@@ -893,7 +893,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
       JSON.stringify([e.id,e.type||'printer',e.modelId,e.attachment?.parentId,e.levels?.map(l=>l.id),
         state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
-        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,p.attachment.surfaceId]),otherSoloSlots]):state;
+        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,
+          e.type==='shelf'&&p.attachment.parentId===e.id?p.attachment.surfaceId:null]),otherSoloSlots]):state;
     const tab=tabButtons.get('selection'),label=(e||selectedOpening())?'layout.nav.selection':'layout.nav.overview';
     if(tab.dataset.layoutLabel!==label) {
       tab.dataset.layoutLabel=label;tab.setAttribute('aria-label',tr(label));
