@@ -7,6 +7,8 @@ const source=JSON.parse(await fs.readFile(new URL('../localization/source.json',
 const expected=Object.fromEntries(Object.entries(source.entries).map(([id,e])=>[id,JSON.parse(JSON.stringify({...e,revision:sourceRevision(e)}))]));
 assert.equal(JSON.stringify(definitions),JSON.stringify(expected),'Every value, alias, revision, ID and own-field order must match the original JSON module');
 const fixture={entries:{first:{kind:'message',ja:'一',en:'One',aliases:['旧一'],extra:{v:[1,null,'x']}},second:{en:'Second',ja:'二',kind:'template',aliases:[]},third:{kind:'message',en:'Third',ja:'三',omitted:undefined}}};
+for(const id of ['text.0000','text.0427','text.9999','text.005','text.00001','1','text.12ab'])
+ fixture.entries[id]={revision:'previous',kind:'message',ja:id,en:id};
 const fixtureCode=compileCatalog(fixture),fixtureModule=await import('data:text/javascript;base64,'+Buffer.from(fixtureCode).toString('base64'));
 const fixtureExpected=Object.fromEntries(Object.entries(fixture.entries).map(([id,e])=>[id,JSON.parse(JSON.stringify({...e,revision:sourceRevision(e)}))]));
 assert.equal(JSON.stringify(fixtureModule.definitions),JSON.stringify(fixtureExpected));assert(!Object.hasOwn(fixtureModule.definitions.third,'omitted'));

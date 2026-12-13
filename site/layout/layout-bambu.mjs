@@ -1654,7 +1654,7 @@ export function createBambuModel(T,row){
     if(name!==light){
       const threshold=key.endsWith('-combo')?getBambu('bambu-'+model).dimensionsMm.height/1000:2;
       mat.customProgramCacheKey=()=>[
-        'bambu-studio-4',name,drums,dome,enclosed?threshold:0,openBed,h2,
+        'bambu-studio-5',name,drums,dome,enclosed?threshold:0,openBed,h2,
       ].join('-');
       mat.onBeforeCompile=shader=>{
         shader.vertexShader='varying vec3 vCase;\n'+shader.vertexShader.replace(
@@ -1720,6 +1720,10 @@ export function createBambuModel(T,row){
           if(vCase.y<${threshold.toFixed(4)}){
             float vertical=clamp(vCase.y*1.9,0.,1.);
             float turn=1.-smoothstep(.02,.64,abs(ray.x+.75));
+            vec3 reflected=inverseTransformDirection(ray,viewMatrix);
+            float sweep=dot(reflected,vec3(.84,.39,.23))+.9*vCase.x+.24*vCase.y;
+            float broad=1.-smoothstep(.04,.52,abs(sweep-.46));
+            float returnLight=1.-smoothstep(.008,.043,abs(sweep-.19));
             float shade=smoothstep(.25,.35,ray.y-.15*ray.x);
             outgoingLight=outgoingLight*.48+vec3(.016,.016,.017)*(.23+vertical+.5*turn);
             outgoingLight+=vec3(.035,.036,.039)*turn*shade;
@@ -1734,17 +1738,22 @@ export function createBambuModel(T,row){
               .027*sheenTop*falloff+.010*turn+.006*shade);
             diffuseColor.a=.685-.125*falloff+.067*edge;
             `:''}
+            outgoingLight+=vec3(.80,.90,1.)*(.067*broad+.031*returnLight)*(.18+.82*vertical);
           }`:''}
         `: `
           vec3 eye=normalize(vViewPosition);
           vec3 ray=reflect(-eye,normal);
           float soft=1.0-smoothstep(.0,.7,abs(ray.x-.26+ray.y*.47));
           float edge=pow(1.0-clamp(dot(normal,eye),0.0,1.0),3.0);
-          float brushed=fract(sin(dot(floor(vCase*2100.),vec3(1.71,7.35,3.11)))*1500.);
+          float detail=1.-smoothstep(.00023,.00072,length(fwidth(vCase)));
+          float brushed=mix(.5,fract(sin(dot(floor(vCase*2100.),vec3(1.71,7.35,3.11)))*1500.),detail);
+          vec3 roomRay=inverseTransformDirection(ray,viewMatrix);
+          float streak=1.-smoothstep(.02,.31,abs(roomRay.x+.45*roomRay.y+vCase.x-.28));
+          float anodized=cos(vCase.y*4900.)*detail;
           float grad=clamp(.48+vCase.y*.9-vCase.x*.62+vCase.z*.36,0.,1.);
           float bounce=smoothstep(.0,.075,vCase.y);
           outgoingLight*=(.54+.33*soft+.12*normal.y+.032*brushed+.29*grad)*(.75+.25*bounce);
-          outgoingLight+=vec3(.86,.92,1.)*(.02*edge+.008*soft);
+          outgoingLight+=vec3(.86,.92,1.)*(.032*edge+.009*soft+.018*streak)*(.52+.48*bounce);
           ${h2&&name===polymer?`
           // Perforated rear covers. Blend to the mean aperture area at room scale.
           vec2 ventScale=fwidth(vCase.xy)*vec2(196.08,227.27);
@@ -1771,7 +1780,7 @@ export function createBambuModel(T,row){
           ${trim?`
           float satin=.5+.5*cos(ray.x*3.4-ray.y*.84+.23);
           float rim=1.-smoothstep(.0,.23,abs(ray.x+.43+ray.y*.25));
-          outgoingLight*=.83+.16*satin+.038*brushed;
+          outgoingLight*=.77+.21*satin+.038*brushed+.108*streak+.024*anodized;
           outgoingLight+=vec3(.92,.95,1.)*(.12*rim+.022*edge);
           `:''}
         `;

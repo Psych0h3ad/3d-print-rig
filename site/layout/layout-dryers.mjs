@@ -70,7 +70,12 @@ export function createDryerModel(T,row){
     ring(black,-half,half,26,34);
     ring(color,-half+2,half-2,34,89);
     // The S4 sidewalls hide the outer surface of the windings.
-    if(!s4)for(let j=-5;j<=5;j++){
+    if(row.variant==='polyphemus'){
+      for(let j=-15;j<=15;j++){
+        const line=new T.CylinderGeometry(89.16,89.16,.4,52,1,true).rotateZ(-Math.PI/2);
+        add(line,new T.Color(color).multiplyScalar(.79),x+j*2.24,y,z);
+      }
+    }else if(!s4)for(let j=-5;j<=5;j++){
       const band=new T.CylinderGeometry(89.5,89.5,1.1,40,1,true).rotateZ(-Math.PI/2);
       add(band,new T.Color(color).multiplyScalar(.81),x+j*6,y,z);
     }
@@ -79,6 +84,21 @@ export function createDryerModel(T,row){
       ring(x4?0xc09a70:ht?body:s4?edge:0xc5d5d8,t-1,t+1,26,100,(s4||x4||ht)?shell:glass);
       ring(x4?0x886b4c:ht?black:s4?edge:steel,t-1.5,t+1.5,98,100.4);
       ring(black,t-2,t+2,25,29);
+      if(row.variant==='polyphemus'&&side*x>0){
+        const face=x+t+side*1.3;
+        for(const r of [36,45,57,69,81,90,94]){
+          const g=new T.RingGeometry(r,r+.72,56).rotateY(side*Math.PI/2);
+          add(g,r>89?edge:new T.Color(color).multiplyScalar(.75),face,y,z);
+        }
+        for(let j=0;j<48;j++){
+          const a=j*Math.PI/24;
+          add(new T.BoxGeometry(.3,j%4?3:6,1.2).rotateX(a),steel,face,y+94*Math.cos(a),z+94*Math.sin(a),trim);
+        }
+        for(let j=0;j<6;j++){
+          const a=j*Math.PI/3+.1;
+          disk(rubber,face,y+39*Math.cos(a),z+39*Math.sin(a),2,.5,'x',shell,12);
+        }
+      }
       if(ht)for(let u=-88;u<=88;u+=8)for(let v=-16;v<=88;v+=8){
         if(Math.hypot(u,v)>92||Math.hypot(u,v)<43)continue;
         add(new T.CircleGeometry(1.55,6).rotateY(side*Math.PI/2),rubber,x+t+side*1.1,y+v,z+u);
@@ -401,7 +421,21 @@ export function createDryerModel(T,row){
       for(const t of [-1,1])disk(black,82*s,4,117*t,9,8,'y');
       reel(s*42,172,0,s<0?0x8ed32e:0xebe5b8);
     }
-    plate(body,0,36,-1.5,205,272,58,6,'y');
+    plate(black,0,11,-1.5,203,270,9,5,'y');
+    plate(body,0,39,-2.5,205,270,47,6,'y');
+    // Heater grille and the roller carriers sit below the removable cover.
+    for(const s of [-1,1]){
+      for(let j=0;j<17;j++)box(rubber,s*44,63.4,(j-8)*5.8,71,2.8,3);
+      for(let j=-8;j<=8;j++)box(edge,j*9,64.4,s*105,5,3,26);
+      box(black,s*87,75,0,6,24,179);
+      for(const t of [-1,1]){
+        box(edge,s*87,86,t*66,7,18,20);
+        disk(black,s*88,87.27,t*66,8,7,'x',trim,16);
+      }
+    }
+    plate(edge,0,33,-137.2,50,18,.6,3);
+    disk(rubber,14,33,-137.35,5,.3);
+    box(black,-9,33,-137.45,15,11,.1);
     // Manual pp. 2 and 8. Front is +Z. Five outlets sit on the
     // base seam, three on the rear edge of the lid. Positions estimated.
     const xs=[-48,0,48],tau=2*Math.PI;
@@ -423,15 +457,20 @@ export function createDryerModel(T,row){
       for(const t of [-1,1]){
         box(black,97*s,172,132*t,10,202,10);
         disk(steel,97*s,277,132*t,2.5,1,'y',trim);
+        box(edge,97*s,277.6,132*t,3.5,.4,.7);
+        box(0x565961,s*101.8,172,t*128,1,198,.8,trim);
+        disk(steel,s*97,77,t*137,2.2,.6,'z',trim,12);
       }
       box(0x9bb5bc,100*s,172,0,1.5,201,254,glass);
       box(0x9bb5bc,0,172,135*s,184,201,1.5,glass);
       box(black,98*s,273,0,9,8,275);
       box(black,0,273,133*s,187,8,9);
-      for(let i=-7;i<=7;i++)box(rubber,102*s,17,i*9,1,19,5);
+      for(let i=-9;i<=9;i++)plate(rubber,102.25*s,23,i*9,5,23,.5,2,'x');
+      for(let j=0;j<4;j++)box(edge,102.25*s,43+j*3,-105,.5,1.25,32);
       box(edge,s*89,36,135,3,56,2,shell,-s*.12);
       box(black,s*79,36,135,14,56,2,shell,-s*.12);
-      disk(edge,0,71,66*s,5,179,'x',trim);
+      disk(edge,0,87.27,66*s,7,170,'x',trim);
+      for(const t of [-1,1])disk(black,t*42,87.27,66*s,7.3,54,'x',shell,24);
     }
     // In the horizontal panel's local coordinates +Y points toward the back.
     const lid=new T.Shape(),rear=112,vent=60;
@@ -457,19 +496,50 @@ export function createDryerModel(T,row){
       const a=(i+.5)*tau/3;
       add(new T.BoxGeometry(10,1.3,2).rotateY(a),edge,12*Math.cos(a),279.65,vent-12*Math.sin(a));
     }
+    // One moulded lifting handle, with a rounded opening for the fingers.
+    const grip=new T.Shape();
+    grip.moveTo(-85,276);grip.lineTo(-74,308);grip.quadraticCurveTo(-71,317,-61,317);
+    grip.lineTo(61,317);grip.quadraticCurveTo(71,317,74,308);grip.lineTo(85,276);
+    grip.lineTo(67,276);grip.lineTo(61,295);grip.quadraticCurveTo(59,301,51,301);
+    grip.lineTo(-51,301);grip.quadraticCurveTo(-59,301,-61,295);
+    grip.lineTo(-67,276);grip.closePath();
+    panel(grip,black,0,0,20,false);
+    plate(body,0,309,10,107,9,.6,4);
     for(const s of [-1,1]){
-      box(black,s*69,292,0,15,37,22,shell,s*.29);
-      disk(steel,s*72,282,11,2,1,'z',trim);
+      plate(black,s*77,277,0,24,28,2,3,'y');
+      disk(steel,s*73,284,10.5,2.5,1,'z',trim);
+      box(edge,s*73,284,11.1,3,.4,.3);
+      for(let j=-4;j<=4;j++)box(edge,s*76+j*2,278.2,0,.6,.5,16);
     }
-    plate(black,0,309,0,141,16,22,7);
-    plate(black,0,37,135,136,53,3.5,5);
-    plate(rubber,0,37,137,118,43,.6,3);
-    digits(-28,33,137.25,white);
+    const bezel=new T.Shape();
+    bezel.moveTo(-78,9);bezel.lineTo(-69,62);bezel.lineTo(69,62);bezel.lineTo(78,9);bezel.closePath();
+    panel(bezel,black,0,133,6,false);
+    plate(edge,0,35,136,131,47,.8,4);
+    plate(rubber,0,35,136.6,128,45,.6,3);
+    digits(-30,26,137.2,white,.93);
+    digits(-30,43,137.2,steel,.67,'48  51');
     for(const s of [-1,1]){
-      for(const y of [25,37,49])disk(white,49*s,y,137.42,1.6,.1,'z',lcd,8);
-      for(let j=0;j<4;j++)box(steel,s*(6+10*j),49,137.41,7,3,.1,lcd);
+      box(edge,40*s,35,137,.55,38,.2);
+      for(const y of [22,35,48]){
+        const x=52*s;
+        if(s<0){
+          disk(edge,x,y,137,4,.2,'z',lcd,18);
+          disk(black,x,y,137.14,3,.15,'z',lcd,16);
+          box(white,x,y+2,137.35,1,4,.2,lcd);
+        }else{
+          for(const a of [-1,1])box(white,x+a*1.5,y,137.2,4,1,.2,lcd,y===35?0:a*(y===48?-.6:.6));
+        }
+      }
     }
-    mark('EIBOS',-19,153,136.4,black,1.2);
+    box(white,0,35,137,64,.42,.2,lcd);
+    // Front print follows the clear sheet.
+    mark('EIBOS',-17.6,151,136.1,black,1.1);
+    for(const [y,r] of [[171,10],[181,15],[193,9]]){
+      const arc=new T.TorusGeometry(r,1.7,5,32);
+      arc.scale(1,.55,.12);add(arc,black,0,y,136.12);
+    }
+    box(black,0,185,136.1,44,3,.5);
+    box(black,0,161,136.1,4,6,.5);
   }
   for(const [name,{p,n,c,i}] of batches){
     const geo=new T.BufferGeometry();

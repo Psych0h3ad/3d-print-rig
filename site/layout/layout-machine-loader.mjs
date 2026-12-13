@@ -1,6 +1,6 @@
-import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=ed4b16c687846e751dfe';
-import {createBambuModel,getBambu} from './layout-bambu.mjs?v=ed0d62e3cd30f47aeda8';
-import {createDryerModel,getDryer} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
+import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=c890aaf1d9696e4ce77c';
+import {createBambuModel,getBambu} from './layout-bambu.mjs?v=d0386d23b64b21e834e3';
+import {createDryerModel,getDryer} from './layout-dryers.mjs?v=e954c86af0d704fcb628';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {applyBiquSurfaceDisplay} from './layout-biqu-display.mjs?v=e3cd65f8c1a727ffcf79';
@@ -42,7 +42,7 @@ async function parseAsset(bytes,row) {
 }
 
 async function delegateMachine(id,options) {
-  const module=await import('../viewer/layout-machine-loader.mjs?v=4815ce964d8866eb6a9d');
+  const module=await import('../viewer/layout-machine-loader.mjs?v=ca468fd7070f9b0bc8bf');
   return module.loadLayoutMachine(id,options);
 }
 

@@ -21,6 +21,7 @@ const {createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry}=await 
 const {drawPlanMeasurements}=await load('layout/layout-plan-measurements.mjs');
 const {printerSilhouetteParts,printerSilhouetteSourceRoles}=await load('layout/layout-printer-shapes.mjs');
 const {createPrinterPreviewMeshCache}=await load('layout/layout-printer-preview-mesh.mjs');
+const {createStationCache,getStation}=await load('layout/layout-stations.mjs');
 const {createWhalenRackCache,getWhalenRack}=await load('layout/layout-whalen-racks.mjs');
 const {createBiquVaultCache,getBiquVault}=await load('layout/layout-biqu-vault.mjs');
 const {createDesktopPrinter,createToolheadLeads,getDesktopPrinter}=await load('layout/layout-desktop-printers.mjs');
@@ -249,7 +250,7 @@ class Renderer{
 }
 class PMREM{fromScene(){const texture=new THREE.Texture();return {texture,dispose(){texture.dispose();}};}dispose(){}}
 class Environment extends THREE.Scene{dispose(){}}
-const ports={createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createWhalenRackCache,getWhalenRack,createOpeningHandles,createOpeningInteraction,defaultOpeningDraft,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,THREE:{...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},OrbitControls:Controls,RoomEnvironment:Environment,
+const ports={createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,createOpeningInteraction,defaultOpeningDraft,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,THREE:{...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},OrbitControls:Controls,RoomEnvironment:Environment,
   deriveScene:()=>({furniture:[],printers:[],surfaces:[]}),document:{createElement:node,createElementNS:(_,tag)=>node(tag)},devicePixelRatio:1,
   requestAnimationFrame:f=>{frames.set(++rafId,f);return rafId;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{observe(){}disconnect(){}},
   createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,groupInfo(){},groupingForEntity(){},groupLabel(){},getLayoutEquipment(){},resolveLayoutEquipment(){},createEquipmentMeshCache:()=>({dispose(){}}),createLayoutOpeningRenderer,

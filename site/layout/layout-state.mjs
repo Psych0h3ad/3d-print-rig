@@ -1,3 +1,4 @@
+import {getStation} from './layout-stations.mjs?v=883a571a8167daf01199';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
@@ -94,12 +95,12 @@ function roomCheck(room, errors) {
 }
 function furnitureCheck(f, path, errors) {
   if (!plain(f)) { issue(errors, 'EXPECTED_OBJECT', path); return; }
-   const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels', 'modelId'] : f.type === 'storage' ? ['modelId'] : [])];
+   const allowed = ['id', 'type', 'widthMm', 'depthMm', 'heightMm', 'pose', ...(f.type === 'desk' ? ['topThicknessMm','modelId'] : f.type === 'shelf' ? ['boardThicknessMm', 'levels', 'modelId'] : f.type === 'storage' ? ['modelId'] : [])];
   keys(f, allowed, path, errors); identifier(f.id, `${path}.id`, errors);
   if (!['desk', 'shelf', 'storage', 'popstation_mini', 'popstation_mini_biqu_v1'].includes(f.type)) issue(errors, 'UNKNOWN_FURNITURE_TYPE', `${path}.type`);
   for (const axis of ['widthMm', 'depthMm', 'heightMm']) num(f[axis], 30, LIMITS.maxDimensionMm, `${path}.${axis}`, errors);
   poseCheck(f.pose, `${path}.pose`, errors);
-  if(f.type==='storage'){const row=getBiquVault(f.modelId);if(!row)issue(errors,'UNKNOWN_FURNITURE_MODEL',path);else if(['widthMm','depthMm','heightMm'].some(k=>f[k]!==row[k]))issue(errors,'FIXED_EQUIPMENT_DIMENSIONS',path);}
+  if(f.type==='storage'||(f.type==='desk'&&Object.hasOwn(f,'modelId'))){const row=f.type==='desk'?getStation(f.modelId):getBiquVault(f.modelId);if(!row)issue(errors,'UNKNOWN_FURNITURE_MODEL',path);else if(['widthMm','depthMm','heightMm'].some(k=>f[k]!==row[k]))issue(errors,'FIXED_EQUIPMENT_DIMENSIONS',path);}
   else if(Object.hasOwn(f,'modelId'))for(const code of whalenShelfProblems(f))issue(errors,code,path);
   const fixed = f.type==='popstation_mini'?POPSTATION_MINI:f.type==='popstation_mini_biqu_v1'?{widthMm:BIQU_POPSTATION_CAD.dimensionsMm.width,depthMm:BIQU_POPSTATION_CAD.dimensionsMm.depth,heightMm:BIQU_POPSTATION_CAD.dimensionsMm.height}:null;
   if (fixed && ['widthMm','depthMm','heightMm'].some(key=>f[key]!==fixed[key]))
@@ -177,8 +178,9 @@ function printerEquipment(state, printer, machines) {
   if(!machine)fail('UNKNOWN_MACHINE','machineId',{machineId:printer.machineId});
   // Reserve rear feeder space throughout placement, drag and collision tests.
   // The feet and the stored origin of the K3 remain in the body footprint.
-  if(printer.machineId==='creality-k3')return {...machine,
-    supportFootprintMm:machine.supportFootprintMm??machine.footprintMm,
+  const loaded=printer.machineId==='creality-k3-4';
+  if(loaded||printer.machineId==='creality-k3')return {...machine,
+    supportFootprintMm:machine.supportFootprintMm??(loaded?rectangle(420,machine.depthMm):machine.footprintMm),
     footprintMm:machine.footprintMm.map(([x,z])=>[x,z<0?z-65:z])};
   if(printer.machineId!==U1_LAYOUT_MACHINE_ID)return machine;
   const docked=state.furniture.some(f=>f.id===printer.attachment.parentId&&f.type==='popstation_mini');
@@ -1014,7 +1016,7 @@ export function deriveScene(state, catalog = []) {
   const printers = state.printers.map(p => {
     const a = p.attachment, s = surfaceUnchecked(state, a.parentId, a.surfaceId), m = printerEquipment(state,p,machines);
     const local = rotateXZ([a.xMm, a.zMm], s.yawDeg), pose = {xMm: s.xMm + local[0], zMm: s.zMm + local[1], yawDeg: s.yawDeg + a.yawDeg};
-    const cableHeight=p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:p.machineId==='creality-k3'?735:0;
+    const cableHeight=p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:(p.machineId==='creality-k3'||p.machineId==='creality-k3-4')?735:0;
     return {id: p.id, type: 'printer', machineId: p.machineId, configurationId: p.configurationId, ...pose,
       ...(m.equipmentVariant?{equipmentVariant:m.equipmentVariant}:{}),
       parentId: a.parentId, surfaceId: a.surfaceId, supportYM: s.heightMm / 1000,

@@ -3,6 +3,20 @@
 [Open the planner](https://psych0h3ad.github.io/3d-print-rig/layout/) to arrange
 printers, desks and shelves in a room.
 
+Open **Add** and search by model or item, or narrow the list to printers,
+desks and racks, or accessories. Choose **Place** on a result and click
+a spot in the room. Enter picks a single matching result. Press Escape
+to cancel placement.
+
+Search for **K3** to choose the existing Creality K3 or its four-spool
+setup. The selection panel also switches between the two in place. Existing
+plans keep their original K3. Both use a 420 × 482 mm base, a 65 mm rear
+allowance and a 735 mm height allowance including tubing. The four-spool
+version reserves an estimated 90 mm on either side (600 × 547 mm overall).
+The [K3 manual](https://wiki.creality.com/en/k3-flagship-series/k3/user-manual)
+shows the two holders per side and the feed paths. The display uses 200 mm
+reels of width 66 mm. Allow extra working room for changing filament.
+
 Use a computer with a mouse or trackpad. Narrow desktop windows are supported.
 Phones and touch-only devices show a popup explaining that the planner supports
 computers only and has not been tested on phones. Closing it leaves the notice
@@ -54,7 +68,29 @@ front or overhead space. The other three use the published overall dimensions.
 All five are original visual approximations. Leave additional clearance for
 replacing spools, opening doors, lifting covers and moving tubes.
 
+## Printer stations
+
+Under **Add**, select the furniture category or search for Station. Place
+the cabinet, then choose its top as the printer support. Room plans store
+the station model and keep the top dimensions fixed. Dimensions below are
+in mm, ordered by width, depth and height.
+
+- [BIQU Panda Station](https://biqu.equipment/products/biqu-panda-verse-storage-solution-for-h2d) with enclosure, 490 × 510 × 761
+- [Bambu Station](https://manuals.plus/m/8ee7250fff5e9899e6fb67fe0ca6d42f05461b88dcc792bb084eb6badee5704c), 422 × 477 × 571
+- [Bambu Station L](https://bambu-lab-jp.myshopify.com/en/products/bambu-station-l) Frame and Enclosed, [494 × 600 × 570](https://manuals.plus/m/9a4406b3e9b2e409b912c56c208c88bad537635964e9b6e7c442738249773215)
+
+Drawers and doors stay closed. Check the feet, service space and load
+against the actual products. These exteriors are drawn from public references.
+
 ## QIDI accessories
+
+Select a Max4, Plus5, Q2 or Q2C and choose **Add QIDI BOX on top**. The
+closed stack moves as a single item. Removing the BOX restores the original
+printer. The independent placement option is also available on Plus4.
+[QIDI recommends side placement](https://qidi3d.com/blogs/guides/how-to-setup-multi-color-3d-printing)
+on Plus4 when printing PLA or PETG. Choose the correct hub for each model.
+[Smart5](https://qidi3d.com/products/smart5) is a 322 × 344 × 410 mm
+standalone reference.
 
 Open **Add** and choose **QIDI BOX** or **Polar Cooler** in the QIDI list.
 Place each unit separately on a desk, shelf or floor. Saved BOX placements

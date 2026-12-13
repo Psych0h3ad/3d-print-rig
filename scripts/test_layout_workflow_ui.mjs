@@ -141,7 +141,7 @@ for(const language of supportedLanguages)test(`${language}: translations preserv
   assert.equal(f.find('#layout-browser-toggle').getAttribute('aria-label'),t('layout.browser.showItems'));assert.equal(f.find('#layout-browser-body').hidden,true);
   assert.equal(f.find('[data-layout-opening-id="sliding"]').getAttribute('aria-pressed'),'true');assert.equal(f.find('#layout-opening-mode').textContent,t('layout.openings.selectHelp'));
   old.dispatch('change');old.blur();assert.deepEqual(f.actions,[]);next.dispatch('change');assert.deepEqual(f.actions,[{type:'UPDATE_ROOM_OPENING',id:'sliding',patch:{openPercent:61.875}}]);
-  assert.equal(f.ui.openPrinterCatalog(),true);assert.equal(f.find('#layout-catalog-search').getAttribute('aria-label'),t('layout.searchPrinters'));f.unchanged();return f;
+  assert.equal(f.ui.openPrinterCatalog(),true);assert.equal(f.find('#layout-catalog-search').getAttribute('aria-label'),t('layout.catalog.find'));f.unchanged();return f;
 });
 
 test('scene-tool ports respect busy state and disposal without changing plan state',()=>{
