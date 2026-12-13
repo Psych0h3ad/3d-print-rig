@@ -12,9 +12,11 @@ import {DESKTOP_PRINTERS,createDesktopPrinter,createToolheadLeads} from '../site
 const expected={
   q3d:[405,475,441],plus5:[500,488,558],max4:[558,578,612],q2:[402,438,494],q2c:[402,438,494],
   plus4:[505,487,550],'q1-pro':[477,467,489],'x-max-3':[553,553,601],'x-plus-3':[511,527,529],
-  'x-smart-3':[370,362,397],box:[357,300,234],
+  'x-smart-3':[370,362,397],box:[357,300,234],'polar-cooler':[234,92,214],
   k2:[404,436,545],'k2-pro':[445,477,573],'k2-plus':[495,515,640],
   'k2-se':[355,355,482],'k2-se-4c':[355,355,715],k3:[420,482,536],
+  ad5x:[462,402,542],'creator-5':[520,443,710],'creator-5-pro':[520,425,722],
+  'centauri-carbon':[496,442,490],'centauri-carbon-2-combo':[500,480,743],
 };
 assert.deepEqual(DESKTOP_PRINTERS.map(m=>m.variant),Object.keys(expected));
 const rows=DESKTOP_PRINTERS.map(m=>({...m,widthMm:m.dimensionsMm.width,
@@ -29,7 +31,8 @@ for(const row of DESKTOP_PRINTERS){
   const chooser=container.querySelector('#layout-'+row.family);
   assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>m.family===row.family).map(m=>m.id));
   assert.equal(row.id,row.family+'-'+row.variant);
-  assert.equal(row.family,row.variant.startsWith('k')?'creality':'qidi');
+  const flash=['ad5x','creator-5','creator-5-pro'].includes(row.variant),elegoo=row.variant.startsWith('centauri-');
+  assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')?'creality':'qidi');
   const [width,depth,height]=expected[row.variant];
   assert.deepEqual(row.dimensionsMm,{width,depth,height});
   assert.equal(new URL(row.sourceURL).protocol,'https:');
@@ -48,13 +51,13 @@ for(const row of DESKTOP_PRINTERS){
   assert.equal(placed.positionM.y,.75);assert.equal(placed.yawRad,Math.PI/2);
   ui.update(loaded,spec.id);
   assert.equal(container.querySelector('[data-layout-source-link]').href,row.sourceURL);
-  assert.match(container.textContent,/チューブ/);
+  assert.match(container.textContent,row.variant==='polar-cooler'?/ホース/:/チューブ/);
   const model=await load(row.id),preview=createDesktopPrinter(THREE,row);
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.source.category,row.category);
   const {frontPane,toolCenter,panelCenter,rollCenter}=model.root.userData;
-  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se'));
+  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se')&&!['ad5x','creator-5'].includes(row.variant));
   assert.equal(!!toolCenter,row.category==='printer');
   assert.equal(!!panelCenter,row.category==='printer');
   assert.equal(!!rollCenter,row.category==='filament-system');
@@ -77,6 +80,19 @@ for(const row of DESKTOP_PRINTERS){
     assert(hit,row.id+' missing '+batch+' at '+origin);
     return hit.point.multiplyScalar(1000);
   };
+  if(flash||elegoo){
+    const cc1=row.variant==='centauri-carbon',ad=row.variant==='ad5x';
+    const offsets=cc1?[0]:[ad?-101:-108,ad?101:108];
+    for(const y of cc1?[169]:ad?[137,346]:elegoo?[137,353]:[129,345])for(const z of offsets){
+      const center=surface('Housing',[width/2+10,y+.2,z],[-1,0,0]);
+      assert(center.x>=width/2-.001,row.id+' reel hub');
+    }
+    if(!cc1){
+      const cap=row.variant==='creator-5-pro'||elegoo;
+      const top=new THREE.Raycaster(new THREE.Vector3(-.03,height*.001+.01,.01),new THREE.Vector3(0,-1,0),0,.03);
+      assert.equal(top.intersectObject(model.root,true).some(hit=>hit.object.name==='Glazing'),cap);
+    }
+  }
   if(row.variant==='q2'){
     // Read the actual metal mitres from the front. The inner lip projects
     // towards the viewer on both uprights and the cross rails.
@@ -171,8 +187,27 @@ for(const row of DESKTOP_PRINTERS){
   }
   if(row.variant==='box'){
     const crown=z=>surface('Glazing',[20,260,z],[0,-1,0]).y;
-    assert(Math.abs(crown(0)-234)<.001);
-    assert(crown(20)>crown(64)&&crown(64)>crown(108),'curved lid');
+    for(const z of [-108,-67,0,20,64,108]){
+      const y=234-51*Math.max(0,z+42)/183;
+      assert(Math.abs(crown(z)-y)<.001,'flat crown and folded clear lid');
+    }
+    for(const x of [-114,-41,49,111])
+      assert(Math.abs(surface('Hardware',[x+.3,18,-170],[0,0,1]).z+150)<.001,'individual outlet');
+    assert.equal(row.label,'QIDI BOX');
+  }
+  if(row.variant==='polar-cooler'){
+    assert.equal(row.category,'extruder-cooler');
+    const guard=(x,y)=>surface('Hardware',[x,y,86],[0,0,-1]).z;
+    assert(Math.abs(guard(-61,163)-45.85)<.001,'solid cross brace');
+    for(const side of [-1,1])for(const dy of [-1,1]){
+      const ray=new THREE.Raycaster(new THREE.Vector3(-.061+side*.015,.147+dy*.015,.086),new THREE.Vector3(0,0,-1));
+      const [hit]=ray.intersectObject(model.root,true);
+      assert(hit&&hit.point.z<.042&&hit.point.z>.036,'open quarter grille with impeller behind');
+    }
+    assert(Math.abs(surface('Housing',[99.1,240,3.2],[0,-1,0]).y-214)<.001,'air outlet');
+    const gap=new THREE.Raycaster(new THREE.Vector3(-.15,.147,0),new THREE.Vector3(1,0,0));
+    assert(Math.abs(gap.intersectObject(model.root,true)[0].point.x+.110)<1e-6,'perforated side');
+    assert(Math.abs(surface('Hardware',[-150,147,3.3],[1,0,0]).x+117)<.001,'ligament');
   }
   if(frontPane){
     const v=new THREE.Vector3(...frontPane.pivot);

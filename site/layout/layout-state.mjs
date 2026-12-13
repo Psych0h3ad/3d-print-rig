@@ -8,7 +8,7 @@ import {envelopeOverlaps,envelopeChange,prepareCollisionMotion} from './layout-c
 import {getLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {isGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {getWhalenRack,whalenShelfProblems} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
+import {getWhalenRack,whalenShelfProblems,whalenLimits,canSplitWhalen,lowWhalenRows} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
 
 export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 128, maxRoomVertices: 32,
@@ -323,6 +323,39 @@ export function createWhalenRack(modelId,{id='whalen-rack-1',pose=defaultPose()}
   return assertFurniture({id,type:'shelf',modelId,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,boardThicknessMm:r.boardThicknessMm,
     levels:r.shelfTopsMm.map((topMm,i)=>({id:`level-${i+1}`,topMm})),pose});
 }
+// Split is a placement transaction. The held part is committed only once
+// its new floor location and all supported devices pass the placement checks.
+export function prepareWhalenSplit(state,id,catalog){
+  const rack=state.furniture.find(f=>f.id===id);
+  if(!canSplitWhalen(rack))fail('WHALEN_FIXED_REFERENCE','modelId');
+  if(state.groups?.some(g=>g.memberIds.includes(id)))fail('WHALEN_GROUP','groups');
+  const supported=deriveScene(state,catalog).printers.filter(p=>p.parentId===id);
+  const [base,held]=lowWhalenRows(rack).map(({rack:row,levels})=>{
+    const {min,max,drop,gap}=whalenLimits(row),tops=row.shelfTopsMm.slice(-levels.length);
+    // Keep the top deck at bench height. Make room under it for existing
+    // devices, without moving them sideways or changing their shelf IDs.
+    const gaps=levels.map(l=>Math.max(gap,...supported.filter(p=>p.surfaceId===l.id)
+      .map(p=>Math.ceil(p.verticalRangeMm[1]-p.supportYM*1000)+drop)));
+    for(let i=levels.length-2;i>=0;i--)tops[i]=Math.min(tops[i],tops[i+1]-gaps[i]);
+    tops[0]=Math.max(min,tops[0]);
+    for(let i=1;i<tops.length;i++)tops[i]=Math.max(tops[i],tops[i-1]+gaps[i-1]);
+    if(tops.at(-1)>max)fail('WHALEN_CLEARANCE','levels');
+    return {...rack,modelId:row.id,heightMm:row.heightMm,levels:levels.map((l,i)=>({...l,topMm:tops[i]}))};
+  });
+  const moves=p=>p.attachment.parentId===id&&held.levels.some(l=>l.id===p.attachment.surfaceId);
+  const withBase=createDefaultLayout({...state,furniture:state.furniture.map(f=>f===rack?base:f),
+    printers:state.printers.filter(p=>!moves(p))},catalog);
+  const changed=new Set([id,...supported.map(p=>p.id)]);
+  const conflicts=s=>validatePlacement(s,catalog).filter(w=>w.entityIds.some(i=>changed.has(i)));
+  if(conflicts(withBase).length)fail('WHALEN_CLEARANCE','levels');
+  return {before:state,withBase,held,children:state.printers.filter(moves),finish(result){
+    if(!result.valid)return result;
+    const printers=state.printers.map(p=>moves(p)?{...p,attachment:{...p.attachment,parentId:result.id}}:p);
+    const next=createDefaultLayout({...result.state,printers},catalog);
+    const issues=conflicts(next);
+    return issues.length?{...result,valid:false,state:null,guides:[],issues}:{...result,state:next};
+  }};
+}
 export function createDefaultLayout({room = createRoomRect(), furniture = [], printers = [], groups} = {}, catalog = []) {
   const originalFurniture=furniture;furniture=migratePopStationFurniture(furniture);
   const state = {format: '3d-print-rig-layout', version: 1, units: 'mm', room, furniture, printers, ...(groups===undefined?{}:{groups})};
@@ -517,6 +550,15 @@ function restrictPlacementChange(state, next, action, machines) {
   }
   const rigid=!!origin&&oldFurniture?.widthMm===newFurniture?.widthMm&&oldFurniture?.depthMm===newFurniture?.depthMm
     &&oldFurniture?.heightMm===newFurniture?.heightMm&&JSON.stringify(oldFurniture?.levels)===JSON.stringify(newFurniture?.levels);
+  if(!rigid&&action.type==='UPDATE_FURNITURE'&&getWhalenRack(newFurniture?.modelId)){
+    const hits=scene=>scene.printers.filter(p=>p.parentId===action.id).flatMap(p=>
+      scene.furniture.find(f=>f.id===action.id).boards.filter(b=>b.topYM>p.supportYM&&
+        p.verticalRangeMm[1]>b.topYM*1000-whalenLimits(getWhalenRack(newFurniture.modelId)).drop)
+        .map(b=>[p.id,b.id,p.verticalRangeMm[1]-b.topYM*1000]));
+    const prior=hits(before);
+    if(hits(after).some(([id,level,depth])=>!prior.some(([i,l,d])=>id===i&&level===l&&depth<=d)))
+      fail('WHALEN_CLEARANCE','levels');
+  }
   const pair=envelopeChange(before,after,moving,{rigid});
   if(pair)fail('ENVELOPE_OVERLAP','action',{entityIds:pair,reason:'TARGET_ENVELOPES_INTERSECT'});
   if(origin&&['xMm','zMm','yawDeg'].some(k=>origin[k]!==target[k])

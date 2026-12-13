@@ -20,11 +20,25 @@ photographs are not included in the generated geometry.
 The metric and inch labels are rounded independently on the original drawings.
 The planner uses the metric labels above. Flange width, slot shape and pitch,
 sheet thickness, wire spacing and initial shelf elevations are visual estimates.
-The shelf count and overall dimensions remain fixed. The inset shelf surfaces
-are conservative planning regions within the authored posts, not a certification
-of contact, strength or support. Shelf height controls do not establish actual
-mounting-hole increments or manufacturer-approved positions. The drawings' full
-shelf counts are retained; the planner does not offer a reduced-shelf recipe.
+Select an empty level's minus button to remove that shelf and its beams.
+**Add level** tries an open preset height first, then a free interval. Each rack
+keeps at least one shelf and accepts up to its original count. Move equipment
+off a shelf before removing it. Other surfaces retain their IDs and positions.
+
+On the solid CUS48ZB-SV, **Split into two low racks** follows option 2 on
+page 5 of the manual. With all five shelves installed, three stay in the first
+bay and two move with the second. Click to position the second bay or cancel
+to keep the tall rack. The operation takes one undo step. With two to four
+shelves installed the planner divides them as evenly as possible. Each bay
+uses one section of the original posts and caps (about 917 mm tall). Heights
+are planning estimates. Supported devices follow their own shelf, with new
+heights checked against device envelopes. The two units can be moved and
+rotated independently. The wire version has continuous side frames and does
+not offer a low split.
+
+The inset shelf surfaces are conservative planning regions. Reduced shelf
+counts and edited positions are layout studies. Check the real mounting
+points and the manufacturer's requirements before assembly.
 
 No load rating, anti-tip installation, modified configuration, printer operating
 clearance or physical fit is certified. Follow the manufacturer's instructions

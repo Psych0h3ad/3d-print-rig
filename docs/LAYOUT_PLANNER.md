@@ -32,6 +32,43 @@ Choosing **Simple view**, loading another printer in detail, removing the
 printer or starting a 3D image export releases the model. This display choice
 does not alter the saved plan or undo history.
 
+## Flashforge and ELEGOO
+
+Choose the brand in **Add**, or search for **AD5X**, **Creator 5**, **CC1**
+or **CC2**. Both the editor and PNG export show the side reels and screen.
+The envelopes below are for space planning with those accessories in place.
+
+| Display model | Width | Depth | Height |
+| --- | ---: | ---: | ---: |
+| [Flashforge AD5X](https://www.flashforge.com/products/flashforge-ad5x-3d-printer) | 462 mm | 402 mm | 542 mm |
+| [Flashforge Creator 5](https://www.flashforge.com/products/flashforge-creator-5) | 520 mm | 443 mm | 710 mm |
+| [Flashforge Creator 5 Pro](https://www.flashforge.com/products/flashforge-creator-5-pro) | 520 mm | 425 mm | 722 mm |
+| [ELEGOO Centauri Carbon](https://www.elegoo.com/products/centauri-carbon) | 496 mm | 442 mm | 490 mm |
+| [ELEGOO Centauri Carbon 2 Combo](https://www.elegoo.com/products/centauri-carbon-2-combo) | 500 mm | 480 mm | 743 mm |
+
+The [AD5X user guide](https://wiki.flashforge.com/resource/pictures/ad5x_picture/ad5x_introduction/ad5x_user_guide_%28cn%2Ben%29.pdf#page=7)
+lists 363 × 402 × 448 mm with the screen and excludes the spool holder.
+The original Centauri Carbon uses a 398 × 404 × 490 mm machine reference.
+For these two printers the larger layout envelopes include estimated side,
+front or overhead space. The other three use the published overall dimensions.
+All five are original visual approximations. Leave additional clearance for
+replacing spools, opening doors, lifting covers and moving tubes.
+
+## QIDI accessories
+
+Open **Add** and choose **QIDI BOX** or **Polar Cooler** in the QIDI list.
+Place each unit separately on a desk, shelf or floor. Saved BOX placements
+keep their position and rotation. Leave room for the
+[rear connections](https://wiki.qidi3d.com/en/QIDIBOX/basic-function) and
+[the cooler hose](https://wiki.qidi3d.com/en/extruder-cooler).
+The dimensions cover the closed units only. Layout does not route tubing
+or check mounting compatibility.
+
+| Model and product reference | Width | Depth | Height |
+| --- | ---: | ---: | ---: |
+| [QIDI BOX](https://qidi3d.com/products/qidi-box) | 357 mm | 300 mm | 234 mm |
+| [QIDI Polar Cooler](https://qidi3d.com/products/qidi-polar-cooler) | 234 mm | 92 mm | 214 mm |
+
 ## Filament dryers
 
 In **Add**, choose a dryer, point at a desk, shelf or the floor and click to

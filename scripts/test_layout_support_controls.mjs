@@ -60,7 +60,7 @@ await test('rejected-floor-transition-restores-focused-select-and-poses-with-no-
  const support=x.support(),pose=Object.fromEntries(['xMm','zMm','yawDeg'].map(k=>[k,x.field(k).value]));
  support.focus();support.value=JSON.stringify([null,'floor']);support.dispatch('change');await x.settle();
  assert.equal(x.engine.read().state,initial);assert.equal(S.serializeLayout(x.engine.read().state,catalog),saved);
- assert.equal(x.support(),support,'Rejection must not need a selection-signature rebuild');assert.equal(support.value,JSON.stringify(['desk','top']));
+ assert(x.support()===support,'Rejection must not need a selection-signature rebuild');assert.equal(support.value,JSON.stringify(['desk','top']));
  for(const [name,value]of Object.entries(pose))assert.equal(x.field(name).value,value);
  assert.equal(label(x).dataset.layoutI18n,'layout.surfacePosition');assert.equal(x.engine.read().past.length,0);assert.equal(x.engine.read().writes.length,0);
  assert(x.engine.read().status,'Existing app rejection message remains visible');
@@ -76,7 +76,7 @@ await test('choosing-current-floor-or-support-is-no-op-not-an-origin-reset',asyn
 await test('current-support-comparison-uses-current-attachment-not-captured-shelf-level',async()=>{
  const initial=seed({parentId:'shelf',surfaceId:'lower',xMm:37.125,zMm:-23.75,yawDeg:0.1}),x=fixture(initial),support=x.support();
  const changed=S.applyAction(initial,{type:'SET_ATTACHMENT',id:'neptune',attachment:{...initial.printers[0].attachment,surfaceId:'upper',xMm:40.125,yawDeg:12.25}},catalog);
- x.engine.replace(changed);assert.equal(x.support(),support,'Same parent with new surface preserves editor/control identity');assert.equal(support.value,JSON.stringify(['shelf','upper']));
+ x.engine.replace(changed);assert(x.support()===support,'Same parent with new surface preserves editor/control identity');assert.equal(support.value,JSON.stringify(['shelf','upper']));
  support.dispatch('change');await x.settle();assert.equal(x.actions.length,0);assert.deepEqual(x.engine.read().state,changed);
  support.value=JSON.stringify(['shelf','lower']);support.dispatch('change');await x.settle();
  assert.deepEqual(x.actions,[{type:'SET_ATTACHMENT',id:'neptune',attachment:{parentId:'shelf',surfaceId:'lower',xMm:0,zMm:0,yawDeg:0}}]);assert.equal(x.engine.read().past.length,1);x.dispose();

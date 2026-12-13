@@ -1,8 +1,8 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {createBiquVault} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
+import {createBiquVault} from './layout-state.mjs?v=6e9a9d0e00abb01c6106';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
-import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=6e9a9d0e00abb01c6106';
+import {WHALEN_RACKS,getWhalenRack,canSplitWhalen} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
@@ -471,7 +471,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))furnitureAdd.append(button('layout.bqdry.addSoloContainer',
     ()=>emit({type:'add',kind:'printer',machineId:VAULT_SOLO_MACHINE_ID}),'dryer'));
-  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality']]){
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO']]){
     const options=machines.filter(m=>m.family===family);
     if(!options.length)continue;
     if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
@@ -496,9 +496,11 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const old = machineSelect.value, query = search.value.trim().toLocaleLowerCase();
     machineSelect.replaceChildren();
     for (const m of machines) {
-      if(m.category==='filament-dryer'||m.category==='filament-system')continue;
+      // QIDI accessories are available by name as well as in the brand picker.
+      if(isEquipment(m)&&!(query&&m.family==='qidi'))continue;
       const label = machineLabel(m);
-      if (query && !`${label} ${m.id}`.toLocaleLowerCase().includes(query)) continue;
+      const alias=m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      if (query && ![label,m.id,alias].join(' ').toLocaleLowerCase().includes(query)) continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
     }
     if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
@@ -629,7 +631,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(['bambu','qidi','creality'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -643,9 +645,10 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const printers=(state?.printers||[]).filter(p=>furnitureIds.has(p.attachment?.parentId)||(p.attachment?.parentId===null&&p.attachment.surfaceId==='floor'&&rootIds.has(p.id)));
     return [...furniture,...printers];
   }
-  function isDryer(e){return ['filament-dryer','filament-system'].includes(byMachine.get(e.machineId)?.category);}
+  function isEquipment(m){return ['filament-dryer','filament-system','extruder-cooler'].includes(m?.category);}
+  function isAccessory(e){return isEquipment(byMachine.get(e.machineId));}
   function counts(all) {
-    const printers=all.filter(e=>'machineId' in e&&!isDryer(e)).length;
+    const printers=all.filter(e=>'machineId' in e&&!isAccessory(e)).length;
     return {furniture:all.length-printers,printers};
   }
   function prunePickedRoots() {
@@ -694,7 +697,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       listKey=key; list.replaceChildren();memberChecks.clear();
       for(const [id,row]of browserRows)if(row.type!=='units')browserRows.delete(id);
       for(const e of all){
-        const iconName=isDryer(e)?'dryer':e.type||'printer';
+        const iconName=isAccessory(e)?'dryer':e.type||'printer';
         const li=el('li','layout-object-row'), b=button('layout.selectObject',()=>selectObject(e.id),iconName);
         b.className='layout-object-button'; b.dataset.layoutEntity=e.id;b.replaceChildren(icon(iconName));
         const c=el('span','layout-object-copy');c.append(el('span','layout-object-name',title(e)));b.append(c);
@@ -714,7 +717,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         }else li.classList.add('layout-object-child');
         const parent=state.furniture?.find(f=>f.id===e.attachment?.parentId),unit=assignedGroup(e.id);
         if(parent)c.append(el('span','layout-object-detail',`${title(parent)}${unit?` · ${unitTitle(unit)}`:''}`));
-        browserRows.set(e.id,{node:li,type:'machineId'in e&&!isDryer(e)?'printers':'furniture',entity:e});
+        browserRows.set(e.id,{node:li,type:'machineId'in e&&!isAccessory(e)?'printers':'furniture',entity:e});
         li.append(b);list.append(li);
       }
     }
@@ -838,7 +841,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     for(const e of items.slice(0,6)){
       const row=el('button');row.type='button';row.dataset.quick=e.id;
       const name=title(e);row.title=name;
-      row.append(icon(isDryer(e)?'dryer':e.type||'printer'),el('span','',name),icon('edit'));
+      row.append(icon(isAccessory(e)?'dryer':e.type||'printer'),el('span','',name),icon('edit'));
       listen(row,'click',()=>selectObject(e.id));quick.append(row);
     }
     editor.append(head,items.length?quick:copy(el('p','layout-empty'),'layout.empty'));
@@ -889,9 +892,10 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const otherSoloSlots=(e?.machineId===VAULT_SOLO_MACHINE_ID||e?.modelId==='biqu-vault-main'||e?.machineId==='biqu-bqdry-solo')
       ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
     const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
-      JSON.stringify([e.id,e.type||'printer',e.attachment?.parentId,e.levels?.map(l=>l.id),
+      JSON.stringify([e.id,e.type||'printer',e.modelId,e.attachment?.parentId,e.levels?.map(l=>l.id),
         state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
-        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId]),otherSoloSlots]):state;
+        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,
+          e.type==='shelf'&&p.attachment.parentId===e.id?p.attachment.surfaceId:null]),otherSoloSlots]):state;
     const tab=tabButtons.get('selection'),label=(e||selectedOpening())?'layout.nav.selection':'layout.nav.overview';
     if(tab.dataset.layoutLabel!==label) {
       tab.dataset.layoutLabel=label;tab.setAttribute('aria-label',tr(label));
@@ -952,12 +956,16 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         setSupport(current.id,parentId,surfaceId);
       });
       if(slotLocked)editor.append(copy(el('p','layout-help'),'layout.vaultSoloNotice'));
-      else if(!isDryer(e))editor.append(copy(el('p','layout-help'),'layout.supportHelp'));
+      else if(!isAccessory(e))editor.append(copy(el('p','layout-help'),'layout.supportHelp'));
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
-      if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
-      else if(isDryer(e)){
+      if(m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
+        editor.append(copy(el('p','layout-help'),m.id==='qidi-box'?'layout.qidi.boxNotice':'layout.qidi.coolerNotice'));
+      else if(['flashforge','elegoo'].includes(m?.family))
+        editor.append(copy(el('p','layout-help'),m.variant==='ad5x'||m.variant==='centauri-carbon'?'layout.sideFeedEstimate':'layout.sideFeed'));
+      else if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
+      else if(isAccessory(e)){
         if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
         const notice=m.variant==='drywise'?'layout.dryer.drywiseNotice':m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice';
         editor.append(copy(el('p','layout-help'),notice));
@@ -971,7 +979,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const href=selectedSourceURL(m);
       if(href){
         const link=el('a','layout-printer-source-link');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
-        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),isDryer(e)?'layout.equipmentSources':'layout.openPrinterSources'));editor.append(link);
+        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),isAccessory(e)?'layout.equipmentSources':'layout.openPrinterSources'));editor.append(link);
       }
     }
     if(e.type==='storage'){
@@ -1007,15 +1015,28 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const primary=[...editor.children].filter(n=>n.className==='layout-editor-subtitle'||n.className?.includes('layout-support-field'));
     const secondary=[...editor.children].filter(n=>n!==position&&!primary.includes(n));editor.replaceChildren(...primary,position,...secondary);
     if(e.type==='shelf'){
-      const boards=el('div');boards.append(copy(el('h3'),'layout.boards'));
+      const rack=getWhalenRack(e.modelId),boards=el('div');
+      boards.append(copy(el('h3'),'layout.boards'));
       const rows=el('div','layout-board-list');
       e.levels.forEach((level,index)=>{
         const row=el('div','layout-board-row');row.append(el('span','',tr('layout.boardNumber',{number:index+1})));
         const height=numberField(row,'layout.boardHeight',`board-${level.id}`,{min:1,action:v=>{const current=selected();patchEntity(current,{levels:current.levels.map(l=>({...l,topMm:l.id===level.id?v:l.topMm}))});}});height.dataset.rounded='true';
-        if(!e.modelId)row.append(button('layout.removeBoard',()=>emit({type:'remove-level',id:e.id,levelId:level.id}),'minus',{titleOnly:true}));rows.append(row);
+        const occupied=state.printers.some(p=>p.attachment.parentId===e.id&&p.attachment.surfaceId===level.id);
+        const remove=button(occupied?'layout.whalenOccupied':'layout.removeBoard',
+          ()=>emit({type:'remove-level',id:e.id,levelId:level.id}),'minus',{titleOnly:true});
+        if(occupied||e.levels.length===1)remove.dataset.mountLocked='true';
+        row.append(remove);rows.append(row);
       });
-      boards.append(rows);if(!e.modelId)boards.append(button('layout.addBoard',()=>emit({type:'add-level',id:e.id}),'plus'));editor.append(boards);
-      const rack=getWhalenRack(e.modelId);if(rack){editor.append(copy(el('p','layout-help'),'layout.whalenNotice'));const a=el('a','layout-button-label',rack.label);a.href=rack.sourceURL;a.target='_blank';a.rel='noopener noreferrer';editor.append(a);}
+      boards.append(rows);
+      if(!rack||e.levels.length<rack.shelfTopsMm.length)boards.append(button('layout.addBoard',()=>emit({type:'add-level',id:e.id}),'plus'));
+      if(canSplitWhalen(e))boards.append(button('layout.whalenSplit',()=>emit({type:'whalen-split',id:e.id}),'shelf'));
+      editor.append(boards);
+      if(rack){
+        const help=copy(el('p','layout-help'),'layout.whalenNotice');
+        if(state.printers.some(p=>p.attachment.parentId===e.id))boards.append(copy(el('p','layout-help'),'layout.whalenOccupied'));
+        const a=el('a','layout-button-label',rack.label);
+        a.href=rack.sourceURL;a.target='_blank';a.rel='noopener noreferrer';editor.append(help,a);
+      }
     }
     let detach=null;
     if(!isPrinter&&state.printers.some(p=>p.attachment.parentId===e.id)){
