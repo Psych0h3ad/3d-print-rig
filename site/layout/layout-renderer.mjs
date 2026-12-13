@@ -1,4 +1,4 @@
-import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=b9e1ccca7bcfd264d678';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=2a45ce032ba2e19a492e';
 import {createBambuModel} from './layout-bambu.mjs?v=ed0d62e3cd30f47aeda8';
 import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
@@ -9,15 +9,15 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
+import {deriveScene} from './layout-state.mjs?v=6e9a9d0e00abb01c6106';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=73018b424c62e65c4313';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=88ecbbdaf224016bd132';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
-import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
+import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=498a54d1f9e0b0879570';
 import {pickPlanOpening} from './layout-opening-picking.mjs?v=7fb5b88e49bcd5be6497';
@@ -806,6 +806,15 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
         const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true);
       }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(value.kind)){
         addPopStationPreview(placementBody,ghostMaterial);
+      }else if(value.kind==='shelf'&&getWhalenRack(value.copy?.modelId)){
+        const rack=value.copy;
+        placementBody.add(whalenRackCache.create(rack.modelId,rack.levels.map(l=>l.topMm),ghostMaterial));
+        for(const p of value.split?.children??[]){
+          const row=catalogMachine(p.machineId),a=p.attachment,node=new THREE.Group();
+          node.position.set(a.xMm*MM,rack.levels.find(l=>l.id===a.surfaceId).topMm*MM,a.zMm*MM);
+          node.rotation.y=a.yawDeg*Math.PI/180;
+          placementBody.add(node);addPrinterPreview(node,row,true);
+        }
       }else{
         const w=dims.width*MM,h=dims.height*MM,d=dims.depth*MM;
         const levels=value.kind==='shelf'?(value.copy?.levels?.map(l=>l.topMm*MM)||[.1,.65,1.2,h]):[h];

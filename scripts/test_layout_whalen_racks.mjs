@@ -30,4 +30,48 @@ for(const [index,row]of WHALEN_RACKS.entries()){
  let i=0;root.traverse(n=>{if(n.isMesh)assert.deepEqual(n.geometry.attributes.position.array,before[i++])});
 }
 const legacy=S.createDefaultLayout({furniture:[S.createShelf()]},catalog);assert.equal(Object.hasOwn(JSON.parse(S.serializeLayout(legacy,catalog)).furniture[0],'modelId'),false);
-cache.dispose();console.log('Whalen independent reference geometry, fixed presets, placement, parented support, roundtrip, A-B-A and rejected edits passed; no native/load/installation fit claim.');
+// A removed level is absent from the mesh, the picking surfaces and storage.
+// Removing an occupied support must never drop or silently reparent a device.
+for(const row of WHALEN_RACKS){
+ const rack=S.createWhalenRack(row.id),initial=S.createDefaultLayout({furniture:[rack]},catalog);
+ const edit=levels=>S.applyAction(initial,{type:'UPDATE_FURNITURE',id:rack.id,patch:{levels}},catalog);
+ const fewer=rack.levels.filter(l=>l.id!=='level-2'),reduced=edit(fewer);
+ const scene=S.deriveScene(reduced,catalog);
+ assert.deepEqual(scene.furniture[0].boards.map(b=>b.id),fewer.map(l=>l.id));
+ assert(!scene.surfaces.some(s=>s.parentId===rack.id&&s.surfaceId==='level-2'));
+ assert.equal(cache.create(row.id,fewer.map(l=>l.topMm)).children.length,fewer.length+1);
+ assert.deepEqual(S.parseLayout(S.serializeLayout(reduced,catalog),catalog),reduced);
+ assert.deepEqual(S.applyAction(reduced,{type:'UPDATE_FURNITURE',id:rack.id,patch:{levels:rack.levels}},catalog),initial);
+ assert.throws(()=>edit([]));
+ assert.throws(()=>edit([rack.levels[0],{id:'extra',topMm:315},...rack.levels.slice(1)]));
+ if(row.model==='CUS77IR4S-BS')assert.throws(()=>S.prepareWhalenSplit(initial,rack.id,catalog));
+}
+{
+ const rack=S.createWhalenRack(WHALEN_RACKS[0].id,{id:'solid',pose:{xMm:-700,zMm:0,yawDeg:0}});
+ const printers=[1,4].map(i=>({id:'test-'+i,machineId:'numerical-test-printer',configurationId:null,
+   attachment:{parentId:rack.id,surfaceId:'level-'+i,xMm:85,zMm:25,yawDeg:90}}));
+ const full=S.createDefaultLayout({furniture:[rack],printers},catalog),bytes=S.serializeLayout(full,catalog);
+ const split=S.prepareWhalenSplit(full,rack.id,catalog);
+ const put=xMm=>split.finish(proposePlacement(split.withBase,{kind:'shelf',copy:split.held,id:'second',xMm,zMm:0,yawDeg:90,snapMm:0},catalog));
+ assert.equal(put(-700).valid,false);assert.equal(put(1950).state,null);
+ const placed=put(680);assert(placed.valid,JSON.stringify(placed.issues));
+ const result=placed.state;
+ assert.equal(S.serializeLayout(full,catalog),bytes);
+ assert.deepEqual(result.furniture.map(f=>f.levels.map(l=>l.id)),[['level-1','level-2','level-3'],['level-4','level-5']]);
+ assert.deepEqual(result.printers,[printers[0],{...printers[1],attachment:{...printers[1].attachment,parentId:'second'}}]);
+ assert.deepEqual(S.validatePlacement(result,catalog),[]);
+ assert.deepEqual(S.parseLayout(S.serializeLayout(result,catalog),catalog),result);
+ for(const f of result.furniture){
+   assert.throws(()=>S.prepareWhalenSplit(result,f.id,catalog));
+   const model=cache.create(f.modelId,f.levels.map(l=>l.topMm));
+   const bounds=new THREE.Box3().setFromObject(model);
+   assert.equal(model.children.length,f.levels.length+1);
+   assert.equal(f.heightMm,916.5);
+   assert(Math.abs(bounds.min.y)<1e-7&&Math.abs(bounds.max.y-.9165)<1e-7);
+   assert.throws(()=>S.applyAction(result,{type:'UPDATE_FURNITURE',id:f.id,patch:{levels:f.levels.slice(1)}} ,catalog));
+ }
+ const squeezed=rack.levels.map((l,i)=>i===1?{...l,topMm:300}:l);
+ assert.throws(()=>S.applyAction(full,{type:'UPDATE_FURNITURE',id:rack.id,patch:{levels:squeezed}},catalog),
+   e=>e.errors.some(v=>v.code==='WHALEN_CLEARANCE'));
+}
+cache.dispose();console.log('Whalen independent reference geometry, removable levels, two low bays, placement, parented support, roundtrip, A-B-A and rejected edits passed; no native/load/installation fit claim.');

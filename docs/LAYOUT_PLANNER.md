@@ -32,6 +32,21 @@ Choosing **Simple view**, loading another printer in detail, removing the
 printer or starting a 3D image export releases the model. This display choice
 does not alter the saved plan or undo history.
 
+## QIDI accessories
+
+Open **Add** and choose **QIDI BOX** or **Polar Cooler** in the QIDI list.
+Place each unit separately on a desk, shelf or floor. Saved BOX placements
+keep their position and rotation. Leave room for the
+[rear connections](https://wiki.qidi3d.com/en/QIDIBOX/basic-function) and
+[the cooler hose](https://wiki.qidi3d.com/en/extruder-cooler).
+The dimensions cover the closed units only. Layout does not route tubing
+or check mounting compatibility.
+
+| Model and product reference | Width | Depth | Height |
+| --- | ---: | ---: | ---: |
+| [QIDI BOX](https://qidi3d.com/products/qidi-box) | 357 mm | 300 mm | 234 mm |
+| [QIDI Polar Cooler](https://qidi3d.com/products/qidi-polar-cooler) | 234 mm | 92 mm | 214 mm |
+
 ## Filament dryers
 
 In **Add**, choose a dryer, point at a desk, shelf or the floor and click to

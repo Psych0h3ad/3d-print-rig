@@ -15,7 +15,8 @@ export const DESKTOP_PRINTERS=Object.freeze([
   ['x-max-3','X-Max 3',553,553,601,325,legacy],
   ['x-plus-3','X-Plus 3',511,527,529,280,legacy],
   ['x-smart-3','X-Smart 3',370,362,397,180,legacy],
-  ['box','Box',357,300,234,0,'https://qidi3d.com/products/qidi-box'],
+  ['box','BOX',357,300,234,0,'https://qidi3d.com/products/qidi-box'],
+  ['polar-cooler','Polar Cooler',234,92,214,0,'https://qidi3d.com/products/qidi-polar-cooler'],
   ['k2','K2',404,436,545,260,k2],
   // 477 per the K2 Pro manual and store comparison. The support table also lists 447.
   ['k2-pro','K2 Pro',445,477,573,300,k2],
@@ -27,7 +28,7 @@ export const DESKTOP_PRINTERS=Object.freeze([
 ].map(([variant,name,width,depth,height,plate,sourceURL])=>{
   const brand=variant.startsWith('k')?'Creality':'QIDI',family=brand.toLowerCase();
   return Object.freeze({variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
-    category:plate?'printer':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
+    category:plate?'printer':variant==='polar-cooler'?'extruder-cooler':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
 }));
 export const getDesktopPrinter=id=>DESKTOP_PRINTERS.find(m=>m.id===id);
 
@@ -912,75 +913,175 @@ export function createDesktopPrinter(T,row){
       for(const t of sides)rod(2,4,half-2,sy+17*t,sz+17,grey,'x');
     }
   }
+  // Closed QIDI BOX. The opaque case rises to the rear hinge. Its lid has
+  // planar returns and a front slider. The four spools illustrate capacity.
+  // https://wiki.qidi3d.com/en/QIDIBOX/basic-function
   function box(){
-    const base=89;
-    block(W,base-6,D-2,0,base/2+3,0,silver,polymer,7,'y');
-    block(W-6,7,D-7,0,base-5,0,slate,polymer,3,'y');
-    for(const s of sides){
-      block(3,17,104,s*(half-1.5),base*.55,1,grey,polymer,7,'x');
-      block(2,13,100,s*(half-1),base*.55,1,slate,polymer,6,'x');
-      for(let i=0;i<7;i++)block(2,17,2,s*(half-1),base*.55,-98+i*4,pitch);
-      block(18,43,12,s*118,113,R+9,grey,polymer,3);
-      rod(5,25,s*118,136,R+6,black,'x');
+    const satin=0xc9c9cc,trim=0x454650,clear=0x323342;
+    const outline=[[-148,5],[150,5],[150,74],[141,85],[141,97],[-148,207]];
+    for(const side of sides){
+      for(const z of [-117,117])rod(10,5,side*142,2.5,z,black);
+      polygon(outline,5,side*(half-2.5),0,0,satin,true);
+      block(14,126,9,side*165,84,-134,grey,polymer,2);
     }
-    for(let i=0;i<4;i++){
-      const x=(i-1.5)*33;
-      rod(9,3,x,49,R+2,black,'z');
-      rod(6,2,x,49,R+1,grey,'z');
-      rod(3,1,x,49,R+.5,pitch,'z');
-      block(7,2,1,x,63,R+1,blue,light);
-    }
-    block(W-5,6,D-5,0,3,0,coal,polymer,4,'y');
-    label('QIDI',-137,58,F,46,16,black);
-    block(27,12,1,-100,58,F-.61,black,polymer,1);
-    label('BOX',-100,58,F,26,11,white);
-    for(const s of sides){
-      polygon([[-150,84],[-150,194],[-103,194],[124,113],[150,86]],5,s*(half-2.5),0,0,grey,true);
-      for(let j=0;j<14;j++)block(38,2,1,s*122,27+j*3.5,R+.5,black);
-    }
-    block(322,4,269,0,base+2,0,pitch);
-    block(W-9,94,7,0,138,-141,slate,polymer,5);
-    for(const x of [-110,110]){
-      block(25,87,5,x,137,-145,grey,polymer,4);
-      for(const y of [106,168])rod(2.4,2,x,y,-148,coal,'z');
-    }
-    const spoolColors=[white,0x3966d4,0xffce36,0xe7453d];
-    spoolColors.forEach((color,i)=>{
-      const x=(i-1.5)*81;
-      rod(90,63,x,123,-5,color,'x',polymer,48);
-      for(let j=0;j<22;j++)rod(90.4,.85,x-30+2.86*j,123,-5,color,'x',metal,32);
-      for(const t of sides){
-        rod(98,3,x+t*34,123,-5,coal,'x',polymer,48);
-        rod(32,3,x+t*36,123,-5,grey,'x');
-        rod(25,2,x+t*38,123,-5,pitch,'x');
+    polygon([[133,5],[150,5],[150,74],[141,85],[141,97],[133,97]],W-10,0,0,0,satin,true);
+    block(W-10,15,272,0,12.5,-3,coal,polymer);
+    block(W-10,201,8,0,105.5,-144,satin,polymer);
+    label('QIDI',-142,55,150,31,12,black);
+    block(21,11,.6,-115,55,149.56,black,polymer,2);
+    label('BOX',-115,55,150,19,10);
+    // A fine return along each fold keeps the transparent edges readable.
+    const folds=[[141,98],[141,183],[-42,234],[-127,234],[-143,211],[-143,207]];
+    for(let j=1;j<folds.length;j++){
+      const [z0,y0]=folds[j-1],[z1,y1]=folds[j],h=Math.hypot(y1-y0,z1-z0);
+      const plane=new T.PlaneGeometry(350,h).rotateX(Math.atan2(z1-z0,y1-y0));
+      emit(plane.translate(0,(y0+y1)/2,(z0+z1)/2),clear,glass);
+      for(const s of sides){
+        const x=s*174.25;
+        emit(new T.TubeGeometry(new T.LineCurve3(vec(x,y0-.73,z0),vec(x,y1-.73,z1)),1,.72,6),trim);
       }
-    });
-    const cap=[[-136,101]];
-    for(let i=0;i<=20;i++){
-      const u=i*pi/20;
-      cap.push([-136*Math.cos(u),176+58*Math.sin(u)**.78]);
+      if(j!==3)rod(.8,349,0,y1-.9,z1,trim,'x',polymer);
     }
-    cap.push([136,101]);
-    polygon(cap,347,0,0,0,smoke,true,glass);
-    block(347,13,271,0,99,0,coal,polymer,4,'y');
-    block(46,14,17,0,97,141.5,steel,metal,4);
-    block(346,2,4,0,166,134,pitch,polymer,1);
-    for(const x of [-165,-81,0,81,165]){
-      const line=cap.map(([z,y])=>vec(x,y-1.6,z));
-      emit(new T.TubeGeometry(new T.CatmullRomCurve3(line),56,1.36,6,false),slate);
-      block(4,5,6,x,104,135,grey);
+    for(const s of sides){
+      const pane=new T.ShapeGeometry(new T.Shape(folds.map(([z,y])=>new T.Vector2(-s*z,y))));
+      emit(pane.rotateY(s*pi/2).translate(s*175,0,0),clear,glass);
+      const seam=new T.LineCurve3(vec(s*175,97,141),vec(s*175,207,-145));
+      emit(new T.TubeGeometry(seam,1,1.5,8),coal);
+      rod(4.3,32,s*143,209,-145,grey,'x',polymer);
+      rod(2.8,28,s*143,209,-145,slate,'x');
     }
-    block(31,8,4,0,97,148,coal,polymer,2);
-    for(let i=0;i<9;i++)block(1.4,6,2,3*i-12,97,149,grey);
-    for(const s of sides)block(30,6,10,s*117,101,-140,coal);
-    for(let j=0;j<4;j++)block(6,1.8,.8,(j-1.5)*81,103,136,blue,light);
-    root.userData.rollCenter=[0,.15,.065];
+    block(350,12,20,0,92,130,coal,polymer,2);
+    block(350,2,11,0,98,136,trim,metal);
+    block(46,19,5,0,93,144,trim,polymer,4);
+    block(43,16,3.5,0,93,148,0xd6d7db,metal,3);
+    for(let i=0;i<8;i++)block(.65,12,.45,5+i*1.8,93,149.77,grey,metal);
+    for(let j=0;j<4;j++){
+      const x=(j-1.5)*82,y=122,z=-17;
+      const color=[0xf4f5fd,0x2646bd,0xffd42b,0xd62821][j];
+      // The winding and the two flanges share the same axis.
+      rod(90,62,x,y,z,color,'x',polymer,48);
+      for(let i=0;i<22;i++)rod(90.45,.75,x-29+i*2.76,y,z,color,'x',metal,36);
+      for(const s of sides){
+        const edge=x+s*33;
+        rod(98,3.4,edge,y,z,black,'x',polymer,56);
+        rod(31,2,edge+2*s,y,z,slate,'x',polymer,32);
+        rod(25,1,edge+3*s,y,z,pitch,'x',polymer,28);
+        if(Math.sign(x)===s&&Math.abs(x)>100){
+          label('QIDI',edge+s*1.8,y+63,z,40,13,grey,s);
+          for(let n=0;n<22;n++){
+            const a=2*pi*n/22;
+            rod(2.7,.32,edge+s*1.79,y+92*Math.sin(a),z+92*Math.cos(a),slate,'x',polymer,8);
+          }
+        }
+      }
+      for(const t of [-1,1])rod(7,67,x,29,z+t*50,slate,'x',metal);
+      block(66,18,28,x,88,109,black,polymer,3);
+      block(24,8,13,x,100,111,coal,polymer,2);
+      rod(3,1.3,x,104,111,pitch);
+      rod(1.5,1.4,x,104,111,0xb5e4ff,'y',light);
+    }
+    // Looking at the back, signal ports are on the left, power on the right.
+    for(const x of [-114,-41,49,111]){
+      block(14,11,1.8,x,11,R+1.1,slate);
+      rod(5,1.9,x,18,R+1,coal,'z',polymer);
+      rod(2.8,1,x,18,R+.5,pitch,'z');
+    }
+    for(const y of [23,45]){
+      block(y===45?16:10,8,2,141,y,R+1,black);
+      for(const t of sides)block(2,4,.4,141+2.2*t,y,R+.2,steel,metal);
+    }
+    block(33,52,1,-151,34,R+1.5,slate,polymer,2);
+    block(20,14,2,-151,46,R+1,black,polymer,2);
+    block(12,11,2,-151,46,R+1,0x382024);
+    block(22,19,2,-151,21,R+1,pitch,polymer,4);
+    for(const y of [70,98]){
+      rod(10,1.4,-103,y,R+1.3,coal,'z');
+      rod(7,1.2,-103,y,R+.6,black,'z');
+    }
+    block(4,20,2,-103,84,R+1,coal);
+    for(const x of [-151,-80,24,140])rod(2.4,1.3,x,199,R+1.5,grey,'z');
+    root.userData.rollCenter=[0,.122,-.017];
+  }
+  // Tabletop Polar Cooler. Model the openings in the front guard and
+  // perforated left cheek so that the recess casts a shadow at grazing angles.
+  function polarCooler(){
+    const satin=0xbdbeba,edge=0xa7aaa9,cx=-61,cy=147;
+    function sheet(w,h){
+      return new T.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(v=>new T.Vector2(...v)));
+    }
+    const frontPanel=sheet(224,185);
+    for(const [a,b] of [[5.5,13.5],[17,23.5],[27,35]]){
+      for(let j=0;j<4;j++){
+        const lo=j*pi/2,hi=lo+pi/2,hole=new T.Path();
+        for(const [r,rev] of [[a,false],[b,true]]){
+          const space=Math.asin(2.45/r);
+          for(let n=0;n<=12;n++){
+            const t=lo+space+(hi-lo-2*space)*(rev?12-n:n)/12;
+            // Keep aligned spoke edges collinear through the float32 triangulation.
+            const x=Math.fround(cx+r*Math.cos(t)),y=Math.fround(cy-106.5+r*Math.sin(t));
+            if(!rev&&!n)hole.moveTo(x,y);else hole.lineTo(x,y);
+          }
+        }
+        hole.closePath();
+        frontPanel.holes.push(hole);
+      }
+    }
+    const press=shape=>new T.ExtrudeGeometry(shape,{depth:1.5,bevelEnabled:false});
+    emit(press(frontPanel).translate(0,106.5,44.35),satin,metal);
+    block(220,182,68,0,106,-10,0x17191b,polymer);
+    rod(39,2,cx,cy,36,pitch,'z',polymer,40);
+    for(let j=0;j<7;j++){
+      const a=2*pi*j/7;
+      polygon([[8,-3],[19,-12],[30,-15],[35,-5],[28,1],[10,3]].map(([u,v])=>
+        [u*Math.cos(a)-v*Math.sin(a),v*Math.cos(a)+u*Math.sin(a)]),1.3,cx,cy,40,coal);
+    }
+    rod(11,5,cx,cy,39,black,'z',polymer,28);
+    label('Polar Cooler',49,160,F,99,16,0x17191a);
+    label('QIDI',56,141,F,33,13,black);
+    const hex=r=>Array.from({length:6},(_,j)=>new T.Vector2(r*Math.sin(pi*j/3),r*Math.cos(pi*j/3)));
+    const badge=new T.Shape(hex(7.5));
+    badge.holes.push(new T.Path(hex(5.4)));
+    emit(new T.ShapeGeometry(badge).translate(28,141,45.98),black,light);
+    // Two folded returns meet the recessed edge panels.
+    for(const side of sides)for(const z of [-40,40]){
+      block(5,185,12,side*114.5,106.5,z,edge,metal);
+    }
+    const cheek=sheet(68,185);
+    for(let j=0;j<17;j++)for(let i=0;i<(j%2?8:9);i++){
+      const hole=new T.Path(),z=(i-(j%2?3.5:4))*6.55,y=cy-106.5+(j-8)*5.45;
+      for(let k=0;k<10;k++){
+        const t=k*pi/5,x=Math.fround(z+2.24*Math.cos(t)),v=Math.fround(y+2.24*Math.sin(t));
+        if(!k)hole.moveTo(x,v);else hole.lineTo(x,v);
+      }
+      hole.closePath();cheek.holes.push(hole);
+    }
+    emit(press(cheek).rotateY(-pi/2).translate(-115.5,106.5,0),satin,metal);
+    block(1.5,185,68,116.25,106.5,0,satin,metal);
+    block(1,71,55,-116.46,58,0,coal);
+    label('QIDI',-117,86,-12,22,9,white,-1);
+    for(let i=0;i<11;i++){
+      const w=[47,41,43,38][i%4];
+      block(.28,1.1,w,-116.86,77-i*4.4,w/2-23,grey,metal);
+    }
+    block(224,185,1.5,0,106.5,-45.25,satin,metal);
+    block(234,3,92,0,200.5,0,edge,metal,3,'y');
+    block(234,8,92,0,10,0,edge,metal,3,'y');
+    block(228,1.4,85,0,5.6,0,black,polymer,2,'y');
+    for(const x of [-105,105])for(const z of [-35,35]){
+      rod(10,5,x,2.5,z,black,'y',polymer,20);
+      rod(6,.8,x,.52,z,slate,'y');
+    }
+    // Unconnected outlet, isolator and the two hose barbs.
+    for(const [radius,y,h,col] of [[8,203,2,coal],[5,205,2,slate],[3.4,209.5,7,black],[4,208,1,coal],[3.7,211,1,coal],[3,213.5,1,pitch]])
+      rod(radius,h,99,y,3,col,'y',polymer);
   }
   if(plate){
     feet();back();chamber();
     if(se)openFrame();
     else{sidesAndRoof(front-(k3?20:q1||creality||legacyX?10:19));facade();}
-  }else box();
+  }else if(k==='box')box();
+  else if(k==='polar-cooler')polarCooler();
+  else throw new RangeError('Missing Layout equipment geometry');
   for(const [key,{p,n,i,c,uv}] of batches){
     const g=new T.BufferGeometry();
     for(const [attr,data] of [['position',p],['normal',n],['color',c]])g.setAttribute(attr,new T.Float32BufferAttribute(data,3));

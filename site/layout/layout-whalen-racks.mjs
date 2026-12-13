@@ -1,11 +1,30 @@
 import data from './layout-whalen-data.mjs?v=ce1e20dc666619aa69ad';
 const freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v)}return v};
 export const WHALEN_RACKS=freeze(data);
-export const getWhalenRack=id=>WHALEN_RACKS.find(row=>row.id===id);
+// CUS48ZB-SV manual page 5, option 2. Each low bay uses one post
+// section and two end caps, without the joiners or the upper posts.
+const solid=WHALEN_RACKS.find(r=>r.model==='CUS48ZB-SV');
+const section=solid.frame[0][1][0][2],lowHeight=section+6;
+const lowFrame=solid.frame.map(([m,ops])=>[m,m===0
+  ?ops.filter(([type,,,,center])=>type==='pierced'&&center[1]<solid.heightMm/2)
+  :ops.map(([type,dims,[x,y,z]])=>[type,dims,[x,y>solid.heightMm/2?lowHeight-1.5:y,z]])]);
+const variants=freeze([[72,491,910],[260,910]].map(tops=>({
+  ...solid,id:solid.id+'-low-'+tops.length,label:solid.label+' · '+tops.length,
+  heightMm:lowHeight,frame:lowFrame,shelfTopsMm:tops,low:true
+})));
+export const getWhalenRack=id=>WHALEN_RACKS.find(r=>r.id===id)??variants.find(r=>r.id===id);
+export const canSplitWhalen=f=>f?.modelId===solid.id&&f.levels.length>=2;
+export const whalenLimits=r=>({min:r.model==='CUS77IR4S-BS'?67:60,max:r.heightMm-(r.low?5:35),
+  drop:r.model==='CUS77IR4S-BS'?67:44,gap:r.minGapMm});
+export function lowWhalenRows(f){
+ if(!canSplitWhalen(f))throw Error('Unknown split configuration');
+ const index=Math.ceil(f.levels.length/2);
+ return variants.map((rack,i)=>({rack,levels:i?f.levels.slice(index):f.levels.slice(0,index)}));
+}
 export function whalenShelfProblems(f){
  const r=getWhalenRack(f.modelId);if(!r)return ['UNKNOWN_FURNITURE_MODEL'];
- if(f.type!=='shelf'||['widthMm','depthMm','heightMm','boardThicknessMm'].some(k=>f[k]!==r[k])||!Array.isArray(f.levels)||f.levels.length!==r.shelfTopsMm.length)return ['WHALEN_FIXED_REFERENCE'];
- return f.levels.some((l,i)=>!Number.isFinite(l?.topMm)||l.topMm<60||l.topMm>r.heightMm-35||(i&&l.topMm-f.levels[i-1].topMm<r.minGapMm))?['WHALEN_SHELF_POSITION']:[];
+ if(f.type!=='shelf'||['widthMm','depthMm','heightMm','boardThicknessMm'].some(k=>f[k]!==r[k])||!Array.isArray(f.levels)||!f.levels.length||f.levels.length>r.shelfTopsMm.length)return ['WHALEN_FIXED_REFERENCE'];
+ return f.levels.some((l,i)=>!Number.isFinite(l?.topMm)||l.topMm<60||l.topMm>whalenLimits(r).max||(i&&l.topMm-f.levels[i-1].topMm<r.minGapMm))?['WHALEN_SHELF_POSITION']:[];
 }
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>scale(a,1/Math.hypot(...a));
