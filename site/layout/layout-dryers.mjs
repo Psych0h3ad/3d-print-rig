@@ -421,8 +421,13 @@ export function createDryerModel(T,row){
       for(const t of [-1,1])disk(black,82*s,4,117*t,9,8,'y');
       reel(s*42,172,0,s<0?0x8ed32e:0xebe5b8);
     }
-    plate(black,0,11,-1.5,203,270,9,5,'y');
-    plate(body,0,39,-2.5,205,270,47,6,'y');
+    // Build the base and removable cover around the same four posts.
+    // Local +Y in a horizontal profile points towards the rear.
+    const {width,depth}=row.dimensionsMm;
+    const rail=10,side=width/2,end=depth/2,innerX=side-rail,innerZ=end-rail;
+    const floor=8,seat=62.5,sill=seat+9,cap=269,roof=277,mid=(floor+seat)/2;
+    const caseColor=0x202226;
+    box(black,0,mid,0,width-2,seat-floor,depth-2*rail);
     // Heater grille and the roller carriers sit below the removable cover.
     for(const s of [-1,1]){
       for(let j=0;j<17;j++)box(rubber,s*44,63.4,(j-8)*5.8,71,2.8,3);
@@ -433,9 +438,6 @@ export function createDryerModel(T,row){
         disk(black,s*88,87.27,t*66,8,7,'x',trim,16);
       }
     }
-    plate(edge,0,33,-137.2,50,18,.6,3);
-    disk(rubber,14,33,-137.35,5,.3);
-    box(black,-9,33,-137.45,15,11,.1);
     // Manual pp. 2 and 8. Front is +Z. Five outlets sit on the
     // base seam, three on the rear edge of the lid. Positions estimated.
     const xs=[-48,0,48],tau=2*Math.PI;
@@ -448,41 +450,60 @@ export function createDryerModel(T,row){
       if(top)g.rotateX(-Math.PI/2);
       add(g,c,0,y,z,m);
     }
-    for(const s of [-1,1]){
-      box(black,s*93,67,0,19,9,245);
-      const lip=new T.Shape();
-      lip.moveTo(-102.5,0);lip.lineTo(102.5,0);lip.lineTo(102.5,9);lip.lineTo(-102.5,9);
-      for(const x of s>0?xs:[-48,48])lip.holes.push(circle(x,5.3,2.6));
-      panel(lip,body,62.5,s*130,15,false);
-      for(const t of [-1,1]){
-        box(black,97*s,172,132*t,10,202,10);
-        disk(steel,97*s,277,132*t,2.5,1,'y',trim);
-        box(edge,97*s,277.6,132*t,3.5,.4,.7);
-        box(0x565961,s*101.8,172,t*128,1,198,.8,trim);
-        disk(steel,s*97,77,t*137,2.2,.6,'z',trim,12);
+    const corner=new T.Shape();
+    corner.moveTo(0,0);corner.lineTo(rail,0);corner.lineTo(rail,4);
+    corner.absarc(4,4,6,0,Math.PI/2,false);corner.lineTo(0,rail);corner.closePath();
+    for(let i=0;i<4;i++){
+      const sx=i===0||i===3?1:-1,sz=i<2?-1:1;
+      for(const [low,high,color] of [[floor,seat,caseColor],[seat,roof,black]]){
+        const post=new T.ExtrudeGeometry(corner,{depth:high-low,bevelEnabled:false,curveSegments:5});
+        post.rotateZ(i*Math.PI/2).rotateX(-Math.PI/2);
+        add(post,color,sx*innerX,low,sz*innerZ);
       }
-      box(0x9bb5bc,100*s,172,0,1.5,201,254,glass);
-      box(0x9bb5bc,0,172,135*s,184,201,1.5,glass);
-      box(black,98*s,273,0,9,8,275);
-      box(black,0,273,133*s,187,8,9);
-      for(let i=-9;i<=9;i++)plate(rubber,102.25*s,23,i*9,5,23,.5,2,'x');
-      for(let j=0;j<4;j++)box(edge,102.25*s,43+j*3,-105,.5,1.25,32);
-      box(edge,s*89,36,135,3,56,2,shell,-s*.12);
-      box(black,s*79,36,135,14,56,2,shell,-s*.12);
+    }
+    const rect=(x0,y0,x1,y1)=>new T.Shape([
+      new T.Vector2(x0,y0),new T.Vector2(x1,y0),new T.Vector2(x1,y1),new T.Vector2(x0,y1)]);
+    const span=2*innerX,run=2*innerZ,paneHeight=cap-sill;
+    for(const s of [-1,1]){
+      // Recess the side vents in the skin instead of laying them on its outside face.
+      const skin=rect(-innerZ,floor,innerZ,seat);
+      for(let i=-8;i<=8;i++)skin.holes.push(rect(i*9-2.5,11.5,i*9+2.5,34.5));
+      for(let i=0;i<4;i++)skin.holes.push(rect(105*s-16,42.375+i*3,105*s+16,43.625+i*3));
+      const vents=new T.ExtrudeGeometry(skin,{depth:1,bevelEnabled:false}).rotateY(s*Math.PI/2);
+      add(vents,caseColor,s*(side-1),0,0);
+      box(black,s*(side-rail/2),(sill+seat)/2,0,rail,sill-seat,run);
+      const lip=rect(-innerX,0,innerX,sill-seat);
+      for(const x of s>0?xs:[-48,48])lip.holes.push(circle(x,5.3,2.6));
+      panel(lip,black,seat,s*(end-rail/2),rail,false);
+      for(const t of [-1,1]){
+        disk(steel,97*s,roof+.25,132*t,2.5,.5,'y',trim);
+        box(edge,97*s,roof+.6,132*t,3.5,.2,.7);
+        disk(steel,(innerX-2.5)*s,77,t*(end-1.45),2.2,.6,'z',trim,12);
+      }
+      box(0x9bb5bc,(side-2.5)*s,sill+paneHeight/2,0,1.5,paneHeight,run,glass);
+      box(0x9bb5bc,0,sill+paneHeight/2,(end-2.5)*s,span,paneHeight,1.5,glass);
+      box(black,(side-rail/2)*s,(cap+roof)/2,0,rail,roof-cap,run);
+      box(black,0,(cap+roof)/2,(end-rail/2)*s,span,roof-cap,rail);
       disk(edge,0,87.27,66*s,7,170,'x',trim);
       for(const t of [-1,1])disk(black,t*42,87.27,66*s,7.3,54,'x',shell,24);
     }
+    // Rear inlet sits inside the same footprint as the two rear posts.
+    const back=rect(-innerX,floor,innerX,seat);
+    back.holes.push(rect(-25,24,25,42));
+    panel(back,caseColor,0,-end+rail/2,rail,false);
+    box(edge,0,33,-end+5.5,50,18,9);
+    disk(rubber,14,33,-end+.6,5,.8);
+    box(black,-9,33,-end+.6,15,11,.8);
     // In the horizontal panel's local coordinates +Y points toward the back.
-    const lid=new T.Shape(),rear=112,vent=60;
-    lid.moveTo(-93,-127.5);lid.lineTo(93,-127.5);lid.lineTo(93,127.5);lid.lineTo(-93,127.5);
+    const lid=rect(-innerX,-innerZ,innerX,innerZ),rear=112,vent=60;
     for(const x of xs){
       lid.holes.push(circle(x,rear,3));
       const collar=circle(x,0,5);
       collar.holes.push(circle(x,0,3));
-      panel(collar,rubber,277,-rear,2);
+      panel(collar,rubber,roof+1,-rear,2);
     }
     lid.holes.push(circle(0,-vent,16));
-    panel(lid,0x9bb5bc,275,0,2,true,glass);
+    panel(lid,0x9bb5bc,roof-1,0,2,true,glass);
     const dial=circle(0,0,20);
     for(let i=0;i<3;i++){
       const slot=new T.Path(),a=tau*i/3;
@@ -490,48 +511,63 @@ export function createDryerModel(T,row){
       slot.absarc(0,0,10,a+.62,a-.62,true);
       dial.holes.push(slot);
     }
-    panel(dial,black,277.5,vent,3);
-    disk(steel,0,279.5,vent,4,1,'y',trim);
+    panel(dial,black,roof+1.5,vent,3);
+    disk(steel,0,roof+3.5,vent,4,1,'y',trim);
     for(let i=0;i<3;i++){
       const a=(i+.5)*tau/3;
-      add(new T.BoxGeometry(10,1.3,2).rotateY(a),edge,12*Math.cos(a),279.65,vent-12*Math.sin(a));
+      add(new T.BoxGeometry(10,1.3,2).rotateY(a),edge,12*Math.cos(a),roof+3.65,vent-12*Math.sin(a));
     }
     // One moulded lifting handle, with a rounded opening for the fingers.
     const grip=new T.Shape();
-    grip.moveTo(-85,276);grip.lineTo(-74,308);grip.quadraticCurveTo(-71,317,-61,317);
-    grip.lineTo(61,317);grip.quadraticCurveTo(71,317,74,308);grip.lineTo(85,276);
-    grip.lineTo(67,276);grip.lineTo(61,295);grip.quadraticCurveTo(59,301,51,301);
+    grip.moveTo(-85,279);grip.lineTo(-74,308);grip.quadraticCurveTo(-71,317,-61,317);
+    grip.lineTo(61,317);grip.quadraticCurveTo(71,317,74,308);grip.lineTo(85,279);
+    grip.lineTo(67,279);grip.lineTo(61,295);grip.quadraticCurveTo(59,301,51,301);
     grip.lineTo(-51,301);grip.quadraticCurveTo(-59,301,-61,295);
-    grip.lineTo(-67,276);grip.closePath();
+    grip.lineTo(-67,279);grip.closePath();
     panel(grip,black,0,0,20,false);
-    plate(body,0,309,10,107,9,.6,4);
+    plate(body,0,309,10.3,107,9,.6,4);
     for(const s of [-1,1]){
-      plate(black,s*77,277,0,24,28,2,3,'y');
+      plate(black,s*77,278,0,24,28,2,3,'y');
       disk(steel,s*73,284,10.5,2.5,1,'z',trim);
-      box(edge,s*73,284,11.1,3,.4,.3);
-      for(let j=-4;j<=4;j++)box(edge,s*76+j*2,278.2,0,.6,.5,16);
+      box(edge,s*73,284,11.15,3,.4,.3);
+      for(const t of [-1,1])for(let j=-4;j<=4;j++)box(edge,s*76+j*2,279.25,t*12,.6,.5,3);
     }
-    const bezel=new T.Shape();
-    bezel.moveTo(-78,9);bezel.lineTo(-69,62);bezel.lineTo(69,62);bezel.lineTo(78,9);bezel.closePath();
-    panel(bezel,black,0,133,6,false);
-    plate(edge,0,35,136,131,47,.8,4);
-    plate(rubber,0,35,136.6,128,45,.6,3);
-    digits(-30,26,137.2,white,.93);
-    digits(-30,43,137.2,steel,.67,'48  51');
+    // Keep the housing flush with the front corners. Only the controls
+    // step back from that plane, inside a tapered reveal.
+    const fascia=rect(-innerX,floor,innerX,seat),screen=end-6;
+    const outer=[[-78,9],[78,9],[69,61],[-69,61]];
+    const inner=[[-66,11],[66,11],[66,59],[-66,59]];
+    fascia.holes.push(new T.Path(outer.map(([x,y])=>new T.Vector2(x,y))));
+    panel(fascia,caseColor,0,end-rail/2,rail,false);
+    const reveal=[];
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      reveal.push(...outer[i],end,...outer[j],end,...inner[j],screen,
+        ...outer[i],end,...inner[j],screen,...inner[i],screen);
+    }
+    const bevel=new T.BufferGeometry();
+    bevel.setAttribute('position',new T.Float32BufferAttribute(reveal,3));
+    bevel.computeVertexNormals();
+    add(bevel,black,0,0,0);
+    box(black,0,35,(innerZ+screen)/2,132,48,screen-innerZ);
+    plate(edge,0,35,screen+.4,131,47,.8,4);
+    plate(rubber,0,35,screen+1.1,128,45,.6,3);
+    digits(-30,26,screen+1.65,white,.93);
+    digits(-30,43,screen+1.65,steel,.67,'48  51');
     for(const s of [-1,1]){
-      box(edge,40*s,35,137,.55,38,.2);
+      box(edge,40*s,35,screen+1.5,.55,38,.2);
       for(const y of [22,35,48]){
         const x=52*s;
         if(s<0){
-          disk(edge,x,y,137,4,.2,'z',lcd,18);
-          disk(black,x,y,137.14,3,.15,'z',lcd,16);
-          box(white,x,y+2,137.35,1,4,.2,lcd);
+          disk(edge,x,y,screen+1.5,4,.2,'z',lcd,18);
+          disk(black,x,y,screen+1.675,3,.15,'z',lcd,16);
+          box(white,x,y+2,screen+1.85,1,4,.2,lcd);
         }else{
-          for(const a of [-1,1])box(white,x+a*1.5,y,137.2,4,1,.2,lcd,y===35?0:a*(y===48?-.6:.6));
+          for(const a of [-1,1])box(white,x+a*1.5,y,screen+1.65,4,1,.2,lcd,y===35?0:a*(y===48?-.6:.6));
         }
       }
     }
-    box(white,0,35,137,64,.42,.2,lcd);
+    box(white,0,35,screen+1.5,64,.42,.2,lcd);
     // The front print is flat on the clear panel. Draw in a 270 × 396
     // design grid with negative Y below the top, then scale to the panel.
     const shapes=[];

@@ -24,6 +24,37 @@ function checkPolyphemusPanels(root){
   const hit=(origin,dir,limit)=>new THREE.Raycaster(
     new THREE.Vector3(...origin).multiplyScalar(.001),new THREE.Vector3(...dir),0,limit*.001
   ).intersectObject(root,true)[0]?.object.name;
+  // The heater, cover sill, corner posts and top frame share the same
+  // outside profile. Check the actual surfaces, not the overall bounding box.
+  function faceAt(x,y,z,dx,dz){
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),
+      new THREE.Vector3(dx,0,dz),0,.015);
+    const surface=ray.intersectObject(root,true)[0];
+    assert(surface,`Missing shell at ${x},${y},${z}`);
+    return surface.distance*1000;
+  }
+  const flush=(value,where)=>assert(Math.abs(value-5)<.0001,`${where} offset ${value-5} mm`);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    for(const y of [36,62.4,62.6,71.4,71.6,169,268.9,269.1,273]){
+      flush(faceAt(sx*94,y,sz*142.5,0,-sz),`Z corner ${sx},${sz} at ${y}`);
+      flush(faceAt(sx*107.5,y,sz*129,-sx,0),`X corner ${sx},${sz} at ${y}`);
+    }
+    // A rounded corner must also be continuous along its diagonal.
+    for(const y of [36,65,159,274]){
+      const origin=new THREE.Vector3(sx*106.5,y,sz*141.5).multiplyScalar(.001);
+      const inward=new THREE.Vector3(-sx,0,-sz).normalize();
+      const point=new THREE.Raycaster(origin,inward,0,.012).intersectObject(root,true)[0]?.point;
+      assert(point,'Missing rounded corner');
+      const radial=Math.hypot(point.x*1000-sx*96.5,point.z*1000-sz*131.5);
+      assert(Math.abs(radial-6)<.0001,`Corner profile at ${y} mm`);
+    }
+    for(const y of [39,62.4,62.6,71.4,273]){
+      flush(faceAt(sx*85,y,sz*142.5,0,-sz),`Z rail at ${y}`);
+      flush(faceAt(sx*107.5,y,sz*80,-sx,0),`X rail at ${y}`);
+    }
+  }
+  assert.equal(hit([0,35,142.5],[0,0,-1],15),'Display','Recessed control panel is visible');
+  assert.equal(hit([0,35,142.5],[0,0,-1],6),undefined,'No panel protrusion');
   // Probe the front face in print coordinates. The openings between the
   // strokes and inside B and O must still reveal the clear panel.
   const front=(x,y)=>hit([(x-135)*50/270,166+(198-y)*72/396,140],[0,0,-1],6);
