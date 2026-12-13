@@ -90,7 +90,22 @@ function checkClosedDryer(root,variant){
   root.updateMatrixWorld(true);
   const ray=(x,y,z,dy,dz)=>new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),
     new THREE.Vector3(0,dy,dz)).intersectObject(root,true)[0];
-  if(variant==='x4'){
+  if(variant==='s4'){
+    for(const sign of [-1,1]){
+      for(const z of [-76,-35,35,76])assert(Math.abs(ray(sign*193,330,z,-1,0).point.y-.312)<1e-6,'Outlet on lid');
+      for(const z of [-95,95]){
+        const lid=ray(sign*211,330,z,-1,0);
+        assert(Math.abs(lid.point.y-.306)<1e-6,'Lid reaches outer shoulder');
+      }
+      assert.equal(ray(sign*190,164,120,0,-1).object.name,'Cover');
+    }
+  }else if(variant==='x4'){
+    const skin=x=>{
+      const {object,face,point}=ray(x,30,160,0,-1);
+      const v=object.geometry.attributes.color;
+      return [point.z,v.getX(face.a),v.getY(face.a),v.getZ(face.a)];
+    };
+    assert.deepEqual(skin(0),skin(10),'Divider stays behind front shell');
     for(const x of [-135,-55,55,135]){
       assert(ray(x,300,76,-1,0).point.y>.269,'Lid plug');
       assert(ray(x,204,-170,0,1).point.z<-.143,'Rear plug');
@@ -98,6 +113,11 @@ function checkClosedDryer(root,variant){
     }
     for(const x of [-95,95])assert.equal(ray(x,144,170,0,-1).object.name,'Metal trim','Lid latch');
   }else{
+    for(const x of [-45,45]){
+      assert.equal(ray(x,300,-15,-1,0).object.name,'Housing and spools','Edge of the cover frame');
+      assert.equal(ray(x*.95,300,-15,-1,0).object.name,'Cover','Clear arch just inside the frame');
+      assert(Math.abs(ray(x,300,118,-1,0).point.y-.1212)<1e-6,'Lock landing');
+    }
     assert.equal(ray(0,300,-15,-1,0).object.name,'Cover');
     assert.equal(ray(7,300,111,-1,0).object.name,'Metal trim','Front lock');
     assert(ray(0,143,-170,0,1).point.z<-.13,'Bypass outlet');
@@ -135,7 +155,7 @@ for(const [i,row] of rows.entries()){
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.root.children.length,4);
-  if(['x4','ht'].includes(row.variant))checkClosedDryer(model.root,row.variant);
+  if(['s4','x4','ht'].includes(row.variant))checkClosedDryer(model.root,row.variant);
   if(row.id==='eibos-polyphemus')checkPolyphemusPanels(model.root);
   if(row.id==='drywise-v15'){
     assert.match(container.textContent,/右側に100 mm/);
@@ -162,6 +182,11 @@ for(const [i,row] of rows.entries()){
     model.root.updateMatrixWorld(true);
     const ray=(x,y,z,dy,dz)=>new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),
       new THREE.Vector3(0,dy,dz)).intersectObject(model.root,true)[0];
+    for(const x of [-6,18,36]){
+      const key=ray(x,523,330,0,-1);
+      assert.equal(key.object.name,'Metal trim');
+      assert(Math.abs(key.point.z-.2705)<1e-6,'Controller key');
+    }
     assert.equal(ray(0,392,330,0,-1).object.name,'Display');
     assert.equal(ray(38,320,-330,0,1).object.name,'Cover');
     assert.equal(ray(-22,470,-330,0,1).object.name,'Metal trim','Rear input fitting');

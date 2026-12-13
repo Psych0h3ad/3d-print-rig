@@ -219,6 +219,15 @@ for(const model of BQDRY_MODELS){
   }
   if(model.component!=='base'){
     const solo=model.variant==='solo', roofY=dimensions.height-.005;
+    const center=solo?263:310;
+    const offset=model.component==='container'?model.base:0;
+    const faceZ=model.depth/2-(solo?5.5+18*11.5/27:17+31*13.5/(model.height-5-279));
+    for(const x of [-18,18]){
+      const hit=new Raycaster(new Vector3(x/1000,(center-offset)/1000,.15),new Vector3(0,0,-1))
+        .intersectObjects(root.children,false)[0];
+      assert.equal(hit.object.name,'humidity display');
+      assert(Math.abs(hit.point.z*1000-faceZ-2.46)<.001,'Readout follows the lid on both sides');
+    }
     const topAt=(x,z)=>new Raycaster(new Vector3(x,roofY+.02,z),new Vector3(0,-1,0))
       .intersectObjects(root.children,false)[0]?.point.y;
     for(const x of solo?[0]:[-.29*model.width/1000,.29*model.width/1000]){
