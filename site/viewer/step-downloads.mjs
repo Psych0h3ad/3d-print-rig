@@ -1,4 +1,4 @@
-import {formatMessage} from './i18n.mjs?v=cb272e61e506fd51b36b';
+import {formatMessage} from './i18n.mjs?v=7af3eb5f125ed58cdc60';
 import {publishedStepBaseline} from './step-download-admission.mjs?v=d51b2ba268db74ed7124';
 // Only published baseline assemblies; a selected head or Mod never changes a URL.
 export function assemblyDownloadEntries(catalog) {

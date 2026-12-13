@@ -1,6 +1,6 @@
-import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=ed4b16c687846e751dfe';
-import {createBambuModel} from './layout-bambu.mjs?v=ed0d62e3cd30f47aeda8';
-import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=c890aaf1d9696e4ce77c';
+import {createBambuModel} from './layout-bambu.mjs?v=d0386d23b64b21e834e3';
+import {createDryerModel} from './layout-dryers.mjs?v=e954c86af0d704fcb628';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';
@@ -9,14 +9,15 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=6e9a9d0e00abb01c6106';
+import {deriveScene} from './layout-state.mjs?v=1527b5bfc969559a279e';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=88ecbbdaf224016bd132';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=63c10cb8360872c4c29f';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
+import {createStationCache,getStation} from './layout-stations.mjs?v=883a571a8167daf01199';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=498a54d1f9e0b0879570';
@@ -218,7 +219,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const cylinderGeometry=new THREE.CylinderGeometry(.5,.5,1,24);
   const equipmentTubeGeometries=new Map();
   const equipmentMeshCache=createEquipmentMeshCache(THREE);
-  const whalenRackCache=createWhalenRackCache(THREE),biquVaultCache=createBiquVaultCache(THREE);
+  const stationCache=createStationCache(THREE),whalenRackCache=createWhalenRackCache(THREE),biquVaultCache=createBiquVaultCache(THREE);
   let popStationFootGeometry,popStationFootMaterial;
   const printerMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.12});
   const printerMeshCache=createPrinterPreviewMeshCache(THREE,printerMaterial),printerPreviews=new Map();
@@ -313,6 +314,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function makeFurniture(e){
     const g=new THREE.Group();furnitureGroup.add(g);record(e,g);
     if(e.type==='storage'&&getBiquVault(e.modelId)){g.add(biquVaultCache.create(e.modelId));return g;}
+    if(e.type==='desk'&&e.modelId){g.add(stationCache.create(e.modelId));return g;}
     if(getWhalenRack(e.modelId)){g.add(whalenRackCache.create(e.modelId,e.boards.map(b=>b.topYM*1000)));return g;}
     if(['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)){
       addPopStationPreview(g);
@@ -334,7 +336,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([px,pz])=>[c*px+s*pz,-s*px+c*pz]);
   }
   function planLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;const row=e.machineId?catalogMachine(e.machineId):null;if(row?.category==='filament-dryer'&&['base','container'].includes(row.component))return t(`layout.bqdry.${row.component}`,{name:row.label});return typeof row?.label==='string'?row.label:['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)?'BIQU PopStation Mini':['desk','shelf'].includes(e.type)?selectedLabel(e):e.id;}
-  function selectedLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;if(e.type==='group')return `${groupLabel(current,e.id)} · ${e.name||e.id}`;if(e.machineId||['popstation_mini','popstation_mini_biqu_v1'].includes(e.type))return planLabel(e);const same=(current.furniture||derived.furniture||[]).filter(f=>f.type===e.type);return t(e.type==='desk'?'layout.deskName':'layout.shelfName',{number:same.findIndex(f=>f.id===e.id)+1});}
+  function selectedLabel(e){if(e.type==='desk'&&e.modelId)return getStation(e.modelId).label;if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;if(e.type==='group')return `${groupLabel(current,e.id)} · ${e.name||e.id}`;if(e.machineId||['popstation_mini','popstation_mini_biqu_v1'].includes(e.type))return planLabel(e);const same=(current.furniture||derived.furniture||[]).filter(f=>f.type===e.type);return t(e.type==='desk'?'layout.deskName':'layout.shelfName',{number:same.findIndex(f=>f.id===e.id)+1});}
   function makePlan(e,warning){
     const points=footprint(e),g=new THREE.Group();g.userData.entityId=e.id;g.userData.planProjection=true;g.userData.planPoints=points;g.userData.planLabel=planLabel(e);g.userData.planColor=warning?'#bf6d48':e.type==='printer'?'#6489a3':'#c2a379';
     g.userData.planLabelSuppressed=derived.printers.some(p=>p.parentId===e.id);
@@ -478,7 +480,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   const equipmentPreviews=new Map();
   function attachLeads(parent,id,variant,ghost=false){
-    if(id!=='creality-k3'&&id!=='snapmaker_u1_layout_reference')return;
+    if(id!=='creality-k3'&&id!=='creality-k3-4'&&id!=='snapmaker_u1_layout_reference')return;
     const key=id+':leads:'+(variant==='docked'?'docked':'standalone');
     if(!equipmentPreviews.has(key))equipmentPreviews.set(key,createToolheadLeads(THREE,id,variant));
     const copy=equipmentPreviews.get(key).clone();
@@ -806,6 +808,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
         const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true);
       }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(value.kind)){
         addPopStationPreview(placementBody,ghostMaterial);
+      }else if(value.kind==='desk'&&value.copy?.modelId){
+        placementBody.add(stationCache.create(value.copy.modelId,ghostMaterial));
       }else if(value.kind==='shelf'&&getWhalenRack(value.copy?.modelId)){
         const rack=value.copy;
         placementBody.add(whalenRackCache.create(rack.modelId,rack.levels.map(l=>l.topMm),ghostMaterial));
@@ -1140,7 +1144,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       openingFeedback.visible=openingFeedbackWasVisible;exporting=false;exportAbort=null;externalSignal?.removeEventListener('abort',forwardAbort);presentView();if(disposed)releaseResources();else{resize();draw();}
     }
   }
-  function releaseResources(){if(resourcesDisposed)return;whalenRackCache.dispose();biquVaultCache.dispose();for(const root of equipmentPreviews.values())disposeTree(root);equipmentPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;clearDetail(false);ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
+  function releaseResources(){if(resourcesDisposed)return;stationCache.dispose();whalenRackCache.dispose();biquVaultCache.dispose();for(const root of equipmentPreviews.values())disposeTree(root);equipmentPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;clearDetail(false);ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
   function dispose(){if(disposed)return;cancel();disposed=true;exportAbort?.abort();if(frame)cancelAnimationFrame(frame);if(placementFrame)cancelAnimationFrame(placementFrame);observer.disconnect();perspectiveControls.dispose();planControls.dispose();eventWindow?.removeEventListener('blur',cancel);eventWindow?.removeEventListener('keydown',keyCancel);for(const [element,type,handler]of toolListeners)element.removeEventListener(type,handler);clearUnitMarkers();unitLabels.remove();marquee.remove();objectTools.remove();openingHandles.dispose();measurementsCanvas.remove();for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.removeEventListener(type,handler,true);if(!exporting)releaseResources();}
   resize();setTool();return {showDetail,clearDetail,detailId:()=>detail?.id??null,beginOpening,configureOpening:options=>openingInteraction.configure(options),setOpeningSelection,cancelOpening:()=>openingInteraction.cancel(),setState,setPickedRoots,cancelGesture:()=>{if(openingInteraction.cancel())return true;if(!drag)return false;cancel();return true;},setTool,setOptions,setPlacement,refreshPlacement:()=>updatePlacement(),view,getView,focusSelected,exportImage,dispose,canvas,getPreviewMetrics:()=>({cache:printerMeshCache.stats(),render:{...renderer.info?.render},memory:{...renderer.info?.memory}})};
 }

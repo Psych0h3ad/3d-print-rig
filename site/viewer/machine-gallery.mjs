@@ -1,5 +1,5 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=8c3fb4db3d56b9124923';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=a80edac42fa8a1148d79';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=fbb9c0f9ac263ee2df63';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=4c29c0032102d613b26d';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=def15e6e5867393ab8db';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=2e376566920474c0f57c';
 
@@ -101,7 +101,7 @@ export function createMachineCard(row, {document, current, language, translate, 
 
 export async function mountGallery({document = globalThis.document, window = globalThis.window, fetcher = globalThis.fetch, services} = {}) {
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=cb272e61e506fd51b36b'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=7af3eb5f125ed58cdc60'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
   const $ = id => document.getElementById(id), lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});

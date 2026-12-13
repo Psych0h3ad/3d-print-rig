@@ -6,8 +6,9 @@ const compare='https://qidi3d.com/pages/compare',legacy='https://qidi3d.com/page
 const k2='https://store.creality.com/pages/compare';
 export const DESKTOP_PRINTERS=Object.freeze([
   ['q3d','Q3D',405,475,441,260,'https://us.qidi3d.com/collections/3d-printers/products/q3d'],
-  ['plus5','Plus5',500,488,558,320,compare],
-  ['max4','Max4',558,578,612,390,compare],
+  ['smart5','Smart5',322,344,410,180,'https://qidi3d.com/products/smart5'],
+  ['plus5','Plus5',500,488,558,320,'https://us.qidi3d.com/products/plus5'],
+  ['max4','Max4',558,578,612,390,'https://qidi3d.com/products/max4'],
   ['q2','Q2',402,438,494,270,compare],
   ['q2c','Q2C',402,438,494,270,'https://us.qidi3d.com/products/q2c'],
   ['plus4','Plus4',505,487,550,305,compare],
@@ -23,6 +24,8 @@ export const DESKTOP_PRINTERS=Object.freeze([
   ['k2-plus','K2 Plus',495,515,640,350,k2],
   ['k2-se','K2 SE',355,355,482,220,'https://wiki.creality.com/products/fully-enclosed/k2se/%E8%AF%B4%E6%98%8E%E4%B9%A6/k2_se-sm-001_user_manual%28en%29.pdf#page=6'],
   ['k2-se-4c','K2 SE 4C',355,355,715,220,'https://www.creality.com/products/k2-se'],
+  // 420 mm chassis plus an estimated 90 mm per side for the holders.
+  ['k3-4','K3 · 4 spools',600,482,536,260,'https://wiki.creality.com/en/k3-flagship-series/k3/user-manual'],
   // Body only. Standard accessories extend beyond this envelope.
   ['k3','K3',420,482,536,260,'https://store.creality.com/eu/products/creality-k3-3d-printer'],
   // Installed display envelopes. AD5X and the original Carbon include
@@ -36,6 +39,13 @@ export const DESKTOP_PRINTERS=Object.freeze([
   const brand=make??(variant.startsWith('k')?'Creality':'QIDI'),family=brand.toLowerCase();
   return Object.freeze({variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
     category:plate?'printer':variant==='polar-cooler'?'extruder-cooler':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
+}).flatMap(base=>{
+  // Centre all four feet on the actual glass, behind the lid handle.
+  if(!['max4','plus5','q2','q2c'].includes(base.variant))return [base];
+  const h=base.dimensionsMm.height-(base.variant==='max4'?3:15);
+  return [base,Object.freeze({...base,id:base.id+'-box',variant:base.variant+'-box',
+    label:base.label+' + QIDI BOX',boxBase:base.id,roofMm:h,boxZMm:base.variant.startsWith('q2')?-38:-12,
+    dimensionsMm:Object.freeze({...base.dimensionsMm,height:h+234})})];
 }));
 export const getDesktopPrinter=id=>DESKTOP_PRINTERS.find(m=>m.id===id);
 
@@ -45,8 +55,17 @@ const sides=[-1,1],pi=Math.PI;
 export function createDesktopPrinter(T,row){
   const spec=getDesktopPrinter(row.id);
   if(!spec||spec.variant!==row.variant)throw new RangeError('Unknown Layout model');
-  const {width:W,height:H,depth:D}=spec.dimensionsMm;
-  const {variant:k,plate}=spec,creality=spec.family==='creality',name=spec.label.split(' ').slice(1).join(' ');
+  if(spec.boxBase){
+    const base=createDesktopPrinter(T,getDesktopPrinter(spec.boxBase));
+    const box=createDesktopPrinter(T,getDesktopPrinter('qidi-box'));
+    box.position.set(0,spec.roofMm*.001,spec.boxZMm*.001);
+    base.name=spec.label;
+    base.add(box);
+    return base;
+  }
+  const {height:H,depth:D}=spec.dimensionsMm;
+  const loaded=spec.variant==='k3-4',W=loaded?getDesktopPrinter('creality-k3').dimensionsMm.width:spec.dimensionsMm.width;
+  const k=loaded?'k3':spec.variant,{plate}=spec,creality=spec.family==='creality',name=spec.label.split(' ').slice(1).join(' ');
   const max=k==='max4',q1=k==='q1-pro',q2=k==='q2'||k==='q2c',five=k==='plus5';
   const xm=k==='x-max-3',xp=k==='x-plus-3',xs=k==='x-smart-3',legacyX=xm||xp||xs;
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
@@ -57,6 +76,43 @@ export function createDesktopPrinter(T,row){
   const foot=se?21:plus?18:k3?6:creality?10:q1?13:6,front=F-(se?37:k3?7:creality?32:legacyX||q1?20:10);
   const rear=R+13,depth=front-rear,mid=(rear+front)/2;
   const shell=k3?white:q1||five||legacyX?coal:creality?steel:k==='q2c'?slate:k==='q3d'?0x53575e:grey;
+
+  // K3 manual 1.1, 1.3, 2.2. Display reel OD 200, ID 54, width 66.
+  // Independent flanges and annular windings leave the holder bore open.
+  function k3Reel({id,x,y,z}){
+    const s=Math.sign(x),cx=x+s*45,color=[0xeb6640,0x65b8d8,0x35baa9,0xffbe41][id-1];
+    function band(inner,outer,start,end,tint){
+      const profile=[[inner,start],[outer,start],[outer,end],[inner,end],[inner,start]];
+      for(let i=1;i<profile.length;i++){
+        const pair=profile.slice(i-1,i+1).map(([r,a])=>new T.Vector2(r,a));
+        emit(new T.LatheGeometry(pair,outer>60?48:28).rotateZ(-s*pi/2).translate(cx,y,z),tint);
+      }
+    }
+    const axle=(r,l,a,col)=>rod(r,l,x+s*a,y,z,col,'x',polymer,28);
+    axle(20,82,41,coal);
+    axle(25,7,85.5,slate);
+    axle(18,1,89.5,black);
+    axle(8,1.2,89.3,grey);
+    band(27,42,-33,33,black);
+    band(42,100,-33,-30,coal);
+    band(42,88,-30,30,color);
+    band(91,100,30,33,black);
+    // Eight windows show the filament behind the outer rim.
+    for(let i=0;i<8;i++){
+      const angle=(i+.5)*pi/4;
+      emit(new T.BoxGeometry(3,49,14).translate(0,66.5,0).rotateX(angle).translate(cx+s*31.5,y,z),coal);
+    }
+    for(const r of [52,61,70,79,86])
+      emit(new T.RingGeometry(r,r+.65,40).rotateY(s*pi/2).translate(cx+s*30.05,y,z),color===0xffbe41?0xcb8433:0x45515b);
+    const upper=id%2===1,level=upper?289:261;
+    // Short filament tail stays between flanges until clear of the rim.
+    const path=[[cx,y+(upper?-88:88),z],[cx,y+(upper?-88:88),-86],
+      [s*241,level,-158],[s*229,level,-188]];
+    emit(new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>vec(...p))),10,1,6,false),color);
+    block(24,10,18,s*220,level,-199,slate);
+    rod(4.6,8,s*229,level,-187,black,'z',polymer);
+    if(upper)block(6,55,14,s*213,275,-208,coal);
+  }
 
   // One locally drawn atlas for panel artwork, status lights and nameplates.
   function atlas(){
@@ -78,7 +134,15 @@ export function createDesktopPrinter(T,row){
         const x=18+(i%3)*103,y=49+Math.floor(i/3)*87;
         c.fillStyle='#2b3035';c.fillRect(x,y,94,78);
         c.fillStyle=cc?'#70e488':i%2?'#ff963e':'#45b5f5';
-        c.beginPath();c.arc(x+46,y+30,13,0,2*pi);c.fill();
+        c.save();c.translate(x+46,y+30);c.strokeStyle=c.fillStyle;c.lineWidth=3;
+        c.lineJoin='round';c.lineCap='round';c.beginPath();
+        if(i===0){c.rect(-12,-6,24,18);c.moveTo(-8,-6);c.lineTo(-8,-13);c.lineTo(8,-13);c.lineTo(8,-6);c.moveTo(-7,6);c.lineTo(7,6);}
+        if(i===1){c.arc(0,0,13,0,2*pi);c.moveTo(5,0);c.arc(0,0,5,0,2*pi);c.moveTo(10,8);c.lineTo(16,14);}
+        if(i===2)for(let j=-1;j<2;j++){c.moveTo(-13,10*j);c.lineTo(13,10*j);c.rect(5*j-2,10*j-3,4,6);}
+        if(i===3){c.moveTo(-13,10);c.lineTo(13,10);c.moveTo(-4,-13);c.lineTo(-4,-3);c.lineTo(0,3);c.lineTo(4,-3);c.lineTo(4,-13);}
+        if(i===4){c.arc(0,5,13,-pi,0);c.moveTo(0,5);c.lineTo(7,-5);}
+        if(i===5){c.arc(0,0,9,0,2*pi);for(let j=0;j<8;j++){c.rotate(pi/4);c.moveTo(12,0);c.lineTo(14,0);}}
+        c.stroke();c.restore();
         c.fillStyle='white';c.font='15px Arial';c.textAlign='center';
         c.fillText(['Print','Filament','Control','Level','Speed','Setup'][i],x+46,y+64);
       }
@@ -140,13 +204,14 @@ export function createDesktopPrinter(T,row){
     const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     return tex;
   }
-  function label(text,x,y,z,w,h,col=white,side=0){
+  function label(text,x,y,z,w,h,col=white,side=0,tilt=0){
     const existing=labels.find(([mark])=>mark===text);
     const span=Math.min(252,24*text.length),line=existing?.[2]??258+labels.length*35;
     if(line>478)throw new Error('Too many panel marks');
     if(!existing)labels.push([text,span,line]);
     const g=new T.PlaneGeometry(w,h);
     if(side)g.rotateY(side*pi/2);
+    if(tilt)g.rotateX(-tilt);
     emit(g.translate(x,y,z),col,light,[span,line,32]);
   }
   function lcd(x,y,z,w,h,angle=0){
@@ -615,7 +680,9 @@ export function createDesktopPrinter(T,row){
         const z=mid+2.5;
         for(const [slot,level] of [393,161].entries()){
           const id=(s<0?1:3)+slot;
-          mounts.push({id,x:s*half,y:level,z});
+          const mount={id,x:s*half,y:level,z};
+          mounts.push(mount);
+          if(loaded)k3Reel(mount);
           rod(96,1,s*(half-1.5),level,z,0x9ca0a7,'x',polymer,64);
           rod(93,1,s*(half-1.25),level,z,0xbcc0c5,'x',polymer,64);
           rod(80,.6,s*(half-1),level,z,0xd7d8da,'x',polymer,64);
@@ -650,7 +717,7 @@ export function createDesktopPrinter(T,row){
     }
   }
   function facade(){
-    const topBand=k3?96:creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.131:.14);
+    const topBand=k3?96:creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.15:five?.134:.14);
     const sill=k3?26:plus?47:creality?24:xp?87:xm?78:q1?64:xs?36:bodyTop*.078;
     const stile=creality?(k3?38:plus?27:20):xs?30:xm?42:xp?13:q1?52:W*(five?.105:.092);
     const right=q1?118:stile,cx=(stile-right)/2,cy=(foot+bodyTop+sill-topBand)/2;
@@ -659,10 +726,9 @@ export function createDesktopPrinter(T,row){
     const inner=q1?32:k3?5:xs?20:xp?23:xm?12:creality&&!plus?12:4;
     const trim=five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:creality?0xb2b4b9:0xb6b7ba;
     const y=(foot+bodyTop)/2,bh=bodyTop-foot,seat=front-(k3?6:q1||creality||legacyX?9:18);
-    // Q2 has a raised inner lip. The body side ends before the glass plane.
-    const raised=k==='q2',outerZ=raised?seat+3:front,backZ=raised?front-3:seat;
+    // The mitres on Q2, Max4 and Plus5 run forward from the case to the door.
+    const raised=k==='q2'||max||five,outerZ=raised?seat+3:front,backZ=raised?front-3:seat;
     const lipZ=raised?front:backZ;
-    const bezelZ=front-(legacyX||creality||q1?0:2);
     // The door sits behind the bevel. A narrow black reveal runs into the
     // metal chassis, independent of the glass, handle and hinge leaves.
     const finish=k3||q1||legacyX?polymer:metal;
@@ -753,18 +819,24 @@ export function createDesktopPrinter(T,row){
         lcd(x,top-34,F-15,126,63,.29);
       }
     }else{
-      const x=max?-W*.272:0,w=max?133:five?114:111;
-      const y=max?t:five?top-46:top-36;
-      block(w-13,47,24,x,y,front-13,coal,polymer,5);
-      lcd(x,y,front+1.5,w,68,.083);
+      const x=max?-W*.235:0,w=max?133:five?114:111;
+      const y=max||five?t:top-36;
+      const rake=max||five?Math.atan2(lipZ-outerZ,topBand-4-lip):.083;
+      const depthAtScreen=lipZ-(y-bodyTop+topBand-4)*Math.tan(rake);
+      const z=max||five?depthAtScreen+4.85:front+1.5;
+      block(w-13,47,24,x,y,z-14,coal,polymer,5);
+      lcd(x,y,z,w,max?85:68,rake);
       if(max){
-        label('QIDI',W*.17,t,bezelZ-4,89,32,pitch);
-        block(69,22,6,W*.318,t,bezelZ-7.2,pitch,polymer,3);
-        label('MAX4',W*.318,t,bezelZ-3.95,61,17);
+        // The nameplate follows the upper bevel rather than floating vertically.
+        label('QIDI',W*.19,t,depthAtScreen+.55,58,21,pitch,0,rake);
+        block(62,20,1.6,W*.302,t,depthAtScreen+.85,pitch,polymer,2,'z',rake);
+        label('MAX4',W*.302,t,depthAtScreen+1.85,54,14,white,0,rake);
       }
       const bracketW=w*.73;
-      block(bracketW,9,12,x,bodyTop-8,front-8,black,polymer,3);
-      for(const sign of sides)rod(4,13,x+sign*bracketW*.43,bodyTop-8,front-4,grey,'x');
+      if(!max&&!five){
+        block(bracketW,9,12,x,bodyTop-8,front-8,black,polymer,3);
+        for(const sign of sides)rod(4,13,x+sign*bracketW*.43,bodyTop-8,front-4,grey,'x');
+      }
     }
     // Continuous recessed EPDM seal set behind the glass.
     rim(cx,cy,w-1,h-1,inner,backZ-3.4,cx,cy,w-2*7,h-2*7,Math.max(3,inner-4),backZ-2.9,0x1a1a1d);
@@ -799,7 +871,7 @@ export function createDesktopPrinter(T,row){
         for(const j of sides)rod(1.25,1,x+2,y+j*11,face+7.5,steel,'z');
       }
     }
-    const handleX=cx+w/2-(q2?23:k3?12:14),handleY=raised?cy+h*.14:cy;
+    const handleX=cx+w/2-(q2?23:k3?12:14),handleY=k==='q2'?cy+h*.14:cy;
     rim(cx,cy,w-2*border,h-2*border,Math.max(3,inner-4),face+2.02,cx,cy,w-2*border-2,h-2*border-2,Math.max(2,inner-5),face+2.28,slate,metal);
     // Terminate the grip at the front extent. No extra depth outside the saved footprint.
     if(q2){
@@ -852,6 +924,69 @@ export function createDesktopPrinter(T,row){
     }
     root.userData.frontPane=door;
   }
+  function smart5(){
+    const porcelain=0xe3e2e4,pearl=0xf7f5f5,lining=0x393743;
+    // The screen on the brow and the window in the right panel are separate
+    // from the door. The product photo shows loose sample spools beside it.
+    block(322,20,327,0,16,-4.5,porcelain,polymer,16,'y');
+    block(322,18,327,0,375,-4.5,porcelain,polymer,16,'y');
+    block(294,3,293,0,385.5,-6,pearl,polymer,9,'y');
+    block(306,340,8,0,196,-164,lining);
+    block(263,300,6,0,185,-169,coal,polymer,7);
+    for(const s of sides){
+      for(const z of [-133,131])rod(9,6,s*128,3,z,pitch);
+      // Radius continues around the two front pillars.
+      block(38,340,38,s*142,196,140,porcelain,polymer,15,'y');
+      block(38,340,38,s*142,196,-149,porcelain,polymer,15,'y');
+      if(s<0)block(9,340,251,-156.5,196,-4.5,porcelain);
+      else{
+        block(9,207,251,156.5,129.5,-4.5,porcelain);
+        block(9,49,251,156.5,341.5,-4.5,porcelain);
+        for(const z of [-115,106])block(9,84,30,156.5,275,z,porcelain);
+        for(const z of [-96,87])block(7,84,8,157,275,z,black);
+        for(const y of [236,314])block(7,6,176,157,y,-4.5,black);
+        block(1,72,178,160.5,275,-4.5,0x666776,glass,6,'x');
+        for(let j=-3;j<=3;j++)block(1,2,164,159,275+j*8,-4.5,slate);
+      }
+      block(9,316,14,s*116,185,-135,coal);
+      rod(4,304,s*104,178,-129,steel);
+      block(8,3,218,s*134,361,1,0xf6f1ff,light);
+    }
+    block(256,42,26,0,345,146,porcelain);
+    block(272,3,284,0,28,-11,pitch);
+    block(210,22,215,0,95,0,porcelain,polymer,5,'y');
+    block(187,2,187,0,107,8,0x7262b1,metal,6,'y');
+    block(70,4,12,0,106,107,steel,metal,2);
+    label('MAKEBUDDY     SMART 5',0,91,107.6,124,7,coal);
+    for(const y of [262,311])rod(4,286,0,y,19,steel,'x');
+    block(46,84,53,0,284,48,pearl,polymer,6);
+    block(37,40,11,0,279,77,pitch,polymer,18);
+    fan(0,279,84,15);
+    label('QIDI',0,313,75,24,8,black);
+    block(21,11,16,0,237,52,black);
+    rod(3,5,0,229,52,0xb39461);
+    root.userData.toolCenter=[0,.279,.084];
+    block(64,19,28,0,382,143,white,polymer,6,'x');
+    const angle=.21;
+    lcd(0,H-28*Math.cos(angle)-2*Math.sin(angle),155,106,54,angle);
+    const moving=new Map([...batches].map(([key,b])=>[key,b.p.length/3]));
+    const door={pivot:[-.12,0,.16],spans:{}};
+    block(244,302,4,0,175,159,0x747281,glass,6);
+    rim(0,175,244,302,6,161.2,0,192,231,254,4,161.2,black);
+    for(const y of [75,175,275]){
+      block(13,43,6,-119,y,162,steel,metal,3);
+      rod(3,41,-124,y,166,grey);
+    }
+    block(9,75,11,124,187,166.5,coal,polymer,4);
+    block(2,65,8,128,187,167,grey);
+    label('QIDI  Smart5',0,44,161.5,106,15);
+    for(const [key,b] of batches){
+      const start=moving.get(key)??0,end=b.p.length/3;
+      if(end>start)door.spans[key]=[start,end];
+    }
+    root.userData.frontPane=door;
+  }
+
   function openFrame(){
     const y=(bodyTop+foot)/2,h=bodyTop-foot;
     for(const s of sides){
@@ -1143,6 +1278,30 @@ export function createDesktopPrinter(T,row){
     block(opening+7,base-shoe,26,c,(base+shoe)/2,nose-14,skin,metal,2);
     block(opening+7,bar,26,c,roof-bar/2,nose-14,skin,metal,2);
     block(opening-4,1,d-42,c,base-1,z-5,black);
+    // Machined edges and narrow returns around the extrusion channels.
+    for(const sign of sides){
+      const edge=c+sign*opening/2;
+      block(2,bay,3,edge+sign*1.5,center,nose-2,cc?slate:grey,metal);
+      block(3,bay,5,edge+sign*1.6,center,nose-25,pitch);
+      block(opening-6,1.4,2,c,center+sign*(bay+2)/2,nose-1.5,cc?slate:steel,metal);
+      if(ad){
+        for(const dy of [-136,-92,-45,27,62,108,149]){
+          const y=center+dy;
+          rod(3.3,.6,edge+sign*9,y,nose-.27,slate,'z');
+          rod(1.8,.75,edge+sign*9,y,nose-.25,pitch,'z',polymer,6);
+        }
+        block(1.8,bay-15,1.2,edge+sign*(post-4),center,nose-.54,steel,metal);
+      }
+      if(creator){
+        block(1.4,bay-4,2,edge+sign*(post-4),center,nose-1,grey,metal);
+        block(14,bay-40,1,edge+sign*post/2,center,nose-2,skin,metal);
+      }
+      if(cc){
+        const y=roof-47;
+        block(1,7,90,c+sign*(width/2-.55),y,z,cap,metal);
+        for(const dz of [-1,1])rod(2.2,1,c+sign*(width/2-.5),y,z+dz*(d/2-39),black,'x',polymer,8);
+      }
+    }
     if(!closed){
       block(opening+2,13,13,c,roof-bar+2,nose-24,graphite);
       for(let i=0;i<6;i++)block(35,1,3,c+i*40-100,base-7,nose-2,grey);
@@ -1151,6 +1310,15 @@ export function createDesktopPrinter(T,row){
     block(plate+8,19,plate+8,c,bed-11,z,graphite,metal,6,'y');
     block(plate+5,3,plate+6,c,bed,z,0xa99468,metal,4,'y');
     block(plate*.24,2,8,c,bed,z+plate/2+4,0xbba473,metal);
+    // Stepped build-plate edge with a brushed metal carrier and locating tabs.
+    block(plate+3,11,4,c,bed-8,z+plate/2+5,creator?silver:slate,metal,2);
+    block(plate-5,1.5,1,c,bed-12,z+plate/2+7,black);
+    for(const s of sides){
+      const x=c+s*(plate/2-16);
+      rod(2.8,1,x,bed-8,z+plate/2+7,coal,'z',metal,8);
+      block(8,23,29,x,bed-10,z-plate/2+8,black,polymer,2);
+    }
+    if(creator)label('CREATOR 5',c-35,bed-8,z+plate/2+7.3,37,5,coal);
     for(const dx of [-1,1]){
       rod(5,bay,c+dx*plate*.47,center,back+30,silver,'y');
       block(12,16,d-45,c+dx*(width/2-26),toolY,z,steel,metal);
@@ -1164,6 +1332,13 @@ export function createDesktopPrinter(T,row){
     block(32,16,28,toolX,toolY-39,z+44,graphite,metal,3);
     rod(3,7,toolX,toolY-49,z+44,0xc89942);
     root.userData.toolCenter=[toolX*.001,toolY*.001,(z+70)*.001];
+    // Front of the visible carriage. The nozzle and fan share the same datum.
+    if(ad||cc){
+      for(let i=-3;i<=3;i++)block(2,5,1.5,toolX+i*4,toolY-19,z+68,ad?0xe8b84a:steel);
+      for(let i=0;i<8;i++)emit(new T.BoxGeometry(1.4,9,1.2).translate(0,11.5,0)
+        .rotateZ(i*pi/4).translate(toolX,toolY+7,z+70.8),coal);
+      rod(5,2,toolX,toolY+7,z+70,black,'z');
+    }
     if(creator)for(let i=0;i<3;i++){
       const x=c-111+73*i;
       block(55,66,54,x,toolY,back+55,slate,polymer,5);
@@ -1193,6 +1368,14 @@ export function createDesktopPrinter(T,row){
       block(21,82,12,grip,center,face+7,graphite,metal,6);
       block(13,77,6,grip,center,face+15,hood?silver:grey,metal,5);
       if(cc){
+        // The dark printed border follows the glass and its chamfered grip.
+        for(const j of sides){
+          block(opening-24,8,1.1,c,center+j*(bay/2-7),face+1.6,pitch);
+          for(const dx of sides)rod(2,1,c+dx*(opening/2-20),center+j*(bay/2-7),face+2.3,slate,'z',metal,8);
+          block(5,64,3,grip+j*5,center,face+17,steel,metal,2);
+        }
+        block(1.5,bay*.69,1,grip-9,center-bay*.075,face+2.3,steel);
+        emit(new T.BoxGeometry(1.5,26,1).rotateZ(-.76).translate(grip,center+bay*.27,face+2.3),steel);
         for(let i=0;i<17;i++){
           const line=new T.BoxGeometry(16,1.7,.45).rotateZ(.8);
           emit(line.translate(grip,base+22+i*6.1,face+1.7),steel);
@@ -1267,7 +1450,8 @@ export function createDesktopPrinter(T,row){
         const zc=n===1?z+16:(ad?101:108)*(i%2?-1:1);
         const along=(x,radius,length,col,finish=polymer,steps=32)=>rod(radius,length,x,y,zc,col,'x',finish,steps);
         along(hub,rad-8,58,n===1?coal:colors[i],polymer,44);
-        for(let j=-4;j<=4;j++)along(hub+j*6,rad-7,.68,n===1?slate:colors[i],polymer,32);
+        // Fine winding lines are shaded at pixel scale, keeping the drum smooth.
+        for(const off of sides)along(hub+off*28.75,rad-7,1.5,n===1?slate:colors[i],polymer,44);
         along((r+half)/2,12,reach,pitch);
         for(const s of sides){
           const face=hub+31*s;
@@ -1277,8 +1461,16 @@ export function createDesktopPrinter(T,row){
               const ring=new T.TorusGeometry(radius,3,6,48);
               emit(ring.rotateY(pi/2).translate(face,y,zc),pitch);
             }
-            for(let j=0;j<6;j++)emit(new T.BoxGeometry(4,76,12).translate(0,57,0)
-              .rotateX(j*pi/3+.16).translate(face,y,zc),black);
+            const spokes=ad?6:3;
+            for(let j=0;j<spokes;j++){
+              const a=j*2*pi/spokes+.16;
+              for(const t of sides){
+                const web=new T.BoxGeometry(4,65,ad?5:7).rotateX(t*(ad?.05:.16))
+                  .translate(0,59,t*(ad?4:9)).rotateX(a);
+                emit(web.translate(face,y,zc),black);
+              }
+              rod(2.2,2,face+2,y+27*Math.cos(a),zc+27*Math.sin(a),slate,'x',metal,8);
+            }
           }
         }
         if(cc){
@@ -1286,6 +1478,13 @@ export function createDesktopPrinter(T,row){
           for(let j=0;j<3;j++)emit(new T.BoxGeometry(1,45,6).translate(0,60,0)
             .rotateX((j*2+1)*pi/3).translate(hub+32.6,y,zc),0x523e2c);
           for(let j=0;j<3;j++)block(.5,2,33+j*4,hub+32.8,y+36-j*5,zc,0x594431);
+          // Remaining-filament gauge printed on the fibre flange.
+          for(let j=0;j<12;j++){
+            const a=1.13+j*.083;
+            emit(new T.BoxGeometry(.45,j%3?4:9,1.15).translate(0,81,0).rotateX(a)
+              .translate(hub+32.7,y,zc),0x503423);
+          }
+          for(let j=0;j<3;j++)rod(3,1,hub+32.7,y+87*Math.cos(j*2*pi/3),zc+87*Math.sin(j*2*pi/3),coal,'x');
         }
         along(hub+33,23,7,graphite);
         along(half-2,15,4,black);
@@ -1302,11 +1501,22 @@ export function createDesktopPrinter(T,row){
         block(74,36,144,r-43,y,z,graphite,polymer,5,'x');
         block(55,51,166,r+19,y,z,black,polymer,6,'x');
         label('CANVAS',r+46.7,y+10,z,68,11,steel,1);
-      }else block(63,43,146,r-31,y,z,black,polymer,5);
+      }else{
+        block(63,43,146,r-31,y,z,black,polymer,5);
+        for(const end of sides){
+          block(52,25,3,r-31,y,z+end*73,coal,polymer,2);
+          for(const offset of sides)rod(2,1,r-31+offset*20,y,z+end*74.5,slate,'z');
+        }
+      }
       for(let i=0;i<4;i++){
         const inlet=z-51+34*i;
         rod(5,24,x,y+27,inlet,slate);
         rod(3.5,9,x,y+42,inlet,black);
+        if(!combo){
+          rod(7,9,x,y+25,inlet,coal);
+          for(let j=0;j<3;j++)rod(5.8,1.7,x,y+31+j*3,inlet,grey);
+          block(16,2.5,12,r-9,y+22,inlet,steel,metal,1,'y');
+        }
         if(combo){
           block(18,26,24,r+26,y-32,inlet,slate,polymer,3,'x');
           rod(6,12,r+26,y-49,inlet,silver);
@@ -1335,6 +1545,7 @@ export function createDesktopPrinter(T,row){
   }
 
   if(spec.family==='elegoo'||spec.family==='flashforge')sideFeedMachine();
+  else if(k==='smart5')smart5();
   else if(plate){
     feet();back();chamber();
     if(se)openFrame();
@@ -1355,7 +1566,8 @@ export function createDesktopPrinter(T,row){
       // The reflections share the scene's up direction. Case coordinates keep
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v4-'+kind+(k3?'-k3':'');
+      const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(reels?'-reels':'');
       mat.onBeforeCompile=shader=>{
         shader.uniforms.rigScale={value:vec(1000/W,1000/H,1000/D)};
         shader.vertexShader='varying vec3 rigPoint;\n'+shader.vertexShader.replace(
@@ -1385,7 +1597,12 @@ export function createDesktopPrinter(T,row){
           float overhead=smoothstep(.2,.49,point.y)*(.5+sky*.5);
           float soft=smoothstep(.25,.27,diagonal)*(1.-smoothstep(.34,.52,diagonal));
           float frame=1.-smoothstep(.0,.011,abs(diagonal-.233));
-          float shine=.028*sky+.11*pane*falloff+.049*rimLight+.09*strip+.048*edgeLight+
+          // A broad reflection falls off into the smoked lower door. The
+          // narrow return tracks the viewer as the room orbits.
+          float offset=span+.24*point.y-.51;
+          float broad=1.-smoothstep(.02,.61,abs(offset));
+          float returnStrip=1.-smoothstep(.008,.036,abs(offset+.19));
+          float shine=(.076*broad+.035*returnStrip)*smoothstep(.06,.72,point.y)+.028*sky+.11*pane*falloff+.049*rimLight+.09*strip+.048*edgeLight+
             overhead*(.09*soft+.046*frame);
           outgoingLight=outgoingLight*.26+tint*(.0016+shine+fresnel*.162);
           ${k3?'outgoingLight=vec3(.0023,.0019,.0037)+vec3(.84,.83,1.)*(.009*sky+.36*shine+.085*fresnel+.004*overhead);':''}
@@ -1393,10 +1610,11 @@ export function createDesktopPrinter(T,row){
           diffuseColor.a=min(.94,diffuseColor.a+.19*fresnel+.55*shine+.17*sideGlass);
         `:isMetal?`
           float stroke=sin(4100.*rigPoint.y)*max(0.,1.-fwidth(rigPoint.y)*950.);
-          float roll=.735+.165*cos(span*5.+height*2.)+.02*stroke+.15*point.y;
+          float glint=1.-smoothstep(.015,.22,abs(span-.46*point.y+.36));
+          float roll=.685+.187*cos(span*5.+height*2.)+.02*stroke+.21*point.y+.16*glint;
           outgoingLight*=roll;
           outgoingLight+=diffuseColor.rgb*tint*(.042+sky*.15+windowLight*.22+rimLight*.16);
-          outgoingLight+=tint*.066*fresnel;
+          outgoingLight+=tint*(.069*fresnel+.033*glint*smoothstep(.02,.48,point.y));
         `:`
           float wall=max(abs(point.x),abs(point.z));
           float cavity=(1.-smoothstep(.34,.465,wall))*smoothstep(.014,.17,point.y)*(1.-smoothstep(.82,.995,point.y));
@@ -1406,7 +1624,14 @@ export function createDesktopPrinter(T,row){
           outgoingLight+=tint*(.022*windowLight+.014*rimLight+.026*fresnel)*occlusion;
         `;
         shader.fragmentShader=surface+shader.fragmentShader.replace('#include <opaque_fragment>',
-          lighting+finish+(k3&&!glazed?`
+          lighting+finish+(reels&&key===polymer?`
+            // Filter narrow turns before they alias at room scale.
+            float chroma=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+            float turns=rigPoint.x*490.;
+            float coverage=1.-smoothstep(.18,.56,fwidth(turns));
+            float wrap=smoothstep(.18,.43,chroma)*smoothstep(.001,.022,fwidth(turns));
+            outgoingLight*=1.+wrap*(.092*cos(6.283185*turns)*coverage+.15*rimLight-.15*abs(ray.y));
+          `:'')+(k3&&!glazed?`
             // The light bar illuminates the head and leading edge inside the enclosure.
             float litBay=1.-smoothstep(.36,.43,abs(point.z));
             vec3 litInk=max(diffuseColor.rgb-vec3(.11),vec3(0.));
@@ -1425,7 +1650,7 @@ export function createDesktopPrinter(T,row){
 // https://wiki.creality.com/en/k3-flagship-series/k3/user-manual
 // https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/toolhead_replacement_guide
 export function createToolheadLeads(T,id,variant){
-  const k3=id==='creality-k3';
+  const k3=id==='creality-k3'||id==='creality-k3-4';
   if(!k3&&id!=='snapmaker_u1_layout_reference')return null;
   const batches=new Map(),{polymer,block,rod,hose}=createModelParts(T,batches,64);
   const cable=0x23242a,boot=0x41444d,collar=0x656975,white=0xe0e1e4;
@@ -1447,6 +1672,13 @@ export function createToolheadLeads(T,id,variant){
         [x,top-72,-128],[x+s*4,562,-118],[x+s*6,467,-130]],3.05,0xb8babe);
       hose([[a,527,-278],[a,581,-272],[x*.7,top-40,-244],[x*.94,top-8,-210],
         [x*1.08,top,-172],[x*1.1,top-29,-141],[x,573,-143],[x,481,-148]],2.18,sleeves[j]);
+    }
+    // The four side guides feed the underside of the automatic loader (2.5).
+    if(id==='creality-k3-4')for(const s of sides)for(const high of [true,false]){
+      const y=high?289:261,x=s*(high?30:11),z=high?-281:-271;
+      cap(x,437,z,4,4,collar);
+      hose([[s*229,y,-205],[s*229,y,-223],[s*219,y,-246],[s*162,y+2,z],
+        [s*(high?68:48),y+42,z],[x,390,z],[x,437,z]],2.3,0xc3c9ce);
     }
     cap(186,536,51,5.2,6,cable);
     cap(49,438.5,72,5.4,7,boot);

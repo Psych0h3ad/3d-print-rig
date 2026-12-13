@@ -3,22 +3,23 @@ import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
-import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
+import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,applyAction} from '../site/layout/layout-state.mjs';
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
 
+import {STATIONS,createStation,createStationCache} from '../site/layout/layout-stations.mjs';
 import {DESKTOP_PRINTERS,createDesktopPrinter,createToolheadLeads} from '../site/layout/layout-desktop-printers.mjs';
 
 const expected={
-  q3d:[405,475,441],plus5:[500,488,558],max4:[558,578,612],q2:[402,438,494],q2c:[402,438,494],
+  q3d:[405,475,441],smart5:[322,344,410],plus5:[500,488,558],max4:[558,578,612],q2:[402,438,494],q2c:[402,438,494],
   plus4:[505,487,550],'q1-pro':[477,467,489],'x-max-3':[553,553,601],'x-plus-3':[511,527,529],
   'x-smart-3':[370,362,397],box:[357,300,234],'polar-cooler':[234,92,214],
   k2:[404,436,545],'k2-pro':[445,477,573],'k2-plus':[495,515,640],
-  'k2-se':[355,355,482],'k2-se-4c':[355,355,715],k3:[420,482,536],
+  'k2-se':[355,355,482],'k2-se-4c':[355,355,715],'k3-4':[600,482,536],k3:[420,482,536],
   ad5x:[462,402,542],'creator-5':[520,443,710],'creator-5-pro':[520,425,722],
   'centauri-carbon':[496,442,490],'centauri-carbon-2-combo':[500,480,743],
 };
-assert.deepEqual(DESKTOP_PRINTERS.map(m=>m.variant),Object.keys(expected));
+assert.deepEqual(DESKTOP_PRINTERS.filter(m=>!m.boxBase).map(m=>m.variant),Object.keys(expected));
 const rows=DESKTOP_PRINTERS.map(m=>({...m,widthMm:m.dimensionsMm.width,
   depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
 const load=createLayoutEquipmentLoader({delegate(){assert.fail('Unexpected printer download');}});
@@ -27,9 +28,10 @@ doc.body.append(container);
 const ui=createLayoutUI({container,catalog:rows,t:createLayoutTranslator('ja'),onAction:a=>actions.push(a)});
 let state=createDefaultLayout({furniture:[createDesk({id:'desk',widthMm:1600,depthMm:600,heightMm:750})]},rows);
 ui.update(state,null);
-for(const row of DESKTOP_PRINTERS){
+assert.deepEqual(rows.filter(m=>m.boxBase).map(m=>m.boxBase),['qidi-plus5','qidi-max4','qidi-q2','qidi-q2c']);
+for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   const chooser=container.querySelector('#layout-'+row.family);
-  assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>m.family===row.family).map(m=>m.id));
+  assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>!m.boxBase&&m.family===row.family).map(m=>m.id));
   assert.equal(row.id,row.family+'-'+row.variant);
   const flash=['ad5x','creator-5','creator-5-pro'].includes(row.variant),elegoo=row.variant.startsWith('centauri-');
   assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')?'creality':'qidi');
@@ -42,7 +44,8 @@ for(const row of DESKTOP_PRINTERS){
   const spec={...actions.at(-1),id:'sample',parentId:'desk',surfaceId:'top',xMm:0,zMm:0,yawDeg:90,snapMm:0};
   const result=proposePlacement(state,spec,rows);
   assert(result.valid,JSON.stringify(result.issues));
-  assert(!proposePlacement(state,{...spec,zMm:301-width/2},rows).valid,'1 mm overhang');
+  const baseWidth=row.variant==='k3-4'?420:width;
+  assert(!proposePlacement(state,{...spec,zMm:301-baseWidth/2},rows).valid,'1 mm overhang');
   assert(!proposePlacement(result.state,{...spec,id:'clone',xMm:depth-1},rows).valid,'1 mm overlap');
   const saved=serializeLayout(result.state,rows);
   const loaded=parseLayout(saved,rows);
@@ -92,6 +95,23 @@ for(const row of DESKTOP_PRINTERS){
       const top=new THREE.Raycaster(new THREE.Vector3(-.03,height*.001+.01,.01),new THREE.Vector3(0,-1,0),0,.03);
       assert.equal(top.intersectObject(model.root,true).some(hit=>hit.object.name==='Glazing'),cap);
     }
+  }
+  if(['max4','plus5'].includes(row.variant)){
+    const edge=(x,y)=>surface('Hardware',[x,y,350],[0,0,-1]).z;
+    const max=row.variant==='max4',top=height-(max?3:15),bottom=6;
+    const stile=width*(max?.092:.105),sill=top*.078,bar=top*(max?.15:.134);
+    for(const sign of [-1,1]){
+      const at=t=>sign*(width/2-stile*t);
+      assert(edge(at(.82),220)>edge(at(.14),220)+8,'side slopes towards the door');
+    }
+    const x=max?0:width*.23;
+    assert(edge(x,top-bar*.82)>edge(x,top-bar*.14)+8,'top slope');
+    assert(edge(0,bottom+sill*.82)>edge(0,bottom+sill*.14)+8,'lower slope');
+    assert(Math.abs(surface('Glazing',[0,210,350],[0,0,-1]).z-(depth/2-10.5))<.001);
+  }
+  if(row.variant==='smart5'){
+    assert(Math.abs(surface('Glazing',[45,180,240],[0,0,-1]).z-161)<.001);
+    assert(Math.abs(surface('Glazing',[240,286,0],[-1,0,0]).x-161)<.001);
   }
   if(row.variant==='q2'){
     // Read the actual metal mitres from the front. The inner lip projects
@@ -237,7 +257,36 @@ for(const row of DESKTOP_PRINTERS){
       assert(hit?.object===screen&&Math.abs(hit.distance-.12)<1e-6,row.id+' panel occluded at '+x+','+y);
     }
   }
-  if(row.variant==='k3'||row.variant==='k2-pro'){
+  if(row.variant==='k3-4'){
+    assert.deepEqual(model.root.userData.k3Holders.map(m=>m.id),[1,2,3,4]);
+    for(const {x,y,z} of model.root.userData.k3Holders){
+      const s=Math.sign(x),side=(dy,dz)=>s*surface('Housing',[s*310,y+dy,z+dz],[-s,0,0]).x;
+      for(const [radius,extent]of [[1,300],[30,288],[66,285],[98,288]])
+        assert(Math.abs(side(radius,.1)-extent)<.01,'holder, core, filament, rim '+radius);
+      assert(side(105,0)<211);
+    }
+    assert.equal(placed.verticalRangeMm[1]-placed.verticalRangeMm[0],735);
+    const span=i=>Math.round(Math.max(...placed.worldEnvelopeMm.map(p=>p[i]))-Math.min(...placed.worldEnvelopeMm.map(p=>p[i])));
+    assert.deepEqual([span(0),span(1)],[547,600]);
+    const leads=createToolheadLeads(THREE,row.id),box=new THREE.Box3().setFromObject(leads);
+    assert(box.min.x<-.226&&box.max.x>.226&&box.min.z>=-.306&&box.max.y<=.735);
+    assert(box.min.x>=-.3&&box.max.x<=.3);leads.geometry.dispose();leads.material.dispose();
+    container.querySelector('[data-layout-command="layout.k3.remove"]').click();
+    const bare=applyAction(loaded,actions.at(-1),rows);
+    assert.equal(bare.printers[0].machineId,'creality-k3');
+    ui.update(bare,spec.id);
+    container.querySelector('[data-layout-command="layout.k3.add"]').click();
+    assert.equal(serializeLayout(applyAction(bare,actions.at(-1),rows),rows),saved);
+    const floor={...spec,parentId:null,surfaceId:'floor',yawDeg:0,xMm:0,zMm:1100};
+    const trial=proposePlacement(state,{...floor,machineId:'creality-k3'},rows);
+    assert(trial.valid,JSON.stringify(trial.issues));
+    const neighbor=proposePlacement(trial.state,{...floor,id:'other',machineId:'creality-k3',xMm:509},rows);
+    assert(neighbor.valid,JSON.stringify(neighbor.issues));
+    assert.throws(()=>applyAction(neighbor.state,actions.at(-1),rows),e=>e.errors[0].code==='ENVELOPE_OVERLAP');
+    const flush=proposePlacement(trial.state,{...floor,id:'other',machineId:'creality-k3',xMm:510},rows);
+    assert(flush.valid);assert.equal(applyAction(flush.state,actions.at(-1),rows).printers[0].machineId,row.id);
+  }
+  if(row.variant==='k3'||row.variant==='k3-4'||row.variant==='k2-pro'){
     const down=new THREE.Raycaster(new THREE.Vector3(.003,height*.001+.01,.006),new THREE.Vector3(0,-1,0),0,.06);
     const glazed=down.intersectObject(model.root.getObjectByName('Glazing')).length>0;
     assert.equal(glazed,row.variant==='k2-pro',row.id+' roof glazing');
@@ -276,4 +325,78 @@ for(const row of DESKTOP_PRINTERS){
   assert(count>1000&&count<35000);
   console.log(row.id,count,'triangles');
 }
-ui.dispose();
+for(const row of rows.filter(m=>m.boxBase)){
+  const base=rows.find(m=>m.id===row.boxBase);
+  const start=proposePlacement(state,{kind:'printer',machineId:base.id,id:'combo',parentId:'desk',surfaceId:'top',xMm:0,zMm:0,yawDeg:90},rows);
+  assert(start.valid,base.id);
+  ui.update(start.state,'combo');
+  container.querySelector('[data-layout-command="layout.box.onTop"]').click();
+  const mounted=applyAction(start.state,actions.at(-1),rows);
+  assert.equal(mounted.printers[0].machineId,row.id);
+  const saved=serializeLayout(mounted,rows);
+  ui.update(parseLayout(saved,rows),'combo');
+  container.querySelector('[data-layout-command="layout.box.takeOff"]').click();
+  assert.deepEqual(applyAction(mounted,actions.at(-1),rows),start.state);
+  const model=await load(row.id);
+  const box=model.root.getObjectByName('QIDI BOX');
+  const b=new THREE.Box3().setFromObject(box),p=new THREE.Box3().setFromObject(model.root);
+  assert(Math.abs(b.min.y*1000-row.roofMm)<.001&&Math.abs(b.max.y-p.max.y)<1e-6);
+  assert(b.max.z*1000<base.depthMm/2-95 && b.min.z*1000>-base.depthMm/2+13);
+  const glass=model.root.getObjectByName('Glazing');
+  const down=new THREE.Vector3(0,-1,0);
+  for(const x of [-142,142])for(const z of [-117,117]){
+    const origin=new THREE.Vector3(x*.001,b.min.y+.001,(z+row.boxZMm)*.001);
+    const [hit]=new THREE.Raycaster(origin,down).intersectObject(glass);
+    assert(hit&&Math.abs(hit.point.y-b.min.y)<.000001,row.id+' glass below BOX foot');
+  }
+  model.dispose();
+}
+const search=container.querySelector('#layout-catalog-search');
+const query=text=>{search.value=text;search.dispatch('input');};
+const item=id=>container.querySelector('[data-catalog-id="'+id+'"]');
+for(const lang of ['ja','en','es','ko','ru','de']){
+  ui.setLocale(createLayoutTranslator(lang));
+  query('K3');
+  assert(!item('creality-k3-4').hidden&&!item('creality-k3').hidden);
+  item('creality-k3-4').click();assert.equal(actions.at(-1).machineId,'creality-k3-4');
+  query('cc2');assert(!item('elegoo-centauri-carbon-2-combo').hidden);
+  query('cooler qidi');assert(!item('qidi-polar-cooler').hidden);
+  container.querySelector('[data-catalog-type="printers"]').click();
+  assert(item('qidi-polar-cooler').hidden);
+  container.querySelector('[data-catalog-type="gear"]').click();
+  assert(!item('qidi-polar-cooler').hidden);
+  query('Whalen');
+  const shelf=container.querySelector('[data-layout-command="layout.addWhalen48"]');
+  assert(shelf.hidden);
+  container.querySelector('[data-catalog-type="furniture"]').click();assert(!shelf.hidden);
+  container.querySelector('[data-catalog-type="all"]').click();
+  query('');assert(item('creality-k3-4').hidden);
+}
+assert.equal(STATIONS.length,4);
+const cache=createStationCache(THREE);
+for(const row of STATIONS){
+  const desk=createStation(row.id);
+  const layout=createDefaultLayout({furniture:[desk]},rows);
+  ui.update(layout,desk.id);
+  assert(container.textContent.includes(row.label));
+  const group=cache.create(row.id),size=new THREE.Box3().setFromObject(group);
+  for(const [axis,mm]of [['x',row.widthMm],['y',row.heightMm],['z',row.depthMm]]){
+    assert(Math.abs((size.max[axis]-size.min[axis])*1000-mm)<.001,row.id+' '+axis);
+    assert(Math.abs(size.min[axis]*1000+(axis==='y'?0:mm/2))<.001);
+  }
+  for(const mesh of group.children){
+    const g=mesh.geometry;
+    for(const attr of Object.values(g.attributes))assert(attr.array.every(Number.isFinite));
+    assert(g.index.array.every(i=>i<g.attributes.position.count));
+  }
+  const spec={type:'add',kind:'printer',machineId:'qidi-smart5',id:'device',parentId:desk.id,surfaceId:'top',xMm:0,zMm:0,yawDeg:0,snapMm:0};
+  const placed=proposePlacement(layout,spec,rows);
+  assert(placed.valid,JSON.stringify(placed.issues));
+  const plan=parseLayout(serializeLayout(placed.state,rows),rows);
+  const before=deriveScene(plan,rows).printers[0];
+  assert(Math.abs(before.positionM.y*1000-row.heightMm)<1e-6);
+  assert(!proposePlacement(layout,{...spec,xMm:row.widthMm/2-160},rows).valid);
+  for(const patch of [{modelId:'unknown'},{widthMm:row.widthMm+1},{depthMm:row.depthMm-1},{heightMm:row.heightMm+1}])
+    assert.throws(()=>parseLayout(JSON.stringify({...plan,furniture:[{...desk,...patch}]}),rows));
+}
+cache.dispose();ui.dispose();
