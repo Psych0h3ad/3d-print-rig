@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../site/viewer/vendor-r180/three.module.js';
+import {TestDocument} from './fixtures/layout_ui_dom.mjs';
+import {createLayoutUI} from '../site/layout/layout-ui.mjs';
+import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
+import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
+import {proposePlacement} from '../site/layout/layout-placement.mjs';
+import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
+
+import {DESKTOP_PRINTERS,createDesktopPrinter} from '../site/layout/layout-desktop-printers.mjs';
+
+const expected={
+  q3d:[405,475,441],plus5:[500,488,558],max4:[558,578,612],q2:[402,438,494],q2c:[402,438,494],
+  plus4:[505,487,550],'q1-pro':[477,467,489],'x-max-3':[553,553,601],'x-plus-3':[511,527,529],
+  'x-smart-3':[370,362,397],box:[357,300,234],
+  k2:[404,436,545],'k2-pro':[445,477,573],'k2-plus':[495,515,640],
+  'k2-se':[355,355,482],'k2-se-4c':[355,355,715],k3:[420,482,536],
+};
+assert.deepEqual(DESKTOP_PRINTERS.map(m=>m.variant),Object.keys(expected));
+const rows=DESKTOP_PRINTERS.map(m=>({...m,widthMm:m.dimensionsMm.width,
+  depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
+const load=createLayoutEquipmentLoader({delegate(){assert.fail('Unexpected printer download');}});
+const doc=new TestDocument(),container=doc.createElement('aside'),actions=[];
+doc.body.append(container);
+const ui=createLayoutUI({container,catalog:rows,t:createLayoutTranslator('ja'),onAction:a=>actions.push(a)});
+let state=createDefaultLayout({furniture:[createDesk({id:'desk',widthMm:1600,depthMm:600,heightMm:750})]},rows);
+ui.update(state,null);
+for(const row of DESKTOP_PRINTERS){
+  const chooser=container.querySelector('#layout-'+row.family);
+  assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>m.family===row.family).map(m=>m.id));
+  assert.equal(row.id,row.family+'-'+row.variant);
+  assert.equal(row.family,row.variant.startsWith('k')?'creality':'qidi');
+  const [width,depth,height]=expected[row.variant];
+  assert.deepEqual(row.dimensionsMm,{width,depth,height});
+  assert.equal(new URL(row.sourceURL).protocol,'https:');
+  chooser.value=row.id;
+  container.querySelector('[data-layout-command="layout.'+row.family+'.add"]').click();
+  assert.deepEqual(actions.at(-1),{type:'add',kind:'printer',machineId:row.id});
+  const spec={...actions.at(-1),id:'sample',parentId:'desk',surfaceId:'top',xMm:0,zMm:0,yawDeg:90,snapMm:0};
+  const result=proposePlacement(state,spec,rows);
+  assert(result.valid,JSON.stringify(result.issues));
+  assert(!proposePlacement(state,{...spec,zMm:301-width/2},rows).valid,'1 mm overhang');
+  assert(!proposePlacement(result.state,{...spec,id:'clone',xMm:depth-1},rows).valid,'1 mm overlap');
+  const saved=serializeLayout(result.state,rows);
+  const loaded=parseLayout(saved,rows);
+  assert.equal(serializeLayout(loaded,rows),saved);
+  const placed=deriveScene(loaded,rows).printers[0];
+  assert.equal(placed.positionM.y,.75);assert.equal(placed.yawRad,Math.PI/2);
+  ui.update(loaded,spec.id);
+  assert.equal(container.querySelector('[data-layout-source-link]').href,row.sourceURL);
+  assert.match(container.textContent,/チューブ/);
+  const model=await load(row.id),preview=createDesktopPrinter(THREE,row);
+  await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
+  assert.equal(model.source.manufacturerCAD,false);
+  assert.equal(model.source.category,row.category);
+  const {frontPane,toolCenter,panelCenter,rollCenter}=model.root.userData;
+  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se'));
+  assert.equal(!!toolCenter,row.category==='printer');
+  assert.equal(!!panelCenter,row.category==='printer');
+  assert.equal(!!rollCenter,row.category==='filament-system');
+  if(frontPane){
+    assert(frontPane.pivot.every(Number.isFinite));
+    for(const [k,[start,end]] of Object.entries(frontPane.spans)){
+      const g=model.root.getObjectByName(k).geometry;
+      assert(start>=0&&start<end&&end<=g.attributes.position.count);
+      for(let j=0;j<g.index.count;j+=3){
+        const moving=Array.from(g.index.array.subarray(j,j+3)).filter(i=>i>=start&&i<end);
+        assert(moving.length===0||moving.length===3,'A moving face cannot straddle the door frame');
+      }
+    }
+  }
+  model.root.updateMatrixWorld(true);
+  // Check visible exterior landmarks from outside the housing, in millimetres.
+  const surface=(batch,origin,direction)=>{
+    const ray=new THREE.Raycaster(new THREE.Vector3(...origin).multiplyScalar(.001),new THREE.Vector3(...direction));
+    const [hit]=ray.intersectObject(model.root.getObjectByName(batch));
+    assert(hit,row.id+' missing '+batch+' at '+origin);
+    return hit.point.multiplyScalar(1000);
+  };
+  const fans={
+    'k2-plus':[[-105,322],[0,322],[105,322]],
+    'k2-pro':[[0,506]],k2:[[0,478]],q2:[[98.49,311.35],[61.506,107]],
+  };
+  for(const [x,y] of fans[row.variant]??[]){
+    // Probe within opposing cap triangles, away from their shared center.
+    for(const dx of [-2,2]){
+      const z=surface('Housing',[x+dx,y+.7,-depth/2-10],[0,0,1]).z;
+      assert(Math.abs(z+depth/2)<.001,row.id+' rear fan hub '+x+' '+z);
+    }
+  }
+  if(['q2','q2c'].includes(row.variant)){
+    // The outlet and the small label above the inlet are distinct surfaces.
+    const rearDepth=(x,y)=>surface('Housing',[x,y,-depth/2-10],[0,0,1]).z+depth/2;
+    assert(Math.abs(rearDepth(60.3,49))<.001);
+    assert(Math.abs(rearDepth(123,100)-4.2)<.001);
+    assert(rearDepth(83,49)>4.8);
+  }
+  if(row.variant==='k2-se-4c'){
+    for(const y of [268,415])for(const z of [-88,64])
+      assert(Math.abs(surface('Hardware',[200,y+1,z+.4],[-1,0,0]).x-width/2)<.001,'4C spindle cap');
+  }
+  if(row.variant==='k3'){
+    // Official K3 overview, holder installation and rear loader (1.1, 2.2, 2.3).
+    const seats=model.root.userData.k3Holders;
+    // Check the glass inset separately from the fascia, touchscreen and low-profile grip.
+    const pane=model.root.getObjectByName('Glazing').geometry.attributes.position;
+    const p=new THREE.Box3().setFromBufferAttribute(pane);
+    for(const [value,mm] of [[p.min.x,-171],[p.max.x,171],[p.min.y,33],[p.max.y,439]])
+      assert(Math.abs(value*1000-mm)<.001,'K3 glazing outline');
+    assert(Math.abs(panelCenter[0]*1000-109)<.001);
+    assert(Math.abs(panelCenter[1]*1000-487)<.001);
+    assert(Math.abs(surface('Housing',[160,236,270],[0,0,-1]).z-241)<.001);
+    assert.deepEqual(seats.map(p=>p.id),[1,2,3,4]);
+    for(const sign of [-1,1]){
+      const [top,bottom]=seats.filter(p=>Math.sign(p.x)===sign);
+      assert.equal(top.z,bottom.z);
+      assert(top.y-bottom.y>202);
+      assert(Math.abs(top.z)<12);
+      for(const {x,y,z} of [top,bottom]){
+        const sideAt=dz=>surface('Housing',[sign*260,y+1,z+dz],[-sign,0,0]).x;
+        assert(Math.abs(sideAt(.5)-x)<.001);
+        for(const offset of [-97,97])assert(Math.abs(sideAt(offset))<width/2-1,'no offset spindle');
+      }
+    }
+    for(const x of [-90,-30,30,90]){
+      const head=surface('Hardware',[x+.5,560,-147],[0,-1,0]);
+      assert(Math.abs(head.y-474.5)<.001,'rear dock '+x);
+    }
+  }
+  if(row.variant==='box'){
+    const crown=z=>surface('Glazing',[20,260,z],[0,-1,0]).y;
+    assert(Math.abs(crown(0)-234)<.001);
+    assert(crown(20)>crown(64)&&crown(64)>crown(108),'curved lid');
+  }
+  if(frontPane){
+    const v=new THREE.Vector3(...frontPane.pivot);
+    const origin=new THREE.Vector3(0,height*.0005,1);
+    const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1)).intersectObject(model.root.getObjectByName('Glazing'));
+    assert(hits.length&&hits[0].point.z>v.z&&hits[0].point.z<v.z+.002,row.id);
+  }
+  if(panelCenter){
+    const origin=new THREE.Vector3(...panelCenter);origin.z+=.1;
+    const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1)).intersectObject(model.root.getObjectByName('Display'));
+    assert(hits.length&&hits[0].uv.y>.5,row.id+' panel');
+    // Sample inside the LCD from its own normal, including the tilted consoles.
+    // Test the first hit against every batch so a bezel or bracket cannot cover it.
+    const screen=hits[0].object,{position,normal,uv}=screen.geometry.attributes;
+    const corners=[];
+    for(let i=0;i<position.count;i++)if(uv.getY(i)>.51&&uv.getX(i)<.955)corners.push(i);
+    assert.equal(corners.length,4,row.id+' LCD quad');
+    const [a,b,c,d]=corners.map(i=>new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(screen.matrixWorld));
+    const n=new THREE.Vector3().fromBufferAttribute(normal,corners[0]).transformDirection(screen.matrixWorld);
+    const ray=new THREE.Raycaster(),p=new THREE.Vector3(),q=new THREE.Vector3();
+    ray.ray.direction.copy(n).negate();
+    for(let x=0;x<15;x++)for(let y=0;y<9;y++){
+      const u=(x+.5)/15;
+      p.lerpVectors(a,b,u).lerp(q.lerpVectors(c,d,u),(y+.5)/9);
+      ray.ray.origin.copy(p).addScaledVector(n,.12);
+      const [hit]=ray.intersectObject(model.root,true);
+      assert(hit?.object===screen&&Math.abs(hit.distance-.12)<1e-6,row.id+' panel occluded at '+x+','+y);
+    }
+  }
+  if(row.variant==='k3'||row.variant==='k2-pro'){
+    const down=new THREE.Raycaster(new THREE.Vector3(.003,height*.001+.01,.006),new THREE.Vector3(0,-1,0),0,.06);
+    const glazed=down.intersectObject(model.root.getObjectByName('Glazing')).length>0;
+    assert.equal(glazed,row.variant==='k2-pro',row.id+' roof glazing');
+  }
+  const parts=model.root.children.length;
+  assert(parts>=2&&parts<=4);
+  const bounds=new THREE.Box3().setFromObject(model.root);
+  for(const [key,value] of [['min',[-width/2,0,-depth/2]],['max',[width/2,height,depth/2]]])
+    bounds[key].toArray().forEach((x,k)=>assert(Math.abs(x*1000-value[k])<.001,row.id+' '+key+' axis '+k+' '+x*1000));
+  let count=0,retired=0;
+  for(const [j,part] of model.root.children.entries()){
+    const g=part.geometry,other=preview.children[j].geometry;
+    const {position:p,normal:n,color:c}=g.attributes;
+    for(const a of [p,n,c]){
+      assert(a.array.every(Number.isFinite));assert.equal(a.count,p.count);
+    }
+    if(g.attributes.uv){
+      assert.equal(g.attributes.uv.count,p.count);
+      assert(g.attributes.uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    }
+    for(const k of Object.keys(g.attributes))assert.deepEqual(g.attributes[k].array,other.attributes[k].array);
+    assert.deepEqual(g.index.array,other.index.array);
+    const a=new THREE.Vector3(),b=a.clone(),d=a.clone(),normal=a.clone();
+    for(let k=0;k<g.index.count;k+=3){
+      const [x,y,z]=g.index.array.subarray(k,k+3);
+      a.fromBufferAttribute(p,x);b.fromBufferAttribute(p,y);d.fromBufferAttribute(p,z);
+      const cross=b.sub(a).cross(d.sub(a));
+      assert(cross.lengthSq()>0,row.id+' degenerate face '+k);
+      assert(cross.dot(normal.fromBufferAttribute(n,x).add(a.fromBufferAttribute(n,y)).add(a.fromBufferAttribute(n,z)))>0,row.id+' inconsistent normal '+k);
+      count++;
+    }
+    other.dispose();preview.children[j].material.dispose();
+    g.addEventListener('dispose',()=>retired++);
+  }
+  model.dispose();model.dispose();assert.equal(retired,parts);
+  assert(count>1000&&count<35000);
+  console.log(row.id,count,'triangles');
+}
+ui.dispose();

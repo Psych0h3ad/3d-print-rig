@@ -1,24 +1,25 @@
-import {BAMBU} from './layout-bambu.mjs?v=f127144aceb55e369b9c';
+import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=9461394b5744033e9729';
+import {BAMBU} from './layout-bambu.mjs?v=93251f5e6accf76ab25e';
 import {DRYERS} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {getBqDry} from './layout-biqu-bqdry.mjs?v=531eac86f2e1829164cf';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=4312eafd850bb84170d4';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=6eb8246ffaa47a79a5a2';
-import {setupLayoutLanguage} from './layout-language.mjs?v=76049eb5ba17c4d825dc';
+import {createLayoutUI} from './layout-ui.mjs?v=4f1460e15e5e56705200';
+import {setupLayoutLanguage} from './layout-language.mjs?v=cf3000308b6eaeeb7ac6';
 import {proposePlacement} from './layout-placement.mjs?v=31bc5090ca6bcf51c86e';
 import {renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=ac76d30472d22d0607ce';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=537ffac5892cdc60e6d1';
-import {placementStatus} from './layout-placement-feedback.mjs?v=172933b0d6befbc62e2c';
+import {placementStatus} from './layout-placement-feedback.mjs?v=bb7a603228b7e6716379';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
 import {createOpeningBlueprint} from './layout-opening-blueprint.mjs?v=9f00a849e44af23d5fa3';
 import {setupLayoutPanel} from './layout-panel-layout.mjs?v=c906e5c42cb851e1813e';
 
-const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU];
+const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...DESKTOP_PRINTERS];
 const storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;
 const groupLibraryKey='3d-print-rig-layout-sets-v1';let groupLibrary=[];
 const $=selector=>document.querySelector(selector);
@@ -355,7 +356,7 @@ async function toggleDetail(id){
   let asset;
   try{
     message(()=>t('layout.details_loading',{name:row.label}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=0bd4269962f85ee57ecb');
+    const loader=await import('./layout-machine-loader.mjs?v=086b34801ccf19f867a1');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
@@ -381,7 +382,7 @@ async function render(){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=0bd4269962f85ee57ecb')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=086b34801ccf19f867a1')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -633,7 +634,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=5c9dabd077a24d2cdee9');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=da49ebb9e081cec132ee');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),

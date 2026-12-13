@@ -1,4 +1,5 @@
-import {createBambuModel,getBambu} from './layout-bambu.mjs?v=f127144aceb55e369b9c';
+import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=9461394b5744033e9729';
+import {createBambuModel,getBambu} from './layout-bambu.mjs?v=93251f5e6accf76ab25e';
 import {createDryerModel,getDryer} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {assemblePopStationStandardFeet} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -41,7 +42,7 @@ async function parseAsset(bytes,row) {
 }
 
 async function delegateMachine(id,options) {
-  const module=await import('../viewer/layout-machine-loader.mjs?v=d4ab8371577cba93e109');
+  const module=await import('../viewer/layout-machine-loader.mjs?v=4815ce964d8866eb6a9d');
   return module.loadLayoutMachine(id,options);
 }
 
@@ -66,7 +67,7 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
     const selected=getEquipment(id,options.equipmentVariant);
     // Existing families keep their original provider, options and disposer.
     if(!selected){
-      const equipment=getDryer(id)??getBambu(id);
+      const equipment=getDryer(id)??getBambu(id)??getDesktopPrinter(id);
       if(!equipment)return delegate(id,options);
       abort(options.signal);
       if(owned)throw fail('Dispose the previous equipment model before loading another','LAYOUT_MODEL_STILL_OWNED');
@@ -77,7 +78,8 @@ export function createLayoutEquipmentLoader({getEquipment=getLayoutEquipment,
         try{disposeRoot(root);}finally{root=null;if(owned===lease)owned=null;}
       };
       try{
-        root=equipment.family==='bambu'?createBambuModel(THREE,equipment):createDryerModel(THREE,equipment);
+        root=equipment.family==='bambu'?createBambuModel(THREE,equipment):
+          getDesktopPrinter(id)?createDesktopPrinter(THREE,equipment):createDryerModel(THREE,equipment);
         const dimensions=actualDimensions(root,equipment);
         options.onProgress?.({phase:'ready',percent:100});
         abort(options.signal);

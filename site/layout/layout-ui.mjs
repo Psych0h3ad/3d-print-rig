@@ -471,17 +471,18 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))furnitureAdd.append(button('layout.bqdry.addSoloContainer',
     ()=>emit({type:'add',kind:'printer',machineId:VAULT_SOLO_MACHINE_ID}),'dryer'));
-  const bambu=machines.filter(m=>m.family==='bambu');
-  if(bambu.length){
-    if(byMachine.has('bambu-ams-ht'))bambu.push(byMachine.get('bambu-ams-ht'));
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality']]){
+    const options=machines.filter(m=>m.family===family);
+    if(!options.length)continue;
+    if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
     const bar=el('div','layout-add-printer'),select=el('select');
-    select.id='layout-bambu';select.setAttribute('aria-label','Bambu Lab');
-    for(const m of bambu){
+    select.id='layout-'+family;select.setAttribute('aria-label',title);
+    for(const m of options){
       const {width,depth,height}=m.dimensionsMm;
       const opt=el('option','',machineLabel(m)+' · '+[width,depth,height].join(' × ')+' mm');
       opt.value=m.id;select.append(opt);
     }
-    const add=button('layout.bambu.add',()=>emit({type:'add',kind:'printer',machineId:select.value}),'plus',{titleOnly:true});
+    const add=button('layout.'+family+'.add',()=>emit({type:'add',kind:'printer',machineId:select.value}),'plus',{titleOnly:true});
     bar.append(select,add);addSection.append(bar);
   }
   addSection.append(furnitureAdd);
@@ -628,7 +629,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(m?.family==='bambu'||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(['bambu','qidi','creality'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -955,7 +956,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
-      if(m?.family==='bambu')editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
+      if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
       else if(isDryer(e)){
         if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
         const notice=m.variant==='drywise'?'layout.dryer.drywiseNotice':m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice';

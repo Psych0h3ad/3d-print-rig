@@ -1,6 +1,6 @@
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {builderGroups,builderManifest,builderURL} from './toolhead-builder.mjs?v=8f9ea78880812340c81b';
-import {monolithCompanion} from './monolith-head-model.mjs?v=d0bf429537dc4bb4de80';
+import {monolithCompanion} from './monolith-head-model.mjs?v=3009cf6ad2cb77004e94';
 
 export function setupHeadBuilder(catalog,{getVariant,getMetadata,getExtras,pins,selectVariant,isBusy}){
  const $=id=>document.getElementById(id);
