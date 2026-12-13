@@ -19,11 +19,19 @@ const rows=DRYERS.filter(m=>m.component==='unit').map(m=>({...m,widthMm:m.dimens
   depthMm:m.dimensionsMm.depth,heightMm:m.dimensionsMm.height}));
 // Test the emitted geometry, including the transparent lid. Only probe the
 // corresponding panel thickness, not the reels or the filament path.
-function checkPolyphemusPorts(root){
+function checkPolyphemusPanels(root){
   root.updateMatrixWorld(true);
   const hit=(origin,dir,limit)=>new THREE.Raycaster(
     new THREE.Vector3(...origin).multiplyScalar(.001),new THREE.Vector3(...dir),0,limit*.001
   ).intersectObject(root,true)[0]?.object.name;
+  // Probe the front face in print coordinates. The openings between the
+  // strokes and inside B and O must still reveal the clear panel.
+  const front=(x,y)=>hit([(x-135)*50/270,166+(198-y)*72/396,140],[0,0,-1],6);
+  for(const [x,y] of [[135,42],[135,73],[135,110],[135,228],[76,295],[202,270],
+    [36,369],[73,366],[95,372],[151,370],[227,370]])
+    assert.equal(front(x,y),'Display',`Front print at ${x},${y}`);
+  for(const [x,y] of [[104,44],[70,127],[200,127],[135,175],[114,358],[114,380],[171,370]])
+    assert.equal(front(x,y),'Cover',`Clear panel at ${x},${y}`);
   const top=(x,z)=>hit([x,320,z],[0,-1,0],48);
   const seam=(x,side)=>hit([x,67.8,side*141],[0,0,-side],22);
   const body='Housing and spools';
@@ -97,7 +105,7 @@ for(const [i,row] of rows.entries()){
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.root.children.length,4);
   if(['x4','ht'].includes(row.variant))checkClosedDryer(model.root,row.variant);
-  if(row.id==='eibos-polyphemus')checkPolyphemusPorts(model.root);
+  if(row.id==='eibos-polyphemus')checkPolyphemusPanels(model.root);
   if(row.id==='drywise-v15'){
     assert.match(container.textContent,/右側に100 mm/);
     assert.doesNotMatch(container.textContent,/ふたを開ける/);

@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1416533,
-      "sha256": "e97ff3fbcc61965d792ed2c60031dccc38a8e0400f197acbddfeb33ed296a92d"
+      "sha256": "4308626368195c5aaca313a8e1ee2b4dc7929e9620da6c02baacd564ef3284ac"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2305,8 +2305,8 @@
     },
     {
       "path": "scripts/test_layout_dryers.mjs",
-      "bytes": 10054,
-      "sha256": "857f8a6dcf633b5e6929643467e3d2d96d7fcd8988974180f7944373e777b83f"
+      "bytes": 10631,
+      "sha256": "4ebb5a339a97cce4e8a4d0f19f525615577598693eca5fd95b1605120badb9c5"
     },
     {
       "path": "scripts/test_layout_edit_commands.mjs",
@@ -6266,12 +6266,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10809,
-      "sha256": "21830954f5dc8d60340bcea6833394352aa303cc9e9c483f5fe2c74b90357a4d"
+      "sha256": "4a33b000355f434d803a274417b25318dfc99368d408ec4da669c4249af400fa"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 56230,
-      "sha256": "dfc35010913bf028eb4fabfb8fbf78463e2156e5c98b43f7670de4dab680db8d"
+      "sha256": "4d0ed530d7af6e81d10c22f96fa420d70d905bfc2ac8083f9b56db02fe4051dd"
     },
     {
       "path": "site/layout/layout-bambu.mjs",
@@ -6340,8 +6340,8 @@
     },
     {
       "path": "site/layout/layout-dryers.mjs",
-      "bytes": 26155,
-      "sha256": "e954c86af0d704fcb628120cc10e1ff99bdc5395db4bd3ce9be735a2156ab9ea"
+      "bytes": 29026,
+      "sha256": "a295a6a52665efccf014e4e7950a92e8f716774f45fa4be3dfe11ef211c321dc"
     },
     {
       "path": "site/layout/layout-equipment-mesh.mjs",
@@ -6401,7 +6401,7 @@
     {
       "path": "site/layout/layout-machine-loader.mjs",
       "bytes": 7982,
-      "sha256": "844a94714d7b71d0651cb0fea73956b17345e83bf2bc354c9cfb36746e9d1e1f"
+      "sha256": "88ac9faa4cd3089204315e40eed6ad6e2a11230f004a5289c33899a5bea541f8"
     },
     {
       "path": "site/layout/layout-model-parts.mjs",
@@ -6496,7 +6496,7 @@
     {
       "path": "site/layout/layout-renderer.mjs",
       "bytes": 108385,
-      "sha256": "92835db4435f67a61b3fb7de3d758f5f56ed5f3a8d0134fd94630957db1b794c"
+      "sha256": "c67b5cc862f86242b22acc55221de473586ea35bad256c7a3685e3a216431a96"
     },
     {
       "path": "site/layout/layout-room-editor.css",

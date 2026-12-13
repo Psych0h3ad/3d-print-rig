@@ -1,6 +1,6 @@
 import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=c890aaf1d9696e4ce77c';
 import {createBambuModel} from './layout-bambu.mjs?v=d0386d23b64b21e834e3';
-import {createDryerModel} from './layout-dryers.mjs?v=e954c86af0d704fcb628';
+import {createDryerModel} from './layout-dryers.mjs?v=a295a6a52665efccf014';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=377461bcfcbb18ea128e';

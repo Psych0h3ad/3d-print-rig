@@ -532,14 +532,66 @@ export function createDryerModel(T,row){
       }
     }
     box(white,0,35,137,64,.42,.2,lcd);
-    // Front print follows the clear sheet.
-    mark('EIBOS',-17.6,151,136.1,black,1.1);
-    for(const [y,r] of [[171,10],[181,15],[193,9]]){
-      const arc=new T.TorusGeometry(r,1.7,5,32);
-      arc.scale(1,.55,.12);add(arc,black,0,y,136.12);
+    // The front print is flat on the clear panel. Draw in a 270 × 396
+    // design grid with negative Y below the top, then scale to the panel.
+    const shapes=[];
+    function outline(x,y,owner){
+      const path=owner?new T.Path():new T.Shape();
+      (owner?owner.holes:shapes).push(path);
+      path.moveTo(x,y);
+      return path;
     }
-    box(black,0,185,136.1,44,3,.5);
-    box(black,0,161,136.1,4,6,.5);
+    const crown=outline(61,-60);
+    crown.lineTo(61,-33).bezierCurveTo(61,-10,96,0,135,0)
+      .bezierCurveTo(174,0,209,-10,209,-33).lineTo(209,-60).lineTo(178,-60)
+      .lineTo(178,-34).quadraticCurveTo(178,-22,151,-21)
+      .lineTo(151,-60).lineTo(119,-60).lineTo(119,-21)
+      .quadraticCurveTo(92,-22,92,-34).lineTo(92,-60).closePath();
+    outline(11,-65).lineTo(259,-65).quadraticCurveTo(135,-103,11,-65);
+    const frame=outline(1,-84);
+    frame.quadraticCurveTo(135,-96,269,-84)
+      .bezierCurveTo(278,-178,178,-207,135,-140)
+      .bezierCurveTo(92,-207,-8,-178,1,-84);
+    for(const side of [-1,1]){
+      const x=v=>135+v*side;
+      outline(x(13),-113,frame).quadraticCurveTo(x(60),-114,x(105),-109)
+        .bezierCurveTo(x(100),-160,x(31),-168,x(13),-113);
+    }
+    outline(52,-180).quadraticCurveTo(66,-184,83,-181)
+      .bezierCurveTo(19,-210,119,-219,135,-219)
+      .bezierCurveTo(151,-219,251,-210,187,-181)
+      .quadraticCurveTo(204,-184,218,-180)
+      .bezierCurveTo(287,-251,-17,-251,52,-180);
+    outline(64,-230).quadraticCurveTo(77,-237,101,-241)
+      .bezierCurveTo(58,-258,85,-325,139,-243)
+      .bezierCurveTo(133,-325,18,-341,64,-230);
+    outline(164,-242).quadraticCurveTo(187,-239,204,-230)
+      .quadraticCurveTo(234,-284,208,-321).quadraticCurveTo(207,-276,164,-242);
+    // Lettering, including both counters in B and the rounded O.
+    outline(58,-342).lineTo(58,-352).lineTo(38,-352)
+      .quadraticCurveTo(28,-352,27,-364).lineTo(58,-364).lineTo(58,-373)
+      .lineTo(27,-373).quadraticCurveTo(28,-386,38,-386)
+      .lineTo(58,-386).lineTo(58,-396).lineTo(38,-396)
+      .bezierCurveTo(6,-396,6,-342,38,-342).closePath();
+    outline(67,-342).lineTo(79,-342).lineTo(79,-396).lineTo(67,-396).closePath();
+    const letterB=outline(89,-342);
+    letterB.lineTo(120,-342).bezierCurveTo(142,-342,142,-364,131,-369)
+      .bezierCurveTo(143,-374,141,-396,121,-396).lineTo(89,-396).closePath();
+    for(const y of [352,374])
+      outline(101,-y,letterB).lineTo(119,-y).bezierCurveTo(129,-y,129,-y-12,119,-y-12)
+        .lineTo(101,-y-12).closePath();
+    const letterO=outline(171,-341);
+    letterO.bezierCurveTo(207,-341,207,-397,171,-397)
+      .bezierCurveTo(135,-397,135,-341,171,-341);
+    outline(171,-351,letterO).bezierCurveTo(191,-351,191,-387,171,-387)
+      .bezierCurveTo(151,-387,151,-351,171,-351);
+    outline(253,-342).lineTo(253,-352).lineTo(224,-352)
+      .bezierCurveTo(215,-352,215,-363,224,-363).lineTo(238,-363)
+      .bezierCurveTo(261,-363,261,-396,239,-396).lineTo(207,-396)
+      .lineTo(207,-386).lineTo(237,-386).bezierCurveTo(246,-386,246,-374,237,-374)
+      .lineTo(223,-374).bezierCurveTo(200,-374,200,-342,223,-342).closePath();
+    const ink=new T.ShapeGeometry(shapes,20).translate(-135,198,0).scale(50/270,72/396,1);
+    add(ink,0x08080a,0,166,135.84,lcd);
   }
   for(const [name,{p,n,c,i}] of batches){
     const geo=new T.BufferGeometry();
