@@ -1,4 +1,4 @@
-import {openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712d2';
+import {openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd901';
 
 const distance=(p,a,b)=>{
   const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;

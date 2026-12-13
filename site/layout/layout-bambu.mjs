@@ -30,9 +30,10 @@ export const BAMBU=Object.freeze([
   ['ams-2-pro','AMS 2 Pro',372,280,226,'https://store.bblcdn.com/s3/default/02bc9c24b207476a9608a314b8039509/AMS_2_Pro-EN.pdf'],
   ['ams-3p','AMS 3P',405,505,425,specs('p3c','faq')],
   ['ams-3h','AMS 3H',480,562,460,specs('h3c','faq')],
+  ['e1','E1 Air Purifier',182,261,345.5,amsManual+'3a9dc502d7c64b20a8391d0c3113fe76.pdf#page=17'],
 ].map(([variant,name,width,depth,height,sourceURL])=>Object.freeze({
   id:'bambu-'+variant,label:'Bambu Lab '+name,variant,family:'bambu',available:true,
-  category:variant.startsWith('ams')?'filament-system':'printer',sourceURL,
+  category:variant==='e1'?'air-purifier':variant.startsWith('ams')?'filament-system':'printer',sourceURL,
   dimensionsMm:Object.freeze({width,depth,height}),
 })));
 export const getBambu=id=>BAMBU.find(row=>row.id===id);
@@ -97,7 +98,13 @@ export function createBambuModel(T,row){
       }
       ctx.restore();
     }
-    if(displayType==='h2'){
+    if(displayType==='e1'){
+      rect(0,0,244,244,'#12181a');
+      text('FDM',144,45,27,fg);
+      text('0',13,165,117,'#434848');text('25',80,165,117,'#2ff982');
+      text('PM2.5',139,211,24,active);
+      for(let j=0;j<3;j++)rect(24+18*j,204-8*j,10,11+8*j,fg);
+    }else if(displayType==='h2'){
       // Original illustration for the H2 control panel, not live readings.
       rect(0,0,486,256,'#0c0e10');
       rect(5,6,48,244,'#181b1f');
@@ -378,7 +385,7 @@ export function createBambuModel(T,row){
   }
   // A stack of rounded horizontal sections, each [y,width,front,rear,radius].
   // The front can sweep back independently of the two side walls.
-  function shell(x,sections,col,finish=polymer,steps=7){
+  function shell(x,sections,col,finish=polymer,steps=7,centerY=null){
     const g=new T.BufferGeometry(),p=[],ids=[],stride=(steps+1)*4;
     for(const [k,[y,w,front,rear,r]] of sections.entries()){
       for(let n=0;n<4;n++)for(let j=0;j<=steps;j++){
@@ -400,6 +407,7 @@ export function createBambuModel(T,row){
       }
     }
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ids);
+    if(centerY!==null)g.rotateX(Math.PI/2).translate(0,centerY,0);
     g.computeVertexNormals();emit(g,col,finish);
   }
   // Sweep an ordered side elevation along X. The end fillets follow the
@@ -1621,7 +1629,51 @@ export function createBambuModel(T,row){
     }
     if(!bank)mark(pro?'AMS 2 PRO':'AMS',w/2-(pro?90:62),cy-6,front-.16,white,1.61);
   }
-  if(key==='ams-lite')lite();
+  function purifier(){
+    // E1 front elevation is the narrow face. The depth includes the inlet.
+    const mid=174.25;
+    function skin(s,z,col){
+      const edge=d=>[z-s*d,W-2*d,170.75-d,d-170.75,26-d];
+      const profile=[[57,W,170.75,-170.75,26]];
+      for(let i=0;i<=8;i++){
+        const a=i*Math.PI/16;
+        const row=edge(20*(1-Math.cos(a)));
+        row[0]=z+s*20*(Math.sin(a)-1);
+        profile.push(row);
+      }
+      shell(0,s>0?profile:profile.reverse(),col,polymer,10,mid);
+    }
+    skin(1,127,0xeeeeec);
+    skin(-1,-112,0x707072);
+    for(const x of [-63,63])for(const z of [-74,80])rod(8,3.5,x,1.75,z,ink,'y',polymer);
+    for(const x of [-52,-27]){
+      rod(7.8,.4,x,H-.3,80,graphite);
+      rod(6.5,.6,x,H-.3,80,grey,'y',polymer);
+    }
+    mark('Bambu Lab E1',-29,44,127.16,graphite,1.32);
+    block(45,45,2,-49,303,128,alloy,metal,10);
+    block(41,41,1.8,-49,303,129.4,black,polymer,8);
+    displayType='e1';
+    emit(new T.PlaneGeometry(35,35).translate(-49,303,130.5),0xffffff,light,[244,0,244]);
+    // Air inlet, recessed grille, outlet, power socket and bus port.
+    const throat=[[56,112],[48,113],[43,115],[39,119],[36,125],[35,130.5],[31,130.5],[31,113]];
+    emit(new T.LatheGeometry(throat.map(a=>new T.Vector2(...a)),48).rotateX(-Math.PI/2).translate(0,227,0),grey);
+    rod(31,2,0,227,-113,steel,'z');
+    for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+      const x=6.4*(i+.5*(j&1)),y=5.54*j;
+      if(x*x+y*y<780)rod(3,.6,x,227+y,-114.2,ink,'z',polymer,6);
+    }
+    block(146,71,3,0,54,-113.5,graphite,polymer,9);
+    block(140,66,2,0,54,-115,black,polymer,7);
+    for(let i=-18;i<=18;i++)block(1.55,62,5,i*3.7,54,-118,grey,polymer,1);
+    block(47,18,3,47,106,-113.5,steel,metal,3);
+    block(24,13,1,57,106,-115,black,polymer,4);
+    for(const x of [51,63])rod(1.5,1,x,106,-116,alloy,'z');
+    block(10,10,1,31,106,-115,ink,polymer);
+    block(44,6,2,-47,103,-113,graphite,polymer,2);
+  }
+  if(key==='e1')purifier();
+  else if(key==='ams-lite')lite();
   else if(key.startsWith('ams'))ams(W,D,H,0,key);
   else if(key.startsWith('a'))bedslinger();
   else if(key.endsWith('-combo')){

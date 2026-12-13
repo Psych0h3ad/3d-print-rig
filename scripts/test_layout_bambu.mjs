@@ -17,7 +17,7 @@ const expected={
   h2s:[492,514,626],h2d:[492,514,626],'h2d-pro':[492,514,626],h2c:[492,514,626],h3c:[493,571,587],
   'p3c-combo':[413,538,935],'h3c-combo':[493,571,1016],
   ams:[368,283,224],'ams-lite':[397,208,342],'ams-2-pro':[372,280,226],
-  'ams-3p':[405,505,425],'ams-3h':[480,562,460],
+  'ams-3p':[405,505,425],'ams-3h':[480,562,460],e1:[182,261,345.5],
 };
 assert.deepEqual(BAMBU.map(m=>m.variant),Object.keys(expected));
 const rows=[...BAMBU,getDryer('bambu-ams-ht')].map(m=>({...m,widthMm:m.dimensionsMm.width,
@@ -196,6 +196,17 @@ for(const row of BAMBU){
     assert(spool.array.some(q=>q>2)&&spool.array.some(q=>q<-.9));
   }
 
+  if(row.variant==='e1'){
+    assert.equal(row.category,'air-purifier');
+    const ray=(x,y,z,d)=>new THREE.Raycaster(new THREE.Vector3(x,y,z).multiplyScalar(.001),new THREE.Vector3(0,0,d));
+    model.root.updateMatrixWorld(true);
+    const probe=(x,y,z,d)=>ray(x,y,z,d).intersectObject(model.root,true)[0].point.z*1000;
+    assert(Math.abs(probe(-49,303,160,-1)-130.5)<.001);
+    assert(Math.abs(probe(0,179,160,-1)-127)<.001);
+    assert(Math.abs(probe(33,227,-160,1)+130.5)<.001);
+    assert(probe(0,227,-160,1)>-115);
+    assert(Math.abs(probe(0,54,-160,1)+120.5)<.001);
+  }
   const parts=model.root.children.length;
   assert(parts>=2&&parts<=4);
   const bounds=new THREE.Box3().setFromObject(model.root);

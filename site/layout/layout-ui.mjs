@@ -1,7 +1,7 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {createBiquVault} from './layout-state.mjs?v=1527b5bfc969559a279e';
+import {createBiquVault} from './layout-state.mjs?v=522fd25de0ebf5b7863e';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=1527b5bfc969559a279e';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=522fd25de0ebf5b7863e';
 import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=883a571a8167daf01199';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
@@ -364,7 +364,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   function openingGroup(key){const group=el('fieldset','layout-opening-group');group.append(copy(el('legend'),key));openingEditor.append(group);return group;}
   function openingSizes(o){return o.type==='vent'?[[150,150],[200,200],[300,300]]:o.type==='window'?[[600,600],[1200,1000],[1800,1200]]:[[800,2100],[900,2100],[1600,2100]];}
   function buildOpeningEditor(){
-    const o=selectedOpening(),key=o?JSON.stringify([o.id,o.type,o.type==='door'?openingMotion(o):null]):'';if(key===openingEditorKey)return;
+    const o=selectedOpening(),key=o?JSON.stringify([o.id,o.type,o.type==='door'?openingMotion(o):!!o.sash]):'';if(key===openingEditorKey)return;
     openingEditorKey=key;
     for(const name of [...fields.keys()])if(name.startsWith('opening-'))fields.delete(name);
     openingEditor.replaceChildren();openingEditor.hidden=!!openingTool||!o;if(!o)return;
@@ -388,6 +388,28 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const poly=state.room.polygonMm,a=poly[current.wallIndex],b=poly[(current.wallIndex+1)%poly.length],offsetMm=(Math.hypot(b[0]-a[0],b[1]-a[1])-current.widthMm)/2;
       if(offsetMm!==current.offsetMm)patchOpening(o.id,{offsetMm});
     });alignActions.append(center,copy(el('p','layout-help'),'layout.openings.dragHelp'));
+    if(o.type==='window'){
+      const group=openingGroup('layout.openings.window'),fields=el('div','layout-opening-fields');
+      const label=el('label','layout-field'),kind=el('select');kind.id='layout-window-type';
+      for(const key of ['fixed','glide']){
+        const option=copy(el('option'),'layout.openings.'+key);option.value=key;kind.append(option);
+      }
+      label.append(copy(el('span'),'layout.openings.windowType'),kind);fields.append(label);group.append(fields);
+      listen(kind,'change',()=>{
+        if(!status.busy&&kind.value!==(selectedOpening()?.sash?'glide':'fixed'))
+          patchOpening(o.id,kind.value==='glide'?{sash:'left',sashOpen:0}:{sash:'fixed'});
+      });
+      if(o.sash){
+        numberField(fields,'layout.openings.sashOpen','opening-sashOpen',{min:0,max:100,unit:'%',action:v=>patchOpening(o.id,{sashOpen:v})});
+        const side=el('select'),direction=el('label','layout-field');side.id='layout-window-slide';
+        for(const key of ['left','right']){
+          const option=copy(el('option'),key==='left'?'layout.openings.slideLeft':'layout.openings.slideRight');
+          option.value=key;side.append(option);
+        }
+        direction.append(copy(el('span'),'layout.openings.slideDirection'),side);group.append(direction);
+        listen(side,'change',()=>{if(!status.busy&&side.value!==selectedOpening()?.sash)patchOpening(o.id,{sash:side.value});});
+      }
+    }
     const sliding=o.type==='door'&&openingMotion(o)==='sliding';
     if(o.type==='door'){
       const motionGroup=openingGroup('layout.openings.motion');
@@ -414,6 +436,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const wall=openingEditor.querySelector('#layout-opening-wall');if(wall)wall.value=String(o.wallIndex);
     const hint=openingEditor.querySelector('#layout-opening-edit-wall-coordinates');if(hint)hint.textContent=openingWallCoordinates(o.wallIndex);
     const hinge=openingEditor.querySelector('#layout-opening-hinge');if(hinge)hinge.value=o.hinge;
+    const kind=openingEditor.querySelector('#layout-window-type');if(kind)kind.value=o.sash?'glide':'fixed';
+    const side=openingEditor.querySelector('#layout-window-slide');
+    if(side){side.value=o.sash;value('opening-sashOpen',o.sashOpen);}
     const motion=openingEditor.querySelector('#layout-opening-motion');if(motion)motion.value=openingMotion(o);
     const direction=openingEditor.querySelector('#layout-opening-slide-direction');if(direction)direction.value=o.slideDirection;
     const heading=openingEditor.querySelector('#layout-opening-title');if(heading)heading.textContent=openingTitle(o);
@@ -566,7 +591,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const accessory=isEquipment(m);
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
-      const alias=m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      const alias=m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
       const text=[label,m.id,alias].join(' '),hit=includes(text)&&visible(accessory?'gear':'printers');
       const item=results.get(m.id);
       if(item){
@@ -739,7 +764,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const printers=(state?.printers||[]).filter(p=>furnitureIds.has(p.attachment?.parentId)||(p.attachment?.parentId===null&&p.attachment.surfaceId==='floor'&&rootIds.has(p.id)));
     return [...furniture,...printers];
   }
-  function isEquipment(m){return ['filament-dryer','filament-system','extruder-cooler'].includes(m?.category);}
+  function isEquipment(m){return ['filament-dryer','filament-system','extruder-cooler','air-purifier'].includes(m?.category);}
   function isAccessory(e){return isEquipment(byMachine.get(e.machineId));}
   function counts(all) {
     const printers=all.filter(e=>'machineId' in e&&!isAccessory(e)).length;
@@ -1016,6 +1041,14 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       for(const rack of targets)vaultSlots(rack,e);
     }
     const printer=byMachine.get(e.machineId);
+    if(printer?.family==='creality'&&byMachine.has('creality-cfs')){
+      const combo=byMachine.get(printer.id+'-cfs');
+      if(printer.boxBase||combo?.boxBase===printer.id){
+        const machineId=printer.boxBase||combo.id;
+        editor.append(button(printer.boxBase?'layout.cfs.takeOff':'layout.cfs.onTop',()=>patchEntity(e,{machineId}),'printer'));
+        if(!printer.boxBase)editor.append(button('layout.cfs.side',()=>emit({type:'add',kind:'printer',machineId:'creality-cfs'}),'plus'));
+      }
+    }
     if(printer?.family==='qidi'&&byMachine.has('qidi-box')){
       const withBox=byMachine.get(printer.id+'-box');
       if(printer.boxBase||withBox?.boxBase===printer.id){
@@ -1069,8 +1102,11 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
-      if(m?.boxBase||m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
+      if(m?.id==='creality-cfs'||(m?.family==='creality'&&m.boxBase))
+        editor.append(copy(el('p','layout-help'),'layout.cfs.notice'));
+      else if(m?.boxBase||m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
         editor.append(copy(el('p','layout-help'),m.id==='qidi-box'||m.boxBase?'layout.qidi.boxNotice':'layout.qidi.coolerNotice'));
+      else if(m?.id==='bambu-e1')editor.append(copy(el('p','layout-help'),'layout.e1.notice'));
       else if(['flashforge','elegoo'].includes(m?.family))
         editor.append(copy(el('p','layout-help'),m.variant==='ad5x'||m.variant==='centauri-carbon'?'layout.sideFeedEstimate':'layout.sideFeed'));
       else if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));

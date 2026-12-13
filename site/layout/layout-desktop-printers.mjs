@@ -28,6 +28,7 @@ export const DESKTOP_PRINTERS=Object.freeze([
   ['k3-4','K3 · 4 spools',600,482,536,260,'https://wiki.creality.com/en/k3-flagship-series/k3/user-manual'],
   // Body only. Standard accessories extend beyond this envelope.
   ['k3','K3',420,482,536,260,'https://store.creality.com/eu/products/creality-k3-3d-printer'],
+  ['cfs','CFS',379,314,276,0,'https://store.creality.com/products/cfs-creality-filament-system','Creality'],
   // Installed display envelopes. AD5X and the original Carbon include
   // estimated extra space for the side reels, display and guide tubes.
   ['ad5x','AD5X',462,402,542,220,'https://www.flashforge.com/products/flashforge-ad5x-3d-printer','Flashforge'],
@@ -40,6 +41,12 @@ export const DESKTOP_PRINTERS=Object.freeze([
   return Object.freeze({variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
     category:plate?'printer':variant==='polar-cooler'?'extruder-cooler':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
 }).flatMap(base=>{
+  if(['k2','k2-pro','k2-plus'].includes(base.variant)){
+    const h=base.dimensionsMm.height-14;
+    return [base,Object.freeze({...base,id:base.id+'-cfs',variant:base.variant+'-cfs',
+      label:base.label+' + CFS',boxBase:base.id,roofMm:h,boxZMm:-28,
+      dimensionsMm:Object.freeze({...base.dimensionsMm,height:h+276})})];
+  }
   // Centre all four feet on the actual glass, behind the lid handle.
   if(!['max4','plus5','q2','q2c'].includes(base.variant))return [base];
   const h=base.dimensionsMm.height-(base.variant==='max4'?3:15);
@@ -57,8 +64,10 @@ export function createDesktopPrinter(T,row){
   if(!spec||spec.variant!==row.variant)throw new RangeError('Unknown Layout model');
   if(spec.boxBase){
     const base=createDesktopPrinter(T,getDesktopPrinter(spec.boxBase));
-    const box=createDesktopPrinter(T,getDesktopPrinter('qidi-box'));
-    box.position.set(0,spec.roofMm*.001,spec.boxZMm*.001);
+    const box=createDesktopPrinter(T,getDesktopPrinter(spec.family==='creality'?'creality-cfs':'qidi-box'));
+    // CFS pads sit at the exact Float32 height of the glass vertices.
+    const lid=spec.roofMm*.001;
+    box.position.set(0,spec.family==='creality'?Math.fround(lid):lid,spec.boxZMm*.001);
     base.name=spec.label;
     base.add(box);
     return base;
@@ -126,7 +135,15 @@ export function createDesktopPrinter(T,row){
       c.fillText(text,w/2,y+25,w-3);
     }
     c.fillStyle='#10151b';c.fillRect(0,0,488,246);
-    if(spec.family==='elegoo'||spec.family==='flashforge'){
+    if(k==='cfs'){
+      c.fillStyle='#232427';c.fillRect(319,0,4,246);
+      c.fillStyle='#9ae848';c.fillRect(22,49,18,50);c.beginPath();c.arc(31,91,17,0,2*pi);c.fill();
+      c.beginPath();c.moveTo(31,144);c.lineTo(51,190);c.quadraticCurveTo(31,233,11,190);c.fill();
+      c.fillStyle='#fafbfd';c.font='92px monospace';c.textAlign='left';
+      c.fillText('25',72,102);c.fillText('28',72,214);
+      c.font='49px sans-serif';c.fillText('°C',199,96);c.fillText('%',199,209);
+      c.font='119px monospace';c.fillText('1',360,165);
+    }else if(spec.family==='elegoo'||spec.family==='flashforge'){
       const cc=spec.family==='elegoo';
       c.fillStyle='#181b1e';c.fillRect(0,0,488,246);
       c.fillStyle='#eff3f4';c.textAlign='left';c.font='bold 21px Arial';
@@ -1236,6 +1253,104 @@ export function createDesktopPrinter(T,row){
   // Closed QIDI BOX. The opaque case rises to the rear hinge. Its lid has
   // planar returns and a front slider. The four spools illustrate capacity.
   // https://wiki.qidi3d.com/en/QIDIBOX/basic-function
+  function cfs(){
+    // Closed CFS. Raised plinth leaves the printer's lid handle in place.
+    const ash=0x77797f,trim=0x393b40,tint=0x535968;
+    for(const s of sides){
+      for(const z of [-101,101]){
+        block(48,5,29,s*123,2.5,z,black,polymer,6,'y');
+        block(54,12,34,s*123,11,z,trim,polymer,7,'y');
+      }
+      block(13,79,245,s*176,81.5,-1.5,ash,polymer,6);
+      block(7,3,291,s*179,122,-1,black,polymer,1);
+      block(6,23,39,s*185.5,107,108,slate,metal,5,'x');
+      rod(6,2,s*188.5,109,115,silver,'x');
+      rod(3.1,2.2,s*188.3,109,115,black,'x',polymer,6);
+      for(const z of [-119,77])rod(2.5,1,s*182.6,100,z,steel,'x');
+    }
+    // Continuous rolled shoulders under the tray, and a deep front recess.
+    block(315,17,245,0,25.5,-1.5,ash,polymer,8);
+    for(const s of sides){
+      const arc=[];
+      for(let j=0;j<=12;j++){
+        const a=j*pi/24;
+        arc.push([s*(157.5+25*Math.sin(a)),42-25*Math.cos(a)]);
+      }
+      polygon([...arc,[s*157.5,42]],245,0,0,-1.5,ash);
+    }
+    block(365,104,22,0,69,-134.5,ash,polymer,23);
+    block(365,104,17,0,69,129.5,trim,polymer,23);
+    rim(0,69,365,104,23,138,0,69,365,104,23,151,ash);
+    rim(0,69,365,104,23,151,0,69,361,100,21,153,steel,metal);
+    rim(0,69,361,100,21,153,0,69,335,78,10,153,ash);
+    rim(0,69,335,78,10,153,0,62,305,56,9,138.1,black);
+    block(59,28,2,0,62,139,pitch,polymer,2);
+    emit(new T.PlaneGeometry(53,25).translate(0,62,140.15),0xffffff,light,[486,0,244]);
+    block(256,18,16,0,111,147.4,black,polymer,6);
+    block(246,17,2,0,111,155.6,0x60646b,metal,5);
+    for(const x of [-78,-26,26,78])rod(1.38,1,x,111,156.5,0xbfffe3,'z',light);
+    // Four independent paths, spools and feeder tabs under the hood.
+    for(let i=0;i<4;i++){
+      const x=(i-1.5)*81,y=149,z=-7;
+      const color=[0x8df447,0xffcf32,0xe2e7f1,0xff842e][i];
+      const ring=(points,c,finish)=>emit(new T.LatheGeometry(points.map(([r,u])=>new T.Vector2(r,u)),40)
+        .rotateZ(-pi/2).translate(x,y,z),c,finish);
+      const layers=[[28,-32],[90,-32]];
+      for(let j=0;j<22;j++)layers.push([91,-31+j*2.9],[90,-29.65+j*2.9]);
+      ring([...layers,[90,32],[28,32],[28,-32]],color,polymer);
+      for(const s of sides){
+        const a=s*34;
+        ring([[33,a-2],[99,a-2],[100,a-1],[100,a+1],[99,a+2],[33,a+2],[33,a-2]],steel,glass);
+        ring([[26,a-2],[33,a-2],[33,a+2],[26,a+2],[26,a-2]],slate,polymer);
+        rod(7,68,x,50,z+s*46,black,'x',polymer);
+      }
+      block(69,30,21,x,106,109,coal,polymer,4);
+      block(12,22,9,x,132,111,slate,polymer,2);
+      block(14,4,11,x,144,111,black,polymer,1.5);
+      rod(2.6,1,x,144,116.5,steel,'z');
+      for(let j=0;j<4;j++)block(2,33,1.5,x+16+j*5,74,-146,black,polymer,1);
+      rod(7.5,7,x,71,-149,black,'z',polymer);
+      rod(5,5,x,71,-154.5,steel,'z');
+      rod(2.6,1,x,71,-156.47,pitch,'z',polymer);
+    }
+    // The smoke cover runs from the near-vertical nose over the reels
+    // into a flat crown. The two end returns follow that same profile.
+    const curve=[[145,121],[143,157]];
+    for(let i=1;i<=24;i++){
+      const a=i*pi/48;
+      curve.push([14+129*Math.cos(a),157+119*Math.sin(a)]);
+    }
+    curve.push([-105,276]);
+    for(let i=1;i<=10;i++){
+      const a=i*pi/20;
+      curve.push([-105-34*Math.sin(a),242+34*Math.cos(a)]);
+    }
+    curve.push([-144,121]);
+    const p=[],idx=[];
+    curve.forEach(([z,y],j)=>{
+      for(const s of sides)p.push(s*172,y,z);
+      const b=2*j;
+      if(j)idx.push(b-2,b-1,b,b-1,b+1,b);
+    });
+    const hood=new T.BufferGeometry();
+    hood.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    hood.setIndex(idx);hood.computeVertexNormals();emit(hood,tint,glass);
+    for(const s of sides){
+      const pane=new T.ShapeGeometry(new T.Shape(curve.map(([z,y])=>new T.Vector2(-s*z,y))));
+      emit(pane.rotateY(s*pi/2).translate(s*172,0,0),tint,glass);
+      const edge=new T.CurvePath();
+      for(let i=1;i<curve.length;i++){
+        const at=j=>vec(s*171,curve[j][1]-1.5,curve[j][0]);
+        edge.add(new T.LineCurve3(at(i-1),at(i)));
+      }
+      emit(new T.TubeGeometry(edge,64,1.5,6),slate,metal);
+      rod(7,48,s*117,122,-142,trim,'x',polymer);
+    }
+    block(331,4,44,0,273,-77,slate,metal,4,'y');
+    block(349,3,10,0,121,141,trim,polymer);
+    label('CREALITY  CFS',0,150,144.4,104,14,white,0,.055);
+    root.userData.rollCenter=[0,.149,-.007];
+  }
   function box(){
     const satin=0xc9c9cc,trim=0x454650,clear=0x323342;
     const outline=[[-148,5],[150,5],[150,74],[141,85],[141,97],[-148,207]];
@@ -1710,7 +1825,8 @@ export function createDesktopPrinter(T,row){
     feet();back();chamber();
     if(se)openFrame();
     else{sidesAndRoof(front-(k3?20:k2Shell?17:q1||creality||legacyX?10:19));facade();}
-  }else if(k==='box')box();
+  }else if(k==='cfs')cfs();
+  else if(k==='box')box();
   else if(k==='polar-cooler')polarCooler();
   else throw new RangeError('Missing Layout equipment geometry');
   for(const [key,{p,n,i,c,uv}] of batches){
@@ -1721,14 +1837,14 @@ export function createDesktopPrinter(T,row){
     const glazed=key===glass,isMetal=key===metal;
     const mat=key===light?new T.MeshBasicMaterial({vertexColors:true,map:atlas(),alphaTest:.32,toneMapped:false}):
       new T.MeshStandardMaterial({vertexColors:true,roughness:glazed?.16:isMetal?.34:.5,metalness:isMetal?.43:.07,
-        transparent:glazed,opacity:glazed?(!plate?.45:legacyX?.49:k3?.36:creality||five?.62:.54):1,depthWrite:!glazed});
+        transparent:glazed,opacity:glazed?(k==='cfs'?.33:!plate?.45:legacyX?.49:k3?.36:creality||five?.62:.54):1,depthWrite:!glazed});
     if(key!==light){
       // The reflections share the scene's up direction. Case coordinates keep
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
       const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':'')+(reels?'-reels':'');
-      if((k2Shell||q3)&&glazed){
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(reels?'-reels':'');
+      if((k2Shell||q3||k==='cfs')&&glazed){
         // The export pass clones transparent materials after rendering the
         // opaque parts. Three's default copy omits the two shading hooks.
         mat.clone=function(){
@@ -1805,7 +1921,15 @@ export function createDesktopPrinter(T,row){
           outgoingLight+=tint*(.022*windowLight+.014*rimLight+.026*fresnel)*occlusion;
         `;
         shader.fragmentShader=surface+shader.fragmentShader.replace('#include <opaque_fragment>',
-          lighting+finish+(reels&&key===polymer?`
+          lighting+finish+(k==='cfs'&&key===polymer?`
+            // Resolve the turns on the four windings only at close range.
+            float r=length(rigPoint.yz-vec2(.149,-.007));
+            float lane=mod(rigPoint.x,.081)-.0405;
+            float turns=lane/.0029;
+            float groove=1.-smoothstep(.32,.9,fwidth(rigPoint.x)/.0029);
+            if(r>.089&&r<.092&&abs(lane)<.0321)
+              outgoingLight*=1.+groove*(.23*cos(6.283185*(turns-.31))-.035);
+          `:'')+(reels&&key===polymer?`
             // Filter narrow turns before they alias at room scale.
             float chroma=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
             float turns=rigPoint.x*490.;

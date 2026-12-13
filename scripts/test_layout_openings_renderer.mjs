@@ -59,6 +59,30 @@ function rayHits(root,f,offset,height){
 }
 // Independent hole samples and physical slab datums, in both polygon windings
 // and on diagonal walls. No wall material is hidden to fake an aperture.
+for(const reversed of [false,true])for(const sash of ['left','right'])for(const sashOpen of [0,43.5,100]){
+  const o={...windowOpening(),sash,sashOpen},polygonMm=[[0,0],[3600,2700],[0,3900]];
+  if(reversed)polygonMm.reverse();
+  const room={...roomBase,polygonMm,openings:[o]},f=openingFrame(room,o);
+  assert.deepEqual(openingProblems(room),[]);
+  const surfaces=createLayoutSurfaces(),owner=createLayoutOpeningRenderer({surfaces});
+  const wall=owner.makeWall(room,0,surfaces.finish('linen'));checkNormals(wall);
+  const glass=meshes(wall,'window-glass'),paths=openingPlanPrimitives(room).filter(p=>p.role==='window-line');
+  assert.equal(glass.length,2);assert.equal(paths.length,4);assert.equal(meshes(wall,'window-trim').length,2);
+  for(const [i,pane] of glass.entries()){
+    const center=wallLocal(f,pane.position),at=sash==='left'?0:547.5;
+    const offset=i?547.5-at+(2*at-547.5)*sashOpen/100:at;
+    near(center[0],35+offset+291.25);near(center[2],i?-13:-37);
+    for(const line of paths.slice(2*i,2*i+2)){
+      const z=line.pointsMm.map(([x,y])=>wallLocal(f,new THREE.Vector3(x*.001,0,y*.001)));
+      near(z[0][0],35+offset);near(z[1][0],35+offset+582.5);
+    }
+    for(const p of triangles(pane).flat()){
+      const depth=wallLocal(f,p)[2];assert(depth>=-41&&depth<=-9);
+    }
+  }
+  owner.dispose();surfaces.dispose();
+}
+passed.push('Sliding windows on both tracks and winding orders, shared plan extents and mesh normals');
 for(const reversed of [false,true])for(const diagonal of [false,true]){
   const polygon=roomBase.polygonMm.map(([x,z])=>diagonal?[x*.8-z*.6,x*.6+z*.8]:[x,z]);if(reversed)polygon.reverse();
   const room=withOpenings({...roomBase,polygonMm:polygon}),surfaces=createLayoutSurfaces(),owner=createLayoutOpeningRenderer({surfaces});assert.deepEqual(openingProblems(room),[]);
