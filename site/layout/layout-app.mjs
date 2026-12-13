@@ -1,5 +1,5 @@
 import {getStation} from './layout-stations.mjs?v=883a571a8167daf01199';
-import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=c890aaf1d9696e4ce77c';
+import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=63be93efe4677edaeaad';
 import {BAMBU} from './layout-bambu.mjs?v=d0386d23b64b21e834e3';
 import {DRYERS} from './layout-dryers.mjs?v=2c61162955d9149a492f';
 import {getBqDry} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';
@@ -359,7 +359,7 @@ async function toggleDetail(id){
   let asset;
   try{
     message(()=>t('layout.details_loading',{name:row.label}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=83089062942d4d06beaf');
+    const loader=await import('./layout-machine-loader.mjs?v=72d30f056acb99ed907f');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
@@ -385,7 +385,7 @@ async function render(){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=83089062942d4d06beaf')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan?undefined:(await import('./layout-machine-loader.mjs?v=72d30f056acb99ed907f')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -643,7 +643,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=a031da7ca0c5693686f7');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=ff3e6c7d17b4580fcd1d');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
