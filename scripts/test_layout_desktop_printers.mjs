@@ -15,6 +15,8 @@ const expected={
   'x-smart-3':[370,362,397],box:[357,300,234],'polar-cooler':[234,92,214],
   k2:[404,436,545],'k2-pro':[445,477,573],'k2-plus':[495,515,640],
   'k2-se':[355,355,482],'k2-se-4c':[355,355,715],k3:[420,482,536],
+  ad5x:[462,402,542],'creator-5':[520,443,710],'creator-5-pro':[520,425,722],
+  'centauri-carbon':[496,442,490],'centauri-carbon-2-combo':[500,480,743],
 };
 assert.deepEqual(DESKTOP_PRINTERS.map(m=>m.variant),Object.keys(expected));
 const rows=DESKTOP_PRINTERS.map(m=>({...m,widthMm:m.dimensionsMm.width,
@@ -29,7 +31,8 @@ for(const row of DESKTOP_PRINTERS){
   const chooser=container.querySelector('#layout-'+row.family);
   assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>m.family===row.family).map(m=>m.id));
   assert.equal(row.id,row.family+'-'+row.variant);
-  assert.equal(row.family,row.variant.startsWith('k')?'creality':'qidi');
+  const flash=['ad5x','creator-5','creator-5-pro'].includes(row.variant),elegoo=row.variant.startsWith('centauri-');
+  assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')?'creality':'qidi');
   const [width,depth,height]=expected[row.variant];
   assert.deepEqual(row.dimensionsMm,{width,depth,height});
   assert.equal(new URL(row.sourceURL).protocol,'https:');
@@ -54,7 +57,7 @@ for(const row of DESKTOP_PRINTERS){
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.source.category,row.category);
   const {frontPane,toolCenter,panelCenter,rollCenter}=model.root.userData;
-  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se'));
+  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se')&&!['ad5x','creator-5'].includes(row.variant));
   assert.equal(!!toolCenter,row.category==='printer');
   assert.equal(!!panelCenter,row.category==='printer');
   assert.equal(!!rollCenter,row.category==='filament-system');
@@ -77,6 +80,19 @@ for(const row of DESKTOP_PRINTERS){
     assert(hit,row.id+' missing '+batch+' at '+origin);
     return hit.point.multiplyScalar(1000);
   };
+  if(flash||elegoo){
+    const cc1=row.variant==='centauri-carbon',ad=row.variant==='ad5x';
+    const offsets=cc1?[0]:[ad?-101:-108,ad?101:108];
+    for(const y of cc1?[169]:ad?[137,346]:elegoo?[137,353]:[129,345])for(const z of offsets){
+      const center=surface('Housing',[width/2+10,y+.2,z],[-1,0,0]);
+      assert(center.x>=width/2-.001,row.id+' reel hub');
+    }
+    if(!cc1){
+      const cap=row.variant==='creator-5-pro'||elegoo;
+      const top=new THREE.Raycaster(new THREE.Vector3(-.03,height*.001+.01,.01),new THREE.Vector3(0,-1,0),0,.03);
+      assert.equal(top.intersectObject(model.root,true).some(hit=>hit.object.name==='Glazing'),cap);
+    }
+  }
   if(row.variant==='q2'){
     // Read the actual metal mitres from the front. The inner lip projects
     // towards the viewer on both uprights and the cross rails.

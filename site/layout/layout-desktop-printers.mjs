@@ -25,8 +25,15 @@ export const DESKTOP_PRINTERS=Object.freeze([
   ['k2-se-4c','K2 SE 4C',355,355,715,220,'https://www.creality.com/products/k2-se'],
   // Body only. Standard accessories extend beyond this envelope.
   ['k3','K3',420,482,536,260,'https://store.creality.com/eu/products/creality-k3-3d-printer'],
-].map(([variant,name,width,depth,height,plate,sourceURL])=>{
-  const brand=variant.startsWith('k')?'Creality':'QIDI',family=brand.toLowerCase();
+  // Installed display envelopes. AD5X and the original Carbon include
+  // estimated extra space for the side reels, display and guide tubes.
+  ['ad5x','AD5X',462,402,542,220,'https://www.flashforge.com/products/flashforge-ad5x-3d-printer','Flashforge'],
+  ['creator-5','Creator 5',520,443,710,256,'https://www.flashforge.com/products/flashforge-creator-5','Flashforge'],
+  ['creator-5-pro','Creator 5 Pro',520,425,722,256,'https://www.flashforge.com/products/flashforge-creator-5-pro','Flashforge'],
+  ['centauri-carbon','Centauri Carbon',496,442,490,256,'https://www.elegoo.com/products/centauri-carbon','ELEGOO'],
+  ['centauri-carbon-2-combo','Centauri Carbon 2 Combo',500,480,743,256,'https://www.elegoo.com/products/centauri-carbon-2-combo','ELEGOO'],
+].map(([variant,name,width,depth,height,plate,sourceURL,make])=>{
+  const brand=make??(variant.startsWith('k')?'Creality':'QIDI'),family=brand.toLowerCase();
   return Object.freeze({variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
     category:plate?'printer':variant==='polar-cooler'?'extruder-cooler':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
 }));
@@ -62,7 +69,25 @@ export function createDesktopPrinter(T,row){
       c.fillText(text,w/2,y+25,w-3);
     }
     c.fillStyle='#10151b';c.fillRect(0,0,488,246);
-    if(creality){
+    if(spec.family==='elegoo'||spec.family==='flashforge'){
+      const cc=spec.family==='elegoo';
+      c.fillStyle='#181b1e';c.fillRect(0,0,488,246);
+      c.fillStyle='#eff3f4';c.textAlign='left';c.font='bold 21px Arial';
+      c.fillText(name,18,31);
+      for(let i=0;i<6;i++){
+        const x=18+(i%3)*103,y=49+Math.floor(i/3)*87;
+        c.fillStyle='#2b3035';c.fillRect(x,y,94,78);
+        c.fillStyle=cc?'#70e488':i%2?'#ff963e':'#45b5f5';
+        c.beginPath();c.arc(x+46,y+30,13,0,2*pi);c.fill();
+        c.fillStyle='white';c.font='15px Arial';c.textAlign='center';
+        c.fillText(['Print','Filament','Control','Level','Speed','Setup'][i],x+46,y+64);
+      }
+      for(let i=0;i<4;i++){
+        c.fillStyle=['#96defc','#f9b760','#c9e29c','#c2c9d3'][i];
+        c.fillRect(352,57+i*41,17,17);
+        c.fillStyle='white';c.font='19px Arial';c.fillText('25 °C',421,72+i*41);
+      }
+    }else if(creality){
       c.fillStyle='#86c734';c.beginPath();
       for(const p of [[244,40],[306,148],[244,125],[182,148]])c.lineTo(...p);
       c.fill();c.fillStyle='#10151b';c.beginPath();
@@ -1075,7 +1100,242 @@ export function createDesktopPrinter(T,row){
     for(const [radius,y,h,col] of [[8,203,2,coal],[5,205,2,slate],[3.4,209.5,7,black],[4,208,1,coal],[3.7,211,1,coal],[3,213.5,1,pitch]])
       rod(radius,h,99,y,3,col,'y',polymer);
   }
-  if(plate){
+  // Freestanding printers with right-hand reels. The chassis is offset within
+  // the overall layout footprint, including the reel hubs and tubing above it.
+  function sideFeedMachine(){
+    const ad=k==='ad5x',cc=spec.family==='elegoo',combo=k==='centauri-carbon-2-combo';
+    const hood=k==='creator-5-pro',creator=!cc&&!ad,closed=cc||hood;
+    const width=cc?398:ad?363:hood?442:436,roof=cc?(combo?481:474):ad?413:463;
+    const back=R+6,nose=cc?F-38:ad?F-39:F-21;
+    const l=-half,r=l+width,c=(l+r)/2,z=(nose+back)/2,d=nose-back;
+    const graphite=0x383940,skin=cc?(combo?0x797b7d:0x525358):ad?0x696a70:0xbfc0c1;
+    const cap=cc?0x48494d:skin,frame=cc?0x222328:hood?0x45464d:skin;
+    const shoe=ad?7:11,base=cc?67:ad?42:44,bar=cc?47:ad?36:54,post=cc?25:ad?33:37;
+    const caseH=roof-shoe,bay=roof-bar-base,center=base+bay/2,opening=width-post*2;
+    const toolX=c+(ad?0:cc?74:90),toolY=roof-bar-39;
+    const screw=(x,y,face)=>{rod(2.3,.9,x,y,face,black,'z');rod(1.1,1,x,y,face,grey,'z');};
+    for(const x of [l+22,r-22])for(const f of [back+21,nose-21]){
+      rod(13,shoe,x,shoe/2,f,pitch,'y',polymer,20);
+      rod(14,3,x,shoe-1.5,f,graphite,'y');
+    }
+    // Folded front rails, a recessed build chamber and two return panels.
+    block(width-6,base-shoe-4,d-8,c,(base+shoe)/2,z,coal,metal,6,'y');
+    block(width-6,caseH-3,7,c,shoe+caseH/2,back+3.5,graphite,metal,4);
+    for(const s of sides){
+      const edge=s===1?r:l,x=edge-s*post/2;
+      block(post,caseH,31,x,shoe+caseH/2,nose-15.5,skin,metal,cc?6:3,'y');
+      block(post-3,caseH-9,23,x,shoe+caseH/2,back+12,coal,metal,3,'y');
+      block(6,caseH-8,12,edge-s*(post-2),shoe+caseH/2,nose-23,black,metal);
+      for(const sign of sides){
+        const y=sign===1?roof-13:base-10;
+        block(14,19,d-36,edge-s*13,y,z-3,frame,metal);
+      }
+      if(closed||s===1){
+        block(5,caseH-1,d-27,edge-s*3,shoe+caseH/2,z-12,cc?cap:hood?graphite:slate,metal,3,'x');
+        for(const y of [base+6,roof-45])block(.7,1.3,d-45,edge-s*.48,y,z-11,pitch);
+        for(let i=0;i<12;i++)block(.8,2.1,57,edge-s*.45,base+28+i*5,back+63,black);
+      }
+      for(const y of [base+25,roof-63]){
+        screw(x,y,nose-.8);
+        if(ad)for(let i=1;i<=4;i++)rod(1.7,1,x+s*8,y-17+6*i,nose-.3,black,'z');
+      }
+    }
+    block(opening+7,base-shoe,26,c,(base+shoe)/2,nose-14,skin,metal,2);
+    block(opening+7,bar,26,c,roof-bar/2,nose-14,skin,metal,2);
+    block(opening-4,1,d-42,c,base-1,z-5,black);
+    if(!closed){
+      block(opening+2,13,13,c,roof-bar+2,nose-24,graphite);
+      for(let i=0;i<6;i++)block(35,1,3,c+i*40-100,base-7,nose-2,grey);
+    }
+    const bed=base+41;
+    block(plate+8,19,plate+8,c,bed-11,z,graphite,metal,6,'y');
+    block(plate+5,3,plate+6,c,bed,z,0xa99468,metal,4,'y');
+    block(plate*.24,2,8,c,bed,z+plate/2+4,0xbba473,metal);
+    for(const dx of [-1,1]){
+      rod(5,bay,c+dx*plate*.47,center,back+30,silver,'y');
+      block(12,16,d-45,c+dx*(width/2-26),toolY,z,steel,metal);
+      block(16,bay,12,c+dx*58,center,back+14,black);
+    }
+    block(width-51,18,19,c,toolY,z+14,grey,metal);
+    block(width-51,4,6,c,toolY+2,z+25,black);
+    block(57,72,47,toolX,toolY,z+44,ad?0xf5f2ec:creator?steel:coal,polymer,7);
+    rod(18,4,toolX,toolY+7,z+68,black,'z',polymer,24);
+    rod(12,5,toolX,toolY+7,z+68,slate,'z',polymer,24);
+    block(32,16,28,toolX,toolY-39,z+44,graphite,metal,3);
+    rod(3,7,toolX,toolY-49,z+44,0xc89942);
+    root.userData.toolCenter=[toolX*.001,toolY*.001,(z+70)*.001];
+    if(creator)for(let i=0;i<3;i++){
+      const x=c-111+73*i;
+      block(55,66,54,x,toolY,back+55,slate,polymer,5);
+      block(47,31,5,x,toolY+9,back+84,steel,metal);
+      rod(4,9,x,toolY-37,back+55,0xc89942);
+    }
+    for(const y of [base+67,roof-100]){
+      fan(c+96,y,back+9,37);
+      for(let j=-5;j<=5;j++)block(78,2.8,2,c+96,y+j*6,back-1,black);
+    }
+    block(52,27,6,c-113,base-19,R+3,black,polymer,2);
+    block(11,17,3,c-97,base-19,R+1.6,0x9e3d2b);
+    for(let j=-6;j<=6;j++)block(2,17,2,c+55+j*6,base-20,back-1,pitch);
+
+    if(closed){
+      const face=nose-3;
+      rim(c,center,opening+3,bay+3,4,nose-.4,c,center,opening-15,bay-13,4,face-3,coal);
+      const starts=new Map([...batches].map(([key,b])=>[key,b.p.length/3]));
+      const door={pivot:[(c-opening/2)*.001,0,face*.001],spans:{}};
+      block(opening-6,bay-6,2.8,c,center,face,smoke,glass,3);
+      for(const s of sides){
+        block(11,bay-4,4,c+s*(opening/2-7),center,face,black);
+        block(opening-12,12,4,c,center+s*(bay/2-7),face,black);
+        block(9,22,8,c-opening/2+6,center+s*bay*.38,face+2,coal,metal);
+      }
+      const grip=c+opening/2-19;
+      block(21,82,12,grip,center,face+7,graphite,metal,6);
+      block(13,77,6,grip,center,face+15,hood?silver:grey,metal,5);
+      if(cc){
+        for(let i=0;i<17;i++){
+          const line=new T.BoxGeometry(16,1.7,.45).rotateZ(.8);
+          emit(line.translate(grip,base+22+i*6.1,face+1.7),steel);
+        }
+        label(combo?'Centauri Carbon 2':'Centauri Carbon',grip-50,roof-bar-22,face+1.7,82,7);
+      }
+      for(const [key,b] of batches){
+        const start=starts.get(key)??0,end=b.p.length/3;
+        if(end>start)door.spans[key]=[start,end];
+      }
+      root.userData.frontPane=door;
+    }
+    if(cc){
+      label('ELEGOO',l+58,roof-24,nose+.15,63,13);
+      for(let i=0;i<3;i++)emit(new T.BoxGeometry(3.6,11,1).rotateZ(.42).translate(l+94+5*i,roof-24,nose-.2),black);
+      block(17,5,2,c-6,base-24,nose,pitch);
+      block(105,1,1,c-69,base-24,nose,silver);
+    }else{
+      label(name,l+(ad?81:89),roof-bar*.5,nose+.1,ad?50:hood?98:77,14);
+      label('FLASHFORGE',c+8,(base+shoe)/2,nose+.1,105,13);
+      emit(new T.BoxGeometry(10,10,1).rotateZ(pi/4).translate(c-56,(base+shoe)/2,nose),white);
+      emit(new T.BoxGeometry(5,5,1).rotateZ(pi/4).translate(c-56,(base+shoe)/2,nose+1),grey);
+    }
+    // Seat the tilted screen by its actual forward-most corner.
+    const tx=r-(cc?104:ad?103:88),ty=cc?43:ad?410:451,tilt=cc?.58:.31;
+    const offsets=new Map([...batches].map(([key,v])=>[key,v.p.length]));
+    lcd(tx,ty,0,cc?132:ad?124:118,cc?68:ad?62:67,tilt);
+    let dz=-Infinity;
+    for(const [key,v] of batches)for(let i=(offsets.get(key)??0)+2;i<v.p.length;i+=3)dz=Math.max(dz,v.p[i]);
+    dz=F*.001-dz;
+    for(const [key,v] of batches)for(let i=(offsets.get(key)??0)+2;i<v.p.length;i+=3)v.p[i]+=dz;
+    root.userData.panelCenter[2]=dz;
+    const mount=dz*1000-nose;
+    block(73,22,Math.max(6,mount-3),tx,ty-13,nose+(mount-6)/2,pitch,polymer,2);
+
+    // The two closed machines have different cowls. The Carbon 2 leans
+    // back from the front rail and tapers over the feed module.
+    if(hood||combo){
+      const rise=H-roof,footZ=back+3,near=nose-5;
+      const slope=combo?48:0,bevel=combo?81:0;
+      const points=[[footZ,roof],[near,roof],[near-slope,H-3],[footZ+bevel,H-3]];
+      if(combo)points.push([footZ,H-3-bevel]);
+      const narrow=combo?19:5,hoodW=width-2*narrow;
+      for(const side of sides){
+        const x=c+side*(hoodW/2-1.5);
+        polygon(points,3,x,0,0,smoke,true,glass);
+        for(let j=1;j<points.length;j++){
+          const [za,ya]=points[j],[zb,yb]=points[(j+1)%points.length];
+          block(4,Math.hypot(yb-ya,zb-za),4,x,(ya+yb)/2,(za+zb)/2,coal,metal,0,'z',Math.atan2(za-zb,yb-ya));
+        }
+        block(narrow+3,6,d-11,c+side*(width-narrow-3)/2,roof-2,z,coal,metal);
+        for(const f of [near-20,footZ+17])block(13,9,19,x,roof,f,black,polymer,2);
+      }
+      block(hoodW-5,rise-3-bevel,3,c,roof+(rise-3-bevel)/2,footZ+1.5,smoke,glass);
+      if(combo)block(hoodW-5,bevel*Math.SQRT2,3,c,H-3-bevel/2,footZ+bevel/2,smoke,glass,0,'z',-pi/4);
+      block(hoodW-5,Math.hypot(rise-3,slope),3,c,roof+(rise-3)/2,near-slope/2-1.5,smoke,glass,0,'z',Math.atan2(slope,rise-3));
+      const lid=near-footZ-bevel-slope;
+      block(hoodW,3,lid,c,H-1.5,footZ+bevel+lid/2,smoke,glass);
+      for(const s of sides)block(hoodW,3,4,c,H-1.5,footZ+bevel+lid/2+s*(lid/2-2),coal);
+    }else if(cc){
+      block(width-4,5,d-5,c,roof,z,coal,metal,5,'y');
+      block(width-25,3,d-30,c,roof+3,z,smoke,glass,4,'y');
+      block(74,12,9,c,H-6,nose-27,graphite,metal,3);
+    }
+    sideSpools();
+    function sideSpools(){
+      const reach=half-r,hub=r+reach/2+1,colors=ad?[0xf2812b,0xc1c5c9,0x009bd9,0x6867bd]:
+        cc?[0x3bc0c9,0x8e8d90,0xeb90bd,0x6742a5]:[0x9288dd,0xb4b7b7,0xe57e36,0x77a57b];
+      const n=cc&&!combo?1:4,rad=ad?97:99;
+      for(let i=0;i<n;i++){
+        const y=n===1?169:(ad?137:cc?137:129)+(i>=2?ad?209:216:0);
+        const zc=n===1?z+16:(ad?101:108)*(i%2?-1:1);
+        const along=(x,radius,length,col,finish=polymer,steps=32)=>rod(radius,length,x,y,zc,col,'x',finish,steps);
+        along(hub,rad-8,58,n===1?coal:colors[i],polymer,44);
+        for(let j=-4;j<=4;j++)along(hub+j*6,rad-7,.68,n===1?slate:colors[i],polymer,32);
+        along((r+half)/2,12,reach,pitch);
+        for(const s of sides){
+          const face=hub+31*s;
+          if(cc||s<0)along(face,rad,3,cc?0xb58c5d:black,polymer,44);
+          else{
+            for(const radius of [rad-3,27]){
+              const ring=new T.TorusGeometry(radius,3,6,48);
+              emit(ring.rotateY(pi/2).translate(face,y,zc),pitch);
+            }
+            for(let j=0;j<6;j++)emit(new T.BoxGeometry(4,76,12).translate(0,57,0)
+              .rotateX(j*pi/3+.16).translate(face,y,zc),black);
+          }
+        }
+        if(cc){
+          label('ELEGOO',hub+32.7,y+64,zc,64,13,0x413525,1);
+          for(let j=0;j<3;j++)emit(new T.BoxGeometry(1,45,6).translate(0,60,0)
+            .rotateX((j*2+1)*pi/3).translate(hub+32.6,y,zc),0x523e2c);
+          for(let j=0;j<3;j++)block(.5,2,33+j*4,hub+32.8,y+36-j*5,zc,0x594431);
+        }
+        along(hub+33,23,7,graphite);
+        along(half-2,15,4,black);
+        along(half-1,9,2,slate);
+      }
+    }
+    if(ad||creator||combo){
+      const x=r-(combo?58:26);
+      const y=roof+(combo?70:ad?20:18);
+      if(combo){
+        // Bridge the inboard tube fittings to the outboard CANVAS inputs.
+        block(61,18,151,r-26,roof+7,z,black,metal,3,'x');
+        block(17,48,143,r-14,roof+35,z,slate,metal,3,'x');
+        block(74,36,144,r-43,y,z,graphite,polymer,5,'x');
+        block(55,51,166,r+19,y,z,black,polymer,6,'x');
+        label('CANVAS',r+46.7,y+10,z,68,11,steel,1);
+      }else block(63,43,146,r-31,y,z,black,polymer,5);
+      for(let i=0;i<4;i++){
+        const inlet=z-51+34*i;
+        rod(5,24,x,y+27,inlet,slate);
+        rod(3.5,9,x,y+42,inlet,black);
+        if(combo){
+          block(18,26,24,r+26,y-32,inlet,slate,polymer,3,'x');
+          rod(6,12,r+26,y-49,inlet,silver);
+          block(1.2,3,10,r+46.2,y-11,inlet,0xb2d3ca,light);
+        }
+        const dest=creator?c-110+i*73:toolX-6+4*i;
+        const destZ=creator&&i!==3?back+55:z+43;
+        const peak=H-(hood?38:combo?34:0)-i*10;
+        // Tangents enter the fittings vertically. Keep the crest smooth on
+        // the short fourth run as well as the long cross-machine runs.
+        const radius=ad?2.25:3,start=vec(x,y+45,inlet),end=vec(dest,toolY+32,destZ);
+        const a=start.clone(),b=end.clone(),curve=new T.CubicBezierCurve3(start,a,b,end);
+        const rise=peak-Math.min(start.y,end.y);
+        a.y=b.y=peak+rise*.34;
+        for(let j=0;j<7;j++){
+          let high=-Infinity;
+          for(const p of curve.getPoints(96))high=Math.max(high,p.y);
+          a.y=b.y=a.y+(peak-radius-high)*4/3;
+        }
+        const tube=new T.TubeGeometry(curve,40,radius,8,false);
+        tube.computeBoundingBox();
+        tube.translate(0,peak-tube.boundingBox.max.y,0);
+        emit(tube,ad?[0x4ec1ea,0xff9740,black,slate][i]:pitch);
+      }
+    }
+  }
+
+  if(spec.family==='elegoo'||spec.family==='flashforge')sideFeedMachine();
+  else if(plate){
     feet();back();chamber();
     if(se)openFrame();
     else{sidesAndRoof(front-(k3?20:q1||creality||legacyX?10:19));facade();}

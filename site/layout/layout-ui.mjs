@@ -471,7 +471,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))furnitureAdd.append(button('layout.bqdry.addSoloContainer',
     ()=>emit({type:'add',kind:'printer',machineId:VAULT_SOLO_MACHINE_ID}),'dryer'));
-  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality']]){
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO']]){
     const options=machines.filter(m=>m.family===family);
     if(!options.length)continue;
     if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
@@ -499,7 +499,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       // QIDI accessories are available by name as well as in the brand picker.
       if(isEquipment(m)&&!(query&&m.family==='qidi'))continue;
       const label = machineLabel(m);
-      if (query && !`${label} ${m.id}`.toLocaleLowerCase().includes(query)) continue;
+      const alias=m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      if (query && ![label,m.id,alias].join(' ').toLocaleLowerCase().includes(query)) continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
     }
     if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
@@ -630,7 +631,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(['bambu','qidi','creality'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -961,6 +962,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
       if(m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
         editor.append(copy(el('p','layout-help'),m.id==='qidi-box'?'layout.qidi.boxNotice':'layout.qidi.coolerNotice'));
+      else if(['flashforge','elegoo'].includes(m?.family))
+        editor.append(copy(el('p','layout-help'),m.variant==='ad5x'||m.variant==='centauri-carbon'?'layout.sideFeedEstimate':'layout.sideFeed'));
       else if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
       else if(isAccessory(e)){
         if(m.component==='assembled')editor.append(button('layout.bqdry.split',()=>emit({type:'detach-bqdry',id:e.id}),'dryer'));
