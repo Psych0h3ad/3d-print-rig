@@ -9,7 +9,10 @@ const initial=S.createDefaultLayout({room:S.createRoomRect({widthMm:6000,depthMm
   printers:[{id:'u1',machineId:U,configurationId:null,attachment:attachment()}]},catalog);
 const saved=S.serializeLayout(initial,catalog),standalone=getLayoutEquipment(U,'standalone'),docked=getLayoutEquipment(U,'docked');
 const profile=(s)=>S.resolvePrinterEquipment(s,'u1',catalog);
-assert.deepEqual(profile(initial).footprintMm,standalone.footprintMm);
+assert.deepEqual(profile(initial).supportFootprintMm,standalone.supportFootprintMm);
+assert.deepEqual(profile(initial).footprintMm,standalone.footprintMm.map(([x,z])=>[x,z<0?-285:z]));
+assert.equal(profile(initial).widthMm,standalone.dimensionsMm.width);
+assert.equal(profile(initial).depthMm,standalone.dimensionsMm.depth);
 assert.equal(profile(initial).heightMm,standalone.dimensionsMm.height);
 let mounted=S.applyAction(initial,{type:'SET_ATTACHMENT',id:'u1',attachment:attachment('pop')},catalog);
 assert.deepEqual(profile(mounted).footprintMm,docked.footprintMm);

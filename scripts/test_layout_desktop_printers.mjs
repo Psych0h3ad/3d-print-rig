@@ -7,7 +7,7 @@ import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} 
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
 
-import {DESKTOP_PRINTERS,createDesktopPrinter} from '../site/layout/layout-desktop-printers.mjs';
+import {DESKTOP_PRINTERS,createDesktopPrinter,createToolheadLeads} from '../site/layout/layout-desktop-printers.mjs';
 
 const expected={
   q3d:[405,475,441],plus5:[500,488,558],max4:[558,578,612],q2:[402,438,494],q2c:[402,438,494],
@@ -77,6 +77,48 @@ for(const row of DESKTOP_PRINTERS){
     assert(hit,row.id+' missing '+batch+' at '+origin);
     return hit.point.multiplyScalar(1000);
   };
+  if(row.variant==='q2'){
+    // Read the actual metal mitres from the front. The inner lip projects
+    // towards the viewer on both uprights and the cross rails.
+    const edge=(x,y)=>surface('Hardware',[x,y,300],[0,0,-1]).z;
+    for(const side of [-1,1])assert(edge(side*173,200)>edge(side*191,200)+7);
+    assert(edge(0,35)>edge(0,18)+7);
+    assert(edge(-113,421)>edge(-113,469)+7);
+    assert(Math.abs(surface('Glazing',[0,210,300],[0,0,-1]).z-208.5)<.001);
+    assert.equal(createToolheadLeads(THREE,row.id),null);
+  }
+  if(row.variant==='k3'){
+    assert.match(container.textContent,/735 mm/);
+    assert.equal(placed.verticalRangeMm[1],1485);
+    const x=placed.worldEnvelopeMm.map(p=>p[0]);
+    assert.equal(Math.max(...x)-Math.min(...x),547);
+    // A desktop close to the rear edge still supports the unmodified feet.
+    assert(proposePlacement(state,{...spec,yawDeg:0,zMm:-59},rows).valid);
+    const u1='snapmaker_u1_layout_reference';
+    const leads=(id,variant,low,high)=>{
+      const mesh=createToolheadLeads(THREE,id,variant);
+      const g=mesh.geometry,{position:p,normal:n,color}=g.attributes;
+      assert(mesh.material.vertexColors&&p.count===n.count&&color.count===p.count);
+      for(const attr of [p,n,color])assert(attr.array.every(Number.isFinite));
+      assert(g.index.array.every(i=>i<p.count));
+      const [a,b,c,v]=Array.from({length:4},()=>new THREE.Vector3());
+      let crossings=0;
+      for(let i=0;i<g.index.count;i+=3){
+        a.fromBufferAttribute(p,g.index.getX(i));b.fromBufferAttribute(p,g.index.getX(i+1));c.fromBufferAttribute(p,g.index.getX(i+2));
+        if(Math.min(a.y,b.y,c.y)<.6&&Math.max(a.y,b.y,c.y)>.6)crossings++;
+        assert(b.sub(a).cross(c.sub(a)).dot(v.fromBufferAttribute(n,g.index.getX(i)))>0);
+      }
+      assert(crossings>=256,'four cable and tube pairs above the housing');
+      const box=new THREE.Box3().setFromObject(mesh);
+      assert(box.min.z>=low&&box.max.y>.715&&box.max.y<=high);
+      g.dispose();mesh.material.dispose();
+      return box;
+    };
+    assert(leads(row.id,'standalone',-.306,.735).min.z<-.302);
+    const standalone=leads(u1,'standalone',-.285,.730);
+    assert(standalone.min.y<.14&&standalone.min.z<-.28);
+    assert(leads(u1,'docked',-.273,.730).min.y>.37,'no feed lines to removed side feeders');
+  }
   const fans={
     'k2-plus':[[-105,322],[0,322],[105,322]],
     'k2-pro':[[0,506]],k2:[[0,478]],q2:[[98.49,311.35],[61.506,107]],
