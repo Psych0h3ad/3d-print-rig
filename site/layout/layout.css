@@ -225,7 +225,7 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-add-furniture button:hover:not(:disabled) { border-color: var(--accent); background: var(--layout-selected); }
 .layout-add-furniture > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .layout-add-printer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; margin-top: 8px; }
-.layout-add-printer:has(#layout-bambu) { margin-bottom: 8px; }
+.layout-add-printer:has(#layout-bambu, #layout-qidi, #layout-creality) { margin-bottom: 8px; }
 .layout-add-printer select { min-width: 0; width: 100%; padding: 7px; }
 .layout-catalog-search { width: 100%; padding: 9px 10px; font-size: 12px; background: var(--layout-soft); }
 .layout-object-list { display: flex; flex-direction: column; gap: 5px; list-style: none; padding: 0; margin: 0; max-height: 206px; overflow-y: auto; }

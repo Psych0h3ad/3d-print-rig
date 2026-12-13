@@ -1,4 +1,5 @@
-import {createBambuModel} from './layout-bambu.mjs?v=f127144aceb55e369b9c';
+import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=9461394b5744033e9729';
+import {createBambuModel} from './layout-bambu.mjs?v=93251f5e6accf76ab25e';
 import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -477,8 +478,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   const equipmentPreviews=new Map();
   function addPrinterPreview(parent,row,ghost=false){
-    if(row.category==='filament-dryer'||row.family==='bambu'){
-      if(!equipmentPreviews.has(row.id))equipmentPreviews.set(row.id,row.family==='bambu'?createBambuModel(THREE,row):createDryerModel(THREE,row));
+    if(row.category==='filament-dryer'||row.family==='bambu'||getDesktopPrinter(row.id)){
+      if(!equipmentPreviews.has(row.id))equipmentPreviews.set(row.id,row.family==='bambu'?createBambuModel(THREE,row):
+        getDesktopPrinter(row.id)?createDesktopPrinter(THREE,row):createDryerModel(THREE,row));
       const root=equipmentPreviews.get(row.id).clone(true);
       if(ghost)for(const part of root.children){part.material=ghostMaterial;part.castShadow=part.receiveShadow=false;}
       parent.add(root);return {style:row.category,parts:root.children};

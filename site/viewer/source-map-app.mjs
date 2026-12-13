@@ -3,13 +3,13 @@ import {createSourceViewLifetime} from './source-view-lifetime.mjs?v=9ee864e5535
 import {createAssemblyStageEmphasis} from './assembly-stage-emphasis.mjs?v=31de7db3c02f47abdc16';
 import * as THREE from './vendor-r180/three.module.js';
 import {OrbitControls} from './vendor-r180/OrbitControls.js';
-import {loadVoronDefaultLayout} from './layout-voron-defaults.mjs?v=c456b607b131c8b918b5';
-import {loadV24ReferenceLayout} from './layout-v24-reference-provider.mjs?v=df502016fac3db782a26';
+import {loadVoronDefaultLayout} from './layout-voron-defaults.mjs?v=70443d048943c2aa8f11';
+import {loadV24ReferenceLayout} from './layout-v24-reference-provider.mjs?v=22c8edd251ee10defb9e';
 import {createVoronAssemblyGuide,supportsVoronAssembly} from './voron-assembly-guide.mjs?v=632eb0e13239ecad9e51';
 import {createSourcePartsMap,sourceMapMachines} from './source-parts-map.mjs?v=ff5539ef39272cb03929';
 import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=1620946afff79264eb3a';
 import {createSourcePicker} from './source-picking-core.mjs?v=ca04efe661ce9d571b7f';
-import {setupLanguage,translate,formatMessage} from './i18n.mjs?v=8fcdccead823e4f934e8';
+import {setupLanguage,translate,formatMessage} from './i18n.mjs?v=cb272e61e506fd51b36b';
 import {applyDisplay,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {setupGrid} from './grid-control.js';
 import {settleCameraPose} from './responsive-camera.mjs?v=149a79a654914b2af652';
