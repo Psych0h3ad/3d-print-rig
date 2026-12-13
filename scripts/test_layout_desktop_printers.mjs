@@ -83,6 +83,26 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
     assert(hit,row.id+' missing '+batch+' at '+origin);
     return hit.point.multiplyScalar(1000);
   };
+  if(row.variant==='q3d'){
+    const front=(batch,x,y)=>surface(batch,[x,y,265],[0,0,-1]).z;
+    assert(Math.abs(panelCenter[0]*1000-92)<.001,'Q3D display on the right');
+    assert(front('Hardware',0,367)>front('Hardware',0,422),'Upper fascia slopes toward the door');
+    assert(front('Hardware',-175,200)>front('Hardware',-198,200),'Left stile');
+    assert(front('Hardware',175,200)>front('Hardware',198,200),'Right stile');
+    for(const s of [-1,1]){
+      const side=(batch,y)=>s*surface(batch,[s*226,y,0],[-s,0,0]).x;
+      assert(Math.abs(side('Glazing',338)-195)<.001,'High side window');
+      const across=new THREE.Raycaster(new THREE.Vector3(s*.226,.338,0),new THREE.Vector3(-s,0,0),0,.036);
+      assert.equal(across.intersectObject(model.root.getObjectByName('Housing')).length,0,'Clear window opening');
+      for(const y of [270,397])assert(Math.abs(side('Housing',y)-202.5)<.001,'Continuous side panel');
+    }
+    const center=new THREE.Vector3(.001,.299,.205);
+    const intake=new THREE.Raycaster(center,new THREE.Vector3(0,0,-1),0,.07);
+    assert(Math.abs(intake.intersectObject(model.root.getObjectByName('Housing'))[0].point.z-.164)<1e-6,'Intake hub');
+    intake.ray.origin.x=.015;
+    assert(Math.abs(intake.intersectObject(model.root.getObjectByName('Hardware'))[0].point.z-.162)<1e-6,'Intake ring');
+    assert(Math.abs(front('Display',0,70.7)-137)<.001,'Bed status bar');
+  }
   if(['k2','k2-pro','k2-plus'].includes(row.variant)){
     const plus=row.variant==='k2-plus',radius=plus?14:row.variant==='k2-pro'?34:31;
     const base=plus?18:10,top=height-14,front=depth/2-32,rear=-depth/2+13;

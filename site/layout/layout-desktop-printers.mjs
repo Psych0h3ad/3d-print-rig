@@ -66,7 +66,7 @@ export function createDesktopPrinter(T,row){
   const {height:H,depth:D}=spec.dimensionsMm;
   const loaded=spec.variant==='k3-4',W=loaded?getDesktopPrinter('creality-k3').dimensionsMm.width:spec.dimensionsMm.width;
   const k=loaded?'k3':spec.variant,{plate}=spec,creality=spec.family==='creality',name=spec.label.split(' ').slice(1).join(' ');
-  const max=k==='max4',q1=k==='q1-pro',q2=k==='q2'||k==='q2c',five=k==='plus5';
+  const q3=k==='q3d',max=k==='max4',q1=k==='q1-pro',q2=k==='q2'||k==='q2c',five=k==='plus5';
   const xm=k==='x-max-3',xp=k==='x-plus-3',xs=k==='x-smart-3',legacyX=xm||xp||xs;
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
   const k2Shell=k==='k2'||pro||plus,caseRadius=plus?14:pro?34:31;
@@ -76,7 +76,7 @@ export function createDesktopPrinter(T,row){
   const half=W/2,F=D/2,R=-F,top=multi?482:H,bodyTop=top-(xp?46:xs?21:k3||q1||xm||se?0:max?3:creality?14:15);
   const foot=se?21:plus?18:k3?6:creality?10:q1?13:6,front=F-(se?37:k3?7:creality?32:legacyX||q1?20:10);
   const rear=R+13,depth=front-rear,mid=(rear+front)/2;
-  const shell=k3?white:q1||five||legacyX?coal:creality?steel:k==='q2c'?slate:k==='q3d'?0x53575e:grey;
+  const shell=k3?white:q1||five||legacyX?coal:creality?steel:k==='q2c'?slate:q3?0xb2b2b4:grey;
 
   // K3 manual 1.1, 1.3, 2.2. Display reel OD 200, ID 54, width 66.
   // Independent flanges and annular windings leave the holder bore open.
@@ -160,7 +160,7 @@ export function createDesktopPrinter(T,row){
       c.fill();c.fillStyle='#f7fafc';c.textAlign='center';c.font='bold 34px Arial';
       c.fillText('CREALITY',244,195);
     }else{
-      const modern=max||five||k==='plus4'||q1||legacyX;
+      const modern=q3||max||five||k==='plus4'||q1||legacyX;
       c.fillStyle=modern?'#161b25':'#383c43';c.fillRect(0,0,488,246);
       c.fillStyle='#151a21';c.fillRect(0,0,63,246);
       // Hand-drawn icons, machine preview and colour chips on the small LCD.
@@ -337,6 +337,7 @@ export function createDesktopPrinter(T,row){
     const panel=k3?0x444549:creality||five?0x22252a:k==='plus4'?steel:slate;
     block(W-2,h-2,6,0,y,R+10,edge,polymer,k3?28:k2Shell?caseRadius-1:creality?20:11);
     block(W-(k3?43:29),h-(k3?40:24),3,0,y,R+6.5,panel,polymer,k3?16:creality?13:6);
+    if(q3)block(W-38,h-43,4,0,y,rear+2,0x1d1c1e,polymer,5);
     if(k2Shell)block(W-51,h-44,2,0,y,rear+1,0x24262a,polymer,10);
     const socketX=(plus||k3?-1:1)*(half-(se?68:83)),socketY=foot+43;
     block(58,31,3,socketX,socketY,R+4,pitch,polymer,4);
@@ -383,7 +384,7 @@ export function createDesktopPrinter(T,row){
     }else{
       const wide=five||max;
       rearFan(W*.245,bodyTop*.65,wide?47:36);
-      if(q2||wide||k==='q3d'){
+      if(q2||wide||q3){
         chute(-W*.106,h*.503,43,56);
         rearFan(W*.153,foot+101,22);
         for(let i=0;i<6;i++)block(42,4,2,-W*.294,h*.382+i*12,R+4,pitch);
@@ -413,9 +414,9 @@ export function createDesktopPrinter(T,row){
       rod(1.5,3,x+dx*(w/2+1),y+dy*(h/2+1),z-1,grey,'z');
   }
   function chamber(){
-    const rail=bodyTop-(se?65:k3?128:q1||xm?137:xp?124:108),bed=se?172:k3?189:bodyTop*.277;
-    const headX=se?0:k3?49:plate*(q1?.23:k2Shell?.17:.07);
-    const z=se?21:31;
+    const rail=bodyTop-(se?65:k3?128:q1||xm?137:xp?124:q3?116:108),bed=se?172:k3?189:q3?69:bodyTop*.277;
+    const headX=se||q3?0:k3?49:plate*(q1?.23:k2Shell?.17:.07);
+    const z=se?21:q3?83:31;
     for(const s of sides){
       const post=(W/2-(q1?85:k3?44:26))*s;
       if(!se){
@@ -477,11 +478,30 @@ export function createDesktopPrinter(T,row){
     if(se){
       block(42,13,3,-plate*.37,bed,mid+plate/2+1,silver,metal,1);
       label('K2 SE',-plate*.37,bed,mid+plate/2+2.7,38,11,pitch);
+    }else if(q3){
+      block(plate,17,5,0,bed,mid+132.5,0xd8d7d6,metal,2);
+      block(234,3.2,.5,0,bed+1.7,mid+135.25,0xdef0ff,light);
+      label('HOT SURFACE',-95,bed-4,mid+135.3,42,4,pitch);
+      label('260 x 260',95,bed-4,mid+135.3,39,4,pitch);
     }else if(!k3)label(legacyX?'QIDI':name.toUpperCase(),-plate*.32,bed,mid+plate/2+.4,43,7,creality||five?white:coal);
     if(se||creality)label('!',0,bed,mid+plate/2+(k3?4.35:.4),6,9,k3?black:0xffc452);
     const hx=headX,hy=rail-7,hz=z+41;
     block(61,61,42,hx,hy+6,hz-7,black,polymer,6);
-    if(k3){
+    if(q3){
+      // Front intake, right-hand blower and ridged carriage cover.
+      block(56,76,23,hx,hy+3,hz+20,0xadaeb1,metal,8);
+      block(48,62,4,hx,hy+4,hz+32,0x9a9ca1,polymer,5);
+      rod(19.5,3,hx,hy-4,hz+35,black,'z',polymer,36);
+      rod(16.9,2,hx,hy-4,hz+37,pitch,'z',metal,36);
+      for(let i=0;i<18;i++){
+        emit(new T.BoxGeometry(1.1,5,.7).translate(0,13.7,0).rotateZ(pi*i/9)
+          .translate(hx,hy-4,hz+38.4),0x37383a);
+      }
+      rod(11.5,2,hx,hy-4,hz+39,slate,'z',polymer,32);
+      label('QIDI',hx,hy+23,hz+34.3,32,9);
+      block(12,28,30,hx+32,hy-13,hz+11,grey,polymer,3);
+      for(let i=0;i<7;i++)block(1.3,1.3,18,hx+28,hy+2+3*i,hz+16,coal);
+    }else if(k3){
       block(57,72,34,hx,hy+1,hz+14,0xeeeeee,polymer,10);
       block(49,9,12,hx,hy+33,hz+26,coal,polymer,4);
       block(13,61,48,hx+26,hy+3,hz+6,0xceced2,polymer,6);
@@ -533,6 +553,10 @@ export function createDesktopPrinter(T,row){
       for(let i=0;i<12;i++)block(3,80,1,-93-i*4.5,331,rear+5,pitch);
     }
     else if(creality||five)shield(W*(five?.17:0),bodyTop*.53,rear+9,five?115:89,five?95:78);
+    else if(q3){
+      shield(81,bodyTop*.5,rear+8,68,79);
+      for(const s of sides)block(5,bodyTop-46,6,s*8,bodyTop*.5,rear+7,black);
+    }
     else if(legacyX||!q2)fan(-.21*W,bodyTop*.56,rear+4,41);
     else shield(W*.23,bodyTop*.61,rear+9,62,64);
     // Keep the Z support under the platform visible through the open sides.
@@ -542,7 +566,7 @@ export function createDesktopPrinter(T,row){
       block(plate*.89,16,48,0,bed-18,mid-plate*.425,coal);
       for(const s of sides)block(21,16,plate*.93,s*plate*.4,bed-18,mid,coal);
     }
-    if(!plus&&!five&&!q2&&!k3)for(let i=0;i<14;i++)block(3,68,1,W*.13+i*6,bodyTop*.56,rear+.7,pitch);
+    if(!q3&&!plus&&!five&&!q2&&!k3)for(let i=0;i<14;i++)block(3,68,1,W*.13+i*6,bodyTop*.56,rear+.7,pitch);
   }
   // The K2 perimeter turns from the fascia into four longitudinal rails.
   // Keep one radius and tangent line all the way to the rear cap.
@@ -602,10 +626,42 @@ export function createDesktopPrinter(T,row){
     block(5,3,span*.75,s*(half-19),bodyTop-20,centerZ,0xe4f4ff,light);
     block(18,run,11,s*(half-20),centerY,centerZ+a-9,coal);
   }
+  // Q3D has a high horizontal window. Cut the sheet around the pane so
+  // the recessed edge and the chamber remain visible through the opening.
+  function q3dSide(sign,span,centerZ){
+    const halfSpan=span/2,low=foot+22,high=bodyTop-12;
+    const cz=centerZ+span*.036,cy=bodyTop-88;
+    const a=span*.34,b=44,corner=12;
+    const pane=new T.Path();
+    const x=cz-centerZ;
+    pane.moveTo(x+a-corner,cy-b);pane.lineTo(x-a+corner,cy-b);
+    pane.quadraticCurveTo(x-a,cy-b,x-a,cy-b+corner);
+    pane.lineTo(x-a,cy+b-corner);pane.quadraticCurveTo(x-a,cy+b,x-a+corner,cy+b);
+    pane.lineTo(x+a-corner,cy+b);pane.quadraticCurveTo(x+a,cy+b,x+a,cy+b-corner);
+    pane.lineTo(x+a,cy-b+corner);pane.quadraticCurveTo(x+a,cy-b,x+a-corner,cy-b);
+    const panel=new T.Shape();
+    panel.moveTo(-halfSpan,low);panel.lineTo(halfSpan,low);
+    panel.lineTo(halfSpan,high);panel.lineTo(-halfSpan,high);panel.closePath();
+    panel.holes.push(pane);
+    const side=new T.ExtrudeGeometry(panel,{depth:7,curveSegments:5,bevelEnabled:false});
+    emit(side.translate(0,0,-3.5).rotateY(-pi/2).translate(sign*(half-3.5),0,centerZ),shell);
+    const linerHeight=cy-b-low;
+    block(3,linerHeight,span-26,sign*(half-9),low+linerHeight/2,centerZ,0x2b292b);
+    const inset=sign*(half-9);
+    block(3,2*b,2*a,inset,cy,cz,0x22232a,glass,corner,'x');
+    for(const t of sides){
+      block(4,6,2*a-19,inset,cy+t*(b-2),cz,black);
+      block(4,2*b-17,6,inset,cy,cz+t*(a-2),black);
+      block(14,high-low,14,sign*(half-15),(high+low)/2,centerZ+t*(halfSpan-9),coal);
+    }
+    const lip=sign*(half-.56);
+    polygon([[-56,0],[-46,12],[46,12],[56,0]],.84,lip,foot+.1,centerZ,0x47484c,true);
+    for(let j=-3;j<=3;j++)block(.4,7,4,sign*(half-.2),foot+5,centerZ+10*j,pitch);
+  }
   function sidesAndRoof(front){
     const depth=front-rear,mid=(rear+front)/2;
     const h=bodyTop-foot,y=(bodyTop+foot)/2;
-    const round=k3?28:q1?37:legacyX?20:creality?18:3;
+    const round=k3?28:q3?1:q1?37:legacyX?20:creality?18:3;
     const highWindow=k==='q2'||five||max;
     const darkWindow=xs;
     const c=k3?white:legacyX?black:plus?silver:shell;
@@ -675,11 +731,13 @@ export function createDesktopPrinter(T,row){
     }
     if(bodyTop<top&&rise===0){
       const lift=top-bodyTop;
-      for(const t of sides)block(W*.035,lift-1,19,t*W*.094,bodyTop+(lift-1)/2,front-72,coal,polymer,1);
-      block(W*.23,2,20,0,top-3,front-72,slate,polymer,1);
-      block(W*.24+5,3,25,0,top-1.5,front-72,silver,metal,1.4);
+      const handle=q3?.067:.094;
+      for(const t of sides)block(W*.035,lift-1,19,t*W*handle,bodyTop+(lift-1)/2,front-72,coal,polymer,1);
+      block(W*(q3?.16:.23),2,20,0,top-3,front-72,slate,polymer,1);
+      block(W*(q3?.162:.24)+5,3,25,0,top-1.5,front-72,q3?coal:silver,metal,1.4);
     }
     for(const s of sides){
+      if(q3){q3dSide(s,depth,mid);continue;}
       if(k2Shell){k2Side(s,depth,y,mid);continue;}
       const x=s*(half-7),frontZ=front-2;
       const plateSide=(p,col,thick=5,inset=1.1)=>polygon(p.map(([a,b])=>[a*depth,b*h]),thick,s*(half-inset-thick/2),foot,mid,col,true);
@@ -804,17 +862,17 @@ export function createDesktopPrinter(T,row){
     }
   }
   function facade(){
-    const topBand=k3?96:k2Shell?Math.round(W*.124):creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.15:five?.134:.14);
-    const sill=k3?26:plus?47:k2Shell?20:creality?24:xp?87:xm?78:q1?64:xs?36:bodyTop*.078;
-    const stile=creality?(k3?38:plus?24:19):xs?30:xm?42:xp?13:q1?52:W*(five?.105:.092);
+    const topBand=q3?66:k3?96:k2Shell?Math.round(W*.124):creality?52:xm?107:xp?91:xs?68:q1?89:bodyTop*(max?.15:five?.134:.14);
+    const sill=q3?21:k3?26:plus?47:k2Shell?20:creality?24:xp?87:xm?78:q1?64:xs?36:bodyTop*.078;
+    const stile=q3?36:creality?(k3?38:plus?24:19):xs?30:xm?42:xp?13:q1?52:W*(five?.105:.092);
     const right=q1?118:stile,cx=(stile-right)/2,cy=(foot+bodyTop+sill-topBand)/2;
     const w=W-stile-right,h=bodyTop-foot-sill-topBand;
     const round=q1?42:k3?30:k2Shell?caseRadius:xs?31:legacyX?14:2;
     const inner=q1?32:k3?5:xs?20:xp?23:xm?12:creality&&!plus?12:4;
-    const trim=five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:k2Shell?0xc1c2c6:creality?0xb2b4b9:0xb6b7ba;
+    const trim=q3?0xd2d1d2:five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:k2Shell?0xc1c2c6:creality?0xb2b4b9:0xb6b7ba;
     const y=(foot+bodyTop)/2,bh=bodyTop-foot,seat=front-(k3?6:k2Shell?16:q1||creality||legacyX?9:18);
-    // The mitres on Q2, Max4 and Plus5 run forward from the case to the door.
-    const raised=k==='q2'||max||five,outerZ=raised?seat+3:front,backZ=raised?front-3:k2Shell?front-4:seat;
+    // The mitres on Q3D, Q2, Max4 and Plus5 run forward from the case to the door.
+    const raised=q3||k==='q2'||max||five,outerZ=raised?seat+3:front,backZ=raised?front-3:k2Shell?front-4:seat;
     const lipZ=raised||k2Shell?front:backZ;
     // The door sits behind the bevel. A narrow black reveal runs into the
     // metal chassis, independent of the glass, handle and hinge leaves.
@@ -908,6 +966,14 @@ export function createDesktopPrinter(T,row){
         }
         lcd(x,top-34,F-15,116,63,.29);
       }
+    }else if(q3){
+      // The display and model badge share the angle of the upper bevel.
+      const slope=(lipZ-outerZ)/(topBand-4-lip),rake=Math.atan(slope);
+      const z=lipZ-(t-bodyTop+topBand-4)*slope;
+      lcd(92,t,z+5.1,106,59,rake);
+      label('QIDI',-137,t,z+.55,51,16,pitch,0,rake);
+      block(30,13,1,-100,t,z+.72,0x26262a,polymer,1.5,'z',rake);
+      label('Q3D',-100,t,z+1.5,27,11,white,0,rake);
     }else{
       const x=max?-W*.235:0,w=max?133:five?114:111;
       const y=max||five?t:top-36;
@@ -938,7 +1004,7 @@ export function createDesktopPrinter(T,row){
     const moving=new Map([...batches].map(([key,b])=>[key,b.p.length/3]));
     const face=backZ+1;
     const door={pivot:[(cx-w/2)*.001,0,face*.001],spans:{}};
-    const border=k3?11:creality?14:q1?13:legacyX?14:9;
+    const border=q3?15:k3?11:creality?14:q1?13:legacyX?14:9;
     for(const edge of sides){
       const y=cy+edge*(h/2-border*.59);
       block(w-inner*2-8,3,2,cx,y,face+1.9,black,polymer,1);
@@ -947,7 +1013,7 @@ export function createDesktopPrinter(T,row){
     block(w-2,h-2,3,cx,cy,face,k3?0x14131a:smoke,glass,inner);
     rim(cx,cy,w-1,h-1,inner,face+1.8,cx,cy,w-2*border,h-2*border,Math.max(3,inner-4),face+2,pitch);
     for(const u of sides){
-      const x=cx-w/2+5,y=cy+u*(k3?h/2-32:h*.323);
+      const x=cx-w/2+5,y=cy+u*(q3?h/2-24:k3?h/2-32:h*.323);
       if(k3){
         block(8,53,7,x-2,y,face+4,black,polymer,3);
         block(50,15,5,x+24,cy+u*(h/2-16),face-4,black,polymer,3);
@@ -956,12 +1022,12 @@ export function createDesktopPrinter(T,row){
           rod(2,1,x+dx,cy+u*(h/2-16),face+4.5,pitch,'z',metal,6);
         }
       }else{
-        block(11,37,7,x,y,face+4,coal,polymer,3);
+        block(q3?6:11,q3?44:37,7,x,y,face+4,q3?steel:coal,polymer,3);
         rod(3.4,39,x-4,y,face+5,black);
         for(const j of sides)rod(1.25,1,x+2,y+j*11,face+7.5,steel,'z');
       }
     }
-    const handleX=cx+w/2-(q2?23:k3?12:14),handleY=k==='q2'?cy+h*.14:cy;
+    const handleX=cx+w/2-(q3?18:q2?23:k3?12:14),handleY=k==='q2'?cy+h*.14:cy;
     rim(cx,cy,w-2*border,h-2*border,Math.max(3,inner-4),face+2.02,cx,cy,w-2*border-2,h-2*border-2,Math.max(2,inner-5),face+2.28,slate,metal);
     // Terminate the grip at the front extent. No extra depth outside the saved footprint.
     if(q2){
@@ -977,13 +1043,17 @@ export function createDesktopPrinter(T,row){
         const end=([u,v])=>vec(handleX+u,handleY+v,F-1.17);
         emit(new T.TubeGeometry(new T.LineCurve3(end(emblem[i-1]),end(emblem[i])),1,1.17,8,false),white,metal);
       }
+    }else if(q3){
+      for(const dy of [-23,23])block(9,12,4,handleX,cy+dy,face+4,coal,polymer,2);
+      block(17,69,3,handleX,cy,F-4.5,slate,polymer,3);
+      block(15,67,3,handleX,cy,F-1.5,silver,metal,3);
     }else if(k3){
       block(26,108,9,handleX,cy,face+6,0x111116,polymer,12);
       block(24,105,2,handleX,cy,F-1,0x222225,polymer,11.8);
     }else{
       const len=xm?154:k2Shell?(plus?106:pro?108:99):creality?95:q1?66:five?106:107;
       for(const s of sides)block(11,17,F-face-9,handleX,cy+len*.32*s,(F+face-9)/2,black,polymer,3);
-      const pull=creality||max||xm||k==='q3d'?silver:coal;
+      const pull=creality||max||xm?silver:coal;
       block(19,len,8,handleX,cy,F-5,black,polymer,9);
       block(k2Shell?21:17,len-2,3,handleX,cy,F-1.5,k2Shell?0xd0d1d3:pull,metal,k2Shell?10:8);
       for(const s of sides){
@@ -1657,8 +1727,8 @@ export function createDesktopPrinter(T,row){
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
       const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':'')+(reels?'-reels':'');
-      if(k2Shell&&glazed){
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':'')+(reels?'-reels':'');
+      if((k2Shell||q3)&&glazed){
         // The export pass clones transparent materials after rendering the
         // opaque parts. Three's default copy omits the two shading hooks.
         mat.clone=function(){
@@ -1708,6 +1778,7 @@ export function createDesktopPrinter(T,row){
           ${k3?'outgoingLight=vec3(.0023,.0019,.0037)+vec3(.84,.83,1.)*(.009*sky+.36*shine+.085*fresnel+.004*overhead);':''}
           float sideGlass=smoothstep(.41,.475,abs(point.x));
           diffuseColor.a=min(.94,diffuseColor.a+.19*fresnel+.55*shine+.17*sideGlass);
+          ${q3?'outgoingLight=.68*outgoingLight+.006*sky*tint;diffuseColor.a=min(.87,diffuseColor.a+.04);':''}
           ${k2Shell?`
             // The lateral glass is darker than the door and roof. A grazing
             // reflection wraps up the side without shading the metal frame.
