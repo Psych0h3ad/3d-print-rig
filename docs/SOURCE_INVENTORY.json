@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1416533,
-      "sha256": "70a639340cdfbd05228424c13b547e07937bba37b33ef9d64e75ca3f051fd8d2"
+      "sha256": "8beecc37746c7798baf83d77df2e89417f582365f2569c6549634a5d63bb51ce"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2225,8 +2225,8 @@
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
-      "bytes": 15434,
-      "sha256": "baa4d087bf61f77bdf9429da83caeb13bcc2d54085e188af776c9ca23d3ad6a3"
+      "bytes": 15948,
+      "sha256": "748b94e3e7b338ece15ccb167385712d025dda38aa9c4510e8d4725ed0f0c3bd"
     },
     {
       "path": "scripts/test_layout_biqu_assets.mjs",
@@ -2305,8 +2305,8 @@
     },
     {
       "path": "scripts/test_layout_dryers.mjs",
-      "bytes": 12340,
-      "sha256": "72d3f92b783e75b72241286f34a9a9a750511d0be66d77bf3e66fac4f3c920c1"
+      "bytes": 13531,
+      "sha256": "47556a2c9632988f967d09adb89e35f104b84039d9abf72d5fdf06c3226c224d"
     },
     {
       "path": "scripts/test_layout_edit_commands.mjs",
@@ -6266,12 +6266,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10809,
-      "sha256": "32a84e39483bea218a2c23d4c3536be3c97dccf05ffb3437ce1795b515327157"
+      "sha256": "9abeaa27fe1c2d5c5b1114f202ffd43250bf751a6f89ab58dbffa1c15156c9f5"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 56230,
-      "sha256": "55bb325a5707abf3aa1444dfcd5c851d901905d0c8c54d8c9d46fcef38a57e3e"
+      "sha256": "04b51032b29f45306abe7949c24992f8c3ed49b19a67ddc04e83f559c465b7c8"
     },
     {
       "path": "site/layout/layout-bambu.mjs",
@@ -6285,8 +6285,8 @@
     },
     {
       "path": "site/layout/layout-biqu-bqdry.mjs",
-      "bytes": 16724,
-      "sha256": "531eac86f2e1829164cf0490dbae134283ce7039a7834103325decc31f1437c8"
+      "bytes": 19398,
+      "sha256": "db9845671582c7d6c3260546696c59ae7775b4318cf9e8cc4e273e45bbcbd6d9"
     },
     {
       "path": "site/layout/layout-biqu-display.mjs",
@@ -6340,8 +6340,8 @@
     },
     {
       "path": "site/layout/layout-dryers.mjs",
-      "bytes": 31269,
-      "sha256": "ee14e684919958b930fda3ffd495724c69b3d5248372ebf903e6764067f0e704"
+      "bytes": 37400,
+      "sha256": "2c61162955d9149a492f9125906b3f0612055ba0966b5aefe284debd704b005b"
     },
     {
       "path": "site/layout/layout-equipment-mesh.mjs",
@@ -6401,7 +6401,7 @@
     {
       "path": "site/layout/layout-machine-loader.mjs",
       "bytes": 7982,
-      "sha256": "87400f0e458206885da58c9ef0bb51bd8952518ffc0b473eae95618133d7a89d"
+      "sha256": "83089062942d4d06beafbba0449c27f499f7462e5613ef54c760117e72c4d4a8"
     },
     {
       "path": "site/layout/layout-model-parts.mjs",
@@ -6496,7 +6496,7 @@
     {
       "path": "site/layout/layout-renderer.mjs",
       "bytes": 108385,
-      "sha256": "14abd701439e2eb8cf11b5e02f66dbd0bd6639e2811686bb5c93bcffbda7f3fe"
+      "sha256": "a031da7ca0c5693686f7fea74db1c397a67142f3b91e78018099e6875369d81e"
     },
     {
       "path": "site/layout/layout-room-editor.css",

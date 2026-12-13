@@ -16,6 +16,35 @@ export const BQDRY_MODELS = Object.freeze([
   }))));
 export const getBqDry = id => BQDRY_MODELS.find(row=>row.id===id);
 
+// Small single-stroke lettering on planar and sloped dryer faces.
+// Emit quads in the local print plane so the two mesh builders can batch them.
+export function dryerLettering(word,h,emit){
+  const font={
+    A:'000718586760 0363',B:'00084867655404 5463615000',C:'681807011060',
+    D:'00084867614000',E:'68080060 0454',F:'000868 0454',G:'6818070110606333',
+    H:'0008 0464 6068',I:'3038',L:'080060',M:'0008346860',N:'00086068',
+    O:'105061675818070110',P:'00085867655404',Q:'105061675818070110 3260',R:'00085867655404 2460',
+    S:'68180705145463615000',T:'0868 3830',U:'080110506168',
+    W:'0810355068',Y:'083468 3430',
+  };
+  const advance=ch=>ch==='I'?3.4:ch===' '?4.5:8.2;
+  const unit=h/8;
+  let cursor=(2.2-Array.from(word).reduce((w,ch)=>w+advance(ch),0))/2;
+  for(const ch of word){
+    if(ch!==' ')for(const stroke of font[ch].split(' ')){
+      const px=i=>cursor+(ch==='I'?0:+stroke[i]),py=i=>+stroke[i+1]-4;
+      for(let i=2;i<stroke.length;i+=2){
+        const a=px(i-2),b=py(i-2),c=px(i),d=py(i),l=Math.hypot(c-a,d-b);
+        const u=(c-a)*.55/l,v=(d-b)*.55/l;
+        emit([[a-u+v,b-v-u],[c+u+v,d+v-u],[c+u-v,d+v+u],[a-u-v,b-v+u]]
+          .map(([x,y])=>[unit*x,unit*y]));
+      }
+    }
+    cursor+=advance(ch);
+  }
+}
+
+
 const palette = [
   ['heater housing',[.033,.037,.043],.15,.62], ['trim and latch',[.018,.022,.027],.1,.52],
   ['smoked cover',[.038,.041,.048],0,.19,.36], ['screen',[.008,.012,.018],.1,.26],
@@ -97,6 +126,9 @@ export function createBqDryModel(THREE, row){
       [x1-bevel,high],[x0+bevel,high],[x0,high-bevel],[x0,low+bevel]]:[[x0,low],[x1,low],[x1,high],[x0,high]];
     face(material,outline.map(([x,y])=>[x,y,z(y)+offset]));
   }
+  function label(text,x,y,h,front,offset,material=ink){
+    dryerLettering(text,h,quad=>face(material,quad.map(([u,v])=>[x+u,y+v,front(y+v)+offset])));
+  }
   function digits(material,text,x,y,size,front,offset){
     const segments=[[1,7,13,14],[6,7,7,13],[6,7,1,7],[1,7,0,1],[0,1,1,7],[0,1,7,13],[1,7,7,8]];
     const order={0:'012345',1:'12',2:'01643',3:'01623',4:'5612',5:'05623',6:'056234',7:'012',8:'0123456',9:'012356'};
@@ -129,20 +161,32 @@ export function createBqDryModel(THREE, row){
     face(screen,[[-panelWidth(15)+1.5,15],[panelWidth(15)-1.5,15],
       [panelWidth(base-10)-1.5,base-10],[-panelWidth(base-10)+1.5,base-10]]
       .map(([x,y])=>[x,y,caseFront(y)+.25]));
-    const temp=solo?9:7,digitY=solo?base-45:base-47;
+    const temp=solo?9:7,digitY=solo?base-40:base-47;
     digits(ink,'60',temp,digitY,solo?1.40:1.59,caseFront,.36);
     const readoutX=solo?-w+7:-w+34;
     digits(ink,'02:30',readoutX,digitY+1,solo?.76:1.01,caseFront,.36);
     digits(ink,'55',readoutX,digitY-10,.61,caseFront,.36);
+    label('PLA',readoutX+8,base-17,5,caseFront,.44);
+    label('C',temp+(solo?27:31),digitY+19,3.6,caseFront,.44);
+    panel(ink,temp+23,temp+24,digitY+20,digitY+21,caseFront,.44);
     const keys=solo?[-31,-11,11,31].map(x=>[x,20]):[-w+18,w-18].flatMap(x=>[24,base-30].map(y=>[x,y]));
     for(const [i,[x,y]] of keys.entries()){
       panel(ink,x-5,x+5,y-4,y+5,caseFront,.34,1.8);
       panel(screen,x-4,x+4,y-3,y+4,caseFront,.36,1.3);
+      if(i===0){
+        for(const a of [-2,0,2])panel(ink,x-2.2,x+2.2,y+a,y+a+.64,caseFront,.41);
+        continue;
+      }
+      if(i===3){
+        face(ink,[[-2,-1.7],[.6,.4],[-2,2.5]].map(([a,b])=>[x+a,y+b,caseFront(y+b)+.41]));
+        panel(ink,x+1.1,x+1.9,y-1.7,y+2.5,caseFront,.41);
+        continue;
+      }
       const tip=i%2?y+1.8:y-1.5,foot=i%2?y-1.5:y+1.8;
       const mark=[[-2,foot],[2,foot],[0,tip]].map(([a,b])=>[x+a,b,caseFront(b)+.40]);
       face(ink,i%2?mark:mark.reverse());
     }
-    panel(amber,temp,temp+4,digitY-6,digitY-4,caseFront,.38);
+    for(let i=0;i<3;i++)panel(i?ink:amber,temp+i*5,temp+i*5+3.7,digitY-6,digitY-4+i,caseFront,.38);
     for(const sign of [-1,1]){
       const x=y=>sign*(side(y)+.15);
       // A shallow inset face and staggered printed bars on the sloping skirt.
@@ -226,6 +270,9 @@ export function createBqDryModel(THREE, row){
         const z=51-i*5;
         sideWindow(blue,[[z-3,y-14],[z-6,y-7],[z-3,y-7],[z,y-14]],.45);
       }
+      for(const [word,h,cy,material] of [['FILAMENT',7,y+9,ink],['DRYER',5,y-5,ink],['BQ',14,y-19,blue]]){
+        dryerLettering(word,h,quad=>sideWindow(material,quad.map(([u,v])=>[sign*(3-u),cy+v]),.5));
+      }
       for(const z of [-73,-42,42,73]){
         const low=sign*(shellWidth/2-7),high=sign*(shellWidth/2-2.6);
         const ribFace=[[low,base+12,z-.75],[high,seam-8,z-.75],[high,seam-8,z+.75],[low,base+12,z+.75]];
@@ -267,6 +314,8 @@ export function createBqDryModel(THREE, row){
     const latch=at=>[[-latchW+12,seam-23],[latchW-12,seam-23],[latchW,seam-13],
       [latchW,seam+12],[-latchW,seam+12],[-latchW,seam-13]].map(([x,y])=>[x,y,latchPlane(y)+at]);
     loft(trim,[latch(-2.4),latch(.6)]);
+    label('BQ',0,seam-4,8,latchPlane,.86);
+    for(const x of [-6,-2,2,6])panel(silver,x-1,x+1,seam-12,seam-10.8,latchPlane,.86);
     for(const sign of [-1,1]){
       const x=sign*(latchW-3), y=seam+9;
       cylinder(trim,[x,y,latchPlane(y)-1.2],3.1,6,'x');
@@ -278,19 +327,27 @@ export function createBqDryModel(THREE, row){
       box(trim,x,seam-1,-d+11,28,13,8,2);
       cylinder(rubber,[x,seam+2,-d+8],4.8,23,'x');
     }
-    const windowY=seam+(solo?18:57);
+    const windowY=seam+(solo?20:57);
     const lidFront=y=>y<=shoulderY?d-5.5-(y-seam-2)*11.5/(shoulderY-seam-2):d-17-(y-shoulderY)*13.5/(crown-shoulderY);
-    panel(trim,-26,26,windowY-9,windowY+10,lidFront,.5,2.7);
-    panel(humidity,-20,20,windowY-6,windowY+7,lidFront,.72,1.4);
-    digits(screen,'44',-15,windowY-4,.8,lidFront,.87);
-    panel(screen,7,10,windowY-2,windowY+1,lidFront,.87,.4);
-    panel(screen,12,15,windowY+2,windowY+5,lidFront,.87,.4);
+    // Keep the readout and material tags seated on the actual sloping facets.
+    function bezel(cx,cy,w,h,corner){
+      const ring=(rise,inset)=>{
+        const a=w/2-inset,b=h/2-inset,r=corner-inset*.5;
+        return [[-a+r,-b],[a-r,-b],[a,-b+r],[a,b-r],[a-r,b],[-a+r,b],[-a,b-r],[-a,-b+r]]
+          .map(([u,v])=>[cx+u,cy+v,lidFront(cy+v)+rise]);
+      };
+      loft(trim,[ring(0,0),ring(1.6,0),ring(2.3,.8)]);
+    }
+    bezel(0,windowY,52,17,2.7);
+    panel(humidity,-20,20,windowY-6,windowY+6,lidFront,2.46,1.4);
+    digits(screen,'44',-15,windowY-5,.74,lidFront,2.63);
+    for(const [x,y] of [[7,2],[13,-2]])panel(screen,x-1,x+1,windowY+y-1,windowY+y+1,lidFront,2.65,.4);
+    face(screen,[[7,-4],[8,-4],[13,4],[12,4]].map(([x,y])=>[x,windowY+y,lidFront(windowY+y)+2.65]));
     for(const x of solo?[0]:[-width*.27,width*.27]){
       const y=solo?seam+51:seam+54;
-      panel(trim,x-15,x+15,y-13,y+15,lidFront,.56,4.8);
-      panel(silver,x-12,x+12,y-10,y-1,lidFront,.8,2.4);
-      panel(ink,x-9,x+9,y+3,y+6,lidFront,.81,1);
-      panel(rubber,x-8,x+6,y+8,y+10,lidFront,.81,.6);
+      bezel(x,y,30,28,4.8);
+      panel(silver,x-12,x+12,y-10,y-1,lidFront,2.49,2.4);
+      label('PLA',x,y+7,5,lidFront,2.5);
     }
     for(const x of solo?[0]:[-width*.29,width*.29])for(const z of solo?[-depth*.29]:[-depth*.29,depth*.25]){
       collar(trim,[x,height-7,z],7.4,3,6);
