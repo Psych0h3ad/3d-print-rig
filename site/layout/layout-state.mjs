@@ -175,11 +175,18 @@ function catalogOf(catalog = []) { return catalogs.has(catalog) ? catalog : crea
 function printerEquipment(state, printer, machines) {
   const machine=machines.byId[printer.machineId];
   if(!machine)fail('UNKNOWN_MACHINE','machineId',{machineId:printer.machineId});
+  // Reserve rear feeder space throughout placement, drag and collision tests.
+  // The feet and the stored origin of the K3 remain in the body footprint.
+  if(printer.machineId==='creality-k3')return {...machine,
+    supportFootprintMm:machine.supportFootprintMm??machine.footprintMm,
+    footprintMm:machine.footprintMm.map(([x,z])=>[x,z<0?z-65:z])};
   if(printer.machineId!==U1_LAYOUT_MACHINE_ID)return machine;
   const docked=state.furniture.some(f=>f.id===printer.attachment.parentId&&f.type==='popstation_mini');
   const variant=docked?'docked':'standalone',profile=getLayoutEquipment(U1_LAYOUT_MACHINE_ID,variant);
   return {...machine,widthMm:profile.dimensionsMm.width,depthMm:profile.dimensionsMm.depth,heightMm:profile.dimensionsMm.height,
-    footprintMm:copy(profile.footprintMm),supportFootprintMm:copy(profile.supportFootprintMm),equipmentVariant:variant};
+    // Standalone feed tubes emerge from the rear sockets above the feet.
+    footprintMm:profile.footprintMm.map(([x,z])=>[x,!docked&&z<0?Math.min(z,-285):z]),
+    supportFootprintMm:copy(profile.supportFootprintMm),equipmentVariant:variant};
 }
 // The parent attachment is the only saved choice. Variant switches cannot go stale.
 export function resolvePrinterEquipment(state, printerOrId, catalog = []) {
@@ -965,12 +972,13 @@ export function deriveScene(state, catalog = []) {
   const printers = state.printers.map(p => {
     const a = p.attachment, s = surfaceUnchecked(state, a.parentId, a.surfaceId), m = printerEquipment(state,p,machines);
     const local = rotateXZ([a.xMm, a.zMm], s.yawDeg), pose = {xMm: s.xMm + local[0], zMm: s.zMm + local[1], yawDeg: s.yawDeg + a.yawDeg};
+    const cableHeight=p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:p.machineId==='creality-k3'?735:0;
     return {id: p.id, type: 'printer', machineId: p.machineId, configurationId: p.configurationId, ...pose,
       ...(m.equipmentVariant?{equipmentVariant:m.equipmentVariant}:{}),
       parentId: a.parentId, surfaceId: a.surfaceId, supportYM: s.heightMm / 1000,
       positionM: {x: pose.xMm / 1000, y: (s.heightMm + m.baseOffsetMm) / 1000, z: pose.zMm / 1000}, yawRad: pose.yawDeg * Math.PI / 180,
       worldEnvelopeMm: transformPolygon(m.footprintMm, pose),
-      verticalRangeMm: [s.heightMm, s.heightMm + Math.max(m.heightMm,p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:0)],
+      verticalRangeMm: [s.heightMm, s.heightMm + Math.max(m.heightMm,cableHeight)],
       widthMm: m.widthMm, depthMm: m.depthMm, heightMm: m.heightMm,
       widthM: m.widthMm / 1000, depthM: m.depthMm / 1000, heightM: m.heightMm / 1000};
   });

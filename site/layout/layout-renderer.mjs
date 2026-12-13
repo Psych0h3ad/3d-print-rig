@@ -1,5 +1,5 @@
-import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=9461394b5744033e9729';
-import {createBambuModel} from './layout-bambu.mjs?v=93251f5e6accf76ab25e';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=b9e1ccca7bcfd264d678';
+import {createBambuModel} from './layout-bambu.mjs?v=ed0d62e3cd30f47aeda8';
 import {createDryerModel} from './layout-dryers.mjs?v=27e2c41494a1ccb3cf7d';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -9,12 +9,12 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=205557f45ffa9cc712
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=4312eafd850bb84170d4';
+import {deriveScene} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=ac76d30472d22d0607ce';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=73018b424c62e65c4313';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
@@ -477,7 +477,17 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     return printerPreviews.get(row.id);
   }
   const equipmentPreviews=new Map();
+  function attachLeads(parent,id,variant,ghost=false){
+    if(id!=='creality-k3'&&id!=='snapmaker_u1_layout_reference')return;
+    const key=id+':leads:'+(variant==='docked'?'docked':'standalone');
+    if(!equipmentPreviews.has(key))equipmentPreviews.set(key,createToolheadLeads(THREE,id,variant));
+    const copy=equipmentPreviews.get(key).clone();
+    if(ghost){copy.material=ghostMaterial;copy.castShadow=copy.receiveShadow=false;}
+    parent.add(copy);
+    return copy;
+  }
   function addPrinterPreview(parent,row,ghost=false){
+    attachLeads(parent,row.id,row.equipmentVariant,ghost);
     if(row.category==='filament-dryer'||row.family==='bambu'||getDesktopPrinter(row.id)){
       if(!equipmentPreviews.has(row.id))equipmentPreviews.set(row.id,row.family==='bambu'?createBambuModel(THREE,row):
         getDesktopPrinter(row.id)?createDesktopPrinter(THREE,row):createDryerModel(THREE,row));
@@ -506,7 +516,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(disposed||exporting||detail||!g||!e||asset.source.machineId!==e.machineId||asset.root.parent)
       throw Error('Stale printer detail');
     cancel();
-    g.clear();g.add(asset.root);g.userData.simplePreview=false;
+    g.clear();g.add(asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;
     detail={id,machineId:e.machineId,asset};
     updateSelection();draw();
   }
@@ -516,7 +526,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     asset.root.removeFromParent();
     const g=objects.get(id);
     if(g&&refresh){
-      addPrinterPreview(g,catalogMachine(machineId));g.userData.simplePreview=true;
+      g.clear();addPrinterPreview(g,resolveLayoutEquipment(catalogMachine(machineId),derived.printers.find(p=>p.id===id)?.equipmentVariant));g.userData.simplePreview=true;
       updateSelection();draw();
     }
     asset.dispose();
@@ -526,7 +536,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const row=resolveLayoutEquipment(catalogMachine(e.machineId),e.equipmentVariant);if(!row)throw Error('Unknown layout printer');
     // Proxies use the catalog contact plane, independent of full-CAD offsets.
     g.position.y=Number.isFinite(e.supportYM)?e.supportYM:e.positionM.y-(row.baseOffsetMm||0)*MM;
-    if(detail?.id===e.id){g.add(detail.asset.root);g.userData.simplePreview=false;return g;}
+    if(detail?.id===e.id){g.add(detail.asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;return g;}
     const preview=addPrinterPreview(g,row);g.userData.simplePreview=true;g.userData.previewStyle=preview.style;g.userData.previewPartCount=preview.parts.filter(p=>!p.wireframe).length;
     return g;
   }
@@ -1072,7 +1082,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});
         active=await loadMachine(p.machineId,{...(p.equipmentVariant?{equipmentVariant:p.equipmentVariant}:{}),signal,onProgress:detail=>onProgress({...detail,phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:Number.isFinite(detail?.ratio)?detail.ratio:Number.isFinite(detail?.percent)?detail.percent/100:Number.isFinite(detail?.total)&&detail.total>0&&Number.isFinite(detail?.loaded)?detail.loaded/detail.total:0})});
         aborted(signal);const root=active.root;root.position.set(p.positionM.x,p.supportYM??p.positionM.y,p.positionM.z);root.rotation.y=p.yawRad;root.updateMatrixWorld(true);
-        const saved=[];
+        const saved=[],leads=attachLeads(root,p.machineId,p.equipmentVariant);
         try{root.traverseVisible(o=>{
           if(!o.isMesh)return;const original=o.material,source=materials(o),transparent=source.some(m=>visibleMaterial(m)&&(m.transparent||m.transmission>0));
           if(!transparent)return;
@@ -1100,7 +1110,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
           saved.push([o,original]);const opaque=source.map(m=>m?.transparent||m?.transmission>0?disposableMaterial:m);o.material=Array.isArray(original)?opaque:opaque[0];
         });
         opaqueScene.add(root);renderer.render(opaqueScene,exportCamera);opaqueScene.remove(root);
-        }finally{opaqueScene.remove(root);for(const [o,original]of saved)o.material=original;}
+        }finally{leads?.removeFromParent();opaqueScene.remove(root);for(const [o,original]of saved)o.material=original;}
         active.dispose();active=null;
         renderer.renderLists.dispose();onProgress({phase:'rendering',index:i+1,total:snapshot.length,machineId:p.machineId,ratio:1});await tick();
       }

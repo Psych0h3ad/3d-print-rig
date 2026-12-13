@@ -1,4 +1,4 @@
-import {createModelParts} from './layout-model-parts.mjs?v=8fcbfa208651975b47d3';
+import {createModelParts} from './layout-model-parts.mjs?v=1aaadeaa6d1f74b9bb3c';
 
 // Original room-planning exteriors based on public product photos and case
 // dimensions. Millimetres, Y up, +Z front. No downloaded CAD or product art.
@@ -632,18 +632,21 @@ export function createDesktopPrinter(T,row){
     const round=q1?42:k3?30:pro||k==='k2'?28:xs?31:legacyX?14:plus?9:2;
     const inner=q1?32:k3?5:xs?20:xp?23:xm?12:creality&&!plus?12:4;
     const trim=five?0x393f48:k==='q2c'?0x47484d:q1?coal:xm||xp?slate:xs||k3?white:creality?0xb2b4b9:0xb6b7ba;
-    const y=(foot+bodyTop)/2,bh=bodyTop-foot,backZ=front-(k3?6:q1||creality||legacyX?9:18);
+    const y=(foot+bodyTop)/2,bh=bodyTop-foot,seat=front-(k3?6:q1||creality||legacyX?9:18);
+    // Q2 has a raised inner lip. The body side ends before the glass plane.
+    const raised=k==='q2',outerZ=raised?seat+3:front,backZ=raised?front-3:seat;
+    const lipZ=raised?front:backZ;
     const bezelZ=front-(legacyX||creality||q1?0:2);
     // The door sits behind the bevel. A narrow black reveal runs into the
     // metal chassis, independent of the glass, handle and hinge leaves.
     const finish=k3||q1||legacyX?polymer:metal;
     // A rolled outer edge on K2 / K3 and Q1, crisp mitres on the Q series.
     const rolled=creality||q1||xs,lip=k3?15:q1?8:plus?4:rolled?6:.8;
-    rim(0,y,W,bh,round,k3?front-20:backZ-1,0,y,W,bh,round,front-lip,trim,finish);
+    rim(0,y,W,bh,round,k3?front-20:seat-1,0,y,W,bh,round,outerZ-lip,trim,finish);
     for(let j=0;j<4;j++){
       const profile=t=>{
         const d=lip*(1-Math.cos(t));
-        return [0,y,W-2*d,bh-2*d,round-d,front-lip+lip*Math.sin(t)];
+        return [0,y,W-2*d,bh-2*d,round-d,outerZ-lip+lip*Math.sin(t)];
       };
       rim(...profile(j*pi/8),...profile((j+1)*pi/8),trim,finish);
     }
@@ -651,20 +654,20 @@ export function createDesktopPrinter(T,row){
       // Flat fascia with a small return. The screen is flush with this face.
       rim(0,y,W-2*lip,bh-2*lip,round-lip,front,cx,cy,w+8,h+8,inner+3,front,trim,finish);
       rim(cx,cy,w+8,h+8,inner+3,front,cx,cy,w+6,h+6,inner+2,backZ,grey,finish);
-    }else rim(0,y,W-2*lip,bh-2*lip,round-lip,front,cx,cy,w+8,h+8,inner+3,backZ,trim,finish);
+    }else rim(0,y,W-2*lip,bh-2*lip,round-lip,outerZ,cx,cy,w+8,h+8,inner+3,lipZ,trim,finish);
     if(!rolled&&!legacyX){
       for(const sign of sides)for(const d of sides){
-        const from=vec(sign*(half-1.5),y+d*(bh/2-1.5),front);
-        const to=vec(cx+sign*(w/2+3),cy+d*(h/2+3),backZ+.55);
+        const from=vec(sign*(half-1.5),y+d*(bh/2-1.5),outerZ);
+        const to=vec(cx+sign*(w/2+3),cy+d*(h/2+3),lipZ+.55);
         emit(new T.TubeGeometry(new T.LineCurve3(from,to),1,.49,6,false),grey);
       }
     }
-    rim(cx,cy,w+(k3?6:8),h+(k3?6:8),inner+(k3?2:3),backZ,cx,cy,w,h,inner,backZ-6,pitch);
+    rim(cx,cy,w+(k3?6:8),h+(k3?6:8),inner+(k3?2:3),lipZ,cx,cy,w,h,inner,backZ-6,pitch);
     rim(cx,cy,w,h,inner,backZ-6,cx,cy,w-1,h-1,inner,backZ-19,black);
     for(const s of sides){
       const width=s<0?stile:right;
-      block(width-3,bh-2*round,13,s*(half-width/2),y,backZ-9,coal);
-      block(W-round*2,(s<0?sill:topBand)-1,16,0,s<0?foot+sill/2:bodyTop-topBand/2,backZ-9,coal);
+      block(width-3,bh-2*round,13,s*(half-width/2),y,seat-9,coal);
+      block(W-round*2,(s<0?sill:topBand)-1,16,0,s<0?foot+sill/2:bodyTop-topBand/2,seat-9,coal);
     }
     const t=bodyTop-topBand*.49;
     if(!k3&&(q1||creality||legacyX)){
@@ -770,20 +773,20 @@ export function createDesktopPrinter(T,row){
         for(const j of sides)rod(1.25,1,x+2,y+j*11,face+7.5,steel,'z');
       }
     }
-    const handleX=cx+w/2-(q2?23:k3?12:14);
+    const handleX=cx+w/2-(q2?23:k3?12:14),handleY=raised?cy+h*.14:cy;
     rim(cx,cy,w-2*border,h-2*border,Math.max(3,inner-4),face+2.02,cx,cy,w-2*border-2,h-2*border-2,Math.max(2,inner-5),face+2.28,slate,metal);
     // Terminate the grip at the front extent. No extra depth outside the saved footprint.
     if(q2){
-      rod(17,F-face-3,handleX,cy,(F+face-3)/2,black,'z',polymer,32);
-      rod(16,2,handleX,cy,F-3.2,steel,'z',metal,6);
-      rod(13,1,handleX,cy,F-1.77,slate,'z',metal,6);
+      rod(17,F-face-3,handleX,handleY,(F+face-3)/2,black,'z',polymer,32);
+      rod(16,2,handleX,handleY,F-3.2,steel,'z',metal,6);
+      rod(13,1,handleX,handleY,F-1.77,slate,'z',metal,6);
       for(let j=0;j<6;j++){
         const a=pi*j/3;
-        rod(1.1,1.6,handleX+12*Math.sin(a),cy+12*Math.cos(a),F-1.9,black,'z');
+        rod(1.1,1.6,handleX+12*Math.sin(a),handleY+12*Math.cos(a),F-1.9,black,'z');
       }
       const emblem=[[0,11],[9,6],[9,-5],[3,-9],[3,2],[-1,4],[-1,-10],[-9,-5],[-9,6],[0,11]];
       for(let i=1;i<emblem.length;i++){
-        const end=([u,v])=>vec(handleX+u,cy+v,F-1.17);
+        const end=([u,v])=>vec(handleX+u,handleY+v,F-1.17);
         emit(new T.TubeGeometry(new T.LineCurve3(end(emblem[i-1]),end(emblem[i])),1,1.17,8,false),white,metal);
       }
     }else if(k3){
@@ -1054,4 +1057,77 @@ export function createDesktopPrinter(T,row){
     part.name=key;part.castShadow=!glazed;part.receiveShadow=!glazed;root.add(part);
   }
   return root;
+}
+
+// Fixed display poses from the K3 installation diagrams and the U1 toolhead
+// cable guide. Keep detachable leads separate from the measured body meshes.
+// https://wiki.creality.com/en/k3-flagship-series/k3/user-manual
+// https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/toolhead_replacement_guide
+export function createToolheadLeads(T,id,variant){
+  const k3=id==='creality-k3';
+  if(!k3&&id!=='snapmaker_u1_layout_reference')return null;
+  const batches=new Map(),{polymer,block,rod,hose}=createModelParts(T,batches,64);
+  const cable=0x23242a,boot=0x41444d,collar=0x656975,white=0xe0e1e4;
+  const cap=(x,y,z,r,h,color)=>rod(r,h,x,y+h/2,z,color,'y',polymer,12);
+  const sleeves=[0xd3999a,0xd0b987,0x87aec8,0x91bbaa];
+  if(k3){
+    // Four nozzle sockets at the rear rail. The independent black lead
+    // goes from the right shoulder to the carriage, not to a fifth socket.
+    block(112,42,13,0,491,-247.5,boot,polymer,5);
+    block(148,80,48,0,481,-278,white,polymer,6);
+    block(144,77,2,0,481,-302.5,0xeeedef,polymer,5);
+    block(78,3,13,0,522,-278,cable,polymer,5,'y');
+    for(let j=0;j<4;j++){
+      const x=60*j-90,a=x*.325,s=Math.sign(x),top=j===0||j===3?726:717;
+      cap(x,536,-211,4.6,8,boot);
+      cap(x,474.5,-148,3.7,7,collar);
+      cap(a,523.5,-278,3.8,4,boot);
+      hose([[x,544,-211],[x,580,-211],[x,top-78,-190],[x,top-54,-166],
+        [x,top-72,-128],[x+s*4,562,-118],[x+s*6,467,-130]],3.05,0xb8babe);
+      hose([[a,527,-278],[a,581,-272],[x*.7,top-40,-244],[x*.94,top-8,-210],
+        [x*1.08,top,-172],[x*1.1,top-29,-141],[x,573,-143],[x,481,-148]],2.18,sleeves[j]);
+    }
+    cap(186,536,51,5.2,6,cable);
+    cap(49,438.5,72,5.4,7,boot);
+    hose([[186,542,51],[180,597,54],[163,639,54],[119,646,60],[70,608,68],[49,445,72]],3.6,cable);
+    block(15,12,10,-81.5,471,-278,boot,polymer,2);
+    hose([[-89,471,-278],[-108,468,-278],[-124,419,-271],[-138,281,-262],
+      [-112,155,-264],[-55,82,-276],[41,54,-273],[116,53,-260],[127,53,-240]],2.8,cable);
+  }else{
+    // Four parked heads. The rear connectors and the strain reliefs on the
+    // heads share the same authored datum in both U1 reference variants.
+    for(let j=0;j<4;j++){
+      const x=(j-1.5)*69,s=Math.sign(x),h=724-(j%3===0?0:6),sway=s*(j%3===0?6:10);
+      block(57,57,67,x,403,-159,0x24262c,polymer,5,'y');
+      block(55,9,59,x,434,-158,boot,polymer,4,'y');
+      block(9,11,18,x-23,439,-156,0xe7a328,polymer,2);
+      block(24,4,19,x,443.3,-216,cable,polymer,3,'y');
+      cap(x,445,-216,7.4,10,boot);
+      cap(x,438.5,-170,5.6,10,boot);
+      cap(x,438.5,-148,6.2,5,collar);
+      hose([[x,455,-216],[x,539,-216],[x+sway*.5,622,-214],[x+sway,h-29,-207],
+        [x+sway,h-7,-185],[x+sway,h-26,-160],[x+sway*.65,622,-160],[x,546,-169],[x,448,-170]],3.05,cable);
+      hose([[x,445,-231],[x,533,-232],[x+sway*.5,618,-230],[x+sway,h-24,-222],
+        [x+sway,h+2,-185],[x+sway,h-27,-146],[x+sway*.65,622,-146],[x,539,-149],[x,443,-148]],2.4,sleeves[j]);
+      cap(x,441.3,-231,4,4,collar);
+      for(const [y,z,dx] of [[551,-159,.08],[633,-153,.7],[550,-224,.08],[633,-221,.53]])
+        block(8,6,25,x+sway*dx,y,z,boot,polymer,2,'y');
+      // PopStation removes the side feeders. Leave no dangling feed lines.
+      if(variant!=='docked'){
+        const outer=j===0||j===3,y=outer?158:136;
+        const port=[-94,-28,38,105][j];
+        rod(4.4,14,port,405,-268,boot,'z',polymer);
+        hose([[port,405,-274],[port,401,-278],[port,367,-279],[port+s*8,313,-280],
+          [s*(outer?164:121),y+75,-276],[s*222,y+15,-253],[s*236,y,-229],[s*236,y,-195]],2.25,sleeves[j]);
+        block(10,10,7,s*236,y,-198,boot,polymer,2);
+      }
+    }
+  }
+  const {p,n,c,i}=batches.get(polymer),g=new T.BufferGeometry();
+  for(const [attr,data] of [['position',p],['normal',n],['color',c]])g.setAttribute(attr,new T.Float32BufferAttribute(data,3));
+  g.setIndex(i);
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52}));
+  mesh.name='Toolhead leads';
+  mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
 }

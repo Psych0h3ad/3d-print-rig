@@ -1,7 +1,7 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {createBiquVault} from './layout-state.mjs?v=4312eafd850bb84170d4';
+import {createBiquVault} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=4312eafd850bb84170d4';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=fc75ca1d86db02bdbe02';
 import {WHALEN_RACKS,getWhalenRack} from './layout-whalen-racks.mjs?v=3d6a507540311ca0642c';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -962,6 +962,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         const notice=m.variant==='drywise'?'layout.dryer.drywiseNotice':m.component==='unit'?'layout.dryer.notice':'layout.bqdry.notice';
         editor.append(copy(el('p','layout-help'),notice));
       }
+      if(m?.id==='creality-k3')editor.append(copy(el('p','layout-help'),'layout.k3Leads'));
       if(m?.id==='snapmaker_u1_layout_reference')editor.append(copy(el('p','layout-help'),mounted?'layout.u1Mounted':'layout.u1Standalone'),copy(el('p','layout-help'),'layout.u1OperatingHeight'));
       if(m?.fullScene?.machineId===e.machineId){
         const inspect=button('layout.detailed_view',()=>emit({type:'printer-detail',id:e.id}),'printer');

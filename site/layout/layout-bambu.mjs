@@ -1,4 +1,4 @@
-import {createModelParts} from './layout-model-parts.mjs?v=8fcbfa208651975b47d3';
+import {createModelParts} from './layout-model-parts.mjs?v=1aaadeaa6d1f74b9bb3c';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
 // product envelope, not the working clearance or a printable assembly.

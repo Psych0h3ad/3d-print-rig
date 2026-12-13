@@ -1,6 +1,6 @@
 // Procedural Layout parts. Dimensions are in mm, Three.js positions in metres.
 // The Display batch uses a 512 px atlas with a white gutter for untextured lights.
-export function createModelParts(T,batches){
+export function createModelParts(T,batches,hoseSegments=28){
   const vec=(...args)=>new T.Vector3(...args);
   const polymer='Housing',metal='Hardware',light='Display',glass='Glazing';
   function emit(g,color,finish=polymer,tile=null){
@@ -49,7 +49,7 @@ export function createModelParts(T,batches){
     emit(g.translate(x,y,z),col,finish);
   }
   function hose(points,r,col){
-    emit(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>vec(...p))),28,r,8,false),col);
+    emit(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>vec(...p))),hoseSegments,r,8,false),col);
   }
   return {vec,polymer,metal,light,glass,emit,block,rod,hose};
 }
