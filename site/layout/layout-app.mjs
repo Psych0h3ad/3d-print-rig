@@ -5,16 +5,16 @@ import {DRYERS} from './layout-dryers.mjs?v=138c3f8601479c4045f4';
 import {getBqDry} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
-import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
+import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=2321b13067dafe0251cb';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=db72a580798bac292462';
-import {setupLayoutLanguage} from './layout-language.mjs?v=848d9fc7a93cb6528337';
-import {proposePlacement} from './layout-placement.mjs?v=173a5bfebe9eab279c14';
-import {renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
-  captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=64b1c3327cc9f91b0adb';
-import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=6a0f110020d1227a043f';
-import {placementStatus} from './layout-placement-feedback.mjs?v=04e24a8ec3155cb34f05';
+import {createLayoutUI} from './layout-ui.mjs?v=a131dad9ad26ad774046';
+import {setupLayoutLanguage} from './layout-language.mjs?v=3a4f8edb13d994abc2fd';
+import {proposePlacement} from './layout-placement.mjs?v=66528a04c0c55593e576';
+import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
+  captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=984b61f573d453663e81';
+import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=1782aeed9e48fb0e6495';
+import {placementStatus} from './layout-placement-feedback.mjs?v=a49ada209ced3362b213';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -442,6 +442,11 @@ async function act(action){
         return;
       }
       case 'paste':if(Object.hasOwn(action,'text'))pasteSelection(action.text);else await readClipboardSelection(generation);return;
+      case 'focus-picked':view.focusSelected();return;
+      case 'arrange':{
+        const ids=action.ids??alignmentTargets(state,ui.getPickedRootIds());
+        commit(arrangeLayout(state,{...action,ids},catalog));return;
+      }
       case 'group-create':{
         const groupId=id('group');commit(regroupLayoutSelection(state,{id:groupId,name:action.name||t('layout.group.defaultName'),selectionIds:action.memberIds||selectionIds()},catalog),{selection:groupId});ui.setPickedRootIds?.([]);return;
       }
@@ -527,7 +532,7 @@ async function act(action){
       case 'render':await render();return;
       case 'edit-room':case 'import-svg':{
         roomEditing=true;ui?.refreshBuildTools?.();
-        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=d3098f81927efc65f700'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
+        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=bc844c53d5dfe0586fe8'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
           if(nextRoom&&!disposed){commit(applyAction(state,{type:'SET_ROOM',room:nextRoom},catalog));view.view('perspective');view.view('fit');}
         }finally{roomEditing=false;ui?.refreshBuildTools?.();}return;
       }
@@ -643,12 +648,13 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=779d6019ec6419935653');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=9ed8ef69fd18564a6132');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
     onBuildToolKey:event=>buildTools?.handleKey(event)??false,onPickedChange:ids=>{
     interactionGeneration++;
+    if(ids.length){view?.setOpeningSelection?.(null);ui?.clearOpeningSelection?.();}
     if(ids.length&&selected!==null){selected=null;sync();}
     view?.setPickedRoots?.(ids);
   },onOpeningSelect:id=>selectOpening(id),onObjectSearchEscape:()=>view?.canvas.focus()});

@@ -1,7 +1,7 @@
 // Farm units use the same static planning envelopes as individual objects.
 // A group never duplicates source CAD or changes printer/support attachments.
-import {LIMITS,LayoutValidationError,createDefaultLayout,deriveScene,resolvePrinterEquipment,
-  validatePlacement,parseLayout,serializeLayout} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
+import {LIMITS,LayoutValidationError,applyWorldMove,moveOnSurface,createCatalog,createDefaultLayout,deriveScene,resolvePrinterEquipment,
+  validatePlacement,parseLayout,serializeLayout} from './layout-state.mjs?v=2321b13067dafe0251cb';
 import {rootPose,groupRootPose} from './layout-group-data.mjs?v=402a86c4c0754fb6e10f';
 import {bounds,rectangle,rotateXZ,transformPolygon,polygonContains,orient} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';
@@ -71,6 +71,81 @@ export function removeGroup(state,id,catalog=[]){
   const ids=new Set(groupEntityIds(state,requireGroup(state,id).id));
   return checked({...state,furniture:state.furniture.filter(e=>!ids.has(e.id)),printers:state.printers.filter(e=>!ids.has(e.id)),groups:state.groups.filter(g=>g.id!==id)},catalog);
 }
+// A complete unit alongside other objects travels as one. A selection
+// inside a single unit edits its members and keeps the existing unit ID.
+export function alignmentTargets(state,ids){
+  const result=new Set(ids);
+  for(const g of state.groups??[]){
+    if(g.memberIds.length<ids.length&&g.memberIds.every(id=>result.has(id))){
+      for(const id of g.memberIds)result.delete(id);
+      result.add(g.id);
+    }
+  }
+  return [...result];
+}
+
+export function arrangeLayout(state,{ids,axis,mode,gapMm},catalog=[]){
+  if(!Array.isArray(ids)||ids.length<2||new Set(ids).size!==ids.length||
+     !['x','z'].includes(axis)||!['min','center','max','even','gap'].includes(mode))fail('INVALID_ACTION');
+  if(mode==='gap'&&(!finite(gapMm)||gapMm<0))fail('NUMBER_OUT_OF_RANGE');
+  const machines=createCatalog(catalogRows(catalog));
+  const col=axis==='x'?0:1,key=axis+'Mm';
+  const items=new Map([...state.furniture,...state.printers].map(e=>[e.id,e]));
+  const selected=new Set();
+  let surface;
+  const entries=ids.map(id=>{
+    const group=groupOf(state,id),item=items.get(id),a=item?.attachment;
+    const pose=group?.pose??item?.pose??a;
+    if(!pose)fail('UNKNOWN_ENTITY');
+    const space=a?.parentId==null?null:[a.parentId,a.surfaceId];
+    if(space&&!['desk','shelf'].includes(items.get(a.parentId)?.type))fail('GROUP_ROOT_REQUIRED');
+    const frame=JSON.stringify(space);
+    if(surface!==undefined&&surface!==frame)fail('GROUP_ROOT_REQUIRED');
+    surface=frame;
+    const members=group?.memberIds??[id];
+    for(const m of members){
+      if(selected.has(m))fail('GROUP_MEMBERS');
+      selected.add(m);
+    }
+    // On a shelf, X and Z follow that board, even on a rotated rack.
+    // Use body edges for alignment. The normal placement guards below
+    // still include cable runs, open lids and children carried by furniture.
+    const points=members.flatMap(m=>{
+      const entity=items.get(m),p=entity.pose??entity.attachment;
+      const footprint=entity.pose?rectangle(entity.widthMm,entity.depthMm):machines.byId[entity.machineId].footprintMm;
+      return transformPolygon(footprint,p).map(v=>v[col]);
+    });
+    const lo=Math.min(...points),hi=Math.max(...points);
+    return {id,pose,group,local:!!space,lo,hi,center:(lo+hi)/2,size:hi-lo};
+  });
+  const lo=Math.min(...entries.map(e=>e.lo)),hi=Math.max(...entries.map(e=>e.hi));
+  entries.sort((a,b)=>a.center-b.center);
+  if(mode==='even'||mode==='gap'){
+    if(mode==='even'&&entries.length<3)fail('GROUP_MEMBERS');
+    const gap=mode==='gap'?gapMm:(hi-lo-entries.reduce((sum,e)=>sum+e.size,0))/(entries.length-1);
+    if(gap<0)fail('ALIGN_SPACE');
+    let start=lo;
+    for(const e of entries){
+      e.shift=start-e.lo;
+      start+=e.size+gap;
+    }
+    if(mode==='even')entries.at(-1).shift=hi-entries.at(-1).hi;
+  }else{
+    for(const e of entries)e.shift=mode==='min'?lo-e.lo:mode==='max'?hi-e.hi:(lo+hi)/2-e.center;
+  }
+  // Vacate occupied slots before filling them. Each individual translation
+  // must have a clear path. Only publish the completed immutable transaction.
+  let result=state;
+  const moves=[...entries.filter(e=>e.shift<0),...entries.filter(e=>e.shift>0).reverse()];
+  for(const {id,pose,shift,group,local} of moves){
+    const patch={[key]:pose[key]+shift};
+    if(group)result=transformGroup(result,id,patch,machines);
+    else if(local)result=moveOnSurface(result,id,patch,machines);
+    else result=applyWorldMove(result,{id,xMm:pose.xMm,zMm:pose.zMm,...patch},machines);
+  }
+  return result;
+}
+
 function movedState(state,group,pose,catalog){
   if(samePose(group.pose,pose))return state;
   const roots=new Set(group.memberIds),next={...state,

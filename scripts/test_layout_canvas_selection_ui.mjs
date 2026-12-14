@@ -36,6 +36,27 @@ function setup(state=plan(),onPickedChange){
 const results=[];
 function test(name,run){try{run();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.stack});}}
 
+test('the selection inspector shares picks, spacing and grouping with the canvas',()=>{
+  const r=setup();
+  r.pick('shelf');
+  const panel=r.find('[data-arrange-tools="selection"]'),button=id=>r.find('[data-align="'+id+'"]',panel);
+  assert(button('zmax').disabled);
+  const check=r.find('[data-arrange-item="floor"]',panel);check.checked=true;check.dispatch('change');
+  assert.deepEqual(r.ui.getPickedRootIds(),['shelf','floor']);
+  assert(!button('zmax').disabled);assert(button('xeven').disabled);
+  button('zmax').click();
+  assert.deepEqual(r.actions.at(-1),{type:'arrange',axis:'z',mode:'max',ids:['shelf','floor']});
+  const gap=r.find('[data-align-gap]',panel);gap.value='35.5';button('xgap').click();
+  assert.equal(r.actions.at(-1).gapMm,35.5);
+  r.command('focus-picked',panel).click();assert.deepEqual(r.actions.at(-1),{type:'focus-picked'});
+  r.pick('desk');assert(!button('xeven').disabled);
+  r.ui.setStatus({busy:true});assert(button('xeven').disabled);
+  r.ui.setStatus({busy:false});assert(!button('xeven').disabled);
+  r.command('group-picked',panel).click();
+  assert.deepEqual(r.actions.at(-1).memberIds,['desk','shelf','floor']);
+  r.command('clear-picked',panel).click();assert.deepEqual(r.ui.getPickedRootIds(),[]);
+  r.ui.dispose();
+});
 test('empty selection hides the strip; the collapsible object body retains hint and actions outside tab panels',()=>{
   const r=setup();assert.equal(r.strip.hidden,true);assert.deepEqual(r.notifications,[]);
   const objects=r.find('#layout-nav-objects'),body=r.find('#layout-browser-body');

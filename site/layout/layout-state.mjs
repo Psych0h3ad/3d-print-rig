@@ -653,6 +653,12 @@ function applyPrinterMove(state, printer, xMm, zMm, machines, parent) {
   }
   return applyAction(state, {type: 'UPDATE_PRINTER', id: printer.id, patch: {attachment: {xMm, zMm}}}, machines);
 }
+// Keep exact support-local coordinates when arranging a row on a rotated board.
+export function moveOnSurface(state,id,patch,catalog){
+  const p=requireEntity(state.printers,id,'printerId'),a=p.attachment;
+  const parent=requireEntity(state.furniture,a.parentId,'parentId');
+  return applyPrinterMove(state,p,patch.xMm??a.xMm,patch.zMm??a.zMm,catalogOf(catalog),parent);
+}
 export function applyWorldMove(state, {id, xMm, zMm}, catalog = [], {snapMm = 0, snapOrigin = null} = {}) {
   const machines = catalogOf(catalog); assertState(state, machines);
   if (!numberOK(xMm, -LIMITS.maxCoordinateMm, LIMITS.maxCoordinateMm) || !numberOK(zMm, -LIMITS.maxCoordinateMm, LIMITS.maxCoordinateMm)

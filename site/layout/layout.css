@@ -258,6 +258,27 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-group-actions button { min-width: 0; justify-content: flex-start; font-size: 12px; overflow-wrap: anywhere; }
 .layout-group-members { max-height: 220px; }
 .layout-empty { padding: 8px 0; border: 0; border-radius: 0; color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
+.layout-arrange-panel { border-block: 1px solid var(--line); padding: 10px 0; }
+.layout-arrange-panel > summary { color: var(--accent); cursor: pointer; font-weight: 600; line-height: 1.5; }
+.layout-arrange-panel[open] > summary { margin-bottom: 10px; }
+.layout-arrange { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; font-size: 13px; }
+.layout-arrange-heading { display: flex; gap: 6px; align-items: center; }
+.layout-arrange-heading .layout-count { flex: 1; font-size: 12px; }
+.layout-arrange-heading button { min-width: 0; max-width: 58%; overflow-wrap: anywhere; }
+.layout-arrange-list { max-height: 138px; overflow: auto; background: var(--layout-soft); border-radius: 8px; padding: 3px; }
+.layout-arrange-list label { display: flex; cursor: pointer; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; min-height: 32px; }
+.layout-arrange-list label:has(:checked), .layout-arrange-list label:hover { background: var(--layout-selected); color: var(--accent); }
+.layout-arrange-list input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--layout-action); }
+.layout-arrange-list span:first-of-type { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.layout-arrange .layout-help { margin: 0; }
+.layout-align-grid, .layout-spacing { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.layout-spacing { align-items: center; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.layout-align-grid button, .layout-spacing button { min-width: 0; height: 100%; padding: 8px 3px; gap: 4px; flex-direction: column; font-size: 12px; overflow-wrap: anywhere; }
+.layout-arrange button svg { color: var(--accent); width: 19px; height: 19px; }
+.layout-arrange-heading button svg { color: inherit; }
+.layout-spacing label { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 3px; }
+.layout-spacing label span:last-child { grid-area: 1/1/2/3; }
+.layout-spacing input { width: 100%; min-width: 0; padding: 6px 3px; font-variant-numeric: tabular-nums; }
 .layout-editor { display: flex; flex-direction: column; gap: 14px; }
 .layout-editor:not(:empty) { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .layout-editor-subtitle { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }

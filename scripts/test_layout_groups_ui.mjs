@@ -129,7 +129,14 @@ await test('external transforms, rename, membership, A-to-B-to-A and reset refre
 await test('group members individually select furniture, implicit attached printers and floor printers',()=>{
   const r=setup(plan([unit()]),'unit-1'),members=r.container.querySelectorAll('[data-layout-group-object]');
   assert.deepEqual(members.map(n=>n.dataset.layoutGroupObject),['desk-1','desk-child-1','desk-child-2','floor-1']);
-  assert.equal(r.find('#layout-nav-selection').querySelectorAll('input').filter(n=>n.type==='checkbox').length,0);
+  const toggles=r.find('#layout-nav-selection').querySelectorAll('input').filter(n=>n.type==='checkbox');
+  assert.deepEqual(toggles.map(n=>n.dataset.arrangeItem),['desk-1','floor-1']);
+  assert(toggles.every(n=>n.checked&&!n.dataset.layoutGroupMember));
+  const alignment=r.find('[data-arrange-tools="members"]');
+  assert(alignment.querySelector('[data-align="xmin"]'));
+  toggles[1].checked=false;toggles[1].dispatch('change');
+  assert(alignment.querySelector('[data-align="xmin"]').disabled);
+  assert.deepEqual(r.ui.getPickedRootIds(),[]);
   for(const b of members)b.click();assert.deepEqual(r.actions,members.map(b=>({type:'select',id:b.dataset.layoutGroupObject})));
   r.ui.update(plan([unit()]),'desk-child-1');assert(r.container.querySelector('#layout-support'));assert.equal(r.container.querySelector('#layout-group-edit-name'),null);r.ui.dispose();
 });

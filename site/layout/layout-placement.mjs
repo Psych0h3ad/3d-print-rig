@@ -1,6 +1,6 @@
 // Pure placement transactions for static planning envelopes, never CAD fit proofs.
 import {LIMITS, createCatalog, createDesk, createShelf, createPopStation, createBiquPopStation, resolvePrinterEquipment, applyAction, validateState,
-  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
+  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=2321b13067dafe0251cb';
 import {rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 
 const MAGNET_MM = 14;
