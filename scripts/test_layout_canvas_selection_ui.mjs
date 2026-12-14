@@ -36,6 +36,21 @@ function setup(state=plan(),onPickedChange){
 const results=[];
 function test(name,run){try{run();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.stack});}}
 
+test('changing shelf level replaces only the local arrangement, keeping the active support field',()=>{
+  const state=plan(),shelf=state.furniture[1];
+  const onLevel=(id,i)=>{const p=printer(id,'shelf');p.attachment.surfaceId=shelf.levels[i].id;return p;};
+  state.printers=[onLevel('moving',0),onLevel('lower',0),onLevel('upper',1)];
+  const r=setup(state);r.ui.update(state,'moving');
+  const support=r.find('#layout-support');
+  const ids=()=>r.container.querySelectorAll('[data-arrange-item]').map(n=>n.dataset.arrangeItem);
+  assert.deepEqual(ids(),['moving','lower']);
+  r.ui.update({...state,printers:[onLevel('moving',1),...state.printers.slice(1)]},'moving');
+  assert.equal(r.find('#layout-support'),support);
+  assert.deepEqual(ids(),['moving','upper']);
+  r.find('[data-align="zmax"]').click();
+  assert.deepEqual(r.actions.at(-1).ids,['moving','upper']);
+  r.ui.dispose();
+});
 test('the selection inspector shares picks, spacing and grouping with the canvas',()=>{
   const r=setup();
   r.pick('shelf');

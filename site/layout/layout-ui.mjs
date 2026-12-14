@@ -1087,20 +1087,32 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     box.append(heading,list,hint,copy(el('strong'),'layout.align.title'),align,spacing,copy(el('p','layout-help'),'layout.align.help'));
     refresh();return box;
   }
-  function addArrangement(label,items){
+  function addArrangement(label,items,host=editor){
     if(items.length<2)return;
     const details=el('details','layout-arrange-panel');
-    details.append(el('summary','',label),arrangeTools(items));editor.append(details);
+    details.append(el('summary','',label),arrangeTools(items));host.append(details);
   }
   function arrangeOnBoard(e){
     const parent=e.attachment?state.furniture.find(f=>f.id===e.attachment.parentId):e;
     if(!['desk','shelf'].includes(parent?.type))return;
     const levels=parent.levels??[{id:'top'}];
-    levels.forEach((level,index)=>{
-      if(e.attachment&&level.id!==e.attachment.surfaceId)return;
-      const items=state.printers.filter(p=>p.attachment.parentId===parent.id&&p.attachment.surfaceId===level.id);
-      addArrangement(parent.type==='desk'?tr('layout.align.onTop'):tr('layout.align.onShelf',{n:index+1}),items);
-    });
+    const row=level=>state.printers.filter(p=>p.attachment.parentId===parent.id&&p.attachment.surfaceId===level.id);
+    const heading=index=>parent.type==='desk'?tr('layout.align.onTop'):tr('layout.align.onShelf',{n:index+1});
+    if(!e.attachment){
+      levels.forEach((level,index)=>addArrangement(heading(index),row(level)));
+      return;
+    }
+    // Changing shelf level must keep the active support selector and numeric fields.
+    const host=el('div');host.dataset.arrangeBoard='';editor.append(host);
+    let last;
+    host.refreshBoard=surfaceId=>{
+      const index=levels.findIndex(l=>l.id===surfaceId);
+      const items=index<0?[]:row(levels[index]);
+      const key=JSON.stringify([surfaceId,...items.map(p=>p.id)]);
+      if(last===key)return;
+      last=key;host.replaceChildren();host.hidden=items.length<2;
+      if(!host.hidden)addArrangement(heading(index),items,host);
+    };
   }
 
   function buildEditor() {
@@ -1113,7 +1125,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       group?JSON.stringify(['group',e.id,roots().length,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
       JSON.stringify([e.id,e.type||'printer',e.modelId,e.lidAngle,e.attachment?.parentId,e.levels?.map(l=>l.id),
         state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
-        state.printers.map(p=>[p.id,p.machineId,p.attachment.surfaceId,p.attachment.parentId]),otherSoloSlots]):state;
+        state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,
+          e.type==='shelf'&&p.attachment.parentId===e.id?p.attachment.surfaceId:null]),otherSoloSlots]):state;
     const tab=tabButtons.get('selection'),label=(batch||e||selectedOpening())?'layout.nav.selection':'layout.nav.overview';
     if(tab.dataset.layoutLabel!==label) {
       tab.dataset.layoutLabel=label;tab.setAttribute('aria-label',tr(label));
@@ -1378,6 +1391,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(popStationDimensions)copy(popStationDimensions,'layout.machineSize',{width:fixedOne(e.widthMm),depth:fixedOne(e.depthMm),height:fixedOne(e.heightMm)});
     for(const l of e.levels||[])value(`board-${l.id}`,l.topMm);
     const support=editor.querySelector('#layout-support');if(support)support.value=JSON.stringify([e.attachment.parentId,e.attachment.surfaceId]);
+    if(e.attachment)editor.querySelector('[data-arrange-board]')?.refreshBoard(e.attachment.surfaceId);
     const sourceLink=editor.querySelector('[data-layout-source-link]');if(sourceLink){const href=selectedSourceURL(byMachine.get(e.machineId));if(href)sourceLink.href=href;else sourceLink.remove();}
   }
   function refreshIssues(){
