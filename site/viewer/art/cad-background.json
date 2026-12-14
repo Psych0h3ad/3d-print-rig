@@ -9,7 +9,7 @@
   },
   "render_script": "scripts/render_cad_background.py",
   "packing_script": "scripts/pack_cad_background.py",
-  "image_sha256": "a0e750061e24646549b8c34595d96ce03d6610805b64db4bdf060a4d1d67516b",
+  "image_sha256": "8c12eff3591646178a213b51092d5f8dfe927b4c272c895612d6b502732fb7d7",
   "drawings": [
     {
       "id": "v0",

@@ -20,6 +20,69 @@ function unit(){
     printers:[printer('left','desk',-300,0),printer('right','desk',300,0),printer('floor',null,-900,-900)]},C);
   return G.createGroup(s,{id:'farm-1',name:'Production row',memberIds:['desk','floor']},C);
 }
+test('alignment uses body edges after rotation, stable order and unequal widths',()=>{
+  const p=printer('end',null,950,520);p.attachment.yawDeg=90;
+  const s=S.createDefaultLayout({room:empty().room,printers:[printer('first',null,-600,-400),
+    {...printer('middle',null,-100,80),machineId:'b'},p]},C);
+  const ids=['end','first','middle'];
+  const align=(axis,mode,gapMm)=>G.arrangeLayout(s,{ids,axis,mode,gapMm},C).printers.map(e=>e.attachment[axis+'Mm']);
+  assert.deepEqual(align('x','min'),[-600,-610,-620]);
+  assert.deepEqual(align('x','center'),[165,165,165]);
+  assert.deepEqual(align('x','max'),[930,940,950]);
+  assert.deepEqual(align('z','min'),[-400,-390,-380]);
+  assert.deepEqual(align('z','center'),[70,70,70]);
+  assert.deepEqual(align('z','max'),[540,530,520]);
+  assert.deepEqual(align('x','even'),[-600,185,950]);
+  assert.deepEqual(align('z','gap',25.5),[-400,-204.5,11]);
+  rejects(()=>align('z','gap',-1),'NUMBER_OUT_OF_RANGE');
+  rejects(()=>align('x','gap',99999),'ROOM_OUT_OF_BOUNDS');
+  assert.deepEqual(align('x','gap',0),[-600,-410,-240]);
+});
+test('a desk keeps its children, whole groups travel together, group members can be arranged locally',()=>{
+  const s=unit(),members=['desk','floor'];
+  assert.deepEqual(G.alignmentTargets(s,members),members);
+  const placed=G.arrangeLayout(s,{ids:members,axis:'x',mode:'gap',gapMm:50},C);
+  assert.equal(placed.printers[2].attachment.xMm,-1050);
+  assert.deepEqual(placed.groups[0].memberIds,s.groups[0].memberIds);
+  const extra=S.applyAction(placed,{type:'ADD_PRINTER',printer:printer('extra',null,1200,-2000)},C);
+  const ids=G.alignmentTargets(extra,[...members,'extra']);
+  assert.deepEqual(ids,['extra','farm-1']);
+  const t=G.arrangeLayout(extra,{ids,axis:'z',mode:'min'},C);
+  assert.equal(t.furniture[0].pose.zMm,-1730);
+  assert.equal(t.printers[2].attachment.zMm,-1730);
+  assert.deepEqual(t.printers.slice(0,2),s.printers.slice(0,2));
+  assert.deepEqual(S.parseLayout(S.serializeLayout(t,C),C),t);
+});
+test('tabletop spacing follows a rotated surface and never mixes support levels',()=>{
+  const s=S.createDefaultLayout({room:empty().room,furniture:[S.createDesk({id:'desk',widthMm:1200,depthMm:700,pose:pose(350,0,45)})],
+    printers:[printer('l','desk',-300,30),printer('r','desk',300,-75),printer('other',null,-2400,-1800)]},C);
+  const place=(ids,gapMm=45)=>G.arrangeLayout(s,{ids,axis:'x',mode:'gap',gapMm},C);
+  const t=place(['r','l']);
+  assert.deepEqual(t.furniture,s.furniture);
+  assert.deepEqual(t.printers[1].attachment,{...s.printers[1].attachment,xMm:-55});
+  rejects(()=>place(['l','other']),'GROUP_ROOT_REQUIRED');
+  rejects(()=>place(['l','r'],1000),'SURFACE_OVERHANG');
+  rejects(()=>place(['l','l']),'INVALID_ACTION');
+});
+test('rotated shelf rows align within a single level and preserve every attachment',()=>{
+  const shelf=S.createShelf({id:'rack',widthMm:900,depthMm:600,heightMm:1800,pose:pose(500,900,90),
+    levels:[{id:'low',topMm:100},{id:'upper',topMm:900},{id:'top',topMm:1800}]});
+  const s=S.createDefaultLayout({room:empty().room,furniture:[shelf],printers:[
+    printer('p','rack',-250,120,'low'),printer('q','rack',250,-40,'low'),printer('u','rack',0,0,'upper')]},C);
+  const align=ids=>G.arrangeLayout(s,{ids,axis:'z',mode:'max'},C);
+  rejects(()=>align(['p','u']),'GROUP_ROOT_REQUIRED');
+  const t=align(['p','q']);
+  assert.deepEqual(t.printers,[s.printers[0],{...s.printers[1],attachment:{...s.printers[1].attachment,zMm:120}},s.printers[2]]);
+  assert.deepEqual(t.furniture,s.furniture);
+});
+test('a blocked path rolls back the full arrangement even when all destinations are clear',()=>{
+  const s=S.createDefaultLayout({room:empty().room,printers:[printer('l',null,-1500),printer('m',null,-300),
+    printer('r',null,1500),printer('wall',null,300)]},C);
+  const before=S.serializeLayout(s,C);
+  rejects(()=>G.arrangeLayout(s,{ids:['l','m','r'],axis:'x',mode:'gap',gapMm:60},C),'ENVELOPE_OVERLAP');
+  rejects(()=>G.arrangeLayout(s,{ids:['l','m','r'],axis:'z',mode:'even'},C),'ALIGN_SPACE');
+  assert.equal(S.serializeLayout(s,C),before);
+});
 test('legacy plans remain valid and grouping never moves source objects',()=>{
   const legacy=empty(),parsed=S.parseLayout(S.serializeLayout(legacy,C),C);assert.deepEqual(parsed,legacy);
   const s=unit(),g=s.groups[0];assert.deepEqual(g.memberIds,['desk','floor']);
