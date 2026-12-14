@@ -3,8 +3,9 @@ import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
-import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
+import {applyAction,createWhalenRack,validatePlacement,createShelf,lidClearance,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
 import {proposePlacement} from '../site/layout/layout-placement.mjs';
+import {openLid} from '../site/layout/layout-model-parts.mjs';
 import {getDryer} from '../site/layout/layout-dryers.mjs';
 import {createLayoutEquipmentLoader} from '../site/layout/layout-machine-loader.mjs';
 
@@ -241,4 +242,134 @@ for(const row of BAMBU){
   assert(count>1000&&count<35000);
   console.log(row.id,count,'triangles');
 }
+
+// Apply the production rotation to the actual merged buffers and compare with
+// an independent Three.js rotation. Whole faces must belong to a single side.
+const ids=[
+  "bambu-ams",
+  "bambu-ams-2-pro",
+  "bambu-ams-ht",
+  "bambu-ams-3p",
+  "bambu-ams-3h",
+  "bambu-p3c-combo",
+  "bambu-h3c-combo",
+  "creality-cfs",
+  "creality-k2-cfs",
+  "creality-k2-pro-cfs",
+  "creality-k2-plus-cfs",
+  "qidi-box",
+  "qidi-q2-box",
+  "qidi-q2c-box",
+  "qidi-plus5-box",
+  "qidi-max4-box"
+];
+for(const id of ids){
+  const asset=await load(id);
+  const {height,depth}=asset.manifest.dimensionsMm;
+  let found=0;
+  asset.root.traverse(node=>{
+    const lid=node.userData.lid;
+    if(!lid)return;
+    found++;
+    const pivot=new THREE.Vector3(0,lid.y/1000,lid.z/1000);
+    const buffers=node.children.map(({geometry:g,name})=>{
+      const {position,normal}=g.attributes;
+      const moving=new Uint8Array(position.count);
+      for(const [batch,lo,hi] of lid.ranges)if(batch===name){
+        assert(lo>=0&&hi<=position.count&&hi>lo);
+        for(let i=lo;i<hi;i++)assert.equal(++moving[i],1);
+      }
+      const index=g.index.array;
+      for(let i=0;i<index.length;i+=3){
+        assert.equal(moving[index[i]],moving[index[i+1]]);
+        assert.equal(moving[index[i]],moving[index[i+2]]);
+      }
+      return {g,moving,original:[position.clone(),normal.clone()]};
+    });
+    assert(buffers.some(b=>b.moving.includes(1))&&buffers.some(b=>b.moving.includes(0)));
+    const v=new THREE.Vector3(),axis=new THREE.Vector3(1,0,0);
+    for(const angle of [30,60,90]){
+      const [rise,rear,front]=lidClearance(id,angle);
+      for(const {g,original} of buffers){
+        g.attributes.position.copyArray(original[0].array);
+        g.attributes.normal.copyArray(original[1].array);
+      }
+      openLid(node,angle);
+      const end=-angle*Math.PI/180;
+      let up=height,back=depth/2,nose=depth/2;
+      for(const {g,moving,original} of buffers){
+        for(const [k,out] of [g.attributes.position,g.attributes.normal].entries()){
+          for(let i=0;i<moving.length;i++){
+            v.fromBufferAttribute(original[k],i);
+            if(moving[i]){
+              if(!k)v.sub(pivot);
+              v.applyAxisAngle(axis,end);
+              if(!k)v.add(pivot);
+            }
+            assert.equal(out.getX(i),original[k].getX(i));
+            if(!moving[i]){
+              assert.equal(out.getY(i),original[k].getY(i));
+              assert.equal(out.getZ(i),original[k].getZ(i));
+            }
+            assert(Math.abs(out.getY(i)-v.y)<1e-7&&Math.abs(out.getZ(i)-v.z)<1e-7);
+            if(k||!moving[i])continue;
+            // Each coordinate is a sinusoid. Include stationary points,
+            // even if the maximum is reached before the selected stop.
+            const a=original[0].getY(i)-pivot.y,b=original[0].getZ(i)-pivot.z;
+            const t=Math.atan2(b,a);
+            for(const u of [0,-end,t,t+Math.PI/2,t-Math.PI/2]){
+              if(u<0||u> -end)continue;
+              v.set(0,a,b).applyAxisAngle(axis,-u).add(pivot).add(node.position);
+              up=Math.max(up,v.y*1000);
+              back=Math.max(back,-v.z*1000);nose=Math.max(nose,v.z*1000);
+            }
+          }
+        }
+      }
+      assert.deepEqual([up-height,back-depth/2,nose-depth/2].map(Math.ceil),[rise,rear,front],id+' '+angle);
+    }
+  });
+  assert.equal(found,1);
+  asset.dispose();
+}
+assert.equal(lidClearance('bambu-ams-lite',0),undefined);
+const attachment={xMm:0,zMm:0,yawDeg:0,parentId:'rack',surfaceId:'bottom'};
+const unit={id:'system',machineId:'bambu-ams',configurationId:null,attachment};
+const rack=createShelf({id:'rack',heightMm:485,levels:[{id:'bottom',topMm:100},{id:'upper',topMm:485}]});
+const closed=createDefaultLayout({furniture:[rack],printers:[unit]},rows);
+const change=(plan,patch)=>applyAction(plan,{type:'UPDATE_PRINTER',id:unit.id,patch},rows);
+ui.update(closed,unit.id);
+container.querySelector('[data-lid-angle="60"]').click();
+const opened=applyAction(closed,actions.at(-1),rows);
+ui.update(opened,unit.id);
+assert.equal(container.querySelector('[data-lid-angle="60"]').getAttribute('aria-pressed'),'true');
+assert.match(container.textContent,/365 mm/);
+assert.deepEqual(deriveScene(opened,rows).printers[0].verticalRangeMm,[100,465]);
+assert.deepEqual(parseLayout(serializeLayout(opened,rows),rows),opened);
+assert.deepEqual(change(opened,{lidAngle:0}),closed);
+assert.throws(()=>change(opened,{lidAngle:90}),e=>e.errors[0].code==='SHELF_BOARD_INTERSECTION');
+for(const lidAngle of [15,120,'60',null,-30])assert.throws(()=>change(closed,{lidAngle}));
+assert.throws(()=>change(closed,{machineId:'bambu-ams-lite',lidAngle:30}));
+assert(!Object.hasOwn(change(opened,{machineId:'bambu-ams-2-pro'}).printers[0],'lidAngle'));
+assert.equal(closed.printers[0].lidAngle,undefined);
+const copy=proposePlacement(state,{kind:'printer',machineId:unit.machineId,id:'copy',copy:opened.printers[0],
+  xMm:0,zMm:0,yawDeg:90,parentId:'desk',surfaceId:'top',snapMm:0},rows);
+assert(copy.valid);assert.equal(copy.state.printers[0].lidAngle,60);
+const whalen=createWhalenRack('whalen-cus48zb-sv',{id:'rack'});
+const shelved={...unit,attachment:{...attachment,surfaceId:'level-1'}};
+const onRack=createDefaultLayout({furniture:[whalen],printers:[shelved]},rows);
+const blocked=change(onRack,{lidAngle:60});
+assert.throws(()=>change(blocked,{lidAngle:90}),e=>e.errors[0].code==='SHELF_BOARD_INTERSECTION');
+const imported=createDefaultLayout({furniture:[whalen],printers:[{...shelved,lidAngle:90}]},rows);
+assert(validatePlacement(imported,rows).some(i=>i.code==='SHELF_BOARD_INTERSECTION'));
+const floor=(xMm=0,yawDeg=0,id=unit.id)=>({...unit,id,attachment:{parentId:null,surfaceId:'floor',xMm,zMm:0,yawDeg}});
+const nearWall=createDefaultLayout({printers:[floor(-1790,90)]},rows);
+assert.throws(()=>change(nearWall,{lidAngle:90}),e=>e.errors[0].code==='ROOM_OUT_OF_BOUNDS');
+const low=createDefaultLayout({room:{...closed.room,wallHeightMm:360},printers:[floor()]},rows);
+assert.throws(()=>change(low,{lidAngle:60}),e=>e.errors[0].code==='ROOM_HEIGHT_EXCEEDED');
+const neighbors=createDefaultLayout({printers:[floor(0,90),floor(-315,90,'peer')]},rows);
+const oneOpen=change(neighbors,{lidAngle:30});
+assert(!Object.hasOwn(oneOpen.printers[1],'lidAngle'));
+assert.throws(()=>change(oneOpen,{lidAngle:60}),e=>e.errors[0].code==='ENVELOPE_OVERLAP');
+console.log('Lid clearance and rigid motion:',ids.length,'models at three angles');
 ui.dispose();

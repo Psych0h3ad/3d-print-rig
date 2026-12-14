@@ -1,4 +1,4 @@
-import {createModelParts} from './layout-model-parts.mjs?v=1aaadeaa6d1f74b9bb3c';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
 
 // Original room-planning exteriors based on public product photos and case
 // dimensions. Millimetres, Y up, +Z front. No downloaded CAD or product art.
@@ -1315,40 +1315,43 @@ export function createDesktopPrinter(T,row){
     }
     // The smoke cover runs from the near-vertical nose over the reels
     // into a flat crown. The two end returns follow that same profile.
-    const curve=[[145,121],[143,157]];
-    for(let i=1;i<=24;i++){
-      const a=i*pi/48;
-      curve.push([14+129*Math.cos(a),157+119*Math.sin(a)]);
-    }
-    curve.push([-105,276]);
-    for(let i=1;i<=10;i++){
-      const a=i*pi/20;
-      curve.push([-105-34*Math.sin(a),242+34*Math.cos(a)]);
-    }
-    curve.push([-144,121]);
-    const p=[],idx=[];
-    curve.forEach(([z,y],j)=>{
-      for(const s of sides)p.push(s*172,y,z);
-      const b=2*j;
-      if(j)idx.push(b-2,b-1,b,b-1,b+1,b);
-    });
-    const hood=new T.BufferGeometry();
-    hood.setAttribute('position',new T.Float32BufferAttribute(p,3));
-    hood.setIndex(idx);hood.computeVertexNormals();emit(hood,tint,glass);
-    for(const s of sides){
-      const pane=new T.ShapeGeometry(new T.Shape(curve.map(([z,y])=>new T.Vector2(-s*z,y))));
-      emit(pane.rotateY(s*pi/2).translate(s*172,0,0),tint,glass);
-      const edge=new T.CurvePath();
-      for(let i=1;i<curve.length;i++){
-        const at=j=>vec(s*171,curve[j][1]-1.5,curve[j][0]);
-        edge.add(new T.LineCurve3(at(i-1),at(i)));
+    const lid=lidSections(root,batches,122,-142);
+    for(const s of sides)rod(7,48,s*117,122,-142,trim,'x',polymer);
+    lid(()=>{
+      const curve=[[145,121],[143,157]];
+      for(let i=1;i<=24;i++){
+        const a=i*pi/48;
+        curve.push([14+129*Math.cos(a),157+119*Math.sin(a)]);
       }
-      emit(new T.TubeGeometry(edge,64,1.5,6),slate,metal);
-      rod(7,48,s*117,122,-142,trim,'x',polymer);
-    }
-    block(331,4,44,0,273,-77,slate,metal,4,'y');
-    block(349,3,10,0,121,141,trim,polymer);
-    label('CREALITY  CFS',0,150,144.4,104,14,white,0,.055);
+      curve.push([-105,276]);
+      for(let i=1;i<=10;i++){
+        const a=i*pi/20;
+        curve.push([-105-34*Math.sin(a),242+34*Math.cos(a)]);
+      }
+      curve.push([-144,121]);
+      const p=[],idx=[];
+      curve.forEach(([z,y],j)=>{
+        for(const s of sides)p.push(s*172,y,z);
+        const b=2*j;
+        if(j)idx.push(b-2,b-1,b,b-1,b+1,b);
+      });
+      const hood=new T.BufferGeometry();
+      hood.setAttribute('position',new T.Float32BufferAttribute(p,3));
+      hood.setIndex(idx);hood.computeVertexNormals();emit(hood,tint,glass);
+      for(const s of sides){
+        const pane=new T.ShapeGeometry(new T.Shape(curve.map(([z,y])=>new T.Vector2(-s*z,y))));
+        emit(pane.rotateY(s*pi/2).translate(s*172,0,0),tint,glass);
+        const edge=new T.CurvePath();
+        for(let i=1;i<curve.length;i++){
+          const at=j=>vec(s*171,curve[j][1]-1.5,curve[j][0]);
+          edge.add(new T.LineCurve3(at(i-1),at(i)));
+        }
+        emit(new T.TubeGeometry(edge,64,1.5,6),slate,metal);
+      }
+      block(331,4,44,0,273,-77,slate,metal,4,'y');
+      block(349,3,10,0,121,141,trim,polymer);
+      label('CREALITY  CFS',0,150,144.4,104,14,white,0,.055);
+    });
     root.userData.rollCenter=[0,.149,-.007];
   }
   function box(){
@@ -1366,20 +1369,25 @@ export function createDesktopPrinter(T,row){
     block(21,11,.6,-115,55,149.56,black,polymer,2);
     label('BOX',-115,55,150,19,10);
     // A fine return along each fold keeps the transparent edges readable.
-    const folds=[[141,98],[141,183],[-42,234],[-127,234],[-143,211],[-143,207]];
-    for(let j=1;j<folds.length;j++){
-      const [z0,y0]=folds[j-1],[z1,y1]=folds[j],h=Math.hypot(y1-y0,z1-z0);
-      const plane=new T.PlaneGeometry(350,h).rotateX(Math.atan2(z1-z0,y1-y0));
-      emit(plane.translate(0,(y0+y1)/2,(z0+z1)/2),clear,glass);
-      for(const s of sides){
-        const x=s*174.25;
-        emit(new T.TubeGeometry(new T.LineCurve3(vec(x,y0-.73,z0),vec(x,y1-.73,z1)),1,.72,6),trim);
+    const lid=lidSections(root,batches,209,-145);
+    lid(()=>{
+      const folds=[[141,98],[141,183],[-42,234],[-127,234],[-143,211],[-143,207]];
+      for(let j=1;j<folds.length;j++){
+        const [z0,y0]=folds[j-1],[z1,y1]=folds[j],h=Math.hypot(y1-y0,z1-z0);
+        const plane=new T.PlaneGeometry(350,h).rotateX(Math.atan2(z1-z0,y1-y0));
+        emit(plane.translate(0,(y0+y1)/2,(z0+z1)/2),clear,glass);
+        for(const s of sides){
+          const x=s*174.25;
+          emit(new T.TubeGeometry(new T.LineCurve3(vec(x,y0-.73,z0),vec(x,y1-.73,z1)),1,.72,6),trim);
+        }
+        if(j!==3)rod(.8,349,0,y1-.9,z1,trim,'x',polymer);
       }
-      if(j!==3)rod(.8,349,0,y1-.9,z1,trim,'x',polymer);
-    }
+      for(const s of sides){
+        const pane=new T.ShapeGeometry(new T.Shape(folds.map(([z,y])=>new T.Vector2(-s*z,y))));
+        emit(pane.rotateY(s*pi/2).translate(s*175,0,0),clear,glass);
+      }
+    });
     for(const s of sides){
-      const pane=new T.ShapeGeometry(new T.Shape(folds.map(([z,y])=>new T.Vector2(-s*z,y))));
-      emit(pane.rotateY(s*pi/2).translate(s*175,0,0),clear,glass);
       const seam=new T.LineCurve3(vec(s*175,97,141),vec(s*175,207,-145));
       emit(new T.TubeGeometry(seam,1,1.5,8),coal);
       rod(4.3,32,s*143,209,-145,grey,'x',polymer);

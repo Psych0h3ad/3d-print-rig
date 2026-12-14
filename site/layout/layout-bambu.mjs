@@ -1,4 +1,4 @@
-import {createModelParts} from './layout-model-parts.mjs?v=1aaadeaa6d1f74b9bb3c';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
 // product envelope, not the working clearance or a printable assembly.
@@ -1381,17 +1381,17 @@ export function createBambuModel(T,row){
     }
   }
 
-  function arch(w,d,h,y,z){
+  function arch(w,d,h,y,z,lid){
     const profile=[];
     for(let j=0;j<=52;j++){
       const a=j*Math.PI/52,s=Math.sin(a),c=Math.cos(a),k=Math.hypot(s/h,c*2/d);
       profile.push([y+h*s,z+d*c/2,s/h/k,c*2/d/k]);
     }
-    hood(profile,w,9,0x15181e,glass);
+    lid(()=>hood(profile,w,9,0x15181e,glass));
     for(const sign of [-1,1]){
       const x=sign*(w/2-10);
       block(18,5,d-27,x,y,z,ink,polymer,2,'y');
-      rod(9,9,x,y,z-d*.44,graphite,'x');
+      rod(3,18,x,y+3,z-d/2,graphite,'x');
     }
   }
   function bankCase(w,d,top,bottom,count){
@@ -1502,25 +1502,29 @@ export function createBambuModel(T,row){
 
     // Overlapping lips of the smoked visor, rounded tub and projecting latch.
     hood(belly(r-1),w-8,22,0x181b1e,polymer);
-    hood(arc(r),w-9,19,0x141619,glass);
-    // Fine gasket under each end of the clear lid, on the same arc as the lip.
-    const seal=arc(r-.9);
-    for(const s of [-1,1]){
-      const p=[],n=[],idx=[],g=new T.BufferGeometry();
-      for(const [j,[y,z,ny,nz]] of seal.entries()){
-        for(const dx of [-1,1]){
-          p.push(s*(w/2-24)+dx*1.7,y,z);n.push(0,ny,nz);
+    const hingeY=yr+r*sn,hingeZ=zr-r*c;
+    const lid=lidSections(root,batches,hingeY,hingeZ-2);
+    lid(()=>{
+      hood(arc(r),w-9,19,0x141619,glass);
+      // Fine gasket under each end of the clear lid, on the same arc as the lip.
+      const seal=arc(r-.9);
+      for(const s of [-1,1]){
+        const p=[],n=[],idx=[],g=new T.BufferGeometry();
+        for(const [j,[y,z,ny,nz]] of seal.entries()){
+          for(const dx of [-1,1]){
+            p.push(s*(w/2-24)+dx*1.7,y,z);n.push(0,ny,nz);
+          }
+          const i=j*2;
+          if(j)idx.push(i-2,i-1,i,i,i-1,i+1);
         }
-        const i=j*2;
-        if(j)idx.push(i-2,i-1,i,i,i-1,i+1);
+        g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+        g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
+        g.setIndex(idx);emit(g,0x434546,metal);
       }
-      g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-      g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
-      g.setIndex(idx);emit(g,0x434546,metal);
-    }
-    const crownY=mid+r*c,crownZ=zc+r*sn;
-    rod(1.35,w-46,0,crownY-1.8,crownZ,alloy,'x',metal,10);
-    block(w-50,2,4.7,0,crownY-3.4,crownZ-4,0x87898d,metal,0,'x',-a);
+      const crownY=mid+r*c,crownZ=zc+r*sn;
+      rod(1.35,w-46,0,crownY-1.8,crownZ,alloy,'x',metal,10);
+      block(w-50,2,4.7,0,crownY-3.4,crownZ-4,0x87898d,metal,0,'x',-a);
+    });
     block(w-61,27,29,0,mid+17,zc,0x202326,polymer,6,'x',-a);
     for(let k=1;k<count;k++){
       const xx=(k-count/2)*(w-53)/count;
@@ -1557,7 +1561,6 @@ export function createBambuModel(T,row){
       }
     }
     // Recessed hinge knuckles along the rear split line.
-    const hingeY=yr+r*sn,hingeZ=zr-r*c;
     for(const s of [-1,1]){
       const xx=s*w*.305;
       rod(7,68,xx,hingeY,hingeZ-2,ink,'x',polymer,16);
@@ -1572,9 +1575,11 @@ export function createBambuModel(T,row){
       block(13,9,11,s*(grip/2-15),sy-2,f-9,0x111417);
       block(17,3,9,s*(grip/2-15),sy-8,f-10,0x1f2125);
     }
-    rod(8,grip-16,0,sy+3,f-8,0x282a2d,'x',polymer,28);
-    for(const s of [-1,1])emit(new T.SphereGeometry(8,12,10).translate(s*(grip/2-8),sy+3,f-8),0x282a2d);
-    block(grip-18,2,4,0,sy-4,f-6,ink);
+    lid(()=>{
+      rod(8,grip-16,0,sy+3,f-8,0x282a2d,'x',polymer,28);
+      for(const s of [-1,1])emit(new T.SphereGeometry(8,12,10).translate(s*(grip/2-8),sy+3,f-8),0x282a2d);
+      block(grip-18,2,4,0,sy-4,f-6,ink);
+    });
     block(w-43,30,8,0,sy-16,f-16,0x171a1d,polymer,8,'z',-.22);
     mark(large?'AMS 3H':'AMS 3P',w/2-101,sy-15,f-11.4,alloy,2.14);
     for(const [ny,nz] of [[yf,zf],[yr,zr]]){
@@ -1608,7 +1613,8 @@ export function createBambuModel(T,row){
       block(w-16,cy-bottom-6,5,0,(cy+bottom+6)/2,front-2.5,tint,glass,4);
       block(w-18,17,6,0,cy-7,front-3.5,ink);
       rolls(4,w,96,cy+3,-15,pro?3:1,pro);
-      arch(w-10,d-6,114,cy,0);
+      const lid=lidSections(root,batches,cy+3,3-front);
+      arch(w-10,d-6,114,cy,0,lid);
       for(let j=0;j<4;j++){
         const x=(j-1.5)*(w-42)/4;
         block(46,65,25,x,cy-51,front-31,ink,polymer,4);
@@ -1621,11 +1627,13 @@ export function createBambuModel(T,row){
         block(15,4,16,x,cy-33,front-22,amber,polymer,2);
         block(12,2,.5,x,cy-12,front-.25,white,light);
       }
-      block(29,6,15,0,cy+2,front-8,grey,polymer,2);
-      for(const s of [-1,1]){
-        block(31,5,24,s*(w/2-32),cy+2,front-19,graphite,polymer,2);
-        block(16,3,16,s*(w/2-32),cy+5,front-20,grey,metal,1);
-      }
+      lid(()=>{
+        block(29,6,15,0,cy+2,front-8,grey,polymer,2);
+        for(const s of [-1,1]){
+          block(31,5,24,s*(w/2-32),cy+2,front-19,graphite,polymer,2);
+          block(16,3,16,s*(w/2-32),cy+5,front-20,grey,metal,1);
+        }
+      });
     }
     if(!bank)mark(pro?'AMS 2 PRO':'AMS',w/2-(pro?90:62),cy-6,front-.16,white,1.61);
   }

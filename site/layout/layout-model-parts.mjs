@@ -53,3 +53,45 @@ export function createModelParts(T,batches,hoseSegments=28){
   }
   return {vec,polymer,metal,light,glass,emit,block,rod,hose};
 }
+
+// Save only the moving vertex spans in each existing finish batch. The
+// spindle is local to the accessory, including when nested on a printer.
+export function lidSections(root,batches,y,z){
+  const ranges=[];
+  root.userData.lid={y,z,ranges};
+  return draw=>{
+    const start=new Map();
+    for(const [name,b] of batches)start.set(name,b.p.length/3);
+    draw();
+    for(const [name,b] of batches){
+      const first=start.get(name)||0,end=b.p.length/3;
+      if(end>first)ranges.push([name,first,end]);
+    }
+  };
+}
+
+// Call once on a fresh model, before sharing it with preview instances.
+// Front is +Z. A negative X rotation lifts the front edge.
+export function openLid(root,angle){
+  if(!angle)return;
+  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  root.traverse(node=>{
+    const lid=node.userData.lid;
+    if(!lid)return;
+    for(const [name,first,end] of lid.ranges){
+      const mesh=node.children.find(m=>m.name===name),g=mesh.geometry;
+      for(const key of ['position','normal']){
+        const v=g.attributes[key],scale=key==='position'?.001:0;
+        const y=lid.y*scale,z=lid.z*scale;
+        for(let i=first;i<end;i++){
+          const dy=v.getY(i)-y,dz=v.getZ(i)-z;
+          v.setY(i,y+dy*c+dz*s);
+          v.setZ(i,z+dz*c-dy*s);
+        }
+        v.needsUpdate=true;
+      }
+      g.boundingSphere=g.boundingBox=null;
+      if(mesh.material.transparent)mesh.material.side=2; // DoubleSide, inside of the cover
+    }
+  });
+}

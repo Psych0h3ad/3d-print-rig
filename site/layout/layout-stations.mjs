@@ -1,5 +1,5 @@
 // Exterior references only, millimetres. Closed drawers and locked castor poses.
-import {createModelParts} from './layout-model-parts.mjs?v=1aaadeaa6d1f74b9bb3c';
+import {createModelParts} from './layout-model-parts.mjs?v=477997c129356716a04f';
 
 const large='https://bambu-lab-jp.myshopify.com/en/products/bambu-station-l';
 export const STATIONS=Object.freeze([
