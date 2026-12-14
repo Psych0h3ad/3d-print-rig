@@ -1,6 +1,7 @@
-import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=8f4a36bb8d20f2818b26';
-import {createBambuModel} from './layout-bambu.mjs?v=31a41d598033c6c6247a';
-import {createDryerModel} from './layout-dryers.mjs?v=2c61162955d9149a492f';
+import {openLid} from './layout-model-parts.mjs?v=477997c129356716a04f';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=be3021607fb87d6a7cee';
+import {createBambuModel} from './layout-bambu.mjs?v=79d165122a5ae87eed8a';
+import {createDryerModel} from './layout-dryers.mjs?v=138c3f8601479c4045f4';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=c8772e0daf0260148e86';
@@ -9,15 +10,15 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene} from './layout-state.mjs?v=522fd25de0ebf5b7863e';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=fe8eb3b366219aa44b3b';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=64b1c3327cc9f91b0adb';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
-import {createStationCache,getStation} from './layout-stations.mjs?v=883a571a8167daf01199';
+import {createStationCache,getStation} from './layout-stations.mjs?v=fd66a3ee02b56a16dd41';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=8d0b4b0cea236f382463';
@@ -488,13 +489,18 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     parent.add(copy);
     return copy;
   }
-  function addPrinterPreview(parent,row,ghost=false){
+  function addPrinterPreview(parent,row,ghost=false,angle=0){
     attachLeads(parent,row.id,row.equipmentVariant,ghost);
     if(row.category==='filament-dryer'||row.family==='bambu'||getDesktopPrinter(row.id)){
-      if(!equipmentPreviews.has(row.id))equipmentPreviews.set(row.id,row.family==='bambu'?createBambuModel(THREE,row):
-        getDesktopPrinter(row.id)?createDesktopPrinter(THREE,row):createDryerModel(THREE,row));
-      const root=equipmentPreviews.get(row.id).clone(true);
-      if(ghost)for(const part of root.children){part.material=ghostMaterial;part.castShadow=part.receiveShadow=false;}
+      const key=angle?row.id+'@'+angle:row.id;
+      if(!equipmentPreviews.has(key)){
+        const model=row.family==='bambu'?createBambuModel(THREE,row):
+          getDesktopPrinter(row.id)?createDesktopPrinter(THREE,row):createDryerModel(THREE,row);
+        openLid(model,angle);
+        equipmentPreviews.set(key,model);
+      }
+      const root=equipmentPreviews.get(key).clone(true);
+      if(ghost)root.traverse(part=>{if(part.isMesh){part.material=ghostMaterial;part.castShadow=part.receiveShadow=false;}});
       parent.add(root);return {style:row.category,parts:root.children};
     }
     const preview=previewFor(row);
@@ -518,8 +524,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(disposed||exporting||detail||!g||!e||asset.source.machineId!==e.machineId||asset.root.parent)
       throw Error('Stale printer detail');
     cancel();
+    openLid(asset.root,e.lidAngle);
     g.clear();g.add(asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;
-    detail={id,machineId:e.machineId,asset};
+    detail={id,machineId:e.machineId,angle:e.lidAngle,asset};
     updateSelection();draw();
   }
   function clearDetail(refresh=true){
@@ -528,7 +535,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     asset.root.removeFromParent();
     const g=objects.get(id);
     if(g&&refresh){
-      g.clear();addPrinterPreview(g,resolveLayoutEquipment(catalogMachine(machineId),derived.printers.find(p=>p.id===id)?.equipmentVariant));g.userData.simplePreview=true;
+      const item=derived.printers.find(p=>p.id===id);
+      g.clear();addPrinterPreview(g,resolveLayoutEquipment(catalogMachine(machineId),item?.equipmentVariant),false,item?.lidAngle);g.userData.simplePreview=true;
       updateSelection();draw();
     }
     asset.dispose();
@@ -539,7 +547,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     // Proxies use the catalog contact plane, independent of full-CAD offsets.
     g.position.y=Number.isFinite(e.supportYM)?e.supportYM:e.positionM.y-(row.baseOffsetMm||0)*MM;
     if(detail?.id===e.id){g.add(detail.asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;return g;}
-    const preview=addPrinterPreview(g,row);g.userData.simplePreview=true;g.userData.previewStyle=preview.style;g.userData.previewPartCount=preview.parts.filter(p=>!p.wireframe).length;
+    const preview=addPrinterPreview(g,row,false,e.lidAngle);g.userData.simplePreview=true;g.userData.previewStyle=preview.style;g.userData.previewPartCount=preview.parts.filter(p=>!p.wireframe).length;
     return g;
   }
   // Soft envelope occlusion only: no native-footprint or CAD shadow claim. It
@@ -659,7 +667,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(drag&&groupEntities.has(drag.id)&&state===current&&id===selectedId){updateSelection();draw();return;}
     if(drag&&(state!==current||id!==selectedId))cancel();
     current=state;selectedId=id;openingInteraction?.refresh();derived=deriveScene(state,catalog);
-    if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId))clearDetail(false);
+    if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId&&detail.angle===e.lidAngle))clearDetail(false);
     clearContacts();resetGroup(furnitureGroup);resetGroup(printersGroup);objects.clear();groupEntities.clear();makeRoom(state.room);
     for(const e of derived.furniture)makeFurniture(e);for(const e of derived.printers)makePrinter(e);
     for(const e of [...derived.furniture,...derived.printers])makeContact(e);
@@ -761,6 +769,10 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     placementGroup.position.set(w.xMm*MM,w.yMm*MM,w.zMm*MM);placementGroup.rotation.y=w.yawDeg*Math.PI/180;
     placementGroup.visible=true;placementBody.visible=!isPlan();
     const bounds=placementBounds||{minX:-d.width/2,maxX:d.width/2,minZ:-d.depth/2,maxZ:d.depth/2,minY:0,maxY:d.height};
+    if(placing.kind==='printer'&&placing.copy?.lidAngle){
+      const [,rear,front]=lidClearance(placing.machineId,placing.copy.lidAngle);
+      bounds.minZ-=rear;bounds.maxZ+=front;
+    }
     const cx=(bounds.minX+bounds.maxX)*MM/2,cz=(bounds.minZ+bounds.maxZ)*MM/2;
     ghostOutline.scale.set((bounds.maxX-bounds.minX)*MM,(bounds.maxY-bounds.minY)*MM,(bounds.maxZ-bounds.minZ)*MM);ghostOutline.position.set(cx,(bounds.minY+bounds.maxY)*MM/2,cz);
     ghostFootprint.scale.set((bounds.maxX-bounds.minX)*MM,(bounds.maxZ-bounds.minZ)*MM,1);ghostFootprint.position.set(cx,.002,cz);
@@ -794,7 +806,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
             const node=new THREE.Group();node.position.set(e.positionM.x,e.supportYM??e.positionM.y,e.positionM.z);node.rotation.y=e.yawRad;placementBody.add(node);
             if(e.type==='printer'){
               const row=resolveLayoutEquipment(catalogMachine(e.machineId),e.equipmentVariant);if(!row)throw Error('Unknown group placement printer');
-              addPrinterPreview(node,row,true);
+              addPrinterPreview(node,row,true,e.lidAngle);
             }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)){
               addPopStationPreview(node,ghostMaterial);
             }else{
@@ -805,7 +817,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
           }
         }catch(error){for(const child of [...placementBody.children])if(child!==ghostOutline)placementBody.remove(child);placing=null;placementBounds=null;value=null;onError(error);}
       }else if(value.kind==='printer'){
-        const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true);
+        const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true,value.copy?.lidAngle);
       }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(value.kind)){
         addPopStationPreview(placementBody,ghostMaterial);
       }else if(value.kind==='desk'&&value.copy?.modelId){
@@ -817,7 +829,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
           const row=catalogMachine(p.machineId),a=p.attachment,node=new THREE.Group();
           node.position.set(a.xMm*MM,rack.levels.find(l=>l.id===a.surfaceId).topMm*MM,a.zMm*MM);
           node.rotation.y=a.yawDeg*Math.PI/180;
-          placementBody.add(node);addPrinterPreview(node,row,true);
+          placementBody.add(node);addPrinterPreview(node,row,true,p.lidAngle);
         }
       }else{
         const w=dims.width*MM,h=dims.height*MM,d=dims.depth*MM;
@@ -1094,7 +1106,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       for(let i=0;i<snapshot.length;i++){
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});
         active=await loadMachine(p.machineId,{...(p.equipmentVariant?{equipmentVariant:p.equipmentVariant}:{}),signal,onProgress:detail=>onProgress({...detail,phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:Number.isFinite(detail?.ratio)?detail.ratio:Number.isFinite(detail?.percent)?detail.percent/100:Number.isFinite(detail?.total)&&detail.total>0&&Number.isFinite(detail?.loaded)?detail.loaded/detail.total:0})});
-        aborted(signal);const root=active.root;root.position.set(p.positionM.x,p.supportYM??p.positionM.y,p.positionM.z);root.rotation.y=p.yawRad;root.updateMatrixWorld(true);
+        aborted(signal);const root=active.root;openLid(root,p.lidAngle);root.position.set(p.positionM.x,p.supportYM??p.positionM.y,p.positionM.z);root.rotation.y=p.yawRad;root.updateMatrixWorld(true);
         const saved=[],leads=attachLeads(root,p.machineId,p.equipmentVariant);
         try{root.traverseVisible(o=>{
           if(!o.isMesh)return;const original=o.material,source=materials(o),transparent=source.some(m=>visibleMaterial(m)&&(m.transparent||m.transmission>0));

@@ -1,3 +1,4 @@
+import {lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
 // Original placement references. Millimetres, front +Z. The spools illustrate
 // capacity only. No product photos or manufacturer geometry are embedded.
 import {BQDRY_MODELS,createBqDryModel,dryerLettering} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';
@@ -401,11 +402,16 @@ export function createDryerModel(T,row){
     arch.moveTo(-129,120);
     arch.bezierCurveTo(-129,202,-80,245,-15,245);
     arch.bezierCurveTo(50,245,94,204,94,120);
-    across(new T.Shape(arch.getPoints(20)),0x44464e,0,94,glass);
-    plate(0x141517,0,120.6,112,94,36,1.2,4,'y');
+    const lid=lidSections(root,batches,122,-129);
+    lid(()=>{
+      across(new T.Shape(arch.getPoints(20)),0x44464e,0,94,glass);
+      plate(0x141517,0,120.6,112,94,36,1.2,4,'y');
+      for(const s of [-1,1]){
+        rim(arch,s*45.8,2.4,3,0x28292c);
+        box(body,47*s,120.8,-17.5,3,1.6,223);
+      }
+    });
     for(const s of [-1,1]){
-      rim(arch,s*45.8,2.4,3,0x28292c);
-      box(body,47*s,120.8,-17.5,3,1.6,223);
       // The molded side flutes end above the inset plinth.
       for(let i=0;i<7;i++){
         const z=-103+i*34;
@@ -415,15 +421,17 @@ export function createDryerModel(T,row){
       disk(edge,0,31,-15+s*49,Math.hypot(106,49)-100.4,82,'x');
     }
     reel(0,137,-15,0x37383d);
-    disk(black,0,122.6,111,15,2.8,'y');
-    disk(steel,0,125,111,13,2,'y',trim,40);
-    disk(0xccccca,0,126.4,111,11,.8,'y',trim,40);
-    box(body,0,126.85,111,3,.1,16);
-    for(const s of [-1,1]){
-      box(steel,s*24,121.3,111,4,.2,3,trim);
-      add(new T.TorusGeometry(1.45,.45,4,12,Math.PI).rotateX(-Math.PI/2),steel,
-        s*24+(s>0?1.4:0),121.4,109.6,trim);
-    }
+    lid(()=>{
+      disk(black,0,122.6,111,15,2.8,'y');
+      disk(steel,0,125,111,13,2,'y',trim,40);
+      disk(0xccccca,0,126.4,111,11,.8,'y',trim,40);
+      box(body,0,126.85,111,3,.1,16);
+      for(const s of [-1,1]){
+        box(steel,s*24,121.3,111,4,.2,3,trim);
+        add(new T.TorusGeometry(1.45,.45,4,12,Math.PI).rotateX(-Math.PI/2),steel,
+          s*24+(s>0?1.4:0),121.4,109.6,trim);
+      }
+    });
     for(const s of [-1,1]){
       for(const t of [-1,1])disk(rubber,41*s,1,118*t,7,2,'y');
       disk(black,s*33,122,-129,3,24,'x');

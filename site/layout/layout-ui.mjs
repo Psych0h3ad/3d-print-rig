@@ -1,8 +1,8 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {createBiquVault} from './layout-state.mjs?v=522fd25de0ebf5b7863e';
+import {createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=522fd25de0ebf5b7863e';
-import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=883a571a8167daf01199';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=3e57ed8f40409840b7a3';
+import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=fd66a3ee02b56a16dd41';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -1012,7 +1012,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const otherSoloSlots=(e?.machineId===VAULT_SOLO_MACHINE_ID||e?.modelId==='biqu-vault-main'||e?.machineId==='biqu-bqdry-solo')
       ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
     const nextKey=group?JSON.stringify(['group',e.id,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
-      JSON.stringify([e.id,e.type||'printer',e.modelId,e.attachment?.parentId,e.levels?.map(l=>l.id),
+      JSON.stringify([e.id,e.type||'printer',e.modelId,e.lidAngle,e.attachment?.parentId,e.levels?.map(l=>l.id),
         state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
         state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,
           e.type==='shelf'&&p.attachment.parentId===e.id?p.attachment.surfaceId:null]),otherSoloSlots]):state;
@@ -1041,6 +1041,25 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       for(const rack of targets)vaultSlots(rack,e);
     }
     const printer=byMachine.get(e.machineId);
+    const angle=e.lidAngle??0,space=lidClearance(e.machineId,angle);
+    if(printer&&space){
+      const [rise,r,f]=space,section=el('div'),options=el('div','layout-opening-quick-actions');
+      options.setAttribute('role','group');options.setAttribute('aria-label',tr('layout.lid'));
+      for(const lidAngle of lidAngles){
+        const pick=el('button','',lidAngle?lidAngle+'°':tr('layout.lid.closed'));
+        pick.type='button';pick.dataset.lidAngle=String(lidAngle);
+        pick.setAttribute('aria-pressed',String(lidAngle===angle));
+        listen(pick,'click',()=>{
+          if(status.busy||angle===lidAngle)return;
+          patchEntity(e,{lidAngle});
+          editor.querySelector('[data-lid-angle="'+lidAngle+'"]')?.focus({preventScroll:true});
+        });
+        options.append(pick);
+      }
+      const h=printer.heightMm+rise;
+      section.append(copy(el('strong'),'layout.lid'),options,el('p','layout-help',tr('layout.lid.space',{h,r,f})));
+      editor.append(section);
+    }
     if(printer?.family==='creality'&&byMachine.has('creality-cfs')){
       const combo=byMachine.get(printer.id+'-cfs');
       if(printer.boxBase||combo?.boxBase===printer.id){
