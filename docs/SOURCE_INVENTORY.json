@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1416533,
-      "sha256": "7d80d74de70428a95344fc1fd98991128a47c0ce4cc794ae17b8eea143f1017d"
+      "sha256": "28bfc66b20ebbe6d62fad2f25e48143b64fe69d078260e6b2f71ff77c1910a5c"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2495,8 +2495,8 @@
     },
     {
       "path": "scripts/test_layout_renderer_contract.mjs",
-      "bytes": 195751,
-      "sha256": "1dcbccc1c4ec38c3b2048010ca7d099c484fe068b40346fe9427ccb8487063cd"
+      "bytes": 196203,
+      "sha256": "bc3a489e0cee251e3ae62b697f728c62b35e19cd590b936e9994ff0239636d7e"
     },
     {
       "path": "scripts/test_layout_room_height.mjs",

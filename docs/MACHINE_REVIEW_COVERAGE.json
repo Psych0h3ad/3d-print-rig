@@ -352,7 +352,7 @@
     "scripts/test_layout_printer_preview_mesh.mjs": "c205c2fb6edc0c2a8f0a586ce58e4a23e5edc570b226a89a82574d2ac65e36f6",
     "scripts/test_layout_printer_shapes.mjs": "5d06602a4f95c505bcf75ac03eb336841ac6a1e8a6946c1b8bd78914256728dd",
     "scripts/test_layout_ratrig_procedural_cleanup.mjs": "6a253531a9b3139479d8afb8a0d9713f29d5b3d0061005bcbdb3f0a1011a464f",
-    "scripts/test_layout_renderer_contract.mjs": "1dcbccc1c4ec38c3b2048010ca7d099c484fe068b40346fe9427ccb8487063cd",
+    "scripts/test_layout_renderer_contract.mjs": "bc3a489e0cee251e3ae62b697f728c62b35e19cd590b936e9994ff0239636d7e",
     "scripts/test_layout_room_height.mjs": "e7a714809a101eca97640a0a21905277f6cc91ff3ba80664aaa50b1273e2f3e3",
     "scripts/test_layout_source_ownership.mjs": "a7ec330f1b5c6e3cc27ce1e6edf928a1e13b9fdbc3aea2a93d6b344a0a7f2c84",
     "scripts/test_layout_source_zero_face_binding.mjs": "4cb079a017222d0510ecd526db0f9665eb53963d0de636361f24a73dce656a95",
