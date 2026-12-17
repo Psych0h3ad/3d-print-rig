@@ -537,15 +537,16 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     addGear(dryer,label);
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))addGear(byMachine.get(VAULT_SOLO_MACHINE_ID),'layout.bqdry.addSoloContainer');
-  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO']]){
-    const options=machines.filter(m=>m.family===family);
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO'],['voron','VORON']]){
+    const options=machines.filter(m=>family==='voron'?m.id.startsWith('voron_'):m.family===family);
     if(!options.length)continue;
     if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
     const bar=el('div','layout-add-printer'),select=el('select');
     select.id='layout-'+family;select.setAttribute('aria-label',title);
     brands.set(family,{select,options,bar});
     for(const m of options){
-      const opt=el('option','',machineLabel(m));
+      const label=machineLabel(m);
+      const opt=el('option','',family==='voron'&&/_(printed|120|250|300|350)$/.test(m.id)?label.split(' · ')[0]:label);
       opt.value=m.id;select.append(opt);
     }
     const dims=el('small','layout-picker-size'),field=el('div','layout-picker-field');
@@ -602,7 +603,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const accessory=isEquipment(m);
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
-      const alias=m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      const alias=m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
       const text=[label,m.id,alias].join(' '),hit=includes(text)&&visible(accessory?'gear':'printers');
       const item=results.get(m.id);
       if(item){
@@ -709,10 +710,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const renderSection=section('layout.finalRender');
   const renderButton=button('layout.render','render','render');renderButton.classList.add('layout-primary','layout-render-button');renderButton.id='layout-render';
   const renderHelp=copy(el('p','layout-help'),'layout.renderHelp');
+  const quick=button('layout.quickPNG','quick-png','render'),quickHelp=copy(el('p','layout-help'),'layout.quickHelp');
+  quick.id='layout-quick-png';quick.classList.add('layout-render-button');
   const progress=el('progress','layout-render-progress');progress.hidden=true;
   const renderMessage=el('p','layout-render-message');renderMessage.setAttribute('role','status');renderMessage.setAttribute('aria-live','polite');
   const cancel=button('layout.cancel','cancel');cancel.classList.add('layout-cancel');cancel.hidden=true;
-  renderSection.append(renderButton,renderHelp);
+  renderSection.append(quick,quickHelp,renderButton,renderHelp);
   const scope=section('layout.about');scope.append(copy(el('p','layout-scope'),'layout.scope'));
   const manufacturerDetails=el('details','layout-add-help');manufacturerDetails.append(copy(el('summary'),'layout.manufacturer.title'),manufacturerNote);addSection.append(manufacturerDetails);
   const tabs=el('div','layout-workspace-tabs');tabs.setAttribute('role','tablist');tabs.dataset.layoutLabel='layout.settings';tabs.setAttribute('aria-label',tr('layout.settings'));
@@ -1488,6 +1491,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const boundaryInvalid=currentIssues.some(issue=>issue.code==='ROOM_OUT_OF_BOUNDS'||issue.code==='SURFACE_OVERHANG');
     boundsNotice.hidden=!boundaryInvalid;
     renderButton.disabled=status.busy||!state||(!floorplan&&(boundaryInvalid||(!state.printers?.length&&!state.furniture?.some(f=>f.type==='popstation_mini'||getWhalenRack(f.modelId)||getBiquVault(f.modelId)||getStation(f.modelId)))));
+    quick.hidden=quickHelp.hidden=floorplan;
+    quick.disabled=floorplan||renderButton.disabled;
     cancel.hidden=!status.busy;cancel.disabled=false;
     busyArea.hidden=!status.busy;
     progress.hidden=!status.busy;

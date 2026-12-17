@@ -319,6 +319,7 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-primary { color: var(--layout-on-action); background: var(--layout-action); border-color: var(--layout-action); font-weight: 600; }
 .layout-primary:hover:not(:disabled) { background: var(--layout-action); border-color: var(--layout-action); color: var(--layout-on-action); box-shadow: 0 0 0 2px var(--layout-selected); }
 .layout-render-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.layout-help + .layout-render-button { margin-top: 18px; }
 .layout-render-progress { width: 100%; height: 5px; accent-color: var(--accent); margin: 12px 0 5px; display: block; }
 .layout-render-message { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.5; }
 .layout-cancel { width: 100%; margin-top: 10px; }

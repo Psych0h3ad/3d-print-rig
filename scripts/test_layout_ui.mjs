@@ -47,6 +47,10 @@ test('shelf board height delegates full stable level IDs',()=>{selection='shelf-
 test('unknown catalog search never creates guessed machine',()=>{const s=container.querySelector('#layout-catalog-search');s.value='<unknown>';s.dispatch('input');assert.equal(command('layout.addPrinter').disabled,true);s.value='';s.dispatch('input');assert.equal(command('layout.addPrinter').disabled,false);});
 test('busy render cancels but never dispatches disabled mutations',()=>{ui.setStatus({busy:true,canUndo:true,renderProgress:{loaded:1,total:4,phase:'internal_decode_id',message:'Loading real models'}});const count=actions.length;command('layout.addDesk').click();assert.equal(actions.length,count);assert.equal(Number(container.querySelector('progress').value),1);command('cancel').click();assert.deepEqual(actions.at(-1),{type:'cancel'});assert.ok(container.textContent.includes('Loading real models'));assert.ok(!container.textContent.includes('internal_decode_id'));ui.setStatus({busy:false});});
 test('explicit full render emits exactly render command from a contained placement',()=>{state=applyAction(state,{type:'UPDATE_FURNITURE',id:'desk-1',patch:{depthMm:800}},catalog);mirror();assert.equal(validatePlacement(state,catalog).filter(issue=>issue.code==='ROOM_OUT_OF_BOUNDS'||issue.code==='SURFACE_OVERHANG').length,0);container.querySelector('#layout-render').click();assert.deepEqual(actions.at(-1),{type:'render'});});
+test('lightweight export has its own action',()=>{
+  const quick=container.querySelector('#layout-quick-png');
+  assert(!quick.hidden&&!quick.disabled);quick.click();assert.deepEqual(actions.at(-1),{type:'quick-png'});
+});
 test('actual supported-language central engine accepts all UI keys and warnings',()=>{for(const language of ['en','ja','es','ko','ru','de']){doc.documentElement.lang=language;ui.setLocale(createLayoutTranslator(language));ui.update(state,'printer-1',[{code:'ROOM_OUT_OF_BOUNDS',entityIds:['printer-1'],params:{}}]);assert.ok(container.textContent.length>100);}});
 test('file cancel emits nothing and repeated chosen file can be imported',()=>{const f=container.querySelectorAll('input').find(n=>n.type==='file');let count=actions.length;f.files=[];f.dispatch('change');assert.equal(actions.length,count);const file={name:'layout.json',size:127};f.files=[file];f.dispatch('change');assert.deepEqual(actions.at(-1),{type:'import',file});assert.equal(f.value,'');});
 test('untrusted catalog text remains literal and DOM creates no injected elements',()=>{assert.equal(container.querySelector('script'),null);assert.equal(container.querySelector('img'),null);});
@@ -156,8 +160,12 @@ test('legacy boundary repair remains editable with plan export and blocks detail
     const t=createLayoutTranslator(language);ui.setLocale(t);
     for(const code of ['ROOM_OUT_OF_BOUNDS','SURFACE_OVERHANG']){
       ui.update(state,selection,[{code,entityIds:['printer-1']}]);ui.setProjection('perspective-3d');assert.equal(render.disabled,true);assert.equal(notice.hidden,false);assert.equal(notice.textContent,t('layout.repairBounds'));
+      const quick=container.querySelector('#layout-quick-png');
+      assert(quick.disabled&&!quick.hidden);
       ui.setProjection('orthographic-floorplan');assert.equal(render.disabled,false);assert.equal(command('export').disabled,false);
+      assert(quick.disabled&&quick.hidden);
       ui.update(state,selection,[]);ui.setProjection('perspective-3d');assert.equal(render.disabled,false);assert.equal(notice.hidden,true);
+      assert(!quick.hidden&&!quick.disabled);assert.equal(quick.getAttribute('aria-label'),t('layout.quickPNG'));
     }
   }
   ui.setLocale(createLayoutTranslator('en'));mirror();
@@ -179,6 +187,6 @@ test('workspace tabs hide inactive panels and preserve native drafts without scr
 });
 test('dispose removes own UI, listeners and later updates are inert',()=>{const n=command('layout.addDesk'),before=actions.length;ui.dispose();n.click();ui.update(state,'desk-1',[]);assert.equal(container.children.length,0);assert.equal(actions.length,before);ui.dispose();});
 const pin=p=>{const b=readFileSync(p);return {sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length};};
-assert.equal(results.length,46,'Unexpected UI fixture count');
+assert.equal(results.length,47,'Unexpected UI fixture count');
 assert.deepEqual(results.filter(r=>!r.pass),[],'UI source/action/short-number regression failures');
 console.log(JSON.stringify({status:'PASS',scope:'Actual UI/state/language modules; DOM events and room are fixtures, not browser/model/native evidence.',cases:results.length,ui:pin(resolve(site,'layout/layout-ui.mjs')),state:pin(resolve(site,'layout/layout-state.mjs')),language:pin(resolve(site,'layout/layout-i18n.mjs')),roomFixture:pin(browserSavedPath)}));

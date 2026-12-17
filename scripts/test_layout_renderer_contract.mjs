@@ -126,6 +126,7 @@ class RendererFixture{
     this.debug.onShaderError(gl,program,vertexShader,fragmentShader);
   }
   this.calls.push({target:this.target?[this.target.width,this.target.height]:null,viewport:[...this.viewport],
+    previews:(()=>{const ids=[];scene.traverseVisible(o=>{if(o.userData.simplePreview)ids.push(o.userData.entityId)});return ids})(),
     camera:{position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),projection:camera.projectionMatrix.toArray(),matrixWorld:camera.matrixWorld.toArray()},
     walls:(()=>{const a=[];scene.traverse(o=>{if(o.userData.wall)a.push({position:o.position.toArray(),scale:o.scale.toArray(),inward:[...o.userData.inward],visible:o.visible,opacity:o.material.opacity})});return a})(),
     floors:(()=>{const a=[];scene.traverse(o=>{if(o.userData.roomOwned){const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,normal=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);a.push({position:Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray()),normal:Array.from({length:n.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(n,i).applyNormalMatrix(normal).toArray()),index:o.geometry.index?Array.from(o.geometry.index.array):Array.from({length:p.count},(_,i)=>i)})}});return a})(),
@@ -224,6 +225,18 @@ const findings=[],passed=[],observations=[];
  api.setState(scene([]),null);assert.equal(b.disposes,1);assert.equal(api.detailId(),null);
  api.dispose();assert.equal(b.disposes,1);
  passed.push('One detailed printer follows placement, checks identity and releases on toggle or removal.');
+}
+{
+ const {api,renderer,p}=setup(),r=resource();r.source={machineId:p.machineId};api.showDetail(p.id,r);
+ const start=renderer.calls.length,options={previewOnly:true,width:320,loadMachine(){assert.fail('Unexpected full model')}};
+ const result=await api.exportImage(options);
+ assert.equal(result.rendering,'layout-preview');
+ assert.equal(api.detailId(),null);assert.equal(r.disposes,1);
+ assert.deepEqual(renderer.calls.slice(start).find(c=>c.target).previews,[p.id]);
+ const stop=new AbortController();stop.abort();
+ await assert.rejects(api.exportImage({...options,signal:stop.signal}),e=>e.name==='AbortError');
+ assert.deepEqual((await api.exportImage(options)).machines,[p.machineId]);
+ api.dispose();passed.push('Quick PNG uses visible preview solids, clears detail and can retry after cancellation.');
 }
 {
  const {api,renderer}=setup(),r=resource({transparent:true});
@@ -940,11 +953,26 @@ for(const mode of ['top','perspective']){
  for(const original of catalog.machines){
   const shape=preview(original),parts=original.proxy?.parts||[];
   assert(shape.simplePreview&&shape.parts.length<=128,original.id+' preview cell budget');
+  const stock=/^voron_(v02(r1)?_120|switchwire_250|trident_(250|300|350)|v24_(250|300|350)_printed)$/.test(original.id);
+  const heads=shape.parts.filter(p=>['sb','mini'].includes(p.profile));
+  assert.equal(heads.length,Number(stock),original.id);
+  assert.equal(shape.parts.filter(p=>p.profile==='sheet').length,Number(stock));
+  let triangles=0;
+  if(stock){
+   const stale=preview({...original,dimensionsMm:{...original.dimensionsMm,width:original.dimensionsMm.width+2}});
+   assert(!stale.parts.some(p=>p.profile),'Changed dimensions must not reuse VORON profiles');
+  }
   if(shape.style!=='exterior'){
    for(const clear of [false,true]){
     const parts=shape.parts.filter(p=>!p.wireframe&&(p.opacity<1)===clear);
     if(!parts.length)continue;
     const g=allFinishes.geometry(parts);
+    triangles+=g.index.count/3;
+    if(stock&&!clear){
+     const roles=new Set();
+     for(let i=0;i<g.attributes.layoutFace.count;i++)roles.add(g.attributes.layoutFace.getZ(i));
+     assert(roles.has(original.family==='v0'?8:7)&&roles.has(10),original.id+' merged intake and plate');
+    }
     assert.equal(g.attributes.layoutFace.count,g.attributes.position.count);
     assert(g.attributes.layoutFace.array.every(Number.isFinite));
    }
@@ -1002,7 +1030,7 @@ for(const mode of ['top','perspective']){
    api.setOptions({measurements:true});api.view('top');await settled();assert.equal(container.children.find(n=>n.className==='layout-plan-measurements').hidden,false);
    api.dispose();await settled();
   }
-  results.push({id:original.id,style:shape.style,cells:shape.parts.length,triangles:shape.parts.filter(p=>!p.wireframe).length*12});
+  results.push({id:original.id,style:shape.style,cells:shape.parts.length,triangles:shape.style==='exterior'?shape.parts.filter(p=>!p.wireframe).length*12:triangles});
  }
  assert.equal(JSON.stringify(catalog),sourceCatalogJSON,'Preview must not edit source catalog');
  assert(allFinishes.stats().bytes<=16*1024*1024);
@@ -1656,6 +1684,11 @@ for(const mode of ['perspective','top']){
  assert.equal(groups.length,100);const geometries=new Set(groups.flatMap(g=>g.children.map(o=>o.geometry)));
  assert(geometries.size<=2);assert(groups.every(g=>g.children.length<=2));
  const before=api.getPreviewMetrics().cache;assert(before.bytes<256*1024,'One machine type has small retained buffers');
+ const start=renderer.calls.length;
+ const quick=await api.exportImage({width:320,previewOnly:true,loadMachine(){assert.fail('Farm preview requested CAD')}});
+ assert.equal(quick.machines.length,printers.length);
+ assert.deepEqual(renderer.calls.slice(start).find(c=>c.target).previews.sort(),printers.map(p=>p.id).sort());
+ assert.deepEqual(api.getPreviewMetrics().cache,before);
  api.setPlacement({kind:'printer',machineId:row.id});await settled();
  const ghost=[];renderer.lastScene.traverse(o=>{if(o.isMesh&&o.material.transparent&&o.material.opacity===.4&&geometries.has(o.geometry))ghost.push(o)});
  assert(ghost.length>0,'Placement ghost reuses the selected printer buffers');

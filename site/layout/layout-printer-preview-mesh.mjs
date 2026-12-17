@@ -13,6 +13,12 @@ const bytesOf = geometry => Object.values(geometry.attributes).reduce((n, a) => 
 // remain visual cues: no new pick targets, textures, geometry or model loads.
 function surfaceCode(role, size, nx, ny, nz) {
   const [x,y,z]=size;
+  if(role==='sb'||role==='mini')return nz>.999?(role==='mini'?8:7):0;
+  if(role==='duct')return 0;
+  if(role==='sheet')return ny>.999?10:0;
+  if(role==='grille')return ny===0&&(nx?z:x)>y*1.4?9:0;
+  if(role==='side-fan')return (nx?x:z)<.01?11:0;
+
   if(role==='bracket'||role==='rail')return 0;
   if(role==='bed'||role==='bed-cue')return ny>0?2:0;
   if(role==='head'||role==='head-cue')return nz>0&&x>.025&&y>.025?3:0;
@@ -25,7 +31,7 @@ function surfaceCode(role, size, nx, ny, nz) {
 }
 
 function finishMaterial(material){
-  material.customProgramCacheKey=()=>'layout-finish-1';
+  material.customProgramCacheKey=()=>'layout-finish-2';
   material.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec4 layoutFace; varying vec4 vFace;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=layoutFace;');
@@ -71,6 +77,50 @@ function finishMaterial(material){
           vec2 q=vec2(p.x*ratio,p.y);
           float slit=abs(fract((q.x-q.y*.45)*2.6)-.5);
           if(a.x<.88&&a.y<.69)c*=.22+.78*smoothstep(.20,.32,slit);
+        }else if(k==7.||k==8.){
+          // Fan recess, radial impeller, hub, side fasteners and upper intake.
+          bool mini=k==8.;
+          vec2 q=vec2(p.x,(p.y+(mini?.37:.43))/ratio);
+          float r=length(q),aa=clamp(fwidth(r),.008,.11);
+          float t=atan(q.y,q.x+.0001);
+          float ring=mini?.56:.60;
+          float blades=smoothstep(-.28,.25,sin(t*7.+r*6.));
+          vec3 fan=vec3(.003+.037*blades);
+          fan=mix(vec3(.028),fan,smoothstep(.17,.22,r));
+          c=mix(fan,c,smoothstep(ring-aa,ring+aa,r));
+          c+=.1*(1.-smoothstep(.008,.04+aa,abs(r-ring)));
+          vec2 u=vec2(p.x,(p.y-.49)/ratio);
+          float d=mini?max(abs(u.x)*1.28,abs(u.y)*1.04):length(u);
+          float l=abs(fract((u.x-u.y*.38)*2.8)-.5);
+          vec3 grill=vec3(.006+.054*smoothstep(.26,.38,l));
+          if(!mini&&max(abs(u.y),dot(abs(u),vec2(.866,.5)))<.32){
+            float slash=abs(abs(u.x-u.y*.46)-.097);
+            grill=mix(vec3(.022),vec3(.82),1.-smoothstep(.036,.063,slash));
+          }
+          c=mix(grill,c,smoothstep(.60-aa,.60+aa,d));
+          vec2 bolt=vec2(a.x-.687,(abs(p.y+.41)-.172)/ratio);
+          c=mix(vec3(.009),c,smoothstep(.053,.088,length(bolt)));
+        }else if(k==9.){
+          vec2 q=vec2(p.x*ratio,p.y)*1.65;
+          vec2 stepSize=vec2(1.,1.732);
+          vec2 h1=abs(mod(q,stepSize)-.5*stepSize);
+          vec2 h2=abs(mod(q+.5*stepSize,stepSize)-.5*stepSize);
+          vec2 h=dot(h1,h1)<dot(h2,h2)?h1:h2;
+          float hole=max(h.x,dot(h,vec2(.5,.866)));
+          if(a.x<.91&&a.y<.78)c=mix(vec3(.002),c+.028,smoothstep(.31,.42,hole));
+        }else if(k==11.){
+          float d=length(p);
+          if(d<.84&&d>.24&&abs(fract(atan(p.y,p.x)*.955)-.5)>.06){
+            c=vec3(.01+.025*sin(d*20.));
+          }
+          if(length(a-vec2(.84))<.09)c=vec3(.1);
+        }else if(k==10.){
+          float fine=sin(p.x*127.+p.y*83.)*sin(p.y*211.-p.x*150.);
+          c*=.93+.07*fine;
+          float rim=max(a.x,a.y);
+          c*=1.-.65*smoothstep(.958,.978,rim);
+          if(rim>.91&&rim<.921)c+=.15;
+          if(p.y>.8&&abs(a.x-.72)<.05&&abs(a.x-.72)<(p.y-.8)*.6)c=vec3(.84);
         }
         diffuseColor.rgb=c+vec3(.026)*(1.-smoothstep(0.,1.15,edge));
       }`);
@@ -88,6 +138,26 @@ function finishMaterial(material){
  * omitted color uses the Layout default. Optional opacity is metadata only.
  * stats().bytes includes templates and every retained attribute/index buffer.
  */
+// Profiles use the existing front/bed envelopes in metres. Unit templates
+// are built once, then merged with the same per-machine boxes and glazing.
+function contour(THREE,kind){
+  const mini=kind==='mini',plate=kind==='sheet',duct=kind==='duct';
+  const half=plate?[[47,-50],[50,-47],[50,47],[47,50]]:
+    duct?[[33,-50],[48,-41],[50,27],[36,48],[24,50]]:
+    mini?[[12,-41],[20,-50],[36,-50],[46,-42],[46,-18],[50,-9],[50,10],[40,18],[40,39],[29,50]]:
+    [[13,-39],[22,-50],[34,-50],[40,-46],[48,-27],[48,-13],[39,-2],[39,4],[50,13],[50,31],[45,39],[30,47],[15,50]];
+  const outline=half.concat(half.toReversed().map(([x,y])=>[-x,y]));
+  if(!plate&&!duct)outline.push([0,-37]);
+  const path=new THREE.Shape(outline.map(([x,y])=>new THREE.Vector2(x,y)));
+  const g=new THREE.ExtrudeGeometry(path,{depth:plate?2:50,bevelEnabled:!plate,bevelSegments:1,bevelThickness:3,bevelSize:2});
+  if(plate)g.rotateX(-Math.PI/2);
+  g.center();g.computeBoundingBox();
+  const s=g.boundingBox.getSize(new THREE.Vector3());
+  g.scale(1/s.x,1/s.y,1/s.z);g.deleteAttribute('uv');g.clearGroups();
+  g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
+  return g;
+}
+
 export function createPrinterPreviewMeshCache(THREE, material = null) {
   if(material)finishMaterial(material);
   let lookup = new WeakMap(), disposed = false, bytes = 0, triangles = 0;
@@ -108,7 +178,7 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
     if (part.opacity !== undefined && (!Number.isFinite(part.opacity) || part.opacity < 0 || part.opacity > 1))
       throw fail('invalid opacity metadata');
     const shape = part.shape === undefined ? 'box' : part.shape, axis = part.axis === undefined ? 'y' : part.axis;
-    if (!templates.has(shape)) throw fail('unsupported shape');
+    if (shape!=='box' && shape!=='cylinder') throw fail('unsupported shape');
     if (!['x', 'y', 'z'].includes(axis)) throw fail('unsupported axis');
     if (!Array.isArray(part.sizeM) || part.sizeM.length !== 3 || !part.sizeM.every(v => Number.isFinite(v) && v > 0)
       || !Array.isArray(part.centerM) || part.centerM.length !== 3 || !part.centerM.every(Number.isFinite))
@@ -127,7 +197,15 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
     // Unknown CSS strings leave the sentinel unchanged instead of silently white.
     const color = new THREE.Color(NaN, NaN, NaN).set(input);
     if (![color.r, color.g, color.b].every(v => Number.isFinite(v) && v >= 0 && v <= 1)) throw fail('invalid color');
-    return {role:part.proxyRole, shape, axis, size: [...part.sizeM], center: [...part.centerM], color};
+    const profile=part.profile;
+    if(profile && !['mini','sb','sheet','duct','grille'].includes(profile))throw fail('unsupported profile');
+    const form=profile&&profile!=='grille'?profile:shape;
+    if(!templates.has(form)){
+      const g=contour(THREE,form);
+      if(bytes+bytesOf(g)>MAX_BYTES){g.dispose();throw fail('retained geometry byte cap exceeded');}
+      templates.set(form,g);bytes+=bytesOf(g);
+    }
+    return {role:profile||part.proxyRole,shape:form,axis,size:[...part.sizeM],center:[...part.centerM],color};
   }
 
   function geometry(parts) {
@@ -164,11 +242,11 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
         } else if (part.shape === 'cylinder' && part.axis === 'z') {
           [y, z] = [-z, y]; [ny, nz] = [-nz, ny];
         }
-        if (face && part.shape === 'box') {
+        if (face && part.shape !== 'cylinder') {
           const j=(vertexOffset+i)*4;
-          face[j]=2*(nx?z:x); face[j+1]=2*(ny?z:y);
+          face[j]=2*(Math.abs(nx)>.99?z:x); face[j+1]=2*(Math.abs(ny)>.99?z:y);
           face[j+2]=surfaceCode(part.role,part.size,nx,ny,nz);
-          face[j+3]=(nx?sz:sx)/(ny?sz:sy);
+          face[j+3]=(Math.abs(nx)>.99?sz:sx)/(Math.abs(ny)>.99?sz:sy);
         }
         const j = (vertexOffset + i) * 3;
         position[j] = cx + x * sx; position[j + 1] = cy + y * sy; position[j + 2] = cz + z * sz;
