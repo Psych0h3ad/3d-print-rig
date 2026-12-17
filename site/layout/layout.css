@@ -298,6 +298,17 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-board-row > span { font-size: 12px; color: var(--muted); }
 .layout-board-row input { width: 100%; min-width: 0; padding: 7px; }
 .layout-board-row button { width: 32px; min-height: 32px; }
+.layout-wire-level { padding: 10px; background: var(--layout-soft); border: 1px solid var(--line); border-radius: 10px; }
+.layout-wire-level .layout-board-row { grid-template-columns: minmax(0,1fr) minmax(88px,110px) 32px; }
+.layout-wire-heading { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.layout-wire-heading label { display: flex; align-items: center; gap: 6px; min-height: 30px; font-size: 12px; font-weight: 400; cursor: pointer; }
+.layout-wire-heading input[type=checkbox] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; accent-color: var(--accent); }
+.layout-liner-fields:not([hidden]) { display: grid; grid-template-columns: minmax(82px,1fr) minmax(0,1.8fr); align-items: end; gap: 8px; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.layout-liner-fields .layout-liner-chips { display: flex; gap: 4px; align-items: center; min-height: 36px; }
+.layout-liner-chips button, .layout-liner-chips input[type=color] { min-width: 0; width: 100%; height: 30px; min-height: 30px; border-radius: 6px; padding: 1px; cursor: pointer; }
+.layout-liner-chips button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--paper); outline: 1px solid var(--accent); }
+.layout-liner-top { align-self: center; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.layout-liner-fields > button { font-size: 12px; min-height: 32px; padding: 6px; }
 .layout-sub-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .layout-sub-actions button { font-size: 12px; }
 .layout-editor-actions { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }

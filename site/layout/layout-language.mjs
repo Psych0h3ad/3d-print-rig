@@ -1,5 +1,5 @@
 import {supportedLanguages, languageNames, languageStorageKey, normalizeLanguage,
-  chooseLanguage, languageURL, t} from './layout-i18n.mjs?v=b01dbe63767dbba08f2d';
+  chooseLanguage, languageURL, t} from './layout-i18n.mjs?v=8f6890f6d381ae2e3beb';
 
 // Browser effects stay here; the message module can also be used in pure tests.
 export function setupLayoutLanguage({document = globalThis.document, window = globalThis.window,

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard} from '../site/layout/layout-clipboard.mjs';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {WHALEN_RACKS,createWhalenRackCache} from '../site/layout/layout-whalen-racks.mjs';
 import * as S from '../site/layout/layout-state.mjs';
@@ -73,5 +74,73 @@ for(const row of WHALEN_RACKS){
  const squeezed=rack.levels.map((l,i)=>i===1?{...l,topMm:300}:l);
  assert.throws(()=>S.applyAction(full,{type:'UPDATE_FURNITURE',id:rack.id,patch:{levels:squeezed}},catalog),
    e=>e.errors.some(v=>v.code==='WHALEN_CLEARANCE'));
+}
+{
+ const rack=S.createWhalenRack('whalen-cus77ir4s-bs'),id=rack.id;
+ const printer={id:'unit',machineId:'numerical-test-printer',configurationId:null,
+   attachment:{parentId:id,surfaceId:'level-1',xMm:0,zMm:0,yawDeg:0}};
+ const original=S.createDefaultLayout({furniture:[rack],printers:[printer]},catalog);
+ const update=(s,levels)=>S.applyAction(s,{type:'UPDATE_FURNITURE',id,patch:{levels}},catalog);
+ const liner={thicknessMm:18.5,color:'#7c5236'},lined=rack.levels.map((l,i)=>i===1?l:{...l,liner});
+ const plan=update(original,lined),scene=S.deriveScene(plan,catalog);
+ assert.deepEqual(plan.printers,original.printers);
+ assert.deepEqual(scene.furniture[0].boards.map(b=>b.topYM),[.1385,.645,1.1885,1.7785]);
+ assert.deepEqual(scene.printers[0].verticalRangeMm,[138.5,338.5]);
+ assert.equal(S.getSurface(plan,id,'level-1').heightMm,138.5);
+ assert.deepEqual(S.validatePlacement(plan,catalog),[]);
+ assert.deepEqual(S.parseLayout(S.serializeLayout(plan,catalog),catalog),plan);
+ const template=decodeLayoutClipboard(encodeLayoutClipboard(captureLayoutClipboard(plan,[id],catalog),catalog),catalog);
+ assert.deepEqual(template.furniture[0].levels,lined);
+ assert.equal(template.printers.length,1);
+ const restored=update(plan,rack.levels);
+ assert.equal(S.serializeLayout(restored,catalog),S.serializeLayout(original,catalog));
+ for(const invalid of [null,{},false,{...liner,thicknessMm:0},{...liner,thicknessMm:50.1},{...liner,color:'#fff'},
+    {...liner,color:123},{...liner,material:'wood'},{...liner,thicknessMm:'12'}])
+   assert.throws(()=>update(original,[{...rack.levels[0],liner:invalid},...rack.levels.slice(1)]));
+ for(const other of [S.createShelf(),S.createWhalenRack(WHALEN_RACKS[0].id)])
+   assert.throws(()=>S.createDefaultLayout({furniture:[{...other,levels:other.levels.map(l=>({...l,liner}))}]},catalog));
+ const tight=lined.map((l,i)=>i===1?{...l,topMm:405.5}:l);
+ assert.deepEqual(S.validatePlacement(update(original,tight),catalog),[]);
+ const jam=tight.map((l,i)=>i===1?{...l,topMm:405}:l);
+ assert.throws(()=>update(original,jam),e=>e.errors[0].code==='WHALEN_CLEARANCE');
+ const collision=S.createDefaultLayout({furniture:[{...rack,levels:jam}],printers:[printer]},catalog);
+ assert(S.validatePlacement(collision,catalog).some(w=>w.code==='SHELF_BOARD_INTERSECTION'));
+ assert.throws(()=>S.applyAction(S.createDefaultLayout({furniture:[{...rack,levels:jam}]},catalog),
+    {type:'ADD_PRINTER',printer},catalog),e=>e.errors[0].code==='WHALEN_CLEARANCE');
+ assert.throws(()=>update(original,[{...lined[0],liner:{...liner,thicknessMm:50}},{...lined[1],topMm:220}]));
+ const crowded=S.createDefaultLayout({furniture:[rack],printers:[{...printer,attachment:{...printer.attachment,xMm:865}}]},catalog);
+ assert.throws(()=>update(crowded,lined),e=>e.errors[0].code==='SURFACE_OVERHANG');
+ const ceiling=S.createDefaultLayout({room:S.createRoomRect({wallHeightMm:1970}),furniture:[rack],
+   printers:[{...printer,attachment:{...printer.attachment,surfaceId:'level-4'}}]},catalog);
+ assert.throws(()=>update(ceiling,lined),e=>e.errors[0].code==='WHALEN_CLEARANCE');
+ const mesh=cache.create(rack.modelId,scene.furniture[0].boards);
+ mesh.updateMatrixWorld(true);
+ const bounds=m=>new THREE.Box3().setFromObject(m);
+ const panels=mesh.children.slice(1).map(group=>group.getObjectByName('liner'));
+ assert.deepEqual(panels.map(Boolean),[true,false,true,true]);
+ const plate=panels[0],box=bounds(plate),grid=bounds(mesh.children[1].children[1]);
+ const near=(a,b)=>assert(Math.abs(a-b)<2e-7,a+' vs '+b);
+ for(const axis of ['x','z'])for(const edge of ['min','max'])near(box[edge][axis],grid[edge][axis]);
+ near(box.min.y,grid.max.y);near(box.max.y,scene.printers[0].supportYM);
+ assert.equal(plate.material.color.getHexString(),'7c5236');
+ assert.equal(plate.geometry,panels[3].geometry);
+ const {position:p,normal:n}=plate.geometry.attributes;
+ for(let i=0;i<p.count;i+=3){
+  const [a,b,c]=[i,i+1,i+2].map(j=>new THREE.Vector3().fromBufferAttribute(p,j));
+  const winding=b.sub(a).cross(c.sub(a));
+  assert(winding.length()>1e-13&&winding.normalize().dot(new THREE.Vector3().fromBufferAttribute(n,i))>.999);
+ }
+ // The brace sweep is confined inside |z| < 267 and outside |x| >= 948.9.
+ // Test the actual triangle projections including the two short end tabs.
+ for(let i=0;i<p.count;i+=3){
+   const points=[i,i+1,i+2];
+   assert(points.every(j=>Math.abs(p.getX(j))<.9489)||points.every(j=>p.getZ(j)>.2669)||points.every(j=>p.getZ(j)<-.2669));
+ }
+ const override=new THREE.MeshStandardMaterial();
+ const ghost=cache.create(rack.modelId,lined,override);
+ assert.equal(ghost.getObjectByName('liner').material,override);override.dispose();
+ let disposed=0;plate.material.addEventListener('dispose',()=>disposed++);
+ cache.retainFinishes(new Set([liner.color]));assert.equal(disposed,0);
+ cache.retainFinishes(new Set());assert.equal(disposed,1);
 }
 cache.dispose();console.log('Whalen independent reference geometry, removable levels, two low bays, placement, parented support, roundtrip, A-B-A and rejected edits passed; no native/load/installation fit claim.');

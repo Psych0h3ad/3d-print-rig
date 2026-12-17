@@ -36,6 +36,16 @@ heights checked against device envelopes. The two units can be moved and
 rotated independently. The wire version has continuous side frames and does
 not offer a low split.
 
+For the four-level wire rack, enable **Shelf liner** on a level and choose its
+color and thickness (1–50 mm, initially 12 mm). **Apply to all levels** copies
+the selected settings to every installed wire deck. The shelf height still
+refers to the wire top. Equipment stands on the liner and follows changes in
+thickness. Remove the liner by clearing its checkbox.
+
+The modeled liner follows the 1904.8 × 571 mm wire envelope with reliefs
+along the two side braces. The central 1897.6 × 571 mm rectangle is used
+for support checks. These are planner dimensions, not a cutting template.
+
 The inset shelf surfaces are conservative planning regions. Reduced shelf
 counts and edited positions are layout studies. Check the real mounting
 points and the manufacturer's requirements before assembly.
