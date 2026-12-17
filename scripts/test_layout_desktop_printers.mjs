@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
+import {checkPrinterInterior} from './fixtures/layout_printer_interior.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
 import {createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout,applyAction} from '../site/layout/layout-state.mjs';
@@ -56,6 +57,7 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   assert.equal(container.querySelector('[data-layout-source-link]').href,row.sourceURL);
   assert.match(container.textContent,row.variant==='polar-cooler'?/ホース/:/チューブ/);
   const model=await load(row.id),preview=createDesktopPrinter(THREE,row);
+  checkPrinterInterior(model.root,row);
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.source.category,row.category);
@@ -414,6 +416,7 @@ for(const row of rows.filter(m=>m.boxBase)){
   action('takeOff').click();
   assert.deepEqual(applyAction(mounted,actions.at(-1),rows),start.state);
   const model=await load(row.id);
+  checkPrinterInterior(model.root,row);
   const box=model.root.getObjectByName(cfs?'Creality CFS':'QIDI BOX');
   const b=new THREE.Box3().setFromObject(box),p=new THREE.Box3().setFromObject(model.root);
   assert(Math.abs(b.min.y*1000-row.roofMm)<.001&&Math.abs(b.max.y-p.max.y)<1e-6);

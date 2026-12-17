@@ -51,7 +51,83 @@ export function createModelParts(T,batches,hoseSegments=28){
   function hose(points,r,col){
     emit(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>vec(...p))),hoseSegments,r,8,false),col);
   }
-  return {vec,polymer,metal,light,glass,emit,block,rod,hose};
+  // Keep the plate in its original finish batch. Local millimetres work on
+  // offset beds too (A1 mini and printers with a spool on only one side).
+  let deck;
+  function printSurface(x,y,z,side,headX,headY,headZ,rim='ticks'){
+    deck={rim,center:new T.Vector4(x,y,z,side/2),head:vec(headX,headY,headZ)};
+  }
+  function shadeChamber(shader,point){
+    if(!deck)return;
+    shader.uniforms.rigRim={value:deck.rim==='ticks'?0:deck.rim==='line'?1:2};
+    shader.uniforms.rigPlate={value:deck.center};
+    shader.uniforms.rigHead={value:deck.head};
+    const code=`
+      vec3 mm=${point}*1000.;
+      vec3 bedPos=mm-rigPlate.xyz;
+      float halfBed=rigPlate.w;
+      vec2 inset=halfBed-abs(bedPos.xz);
+      vec2 pixel=fwidth(bedPos.xz);
+      float spanMM=max(pixel.x,pixel.y);
+      // A local wash over the carriage and gentle bounce above the bed.
+      // Fall off before the outer panels, even with an offset chamber.
+      vec3 delta=(mm-rigHead)/vec3(92.,76.,76.);
+      float headLight=max(0.,1.-dot(delta,delta));
+      vec2 margin=smoothstep(vec2(-12.),vec2(20.),inset);
+      float bay=margin.x*margin.y*smoothstep(-45.,8.,bedPos.y)
+        *(1.-smoothstep(rigHead.y+22.,rigHead.y+62.,mm.y));
+      outgoingLight+=vec3(.91,.96,1.)*(diffuseColor.rgb+.014)*(.35*bay+.92*headLight);
+      if(abs(bedPos.y)<.03&&min(inset.x,inset.y)>-.02){
+        // Powder texture, rolled edge, satin reflection and a soft shadow
+        // under the carriage. Filter fine grain and rim ticks at a distance.
+        vec2 p=bedPos.xz/halfBed;
+        vec2 tile=floor(bedPos.xz*2.6);
+        float grain=fract(52.982*fract(dot(tile,vec2(.06711,.005837))))-.5;
+        float highlight=1.-smoothstep(.0,.8,abs(.63*p.x+.46*p.y+ray.x*.6-.18));
+        float shade=1.-.28*smoothstep(.66,1.,max(abs(p.x),abs(p.y)));
+        vec2 under=(mm.xz-rigHead.xz)/halfBed;
+        shade*=1.-.31*exp(-3.4*dot(under,under));
+        float powder=grain*(1.-smoothstep(.18,1.2,spanMM));
+        float fleck=fract(52.982*fract(dot(floor(bedPos.xz*.72),vec2(.06711,.005837))))-.5;
+        float fine=fleck*(1.-smoothstep(.55,3.,spanMM));
+        vec3 film=diffuseColor.rgb*(.74+.46*highlight+.56*powder+.19*fine);
+        outgoingLight=(.51*outgoingLight+film+vec3(.033,.027,.019)*highlight)*shade;
+        vec2 edgeDist=abs(inset-9.);
+        vec2 blur=clamp(pixel*.6,vec2(.08),vec2(4.));
+        vec2 stroke=1.-smoothstep(.74-blur,.74+blur,edgeDist);
+        vec2 end=1.-smoothstep(23.-blur,23.+blur,inset);
+        vec2 inside=smoothstep(8.-blur,8.+blur,inset);
+        float corner=max(stroke.x*end.y*inside.y,stroke.y*end.x*inside.x);
+        float dash=abs(mod(bedPos.x+5.,10.)-5.);
+        float ticks=(1.-smoothstep(.45-blur.x,.45+blur.x,dash))
+          *(1.-smoothstep(1.6-blur.y,1.6+blur.y,abs(inset.y-10.5)))
+          *smoothstep(25.,28.,inset.x)*(1.-smoothstep(1.,4.,spanMM));
+        float rim=1.-smoothstep(.25,.65+spanMM,min(inset.x,inset.y));
+        if(rigRim==1){
+          ticks=max(stroke.x*inside.y,stroke.y*inside.x)*.38;
+        }else if(rigRim==2){
+          ticks=0.;
+          float gap=abs(abs(bedPos.x)-halfBed*.69);
+          corner=max(corner,stroke.y*(1.-smoothstep(6.,6.+blur.x,gap)));
+        }
+        outgoingLight=mix(outgoingLight,vec3(.86,.83,.75),
+          max(corner*.88,max(ticks*.64,rim*.36))*(1.-smoothstep(2.,9.,spanMM)));
+      }
+    `;
+    shader.fragmentShader='uniform vec4 rigPlate; uniform int rigRim; uniform vec3 rigHead;\n'+
+      shader.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>');
+  }
+  // PNG output defers the glass until after all opaque geometry. The default
+  // Three.js clone would drop the door tint and reflection shader.
+  function keepGlazing(mat){
+    mat.clone=function(){
+      const copy=new T.MeshStandardMaterial().copy(this);
+      copy.onBeforeCompile=this.onBeforeCompile;
+      copy.customProgramCacheKey=this.customProgramCacheKey;
+      return copy;
+    };
+  }
+  return {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing};
 }
 
 // Save only the moving vertex spans in each existing finish batch. The

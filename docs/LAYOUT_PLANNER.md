@@ -27,6 +27,11 @@ mobile controls.
 The planner is an alpha. Full-model PNG rendering uses registered defaults.
 Placement uses the registered static printer envelopes.
 
+The Bambu Lab, Creality, QIDI, Flashforge and ELEGOO printer previews and
+3D exports include the build sheet, toolhead and guides. Interior details,
+finish and markings are visual approximations. Use the manufacturer's
+specifications for printable area, servicing and clearances.
+
 Opening tools keep the floor plan visible while dimensions are edited in the
 right settings panel. Select Window, Hinged, Sliding or Ventilation fan, choose
 a size preset or enter exact dimensions, then click a wall. The active preset
