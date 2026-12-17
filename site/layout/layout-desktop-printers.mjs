@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=5a2057f07a222f006121';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=36a530a162d8323b399d';
 
 // Original room-planning exteriors based on public product photos and case
 // dimensions. Millimetres, Y up, +Z front. No downloaded CAD or product art.
@@ -80,7 +80,7 @@ export function createDesktopPrinter(T,row){
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
   const k2Shell=k==='k2'||pro||plus,caseRadius=plus?14:pro?34:31;
   const root=new T.Group(),batches=new Map(),labels=[];
-  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing}=createModelParts(T,batches);
+  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing,profile}=createModelParts(T,batches);
   root.name=spec.label;
   const half=W/2,F=D/2,R=-F,top=multi?482:H,bodyTop=top-(xp?46:xs?21:k3||q1||xm||se?0:max?3:creality?14:15);
   const foot=se?21:plus?18:k3?6:creality?10:q1?13:6,front=F-(se?37:k3?7:creality?32:legacyX||q1?20:10);
@@ -495,10 +495,28 @@ export function createDesktopPrinter(T,row){
       label('260 x 260',103,bed,mid+134.28,42,7,slate);
       hose([[-84,bed-13,mid-107],[-88,84,-150],[-63,49,-173],[-41,54,-195],[-29,155,-215],[-15,208,rear]],4,coal);
     }
-    block(plate-4,2,plate-4,0,bed+8.6,mid,k3?0x36363d:creality?0x695943:0x756544,metal,5,'y');
-    block(plate*.21,2,10,0,bed+8.6,mid+plate/2,creality?coal:slate,metal,3,'y');
-    block(plate*.18,.8,5,0,bed+9.85,mid+plate/2+1,black);
-    for(let j=-3;j<=3;j++)block(1.3,.5,4,j*plate*.021,bed+10.45,mid+plate/2+1,grey,metal);
+    const a=plate/2-2;
+    block(plate-5,1.2,plate-5,0,bed+8.1,mid,coal,metal,4,'y');
+    if(k2Shell){
+      // Separate corner grips and the two relief cuts at the rear.
+      profile([[-a,-a+3],[-a+3,-a],[-35,-a],[-35,-a+9],[-32,-a+9],[-32,-a],
+        [32,-a],[32,-a+9],[35,-a+9],[35,-a],[a-3,-a],[a,-a+3],
+        [a,a+12],[a-2,a+14],[a-23,a+14],[a-30,a],[-a+30,a],
+        [-a+23,a+14],[-a+2,a+14],[-a,a+12]],.9,0,bed+9.15,mid,0x373639,true);
+      for(const s of sides){
+        const x=s*(a-13);
+        block(19,.25,7,x,bed+9.71,mid+a+7,0x161819);
+        for(let j=-2;j<=2;j++)block(1,.3,5,x+3*j,bed+9.9,mid+a+7,grey,metal);
+      }
+    }else{
+      const grip=q2?49:plate*.13;
+      profile([[-a,-a+3],[-a+3,-a],[-17,-a],[-13,-a-9],[13,-a-9],[17,-a],
+        [a-3,-a],[a,-a+3],[a,a-3],[a-3,a],[grip+10,a],[grip,a+10],
+        [-grip,a+10],[-grip-10,a],[-a+3,a],[-a,a-3]],.9,0,bed+9.15,mid,
+        k3?0x36363d:creality?0x695943:q2?0x8b8276:0x756544,true);
+      if(q2)label('QIDI',0,bed+9.83,mid+a+5,38,6,white,0,pi/2);
+      else for(let j=-3;j<=3;j++)block(1.3,.35,5,j*grip*.23,bed+9.74,mid+a+5,grey,metal);
+    }
     for(const s of sides){
       block(8,4,7,s*(plate/2-13),bed+7,mid-plate/2,black,polymer,1);
       block(21,1.3,1,s*(plate/2-23),bed-4,mid+plate/2+.5,grey,metal);
@@ -521,7 +539,7 @@ export function createDesktopPrinter(T,row){
     if(se||creality)label('!',0,bed,mid+plate/2+(k3?4.35:.4),6,9,k3?black:0xffc452);
     const hx=headX,hy=rail-7,hz=z+41;
     printSurface(0,bed+9.6,mid,plate-4,hx,hy,hz+17,creality?'ticks':'line');
-    label(creality?'CREALITY':'QIDI',plate*.3,bed+9.83,mid+plate/2-6,creality?38:27,5,white,0,pi/2);
+    if(!q2)label(creality?'CREALITY':'QIDI',k2Shell?0:plate*.3,bed+9.83,mid+plate/2-6,creality?38:27,5,white,0,pi/2);
     if(!se){
       // Folded returns and fixings at the back of the chamber.
       for(const s of sides){
@@ -561,15 +579,33 @@ export function createDesktopPrinter(T,row){
         block(w,.82,.75,x,hy+3.5*j,hz+34.2,slate);
         block(.82,w,.75,x+3.5*j,hy,hz+34.2,slate);
       }
-    }else if(k2Shell){
-      // A brushed faceplate, vertical grille and a recessed nozzle guard.
-      block(49,89,22,hx,hy+7,hz+17,0xbabcc3,metal,8);
-      block(39,27,2,hx,hy+32,hz+28,steel,polymer,4);
-      polygon([[-7,0],[0,12],[7,0],[0,3]],.45,hx,hy+31,hz+29.25,white,false,light);
-      label('CREALITY',hx,hy+26,hz+29.4,31,5);
-      for(let i=-5;i<=5;i++)block(2.2,19,.85,hx+i*3.5,hy+3,hz+28.35,pitch);
-      block(20,25,4,hx,hy-25,hz+27,coal,polymer,8);
-      for(const s of sides)block(11,23,7,hx+s*16,hy-22,hz+27,0xc2c4ca,metal,5);
+    }else if(k2Shell||q2){
+      // The K2 series has an arched mouth. Q2's narrower cover ends in a
+      // chamfered slot. Expose the recessed hotend through the cutout.
+      const lower=q2?[[10,-39],[10,-19],[6,-14],[-6,-14],[-10,-19],[-10,-39]]:
+        [[12,-39],[12,-23],[11,-19],[8,-15],[4,-12.5],[0,-12],[-4,-12.5],
+          [-8,-15],[-11,-19],[-12,-23],[-12,-39]];
+      const w=q2?24:26,finish=q2?0xe2e3e6:0x85888e;
+      profile([[-w+6,50],[w-6,50],[w-2,48],[w,43],[w,-31],[w-3,-39],
+        ...lower,[-w+3,-39],[-w,-31],[-w,43],[-w+2,48]],26,hx,hy,hz+17,finish,false,1.3);
+      const slots=q2?4:5,step=q2?4:3.55;
+      for(let j=-slots;j<=slots;j++){
+        block(2.4,19,1,hx+j*step,hy+2,hz+30.4,pitch,polymer,1);
+        block(2.2,1,.6,hx+j*step,hy+2,hz+31,slate);
+      }
+      block(14,23,9,hx,hy-27,hz+12,0x212327,polymer,3);
+      for(let j=-1;j<=1;j++)block(1,5,1,hx+j*2.3,hy-30,hz+17,0xc79948);
+      if(q2){
+        label('QIDI',hx,hy+30,hz+30.4,31,8,slate);
+        for(const side of sides)block(11,1,1,hx+side*17,hy-32,hz+30.2,grey);
+      }else{
+        polygon([[-7,0],[0,12],[7,0],[0,3]],.45,hx,hy+31,hz+30.3,white,false,light);
+        label('CREALITY',hx,hy+26,hz+30.6,31,5);
+        for(const side of sides){
+          block(1,17,7,hx+side*(w+1.5),hy+26,hz+16,pitch);
+          for(let j=0;j<7;j++)block(1,2,13,hx+side*(w+1.5),hy+8-4*j,hz+17,coal);
+        }
+      }
     }else{
       block(se?46:56,72,31,hx,hy,hz+13,se?coal:grey,polymer,6);
       if(q1||se)fan(hx,hy-9,hz+30,17);
@@ -580,12 +616,6 @@ export function createDesktopPrinter(T,row){
       }
       block(se?45:54,21,3,hx,hy+23,hz+30,slate);
       label(creality?'CREALITY':'QIDI',hx,hy+23,hz+31.8,36,8);
-    }
-    if(k2Shell){
-      for(const t of sides){
-        block(5,47,12,hx+t*26,hy-2,hz+22,steel,metal,2);
-        rod(1.5,3,hx+t*19,hy-28,hz+30,black,'z');
-      }
     }
 
     // Heat block, retaining hex and a tapered brass tip. The housing sits
@@ -1645,7 +1675,15 @@ export function createDesktopPrinter(T,row){
     }
     const bed=base+41;
     block(plate+8,19,plate+8,c,bed-11,z,graphite,metal,6,'y');
-    block(plate+5,3,plate+6,c,bed,z,0xa99468,metal,4,'y');
+    const a=plate/2+2.5,g=a*.54;
+    block(plate+4,2.1,plate+4,c,bed-.45,z,coal,metal,4,'y');
+    const grip=cc?[[g+12,a],[g,a+11],[-g,a+11],[-g-12,a]]:
+      [[g-4,a],[g-4,a+6],[g,a+6],[g,a+14],[g-2,a+16],
+        [-g+2,a+16],[-g,a+14],[-g,a+6],[-g+4,a+6],[-g+4,a]];
+    const backEdge=cc?[[-24,-a],[-19,-a-6],[19,-a-6],[24,-a]]:[];
+    profile([[-a,-a+4],[-a+4,-a],...backEdge,[a-4,-a],[a,-a+4],[a,a-4],
+      [a-4,a],...grip,[-a+4,a],[-a,a-4]],.9,c,bed+1.05,z,cc?0x35363a:0x977b47,true);
+    if(!cc)block(g*2,4,11,c,bed-.3,z+a+11,ad?white:steel,polymer,1.8,'y');
     printSurface(c,bed+1.5,z,plate+5,toolX,toolY,z+52,cc?'line':'bars');
     const stripe=cc?0x37343a:0x413b38;
     for(const s of sides){
@@ -1654,7 +1692,7 @@ export function createDesktopPrinter(T,row){
     }
     label(cc?'ELEGOO':'FLASHFORGE',c-plate*.29,bed+2.03,z+plate/2-2,cc?33:47,5,white,0,pi/2);
     for(let j=0;j<5;j++)block(2,.25,4,c+plate*.34-j*4,bed+1.98,z+plate/2-2,0xbba473,metal);
-    block(plate*.24,2,8,c,bed,z+plate/2+4,0xbba473,metal);
+
     // Stepped build-plate edge with a brushed metal carrier and locating tabs.
     block(plate+3,11,4,c,bed-8,z+plate/2+5,creator?silver:slate,metal,2);
     block(plate-5,1.5,1,c,bed-12,z+plate/2+7,black);
@@ -1693,22 +1731,38 @@ export function createDesktopPrinter(T,row){
       const x=toolX+s*22;
       block(13,23,28,x,toolY-30,z+45,slate,polymer,3);
       block(10,4,1,x,toolY-39,z+59,pitch);
-      for(const dy of [-24,30])screw(x,toolY+dy,z+67.5);
+      if(creator)for(const dy of [-22,25])screw(x,toolY+dy,z+68);
       for(let j=0;j<6;j++)block(1,1.6,19,toolX+s*28.5,toolY-9+j*4,z+47,pitch);
     }
-    block(57,72,47,toolX,toolY,z+44,ad?0xf5f2ec:creator?steel:coal,polymer,7);
-    rod(18,4,toolX,toolY+7,z+68,black,'z',polymer,24);
-    rod(16,1,toolX,toolY+7,z+70,pitch,'z',polymer,24);
-    for(let j=0;j<12;j++)emit(new T.BoxGeometry(2,8,1).rotateZ(-.55)
-      .translate(0,10,0).rotateZ(j*pi/6).translate(toolX,toolY+7,z+71),grey,metal);
-    emit(new T.TorusGeometry(17,.95,5,32).translate(toolX,toolY+7,z+70),steel,metal);
-    rod(6,3,toolX,toolY+7,z+72,graphite,'z');
+    const faceY=toolY+(cc?-9:5);
+    block(55,65,35,toolX,toolY,z+38,graphite,polymer,5);
+    // Distinct intake positions and a recessed impeller. The lower edge
+    // narrows around the nozzle on the AD5X.
+    const bottom=ad?[[19,-37],[10,-37],[8,-31],[-8,-31],[-10,-37],[-19,-37]]:
+      [[19,-34],[-19,-34]];
+    profile([[-19,35],[19,35],[24,32],[26,25],[26,-27],...bottom,[-26,-27],[-26,25],[-24,32]],
+      14,toolX,toolY,z+61,ad?0xdadbdc:creator?steel:0x35363b,false,1,[0,faceY-toolY,15]);
+    rod(16,2,toolX,faceY,z+56,black,'z',polymer,28);
+    for(let j=0;j<16;j++)emit(new T.BoxGeometry(1.7,7,1.5).rotateZ(-.51)
+      .translate(0,10,0).rotateZ(j*pi/8).translate(toolX,faceY,z+58),grey,metal);
+    emit(new T.TorusGeometry(14,.9,5,32).translate(toolX,faceY,z+65),graphite,metal);
+    rod(8,7,toolX,faceY,z+60,coal,'z',polymer,24);
+    if(cc){
+      for(const s of sides)emit(new T.TorusGeometry(4.1,.86,5,20)
+        .translate(toolX+s*4.1,toolY+20,z+68.5),silver,metal);
+      for(let i=-3;i<=3;i++)block(24,.85,1,toolX,faceY+i*3,z+65,black);
+    }else if(ad){
+      block(29,8,.7,toolX,toolY-20,z+68.2,white);
+      for(let j=-1;j<=1;j++)polygon([[-3.8,-3],[0,3],[3.8,-3]],.6,toolX+j*8,toolY-20,z+68.7,0xe7af28);
+      for(let j=0;j<24;j++)emit(new T.BoxGeometry(.9,4,.6).rotateZ(.47)
+        .translate(0,19,0).rotateZ(j*pi/12).translate(toolX,faceY,z+68.2),0x96989b,metal);
+    }
     block(32,16,28,toolX,toolY-39,z+44,graphite,metal,3);
     rod(5,3,toolX,toolY-48,z+44,steel,'y',metal,6);
     emit(new T.CylinderGeometry(3.7,.8,4,12).translate(toolX,toolY-51.5,z+44),0xc89942,metal);
     root.userData.toolCenter=[toolX*.001,toolY*.001,(z+70)*.001];
     // Front of the visible carriage. The nozzle and fan share the same datum.
-    if(ad||cc)for(let i=-3;i<=3;i++)block(2,5,1.5,toolX+i*4,toolY-19,z+68,ad?0xe8b84a:steel);
+
     if(creator)for(let i=-2;i<=2;i++)block(3,10,1,toolX+i*5,toolY-21,z+68,pitch);
     if(creator)for(let i=0;i<3;i++){
       const x=c-111+73*i;
