@@ -1,12 +1,12 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=2321b13067dafe0251cb';
+import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=70edaf917bb65d5486a7';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=2321b13067dafe0251cb';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=70edaf917bb65d5486a7';
 import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=fd66a3ee02b56a16dd41';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=984b61f573d453663e81';
+import {alignmentTargets} from './layout-groups.mjs?v=384119b1dae1a2359ac4';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';
@@ -515,7 +515,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const gearHeading=copy(el('h3','layout-catalog-heading'),categoryKeys.gear);
   const furnitureAdd=el('div','layout-add-furniture'),gear=el('div','layout-add-furniture');
   const brands=new Map(),results=new Map(),gearButtons=new Map();
-  addSection.append(search,choices,hint,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
+  const capacity=el('p','layout-help');capacity.id='layout-capacity';
+  addSection.append(search,choices,hint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
   function placeButton(key,select){
     const b=button(key,()=>{if(byMachine.has(select.value))emit({type:'add',kind:'printer',machineId:select.value});},'plus');
     b.classList.add('layout-place-button');b.dataset.layoutTooltip=key;b.title=tr(key);
@@ -1395,13 +1396,29 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const sourceLink=editor.querySelector('[data-layout-source-link]');if(sourceLink){const href=selectedSourceURL(byMachine.get(e.machineId));if(href)sourceLink.href=href;else sourceLink.remove();}
   }
   function refreshIssues(){
+    warningSection.querySelector('[data-layout-i18n="layout.issues.more"]')?.remove();
     issueList.replaceChildren();warningSection.hidden=currentIssues.length===0;
-    for(const issue of currentIssues){
-      const known=new Set(['ROOM_OUT_OF_BOUNDS','SURFACE_OVERHANG','SHELF_BOARD_INTERSECTION','ENVELOPE_OVERLAP','DOOR_SWING_OBSTRUCTED','DOOR_SWING_WALL']);
-      const message=issue.message||(known.has(issue.code)?tr(`layout.issue.${issue.code}`,issue.params||{}):null);
-      const objects=(issue.entityIds||[]).map(id=>entities().find(e=>e.id===id)).filter(e=>e&&(!('machineId'in e)||byMachine.has(e.machineId))).map(title).join(', ');
-      const fallback=tr('layout.placementWarning',{objects});
-      issueList.append(el('li','',message?(objects?`${objects}: ${message}`:message):fallback));
+    if(!currentIssues.length)return;
+    const byId=new Map(entities().map(e=>[e.id,e]));
+    let shown=0;
+    // Keep every finding available without creating a node for each pair on import.
+    const known=new Set(['ROOM_OUT_OF_BOUNDS','SURFACE_OVERHANG','SHELF_BOARD_INTERSECTION','ENVELOPE_OVERLAP','DOOR_SWING_OBSTRUCTED','DOOR_SWING_WALL']);
+    const showNext=()=>{
+      for(const issue of currentIssues.slice(shown,shown+100)){
+        const message=issue.message||(known.has(issue.code)?tr(`layout.issue.${issue.code}`,issue.params||{}):null);
+        const objects=(issue.entityIds||[]).map(id=>byId.get(id)).filter(e=>e&&(!('machineId'in e)||byMachine.has(e.machineId))).map(title).join(', ');
+        const fallback=tr('layout.placementWarning',{objects});
+        issueList.append(el('li','',message?(objects?`${objects}: ${message}`:message):fallback));
+        shown++;
+      }
+      more.hidden=shown>=currentIssues.length;
+      if(!more.hidden)copy(more,'layout.issues.more',{count:currentIssues.length-shown});
+    };
+    const more=el('button');more.type='button';
+    showNext();
+    if(!more.hidden){
+      listen(more,'click',showNext);
+      warningSection.append(more);
     }
   }
   function refreshStatus(){
@@ -1440,6 +1457,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const previousSelection=selectedId;
     state=next;selectedId=typeof selection==='object'?selection?.id:selection;currentIssues=Array.isArray(issues)?issues:[];
     if(selectedId!==previousSelection&&selected()){openingId=null;if(status.busy)pendingSelectionPanel=true;else{showPanel('selection');panelHost.scrollTop=0;}}
+    copy(capacity,'layout.capacity',{count:state.printers.length,max:LIMITS.maxPrinters});
     refreshList();refreshFarm();filterObjects();buildEditor();refreshOpenings();refreshValues();refreshIssues();refreshStatus();
     // Rebuilt lists/editors must not retain detached controls or their closures.
     releaseDetachedControls();

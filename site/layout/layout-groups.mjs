@@ -1,11 +1,11 @@
 // Farm units use the same static planning envelopes as individual objects.
 // A group never duplicates source CAD or changes printer/support attachments.
 import {LIMITS,LayoutValidationError,applyWorldMove,moveOnSurface,createCatalog,createDefaultLayout,deriveScene,resolvePrinterEquipment,
-  validatePlacement,parseLayout,serializeLayout} from './layout-state.mjs?v=2321b13067dafe0251cb';
+  validatePlacement,parseLayout,serializeLayout} from './layout-state.mjs?v=70edaf917bb65d5486a7';
 import {rootPose,groupRootPose} from './layout-group-data.mjs?v=402a86c4c0754fb6e10f';
 import {bounds,rectangle,rotateXZ,transformPolygon,polygonContains,orient} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';
-import {prepareCollisionMotion,envelopeChange} from './layout-collision.mjs?v=1a7a6f204f8ed66b33ed';
+import {prepareCollisionMotion,envelopeChange} from './layout-collision.mjs?v=fbd673edd9961cec8e6c';
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {materializeGroupLabels,nextGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 

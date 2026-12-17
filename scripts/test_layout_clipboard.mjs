@@ -228,7 +228,7 @@ if (suite !== 'catalog') {
     const state = clone(fixture(true));
     for (const [picks, code] of [[[], 'GROUP_MEMBERS'], [null, 'GROUP_MEMBERS'], ['old-a', 'GROUP_MEMBERS'],
       [['missing'], 'UNKNOWN_ENTITY'], [[{}], 'INVALID_ID'], [['__proto__'], 'INVALID_ID'],
-      [Array(257).fill('bench-a'), 'GROUP_MEMBERS']]) {
+      [Array(S.LIMITS.maxFurniture + S.LIMITS.maxPrinters + S.LIMITS.maxGroups + 1).fill('bench-a'), 'GROUP_MEMBERS']]) {
       untouched(state, () => reject(() => H.captureLayoutClipboard(state, picks, C), code));
       untouched(state, () => reject(() => H.regroupLayoutSelection(state, {id: 'x', name: 'X', selectionIds: picks}, C), code));
     }
@@ -254,20 +254,22 @@ if (suite !== 'catalog') {
     assert.deepEqual(H.decodeLayoutClipboard(H.encodeLayoutClipboard(furnitureOnly)), furnitureOnly);
     assert.equal(H.captureLayoutClipboard(fixture(), ['floor'], C, {name: undefined}).name, 'Copied set');
   });
-  test('maximum furniture/printer/group counts and all 256 explicit picks are supported', () => {
+  test('maximum furniture/printer/group counts and all 1128 explicit picks are supported', () => {
     const furniture = Array.from({length: S.LIMITS.maxFurniture}, (_, i) => S.createDesk({id: `support-${i}`,
       widthMm: 600, depthMm: 300, pose: pose((i % 8 - 3.5) * 1000, (Math.floor(i / 8) - 3.5) * 800, i % 2 ? 37 : -37)}));
     const printers = furniture.flatMap(f => [printer(`${f.id}-left`, f.id, -150), printer(`${f.id}-right`, f.id, 150)]);
+    for(let i=0;printers.length<S.LIMITS.maxPrinters;i++)
+      printers.push(printer('floor-'+i,null,-9000+(i%44)*400,4000+Math.floor(i/44)*300));
     let state = S.createDefaultLayout({room: room(), furniture, printers}, C);
     for (const f of furniture) state = G.createGroup(state, {id: `g:${f.id}`, name: 'Support', memberIds: [f.id]}, C);
     const picks = [...state.furniture, ...state.printers, ...state.groups].map(e => e.id);
-    assert.equal(picks.length, 256);
+    assert.equal(picks.length, 1128);
     const t = untouched(state, () => H.captureLayoutClipboard(state, picks, C));
-    assert.equal(t.furniture.length, 64); assert.equal(t.printers.length, 128);
+    assert.equal(t.furniture.length, 64); assert.equal(t.printers.length, 1000);
     assert.deepEqual(H.decodeLayoutClipboard(H.encodeLayoutClipboard(t, C), C), t);
     equivalentCopy(state, t, [...state.furniture, ...state.printers].map(e => e.id));
     const regrouped = H.regroupLayoutSelection(state, {id: 'all', name: 'All', selectionIds: picks}, C);
-    assert.equal(regrouped.groups.length, 1); assert.equal(regrouped.groups[0].memberIds.length, 64);
+    assert.equal(regrouped.groups.length, 1); assert.equal(regrouped.groups[0].memberIds.length, 936);
     assert.deepEqual(regrouped.furniture, state.furniture); assert.deepEqual(regrouped.printers, state.printers);
   });
   test('malformed JSON and wrong format/version/root shape reject', () => {
@@ -329,7 +331,7 @@ if (suite !== 'catalog') {
   });
   test('native entity/level counts remain bounded and empty templates reject', () => {
     const t = H.captureLayoutClipboard(fixture(), ['rack'], C);
-    for (const [field, count, code] of [['furniture', 65, 'FURNITURE_COUNT'], ['printers', 129, 'PRINTER_COUNT']]) {
+    for (const [field, count, code] of [['furniture', 65, 'FURNITURE_COUNT'], ['printers', 1001, 'PRINTER_COUNT']]) {
       const bad = clone(t); bad[field] = Array(count).fill(t[field][0]);
       reject(() => H.encodeLayoutClipboard(bad, C), code);
       reject(() => H.decodeLayoutClipboard(JSON.stringify(bad), C), code);

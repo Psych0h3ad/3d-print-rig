@@ -460,6 +460,13 @@ render does not produce a completed PNG.
 
 ## Planning limits
 
+One plan can contain up to **1,000 printers and accessories combined**.
+An AMS or a dryer counts toward this total, including when placed on a desk
+or shelf. Grouping preserves the individual count. Furniture (64 items) and
+groups (64) have separate limits. Large plans can take longer to display.
+Use the 2D plan for an overview or to export an image without loading detailed
+models.
+
 Placement notes compare room, furniture and printer envelopes. They do not
 establish native-solid collision clearance, furniture load ratings or safe
 operation. Allow additional space for moving beds, doors, spool holders,

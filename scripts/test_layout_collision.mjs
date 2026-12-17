@@ -175,14 +175,24 @@ test('separate catalogs, mutable imports and successive group edits cannot reuse
   const free=G.resolveGroupMove(edited,{id:'g',x:600,z:0},C,{snapMm:0});near(free.x,600);assert.deepEqual(warnings(free.state),[]);
   assert.deepEqual(G.transformGroup(G.transformGroup(first,'g',{xMm:-900,yawDeg:17},C),'g',first.groups[0].pose,C),first);
 });
-test('maximum 64-support/128-printer fleet records full collision stop and group resolve timings',()=>{
+test('maximum 64-support/1000-printer fleet records full collision stop and group resolve timings',()=>{
   const furniture=Array.from({length:64},(_,i)=>desk(`d${i}`,(i%8)*1000-3500,Math.floor(i/8)*1000-3500,400,400));
   const printers=furniture.flatMap(f=>[printer(`${f.id}:left`,-100,0,f.id),printer(`${f.id}:right`,100,0,f.id)]);
+  for(let i=0;printers.length<S.LIMITS.maxPrinters;i++)
+    printers.push(printer('floor-'+i,-5200+i%60*170,4100+Math.floor(i/60)*125));
+  assert.equal(printers.length,1000);
   const initial=S.createDefaultLayout({room:S.createRoomRect({widthMm:12000,depthMm:12000}),furniture,printers},C);
   const grouped=G.createGroup(initial,{id:'g',name:'Large fleet',memberIds:['d0']},C);
   timings.individual=[];timings.group=[];
   for(let i=0;i<4;i++){
     let now=performance.now();const r=move(initial,'d0',-2000,-3200);timings.individual.push(performance.now()-now);assert(r.boundaryLimited);assert.deepEqual(warnings(r.state),[]);
+test('large imported overlap lists retain every pair in source order',()=>{
+  const s=layout([],Array.from({length:520},(_,i)=>printer('p'+i,0,0)));
+  const issues=S.validatePlacement(s,C);
+  assert.equal(issues.length,520*519/2);
+  assert.deepEqual(issues[0].entityIds,['p0','p1']);
+  assert.deepEqual(issues.at(-1).entityIds,['p518','p519']);
+});
     now=performance.now();const g=G.resolveGroupMove(grouped,{id:'g',x:-2000,z:-3200},C,{snapMm:0});timings.group.push(performance.now()-now);assert(g.boundaryLimited);assert.deepEqual(warnings(g.state),[]);
   }
 });

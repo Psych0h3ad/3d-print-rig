@@ -33,9 +33,12 @@ function sceneIndex(scene){
 }
 export function envelopeOverlaps(scene){
   const index=sceneIndex(scene),result=[];
+  // Reuse each footprint's bounds across the full set of pairs.
+  const shapes=index.all.map(e=>index.shapes.get(e.id));
   for(let i=0;i<index.all.length;i++)for(let j=i+1;j<index.all.length;j++){
+    if(!boxOverlap(shapes[i].box,shapes[j].box))continue;
     const a=index.all[i],b=index.all[j],heightOverlapMm=heightOverlap(a,b);
-    if(!companions(a,b)&&heightOverlapMm>0&&overlaps(index.shapes.get(a.id),index.shapes.get(b.id)))
+    if(!companions(a,b)&&heightOverlapMm>0&&overlaps(shapes[i],shapes[j]))
       result.push({code:'ENVELOPE_OVERLAP',entityIds:[a.id,b.id],params:{heightOverlapMm}});
   }
   return result;
@@ -76,23 +79,30 @@ function entityTranslation(a,b){
 // internal pairs are excluded only when the caller proves common rigid motion.
 export function envelopeChange(before,after,ids,{rigid=false}={}){
   const old=sceneIndex(before),next=sceneIndex(after),wanted=new Set(ids);
-  for(let i=0;i<next.all.length;i++)for(let j=i+1;j<next.all.length;j++){
-    const a=next.all[i],b=next.all[j];
-    if(!wanted.has(a.id)&&!wanted.has(b.id)||companions(a,b)||heightOverlap(a,b)<=0)continue;
-    if(rigid&&wanted.has(a.id)&&wanted.has(b.id))continue;
-    const x=old.byId.get(a.id),y=old.byId.get(b.id);
-    const sa=x&&samePolygon(x.worldEnvelopeMm,a.worldEnvelopeMm)?old.shapes.get(a.id):next.shapes.get(a.id);
-    const sb=y&&samePolygon(y.worldEnvelopeMm,b.worldEnvelopeMm)?old.shapes.get(b.id):next.shapes.get(b.id);
-    if(!overlaps(sa,sb))continue;
-    if(x&&y&&!companions(x,y)&&heightOverlap(x,y)>0&&overlaps(old.shapes.get(x.id),old.shapes.get(y.id))){
-      const ta=entityTranslation(x,a),tb=entityTranslation(y,b);
-      if(heightOverlap(a,b)<=heightOverlap(x,y)){
-        if(ta&&tb&&escapes(x.worldEnvelopeMm,y.worldEnvelopeMm,ta[0]-tb[0],ta[1]-tb[1]))continue;
-        if(samePolygon(x.worldEnvelopeMm,a.worldEnvelopeMm)&&samePolygon(y.worldEnvelopeMm,b.worldEnvelopeMm))continue;
-        if(polygonContains(x.worldEnvelopeMm,a.worldEnvelopeMm)&&polygonContains(y.worldEnvelopeMm,b.worldEnvelopeMm))continue;
+  // For a one-object edit visit only its pairs, in the same source order.
+  const positions=next.all.map((_,i)=>i);
+  const moving=positions.filter(i=>wanted.has(next.all[i].id));
+  for(let i=0;i<next.all.length;i++){
+    const a=next.all[i],active=wanted.has(a.id);
+    for(const j of active?positions:moving){
+      if(j<=i)continue;
+      const b=next.all[j];
+      if(companions(a,b)||heightOverlap(a,b)<=0)continue;
+      if(rigid&&active&&wanted.has(b.id))continue;
+      const x=old.byId.get(a.id),y=old.byId.get(b.id);
+      const sa=x&&samePolygon(x.worldEnvelopeMm,a.worldEnvelopeMm)?old.shapes.get(a.id):next.shapes.get(a.id);
+      const sb=y&&samePolygon(y.worldEnvelopeMm,b.worldEnvelopeMm)?old.shapes.get(b.id):next.shapes.get(b.id);
+      if(!overlaps(sa,sb))continue;
+      if(x&&y&&!companions(x,y)&&heightOverlap(x,y)>0&&overlaps(old.shapes.get(x.id),old.shapes.get(y.id))){
+        const ta=entityTranslation(x,a),tb=entityTranslation(y,b);
+        if(heightOverlap(a,b)<=heightOverlap(x,y)){
+          if(ta&&tb&&escapes(x.worldEnvelopeMm,y.worldEnvelopeMm,ta[0]-tb[0],ta[1]-tb[1]))continue;
+          if(samePolygon(x.worldEnvelopeMm,a.worldEnvelopeMm)&&samePolygon(y.worldEnvelopeMm,b.worldEnvelopeMm))continue;
+          if(polygonContains(x.worldEnvelopeMm,a.worldEnvelopeMm)&&polygonContains(y.worldEnvelopeMm,b.worldEnvelopeMm))continue;
+        }
       }
+      return [a.id,b.id];
     }
-    return [a.id,b.id];
   }
   return null;
 }

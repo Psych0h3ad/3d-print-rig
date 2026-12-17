@@ -5,14 +5,14 @@ import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, 
 import {rigidMotionStaysInside,boundaryTangents} from './layout-constraints.mjs?v=53e33561b2e7ce324016';
 import {WALL_FINISHES, FLOOR_FINISHES, DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {rootPose,groupRootPose,rebaseLayoutGroups} from './layout-group-data.mjs?v=402a86c4c0754fb6e10f';
-import {envelopeOverlaps,envelopeChange,prepareCollisionMotion} from './layout-collision.mjs?v=1a7a6f204f8ed66b33ed';
+import {envelopeOverlaps,envelopeChange,prepareCollisionMotion} from './layout-collision.mjs?v=fbd673edd9961cec8e6c';
 import {getLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {isGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getWhalenRack,whalenShelfProblems,whalenLimits,canSplitWhalen,lowWhalenRows} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
 import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=d9067043b36a340dd901';
 
-export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 128, maxRoomVertices: 32,
+export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 1000, maxRoomVertices: 32,
   maxFootprintVertices: 32, maxLevels: 32, maxCoordinateMm: 1000000, maxDimensionMm: 100000,
   maxWallHeightMm: 20000, maxYawDeg: 360000, maxJsonChars: 2000000, maxCatalogEntries: 10000, maxGroups: 64});
 // Authored layout datums, not a manufacturer mounting or load-rating certificate.
@@ -1110,7 +1110,8 @@ export function validatePlacement(state, catalog = []) {
         && polygonsOverlap(p.worldEnvelopeMm, s.worldEnvelopeMm)) warn('SHELF_BOARD_INTERSECTION', [p.id, parent.id], {levelId: level.id, boardBottomMm: bottom, printerTopMm: p.verticalRangeMm[1]});
     }
   }
-  warnings.push(...envelopeOverlaps(scene));
+  // Dense imported plans can exceed the engine's function argument limit.
+  for(const overlap of envelopeOverlaps(scene))warnings.push(overlap);
   for(const opening of state.room.openings??[])if(opening.type==='door'){
     const plan=doorPlan(state.room,opening),volumes=plan.obstructionVolumes??[{polygonMm:plan.sweepPolygonMm,bottomMm:0,topMm:opening.heightMm}],
       blocked=all.filter(e=>volumes.some(v=>e.verticalRangeMm[0]<v.topMm&&e.verticalRangeMm[1]>v.bottomMm&&polygonsOverlap(v.polygonMm,e.worldEnvelopeMm)));
