@@ -1309,6 +1309,11 @@
       "sha256": "91d3efd709c296c01bfe623e8c5cd8c4357f3fd8ec5c8a0b7b791e9b36051150"
     },
     {
+      "path": "scripts/fixtures/layout_printer_interior.mjs",
+      "bytes": 1897,
+      "sha256": "d2a0ff5b67212278df5bbd31862da3d98a96f658d76c46cc1c9909df1b40a00b"
+    },
+    {
       "path": "scripts/fixtures/layout_ratrig_belts.json",
       "bytes": 39160,
       "sha256": "14f7ac91dd6aadc528626578f0a2c5b14ca838e086167d8fee53fcd00590fbfd"
