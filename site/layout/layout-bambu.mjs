@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=5a2057f07a222f006121';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
 // product envelope, not the working clearance or a printable assembly.
@@ -50,7 +50,7 @@ export function createBambuModel(T,row){
   const {width:W,height:H,depth:D}=row.dimensionsMm;
   const key=row.variant,model=key.replace('-combo','');
   const h2=model.startsWith('h2');
-  const {vec,polymer,metal,light,glass,emit,block,rod,hose}=createModelParts(T,batches);
+  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing}=createModelParts(T,batches);
   const lettering=[],spoolDetail=[];
   function mark(text,x,y,z,col,size=1.8,side=0){
     // Keep lettering on its original panel even at macro zoom.
@@ -248,6 +248,9 @@ export function createBambuModel(T,row){
       if(s<0)g.rotateY(Math.PI);
       emit(g.translate(x,y,z+(s>0?-8:24)),0x393b3c);
       block(9,2,17,x+s*12,y-29,z+12,ink,polymer,.95);
+      // Recessed mouths with a narrow lower lip on either side of the tip.
+      block(12,5,1,x+s*15,y-24,z+25,0x111214,polymer,2);
+      block(10,.8,.7,x+s*15,y-26,z+25.5,grey,metal);
       block(2,17,9,xx,y-8,z+3,grey,metal);
     }
     block(16,10,17,x,y-19,z+11,ink,polymer,2);
@@ -299,8 +302,14 @@ export function createBambuModel(T,row){
       block(1,.25,14,x+s*(a-3),y+.8,z-a+11,grey);
       block(4,4,8,x+s*14,y-1,z-a-4,ink,polymer,1.4);
       block(9,.26,.6,x+s*(a-9),y+.79,z+a-5,steel);
+      // Steel spring sheet above the heater, with two bearing pads below.
+      block(18,4,16,x+s*(a-25),y-10,z+a-25,graphite,polymer,2,'y');
+      rod(6,2,x+s*(a-25),y-13,z+a-25,alloy);
+      rod(3,2,x+s*(a-25),y-15,z+a-25,ink,'y',metal,6);
     }
     for(let j=0;j<13;j++)block(1.2,.3,9,x+(j-6)*1.9,y-.23,z-a-5,0xb5b8ba);
+    block(48,1,9,x,y-.11,z+a+3,0x645a49,metal,3,'y');
+    for(let j=-4;j<=4;j++)block(1,.35,4,x+j*4,y+.49,z+a+3,ink);
     // Print markings use the same local atlas as the screen and bezel.
     for(const [text,dx,dz,angle] of [['Bambu Textured PEI Plate',-a+5,-a+50,Math.PI/2],['Bambu Lab',a-27,a-5,0]]){
       const top=260+lettering.length*34,width=text.length*18;
@@ -324,7 +333,7 @@ export function createBambuModel(T,row){
     }
     disc(.4,1.3,4,graphite,metal);disc(.206,1.4,4.4,grey);
     for(const f of [.44,.86])
-      emit(new T.TorusGeometry(f*r,.67,5,28).translate(x,y,z+5),graphite);
+      emit(new T.TorusGeometry(f*r,.67,4,24).translate(x,y,z+5),graphite);
   }
   function tool(x,y,z,dual){
     root.userData.toolCenter=[x*.001,y*.001,(z+27)*.001];
@@ -348,6 +357,10 @@ export function createBambuModel(T,row){
     for(const sign of [-1,1]){
       block(9,21,27,x+sign*(w/2-5),y-28,z+11,black,polymer,3);
       for(let j=0;j<3;j++)block(6,1.3,1,x+sign*(w/2-5),y-28+j*3,z+25,grey);
+      const outlet=x+sign*(w/2-10);
+      block(19,7,24,outlet,y-38,z+10,0x34383b);
+      block(15,4,1,outlet,y-38,z+22.5,0x0f1012);
+      block(14,.9,1,outlet,y-40.5,z+22.5,grey,metal);
       rod(1.6,1.2,x+sign*(w/2-5),y+25,z+30.7,grey,'z');
     }
     block(14,13,14,x,y+36,z,graphite,polymer,3);
@@ -374,13 +387,18 @@ export function createBambuModel(T,row){
     block(size-4,15,size-6,x,y-11,z,graphite,polymer,5,'y');
     block(size+4,3,size+4,x,y-2,z,steel,metal,5,'y');
     block(size,1,size,x,y,z,0xb0915e,metal,4,'y');
-    block(size-4,.5,size-5,x,y+.75,z,0x443e37,polymer,3,'y');
+    block(size-4,.5,size-5,x,y+.75,z,0x6c593e,polymer,3,'y');
     for(const sign of [-1,1]){
       block(4,.4,size-14,x+sign*(size/2-5),y+1.2,z,0x292929);
       block(size-8,.5,6,x,y+1.25,z+sign*(size/2-5),ink);
     }
     for(let j=0;j<7;j++)block(3+j%3,.3,1,x-size/2+14+j*5,y+1.65,z+size/2-5,pearl);
     block(size*.35,1,7,x,y,z+size/2+3,steel,metal,2,'y');
+    block(size*.31,1,5,x,y+.65,z+size/2+3,graphite);
+    // Recessed front grip and a pale register line along the left edge.
+    block(1,.25,size-80,x-size/2+5,y+1.52,z,0xaf9c78,metal);
+    for(let i=0;i<4;i++)block(2,.25,4,x+size/2-16-i*4,y+1.6,z+size/2-5,0xdec68c,metal);
+    for(let j=-3;j<=3;j++)block(2,.5,3,x+j*6,y+1.32,z+size/2+3,grey,metal);
     for(const s of [-1,1])block(6,.6,18,x+s*(size/2-10),y+1.3,z-size/2+15,gold);
   }
   // A stack of rounded horizontal sections, each [y,width,front,rear,radius].
@@ -624,6 +642,9 @@ export function createBambuModel(T,row){
     block(12,14,2,left+1,rail,19,graphite,polymer,2);
     rod(3,2,left+2,rail,20,steel,'z');
     block(right-left-30,3,3,(right+left)/2,rail-10,16,grey,metal);
+    block(right-left-24,2.4,2,(right+left)/2,rail-8,16,ink);
+    const hx=bx+(mini?0:large?-36:9);
+    for(const dy of [-1,1])block(36,3,7,hx,rail+dy*8.5,18,graphite,metal);
     block(right-left-32,4,5,(right+left)/2,rail+8,-16,ink);
     // The wiper is carried by a slanting arm at the free end of the rail.
     const tip=left-3;
@@ -668,8 +689,8 @@ export function createBambuModel(T,row){
       rod(5,7,right-12,rail+39,3,graphite);
     }
     if(!mini)rod(12,38,right-16,rail,-48,ink,'z');
-    const hx=bx+(mini?0:large?-36:9);
     root.userData.toolCenter=[hx*.001,(rail+14)*.001,.066];
+    printSurface(bx,bedY+.635,bedZ,build-1,hx,rail+14,56);
     aCarriage(hx,rail,44);
     // The strain relief and cable land at opposite ends of a single arch.
     const crown=H-1.95,lead=hx+9,anchor=mini?post+30:right-12,az=mini?17:-10;
@@ -1152,6 +1173,8 @@ export function createBambuModel(T,row){
       block(27,40,34,x,y-20,face-38,graphite,polymer,4);
       rod(9,7,x,y-1,face-38,grey);
       block(22,19,depth-85,x,y-29,center,ink);
+      block(16,31,3,x,y-21,face-20,0x313439);
+      for(const dy of [-30,-12])rod(2.1,1.6,x,y+dy,face-18,alloy,'z',metal,8);
     }
     bed(0,y,0,bx);
     if(h2){
@@ -1168,11 +1191,26 @@ export function createBambuModel(T,row){
     const hx=W*(h2?(dual?.054:.109):open?-.045:bank?.12:classic?.03:dual?.115:.18);
     for(const dy of [0,22])rod(6,aperture,0,gy+dy,0,grey,'x',metal);
     tool(hx,gy+9,32,dual);
+    printSurface(0,y+1,0,bx-5,hx,gy+9,54);
     block(37,14,12,hx,gy+37,4,grey,metal,3);
+    if(!open){
+      // The central back guide ends in the bed carriage, below the exhaust.
+      const height=sill-foot-54,mid=foot+height/2+16;
+      block(21,height,14,0,mid,-d+19,0x363940);
+      block(8,height,4,0,mid,-d+28,steel,metal);
+      block(32,42,26,0,y-16,-d+36,0x36393e);
+      block(37,14,depth/2-40,0,y-26,-d+depth/4+22,graphite);
+      for(const dy of [-14,13])rod(2,1.5,0,y-16+dy,-d+49,alloy,'z',metal,8);
+    }
     for(const sign of [-1,1]){
       const off=sign*(aperture/2-36);
       rod(10,24,off,gy+31,0,graphite);
       rod(5,3,off,gy+44,0,alloy);
+      // Clamp sleeves straddle the carriage, clear of the front shroud.
+      for(const dy of [0,22]){
+        rod(8,16,hx+sign*25,gy+dy,0,0x383c41,'x',metal,10);
+        rod(8,2,hx+sign*34,gy+dy,0,alloy,'x',metal,10);
+      }
     }
     block(aperture-73,6,2,0,gy+35,11,ink);
     block(aperture-73,3,2,0,gy+33,12,grey);
@@ -1704,7 +1742,7 @@ export function createBambuModel(T,row){
     const clear=name===glass,trim=name===metal;
     const dome=clear&&(key.startsWith('ams-3')||key.endsWith('-combo'));
     const enclosed=clear&&!!root.userData.frontPane;
-    const openBed=name===polymer&&model.startsWith('a')&&!model.startsWith('ams');
+    const printer=row.category==='printer';
     const mat=name===light?new T.MeshBasicMaterial({vertexColors:true,map:panelMap(),alphaTest:.35,toneMapped:false}):new T.MeshStandardMaterial({
       vertexColors:true,roughness:clear?.18:trim?.34:.48,metalness:trim?.45:.06,
       transparent:clear,opacity:clear?(dome?.75:key.startsWith('ams')?.55:.64):1,depthWrite:!clear,
@@ -1714,7 +1752,7 @@ export function createBambuModel(T,row){
     if(name!==light){
       const threshold=key.endsWith('-combo')?getBambu('bambu-'+model).dimensionsMm.height/1000:2;
       mat.customProgramCacheKey=()=>[
-        'bambu-studio-5',name,drums,dome,enclosed?threshold:0,openBed,h2,
+        'bambu-studio-6',name,drums,dome,enclosed?threshold:0,printer,h2,
       ].join('-');
       mat.onBeforeCompile=shader=>{
         shader.vertexShader='varying vec3 vCase;\n'+shader.vertexShader.replace(
@@ -1789,14 +1827,14 @@ export function createBambuModel(T,row){
             outgoingLight+=vec3(.035,.036,.039)*turn*shade;
             float sheen=abs(ray.x*.72+ray.y*.48-vCase.x*.55+.22);
             outgoingLight+=vec3(.017,.019,.021)*(1.-smoothstep(.03,.56,sheen));
-            diffuseColor.a=min(.94,.816+edge*.10-.045*vertical);
+            diffuseColor.a=min(.86,.54+edge*.32-.2*vertical);
             ${h2?`
             // The H2 front has a smoked lower skirt and a soft overhead reflection.
             float falloff=smoothstep(.185,.567,vCase.y);
             float sheenTop=1.-smoothstep(.06,.44,abs(ray.y-.48));
             outgoingLight=vec3(1.,.974,1.01)*(.0024+.017*falloff+.026*edge+
               .027*sheenTop*falloff+.010*turn+.006*shade);
-            diffuseColor.a=.685-.125*falloff+.067*edge;
+            diffuseColor.a=.54-.22*falloff+.29*edge;
             `:''}
             outgoingLight+=vec3(.80,.90,1.)*(.067*broad+.031*returnLight)*(.18+.82*vertical);
           }`:''}
@@ -1832,11 +1870,6 @@ export function createBambuModel(T,row){
               outgoingLight*=1.-.94*mix(mask,.42,smoothstep(.15,.51,footprint));
             }
           }`:''}
-          ${openBed?`
-          float speckle=fract(sin(dot(floor(vCase.xz*3450.),vec2(41.31,29.41)))*8751.);
-          float fill=1.-smoothstep(.00035,.0016,length(fwidth(vCase.xz)));
-          float plate=1.-smoothstep(.001,.003,distance(diffuseColor.rgb,vec3(.08438,.07421,.05951)));
-          outgoingLight*=1.-plate*(.17+(.5-speckle)*.32*fill);`:''}
           ${trim?`
           float satin=.5+.5*cos(ray.x*3.4-ray.y*.84+.23);
           float rim=1.-smoothstep(.0,.23,abs(ray.x+.43+ray.y*.25));
@@ -1846,8 +1879,10 @@ export function createBambuModel(T,row){
         `;
         shader.fragmentShader='varying vec3 vCase;\n'+shader.fragmentShader.replace(
           '#include <opaque_fragment>',finish+pattern+'\n#include <opaque_fragment>');
+        if(!clear)shadeChamber(shader,'vCase');
       };
     }
+    if(enclosed)keepGlazing(mat);
     const part=new T.Mesh(g,mat);
     part.name=name;part.castShadow=!clear;part.receiveShadow=!clear;root.add(part);
   }

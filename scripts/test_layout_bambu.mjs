@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
+import {checkPrinterInterior} from './fixtures/layout_printer_interior.mjs';
 import {createLayoutUI} from '../site/layout/layout-ui.mjs';
 import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
 import {applyAction,createWhalenRack,validatePlacement,createShelf,lidClearance,createDefaultLayout,createDesk,deriveScene,parseLayout,serializeLayout} from '../site/layout/layout-state.mjs';
@@ -52,6 +53,7 @@ for(const row of BAMBU){
   assert.equal(container.querySelector('[data-layout-source-link]').href,row.sourceURL);
   assert.match(container.textContent,/チューブ/);
   const model=await load(row.id),preview=createBambuModel(THREE,row);
+  checkPrinterInterior(model.root,row);
   await assert.rejects(load(row.id),e=>e.code==='LAYOUT_MODEL_STILL_OWNED');
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.source.category,row.category);

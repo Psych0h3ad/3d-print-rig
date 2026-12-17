@@ -1,4 +1,4 @@
-import {lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
+import {lidSections} from './layout-model-parts.mjs?v=5a2057f07a222f006121';
 // Original placement references. Millimetres, front +Z. The spools illustrate
 // capacity only. No product photos or manufacturer geometry are embedded.
 import {BQDRY_MODELS,createBqDryModel,dryerLettering} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';

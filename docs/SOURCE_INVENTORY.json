@@ -275,8 +275,8 @@
     },
     {
       "path": "docs/LAYOUT_PLANNER.md",
-      "bytes": 30748,
-      "sha256": "a921417328ea3fb7fbfa407c53e3749b9379bc02aa78b6df021b869a6f213537"
+      "bytes": 31029,
+      "sha256": "a2e039f79aafe6f16648790149f9092c5c9290af203ebcda92f3a6589cb6e5a1"
     },
     {
       "path": "docs/MACHINE_REVIEW.md",
@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1416533,
-      "sha256": "48101631a3d00ea381413993ae5618c0f8b9f5c7faf5723d320e5d195d64dae0"
+      "bytes": 1416653,
+      "sha256": "f6768576a79f5647fc439f2a263cd7833f4d75cef3c91309e8ad81c97be8874f"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -1309,6 +1309,11 @@
       "sha256": "91d3efd709c296c01bfe623e8c5cd8c4357f3fd8ec5c8a0b7b791e9b36051150"
     },
     {
+      "path": "scripts/fixtures/layout_printer_interior.mjs",
+      "bytes": 1897,
+      "sha256": "d2a0ff5b67212278df5bbd31862da3d98a96f658d76c46cc1c9909df1b40a00b"
+    },
+    {
       "path": "scripts/fixtures/layout_ratrig_belts.json",
       "bytes": 39160,
       "sha256": "14f7ac91dd6aadc528626578f0a2c5b14ca838e086167d8fee53fcd00590fbfd"
@@ -2220,8 +2225,8 @@
     },
     {
       "path": "scripts/test_layout_bambu.mjs",
-      "bytes": 19672,
-      "sha256": "9c166763b30fe9eea75fe6c9c0a84d80cc5a71b2b733f5ea710cade6eff8b64c"
+      "bytes": 19789,
+      "sha256": "c2abaa531207578f7ba2a7dc6373d4baf436710702da77100ce26353571c3cfd"
     },
     {
       "path": "scripts/test_layout_biqdry.mjs",
@@ -2290,8 +2295,8 @@
     },
     {
       "path": "scripts/test_layout_desktop_printers.mjs",
-      "bytes": 29526,
-      "sha256": "0e1f1e9bc4cbc0e0e3ae024aec49f4addb05b2c9839aabc637669c8a6885fc43"
+      "bytes": 29683,
+      "sha256": "87e3c3e4c1f80f1ec444ce71029eba523eb0f43a6c6bdc4eeaf56cb69a0b93a1"
     },
     {
       "path": "scripts/test_layout_desktop_workspace.mjs",
@@ -6266,17 +6271,17 @@
     {
       "path": "site/layout/index.html",
       "bytes": 10809,
-      "sha256": "aa8912b4df945a09f100fd0d94eac5b6f17c7bd34eccb45682f9c20d630b66b3"
+      "sha256": "ca3c88714a1c94649cc06b7ce28078b0bed340aeb32d99709df27c23723b52e8"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 56691,
-      "sha256": "58b085b4b2ccbf1eebc20dd72926c4fbff19bf4d8a171e4a5374659dc53b5049"
+      "sha256": "e06c3f6d6acd04ec7551d70790eba6b4bb7252e05596ef10d8c16dd89f0a8626"
     },
     {
       "path": "site/layout/layout-bambu.mjs",
-      "bytes": 92052,
-      "sha256": "79d165122a5ae87eed8a7c876d381fffaf1870e654a7b7100f6d2a1005f8ffc2"
+      "bytes": 93880,
+      "sha256": "7374294affdf323b4e97d29f08f2635f26894e38526ee64cf00c91508240de69"
     },
     {
       "path": "site/layout/layout-biqu-appearance.mjs",
@@ -6321,7 +6326,7 @@
     {
       "path": "site/layout/layout-clipboard.mjs",
       "bytes": 10645,
-      "sha256": "1e1354608439e29f187e0d5a1f01d895616cbe07063796863f8f5cc5a241d4e5"
+      "sha256": "c5f9da4b89f6cfdca69a9d23e77aeffa4053d7b061a12144b8936a92bd7e3e48"
     },
     {
       "path": "site/layout/layout-collision.mjs",
@@ -6335,13 +6340,13 @@
     },
     {
       "path": "site/layout/layout-desktop-printers.mjs",
-      "bytes": 103936,
-      "sha256": "be3021607fb87d6a7cee9acc9b963a116d82cc22d63268c6f1c2d7d28534c21f"
+      "bytes": 108521,
+      "sha256": "b9218974c784f86428eb2581cb038210ca4f5e7c2c4851834a71afb31264a7c6"
     },
     {
       "path": "site/layout/layout-dryers.mjs",
       "bytes": 37635,
-      "sha256": "138c3f8601479c4045f400997fe779b32d94de450ac767dd7f8b902ed10e0315"
+      "sha256": "3fc056b0a96082d3be8385774572e6d22cf792d482acc577c2ba68f8e7a1d36c"
     },
     {
       "path": "site/layout/layout-equipment-mesh.mjs",
@@ -6386,7 +6391,7 @@
     {
       "path": "site/layout/layout-groups.mjs",
       "bytes": 23751,
-      "sha256": "7e3b8222f08dee951997128dbfb0e2a2c589875a92e4e76550ab7cf53f9fab8e"
+      "sha256": "79b43c88c7ec7a79f7d9acf7a8b196b7d09011a6598a530f939b723f837981ba"
     },
     {
       "path": "site/layout/layout-i18n.mjs",
@@ -6401,12 +6406,12 @@
     {
       "path": "site/layout/layout-machine-loader.mjs",
       "bytes": 7982,
-      "sha256": "e1e0ecd766132ddfd39bae213df684fcf1b1c7ddb7b697ac298bc323816ad8e5"
+      "sha256": "0642186abdb0b88caa7fb9a583dcd70bf5e4dcf6522226119cccd16d52fdb09d"
     },
     {
       "path": "site/layout/layout-model-parts.mjs",
-      "bytes": 4092,
-      "sha256": "477997c129356716a04f2a8d1150c5d046430f3cde1560413b6087ca14cd174d"
+      "bytes": 8088,
+      "sha256": "5a2057f07a222f006121b1cbf97c89a25e0bc296655cc716487357823baaba45"
     },
     {
       "path": "site/layout/layout-opening-blueprint.css",
@@ -6466,7 +6471,7 @@
     {
       "path": "site/layout/layout-placement.mjs",
       "bytes": 9393,
-      "sha256": "33b9f6db0fd3ad97a3d77d806ca5d0b7ed75ee77d2a6a48fc6c833c8e02d2cf7"
+      "sha256": "442ab0d0ddfd9958cc297f3a4f04af171845704a0419e68fdbb7bf1a0a77cd72"
     },
     {
       "path": "site/layout/layout-plan-measurements.mjs",
@@ -6496,7 +6501,7 @@
     {
       "path": "site/layout/layout-renderer.mjs",
       "bytes": 109682,
-      "sha256": "2edaff8af988ae74c39efeabd5a263dbb64072c8b71cc65afb9ea35fa0b13802"
+      "sha256": "8445d94c0ec97f7060417fa27d97df519b245026adfda000d2325c0d573c348c"
     },
     {
       "path": "site/layout/layout-room-editor.css",
@@ -6506,17 +6511,17 @@
     {
       "path": "site/layout/layout-room-editor.mjs",
       "bytes": 12901,
-      "sha256": "dc974d38dbb00664455b09b0feeb01d343ec0f2eead13e85f47269a47c8d5ffd"
+      "sha256": "7e29a898852c81ad329c4a0b289883101a17c7914a48afb6acbb97b7f421faa9"
     },
     {
       "path": "site/layout/layout-state.mjs",
       "bytes": 85406,
-      "sha256": "f6d13f19e66b61f3f74c0b12bcc39a1928a117ed2ba709813f5123dd0594ab3a"
+      "sha256": "f32674fbba110ea7ee76b7b9a73a55d3807f85fb4e1f5f13ee1efd603ae8149e"
     },
     {
       "path": "site/layout/layout-stations.mjs",
       "bytes": 5677,
-      "sha256": "fd66a3ee02b56a16dd410dd89f1365183651439d348e8b5360910bf642517b41"
+      "sha256": "5b581e0253e9e8a2bce35d9772bc449d6abb5ad759e888a489d3bb52638c9b77"
     },
     {
       "path": "site/layout/layout-surfaces.mjs",
@@ -6531,7 +6536,7 @@
     {
       "path": "site/layout/layout-ui.mjs",
       "bytes": 116894,
-      "sha256": "cd3903f0907d051ac33490e77ed69a663d506f2948718688d45a41a2c07036bd"
+      "sha256": "a4efad0f445631fef5d091046482eb57adb25495399b53cee66d948ea52a69a5"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",

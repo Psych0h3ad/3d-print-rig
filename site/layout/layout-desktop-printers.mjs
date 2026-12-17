@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=477997c129356716a04f';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=5a2057f07a222f006121';
 
 // Original room-planning exteriors based on public product photos and case
 // dimensions. Millimetres, Y up, +Z front. No downloaded CAD or product art.
@@ -80,7 +80,7 @@ export function createDesktopPrinter(T,row){
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
   const k2Shell=k==='k2'||pro||plus,caseRadius=plus?14:pro?34:31;
   const root=new T.Group(),batches=new Map(),labels=[];
-  const {vec,polymer,metal,light,glass,emit,block,rod,hose}=createModelParts(T,batches);
+  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing}=createModelParts(T,batches);
   root.name=spec.label;
   const half=W/2,F=D/2,R=-F,top=multi?482:H,bodyTop=top-(xp?46:xs?21:k3||q1||xm||se?0:max?3:creality?14:15);
   const foot=se?21:plus?18:k3?6:creality?10:q1?13:6,front=F-(se?37:k3?7:creality?32:legacyX||q1?20:10);
@@ -448,6 +448,15 @@ export function createDesktopPrinter(T,row){
       block(32,35,49,post,rail,z,black,polymer,4);
       rod(6,29,post,rail,z,silver);
       block(7,8,depth-83,post,rail+23,mid,steel,metal);
+      block(22,25,3,post,rail,z+25,slate,metal);
+      for(const dy of [-7,7])rod(2.5,2,post,rail+dy,z+27,silver,'z',metal,8);
+      if(!se){
+        const guideZ=k3?85:front-46;
+        const reach=guideZ-mid;
+        block(19,15,reach,post,bed-18,mid+reach/2,coal);
+        rod(10,34,post,bed-13,guideZ,black,'y',polymer);
+        for(const dy of [-29,3])rod(10.5,3,post,bed+dy,guideZ,grey);
+      }
       if(!se){
         // The bed cradle spans the gap from the lift guides to the build plate.
         const inner=plate*.39,outer=Math.abs(post)+11;
@@ -465,6 +474,12 @@ export function createDesktopPrinter(T,row){
     block(W-(q1?140:47),32,20,0,rail,z,slate,metal);
     for(const dy of [-10,8])rod(3,W-(q1?138:44),0,rail+dy,z+12,steel,'x');
     for(let i=-5;i<=5;i++)rod(1.9,2,i*plate/12,rail,z+11,pitch,'z');
+    block(W-(q1?152:65),4,3,0,rail-16,z+10,pitch);
+    block(73,31,9,headX,rail,z+17,coal,metal,3);
+    for(const s of sides){
+      block(9,26,3,headX+s*33,rail,z+22,steel,metal);
+      for(const dy of [-8,8])rod(2,2,headX+s*33,rail+dy,z+24,pitch,'z',metal,8);
+    }
     block(plate,15,plate,0,bed,mid,creality||five?black:silver,polymer,5,'y');
     if(k3){
       // Interior liners, set inside the pale outer shells.
@@ -480,8 +495,10 @@ export function createDesktopPrinter(T,row){
       label('260 x 260',103,bed,mid+134.28,42,7,slate);
       hose([[-84,bed-13,mid-107],[-88,84,-150],[-63,49,-173],[-41,54,-195],[-29,155,-215],[-15,208,rear]],4,coal);
     }
-    block(plate-4,2,plate-4,0,bed+8.6,mid,k3?black:creality?0x544d41:0x756544,metal,5,'y');
+    block(plate-4,2,plate-4,0,bed+8.6,mid,k3?0x36363d:creality?0x695943:0x756544,metal,5,'y');
     block(plate*.21,2,10,0,bed+8.6,mid+plate/2,creality?coal:slate,metal,3,'y');
+    block(plate*.18,.8,5,0,bed+9.85,mid+plate/2+1,black);
+    for(let j=-3;j<=3;j++)block(1.3,.5,4,j*plate*.021,bed+10.45,mid+plate/2+1,grey,metal);
     for(const s of sides){
       block(8,4,7,s*(plate/2-13),bed+7,mid-plate/2,black,polymer,1);
       block(21,1.3,1,s*(plate/2-23),bed-4,mid+plate/2+.5,grey,metal);
@@ -503,6 +520,17 @@ export function createDesktopPrinter(T,row){
     }else if(!k3)label(legacyX?'QIDI':name.toUpperCase(),-plate*.32,bed,mid+plate/2+.4,43,7,creality||five?white:coal);
     if(se||creality)label('!',0,bed,mid+plate/2+(k3?4.35:.4),6,9,k3?black:0xffc452);
     const hx=headX,hy=rail-7,hz=z+41;
+    printSurface(0,bed+9.6,mid,plate-4,hx,hy,hz+17,creality?'ticks':'line');
+    label(creality?'CREALITY':'QIDI',plate*.3,bed+9.83,mid+plate/2-6,creality?38:27,5,white,0,pi/2);
+    if(!se){
+      // Folded returns and fixings at the back of the chamber.
+      for(const s of sides){
+        const x=s*(plate/2+9);
+        block(23,rail-bed+12,10,x,(bed+rail)/2,rear+5,0x35383e,metal);
+        block(4,rail-bed,3,x+s*7,(bed+rail)/2,rear+11,0x15171b);
+        for(let j=1;j<5;j++)rod(2,1.2,x,bed+(rail-bed)*j/5,rear+10.5,grey,'z');
+      }
+    }
     block(61,61,42,hx,hy+6,hz-7,black,polymer,6);
     if(q3){
       // Front intake, right-hand blower and ridged carriage cover.
@@ -560,7 +588,16 @@ export function createDesktopPrinter(T,row){
       }
     }
 
-    rod(4,6,hx,hy-39,hz,0xb78d4a);
+    // Heat block, retaining hex and a tapered brass tip. The housing sits
+    // forward of the rail. Bring the two duct mouths down beside the block.
+    block(17,14,19,hx,hy-31,hz-5,slate,metal,2);
+    rod(5,3,hx,hy-39.5,hz-5,steel,'y',metal,6);
+    emit(new T.CylinderGeometry(3.8,.8,4,12).translate(hx,hy-43,hz-5),0xc09956,metal);
+    for(const s of sides){
+      block(15,14,27,hx+s*17,hy-32,hz-1,0x35363b,polymer,3);
+      block(11,4,1,hx+s*17,hy-36,hz+13,pitch);
+      block(10,1,1,hx+s*17,hy-38.5,hz+13,grey,metal);
+    }
     root.userData.toolCenter=[hx/1000,hy/1000,(hz+30)/1000];
     if(!k3)hose([[hx,hy+35,hz],[hx-14,bodyTop-32,z],[W*.25,bodyTop-31,mid-40],[W*.3,rail+10,rear+20]],4,black);
     if(se)shield(-W*.229,bodyTop-96,rear+9,68,65);
@@ -1128,11 +1165,22 @@ export function createDesktopPrinter(T,row){
       block(9,316,14,s*116,185,-135,coal);
       rod(4,304,s*104,178,-129,steel);
       block(8,3,218,s*134,361,1,0xf6f1ff,light);
+      // Rear slides and a cantilever under the removable platform.
+      block(24,28,24,s*104,86,-129,lining,polymer,3);
+      rod(9,4,s*104,102,-129,grey);
+      block(17,13,218,s*96,78,-24,lining);
+      block(19,56,24,s*135,286,19,lining,polymer,3);
+      block(12,14,238,s*135,311,0,lining,metal);
+      for(const y of [262,311]){
+        rod(8,20,s*22,y,19,slate,'x');
+        rod(8,3,s*32,y,19,silver,'x');
+      }
     }
     block(256,42,26,0,345,146,porcelain);
     block(272,3,284,0,28,-11,pitch);
     block(210,22,215,0,95,0,porcelain,polymer,5,'y');
     block(187,2,187,0,107,8,0x7262b1,metal,6,'y');
+    printSurface(0,108,8,187,0,284,61,'line');
     block(70,4,12,0,106,107,steel,metal,2);
     label('MAKEBUDDY     SMART 5',0,91,107.6,124,7,coal);
     for(const y of [262,311])rod(4,286,0,y,19,steel,'x');
@@ -1141,7 +1189,13 @@ export function createDesktopPrinter(T,row){
     fan(0,279,84,15);
     label('QIDI',0,313,75,24,8,black);
     block(21,11,16,0,237,52,black);
-    rod(3,5,0,229,52,0xb39461);
+    for(const s of sides){
+      block(10,19,25,s*15,246,62,slate,polymer,3);
+      for(let n=0;n<3;n++)block(8,1.7,1,s*15,242+n*4,75,pitch);
+      rod(2,1,s*16,304,75,grey,'z');
+    }
+    rod(5,3,0,231,52,steel,'y',metal,6);
+    emit(new T.CylinderGeometry(3.5,.7,4,12).translate(0,227.5,52),0xb39461,metal);
     root.userData.toolCenter=[0,.279,.084];
     block(64,19,28,0,382,143,white,polymer,6,'x');
     const angle=.21;
@@ -1592,6 +1646,14 @@ export function createDesktopPrinter(T,row){
     const bed=base+41;
     block(plate+8,19,plate+8,c,bed-11,z,graphite,metal,6,'y');
     block(plate+5,3,plate+6,c,bed,z,0xa99468,metal,4,'y');
+    printSurface(c,bed+1.5,z,plate+5,toolX,toolY,z+52,cc?'line':'bars');
+    const stripe=cc?0x37343a:0x413b38;
+    for(const s of sides){
+      block(plate-36,.38,7,c,bed+1.68,z+s*(plate/2-2),stripe);
+      block(3,.38,plate-27,c+s*(plate/2-2),bed+1.68,z,stripe);
+    }
+    label(cc?'ELEGOO':'FLASHFORGE',c-plate*.29,bed+2.03,z+plate/2-2,cc?33:47,5,white,0,pi/2);
+    for(let j=0;j<5;j++)block(2,.25,4,c+plate*.34-j*4,bed+1.98,z+plate/2-2,0xbba473,metal);
     block(plate*.24,2,8,c,bed,z+plate/2+4,0xbba473,metal);
     // Stepped build-plate edge with a brushed metal carrier and locating tabs.
     block(plate+3,11,4,c,bed-8,z+plate/2+5,creator?silver:slate,metal,2);
@@ -1603,29 +1665,60 @@ export function createDesktopPrinter(T,row){
     }
     if(creator)label('CREATOR 5',c-35,bed-8,z+plate/2+7.3,37,5,coal);
     for(const dx of [-1,1]){
+      block(24,23,32,c+dx*plate*.47,roof-bar-4,back+21,coal,metal,3);
+      block(22,9,31,c+dx*plate*.47,base+4,back+21,slate);
       rod(5,bay,c+dx*plate*.47,center,back+30,silver,'y');
       block(12,16,d-45,c+dx*(width/2-26),toolY,z,steel,metal);
       block(16,bay,12,c+dx*58,center,back+14,black);
+      // Tie the platform into the rear guides and the crossbeam into the
+      // two side runners. These are stationary parts of the chassis.
+      const lift=c+dx*plate*.47,slide=c+dx*(width/2-26);
+      block(26,34,27,lift,bed-11,back+30,coal,polymer,3);
+      for(const sign of sides)rod(10,4,lift,bed-11+sign*19,back+30,grey);
+      block(19,13,d/2-30,lift,bed-25,(back+30+z)/2,slate,metal);
+      block(29,33,53,slide,toolY,z+12,coal,polymer,4);
+      block(21,22,4,slide,toolY,z+40,graphite,metal,2);
+      rod(4,3,slide,toolY,z+43,silver,'z');
+      block(6,2,d-54,slide,toolY+9,z,pitch);
+      if(closed){
+        block(13,8,d-46,slide,roof-18,z,graphite);
+        block(4,2,d-67,slide,roof-23,z,0xf4f6fe,light);
+      }
     }
     block(width-51,18,19,c,toolY,z+14,grey,metal);
     block(width-51,4,6,c,toolY+2,z+25,black);
+    block(width-67,2,3,c,toolY-6,z+24,steel,metal);
+    block(81,26,13,toolX,toolY,z+25,coal,metal,3);
+    for(const s of sides){
+      const x=toolX+s*22;
+      block(13,23,28,x,toolY-30,z+45,slate,polymer,3);
+      block(10,4,1,x,toolY-39,z+59,pitch);
+      for(const dy of [-24,30])screw(x,toolY+dy,z+67.5);
+      for(let j=0;j<6;j++)block(1,1.6,19,toolX+s*28.5,toolY-9+j*4,z+47,pitch);
+    }
     block(57,72,47,toolX,toolY,z+44,ad?0xf5f2ec:creator?steel:coal,polymer,7);
     rod(18,4,toolX,toolY+7,z+68,black,'z',polymer,24);
-    rod(12,5,toolX,toolY+7,z+68,slate,'z',polymer,24);
+    rod(16,1,toolX,toolY+7,z+70,pitch,'z',polymer,24);
+    for(let j=0;j<12;j++)emit(new T.BoxGeometry(2,8,1).rotateZ(-.55)
+      .translate(0,10,0).rotateZ(j*pi/6).translate(toolX,toolY+7,z+71),grey,metal);
+    emit(new T.TorusGeometry(17,.95,5,32).translate(toolX,toolY+7,z+70),steel,metal);
+    rod(6,3,toolX,toolY+7,z+72,graphite,'z');
     block(32,16,28,toolX,toolY-39,z+44,graphite,metal,3);
-    rod(3,7,toolX,toolY-49,z+44,0xc89942);
+    rod(5,3,toolX,toolY-48,z+44,steel,'y',metal,6);
+    emit(new T.CylinderGeometry(3.7,.8,4,12).translate(toolX,toolY-51.5,z+44),0xc89942,metal);
     root.userData.toolCenter=[toolX*.001,toolY*.001,(z+70)*.001];
     // Front of the visible carriage. The nozzle and fan share the same datum.
-    if(ad||cc){
-      for(let i=-3;i<=3;i++)block(2,5,1.5,toolX+i*4,toolY-19,z+68,ad?0xe8b84a:steel);
-      for(let i=0;i<8;i++)emit(new T.BoxGeometry(1.4,9,1.2).translate(0,11.5,0)
-        .rotateZ(i*pi/4).translate(toolX,toolY+7,z+70.8),coal);
-      rod(5,2,toolX,toolY+7,z+70,black,'z');
-    }
+    if(ad||cc)for(let i=-3;i<=3;i++)block(2,5,1.5,toolX+i*4,toolY-19,z+68,ad?0xe8b84a:steel);
+    if(creator)for(let i=-2;i<=2;i++)block(3,10,1,toolX+i*5,toolY-21,z+68,pitch);
     if(creator)for(let i=0;i<3;i++){
       const x=c-111+73*i;
       block(55,66,54,x,toolY,back+55,slate,polymer,5);
       block(47,31,5,x,toolY+9,back+84,steel,metal);
+      block(48,23,22,x,toolY+18,back+18,black);
+      for(let j=-4;j<=4;j++)block(2,17,1,x+j*4,toolY+9,back+87,pitch);
+      for(const s of sides)screw(x+s*19,toolY-19,back+82);
+      block(19,10,21,x,toolY-31,back+55,black,polymer,3);
+      rod(6,3,x,toolY-37,back+55,steel,'y',metal,6);
       rod(4,9,x,toolY-37,back+55,0xc89942);
     }
     for(const y of [base+67,roof-100]){
@@ -1845,23 +1938,14 @@ export function createDesktopPrinter(T,row){
     const glazed=key===glass,isMetal=key===metal;
     const mat=key===light?new T.MeshBasicMaterial({vertexColors:true,map:atlas(),alphaTest:.32,toneMapped:false}):
       new T.MeshStandardMaterial({vertexColors:true,roughness:glazed?.16:isMetal?.34:.5,metalness:isMetal?.43:.07,
-        transparent:glazed,opacity:glazed?(k==='cfs'?.33:!plate?.45:legacyX?.49:k3?.36:creality||five?.62:.54):1,depthWrite:!glazed});
+        transparent:glazed,opacity:glazed?(k==='cfs'?.33:!plate?.45:k3?.28:creality||five?.4:.34):1,depthWrite:!glazed});
     if(key!==light){
       // The reflections share the scene's up direction. Case coordinates keep
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
       const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v5-'+kind+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(reels?'-reels':'');
-      if((k2Shell||q3||k==='cfs')&&glazed){
-        // The export pass clones transparent materials after rendering the
-        // opaque parts. Three's default copy omits the two shading hooks.
-        mat.clone=function(){
-          const copy=new T.MeshStandardMaterial().copy(this);
-          copy.onBeforeCompile=this.onBeforeCompile;
-          copy.customProgramCacheKey=this.customProgramCacheKey;
-          return copy;
-        };
-      }
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v6-'+kind+(plate?'-printer':'')+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(reels?'-reels':'');
+      if(glazed&&(plate||k==='cfs'))keepGlazing(mat);
       mat.onBeforeCompile=shader=>{
         shader.uniforms.rigScale={value:vec(1000/W,1000/H,1000/D)};
         shader.vertexShader='varying vec3 rigPoint;\n'+shader.vertexShader.replace(
@@ -1950,6 +2034,7 @@ export function createDesktopPrinter(T,row){
             vec3 litInk=max(diffuseColor.rgb-vec3(.11),vec3(0.));
             outgoingLight+=litInk*(.69*litBay+.16);
           `:'')+'\n#include <opaque_fragment>');
+        if(!glazed)shadeChamber(shader,'rigPoint');
       };
     }
     const part=new T.Mesh(g,mat);
