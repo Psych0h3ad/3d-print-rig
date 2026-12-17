@@ -548,7 +548,7 @@
     "scripts/test_workspace_configuration_return.mjs": "4bd88b851cd27e2c3e110180fdcee3940a576e7c9badef9694cc6fc2e56c0c88",
     "scripts/test_workspace_destinations.mjs": "22c1bfca9c0ebc46d802a2648518172173fa62b8aa80d98391231d256960d3d6",
     "scripts/test_workspace_return.mjs": "0fb059baa25b104b1b87f9d9fba1f1eb6d963d72885a217d5160d0d5418439cd",
-    "scripts/test_workspace_runtime.mjs": "a1e92ff6531654f445560806c6773292cef8176005b4479572258399a4e4b2fb",
+    "scripts/test_workspace_runtime.mjs": "7a2f8fe69abd5786b2af0697fcdeea33554f6160b588a0557ddcd617d5b05da0",
     "scripts/test_workspace_scroll.mjs": "5a7cc4207d8c336c304203c08862cbe731aabb3e7f77ffab37ba1d727fc91ae8",
     "scripts/test_workspace_sections.mjs": "f0330674136dbde344e32a76014e71b46f619541dfec11bfd1977412dc67043c",
     "scripts/test_workspace_share.mjs": "00b224a2093b344f7b258c2d3483c000ab6f8823e56e9033e77f1eac6c63b433",
