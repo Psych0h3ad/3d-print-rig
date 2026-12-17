@@ -80,6 +80,12 @@ const rows = [
 
 ["layout.addWhalen48","Whalen · 5 solid shelves","Whalen・板棚5段","Whalen · 5 estantes sólidos","Whalen · 판 선반 5단","Whalen · 5 сплошных полок","Whalen · 5 Fachböden"],
 ["layout.addWhalen77","Whalen · 4 wire shelves","Whalen・ワイヤー棚4段","Whalen · 4 estantes de rejilla","Whalen · 철망 선반 4단","Whalen · 4 сетчатые полки","Whalen · 4 Gitterböden"],
+["layout.liner","Shelf liner","敷板","Tablero","깔판","Настил","Auflage"],
+["layout.linerSize","Liner size: {width} × {depth} mm","敷板サイズ　{width} × {depth} mm","Tablero de {width} × {depth} mm","깔판 크기 {width} × {depth} mm","Размер настила {width} × {depth} мм","Auflage {width} × {depth} mm"],
+["layout.linerTop","Surface {height} mm","上面 {height} mm","Superficie a {height} mm","윗면 {height} mm","Верх {height} мм","Oberkante {height} mm"],
+["layout.linerColor","Color","色","Color","색상","Цвет","Farbe"],
+["layout.linerAll","Apply to all levels","全段に適用","Aplicar a todas las baldas","모든 단에 적용","На все полки","Für alle Ebenen"],
+["layout.error.WHALEN_LINER","Choose a color and a liner thickness of 1–50 mm.","敷板の色と1〜50 mmの厚さを指定してください。","Elige un color y un grosor de 1 a 50 mm.","깔판 색상과 두께(1~50 mm)를 선택하세요.","Выберите цвет и толщину настила от 1 до 50 мм.","Farbe und Dicke der Auflage von 1 bis 50 mm wählen."],
 ["layout.whalenNotice","Independently modeled from Whalen public references. Detail dimensions and shelf positions are approximate; no load or installation approval.","Whalenの公開資料から独自制作した外観モデルです。細部寸法と棚位置は推定で、耐荷重や取付可否を示しません。","Modelo independiente basado en referencias públicas de Whalen. Detalles y alturas aproximados; no certifica carga ni instalación.","Whalen 공개 자료를 참고해 독자 제작한 외관 모델입니다. 세부 치수와 선반 높이는 추정이며 하중이나 설치 가능성을 보증하지 않습니다.","Независимая модель по открытым материалам Whalen. Детали и высоты полок приблизительны; нагрузка и монтаж не сертифицированы.","Eigenständig nach öffentlichen Whalen-Unterlagen modelliert. Details und Fachhöhen sind angenähert; keine Last- oder Montagefreigabe."],
 ["layout.whalenSplit","Split into two low racks","低いラック2台に分割","Dividir en dos estantes bajos","낮은 선반 두 개로 나누기","Разделить на два низких стеллажа","In zwei niedrige Regale teilen"],
 ["layout.whalenHeld","Second low rack","分割した2台目のラック","Segundo estante bajo","두 번째 낮은 선반","Второй низкий стеллаж","Zweites niedriges Regal"],

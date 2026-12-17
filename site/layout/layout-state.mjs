@@ -9,7 +9,7 @@ import {envelopeOverlaps,envelopeChange,prepareCollisionMotion} from './layout-c
 import {getLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {wallRotationCenters} from './layout-wall-rotation.mjs?v=7ae98b15139f328512eb';
 import {isGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {getWhalenRack,whalenShelfProblems,whalenLimits,canSplitWhalen,lowWhalenRows} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
+import {getWhalenRack,whalenShelfProblems,whalenLimits,WHALEN_LINER,shelfSurfaceMm,canSplitWhalen,lowWhalenRows} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {openingProblems,retainRoomOpenings,doorPlan,doorWallConflicts,withDoorMotion} from './layout-openings.mjs?v=d9067043b36a340dd901';
 
 export const LIMITS = Object.freeze({maxFurniture: 64, maxPrinters: 1000, maxRoomVertices: 32,
@@ -112,7 +112,9 @@ function furnitureCheck(f, path, errors) {
     const ids = new Set(); let previous = 0;
     f.levels.forEach((level, i) => {
       const p = `${path}.levels[${i}]`;
-      if (!keys(level, ['id', 'topMm'], p, errors)) return;
+      const wire=f.modelId===WHALEN_LINER.modelId;
+      if (!keys(level, wire?['id','topMm','liner']:['id','topMm'], p, errors)) return;
+      if(wire&&Object.hasOwn(level,'liner'))keys(level.liner,['thicknessMm','color'],p+'.liner',errors);
       identifier(level.id, `${p}.id`, errors);
       if (ids.has(level.id)) issue(errors, 'DUPLICATE_LEVEL_ID', `${p}.id`);
       ids.add(level.id);
@@ -498,6 +500,8 @@ function boardDrop(parent,lidAngle){
 function supportPolygon(parent,surfaceId) {
   const slot=getVaultSoloSlot(parent.modelId,surfaceId);
   if(slot)return transformPolygon(rectangle(slot.widthMm,slot.depthMm),{...slot,yawDeg:0});
+  if(parent.type==='shelf'&&parent.levels.find(l=>l.id===surfaceId)?.liner)
+    return rectangle(WHALEN_LINER.clearWidthMm,WHALEN_LINER.depthMm);
   return parent.type==='popstation_mini'?POPSTATION_MINI.supportPolygonMm:rectangle(parent.widthMm,parent.depthMm);
 }
 function printerSupportPolygon(p,machines,state) {const m=printerEquipment(state,p,machines);return m.supportFootprintMm??m.footprintMm;}
@@ -573,6 +577,13 @@ function restrictPlacementChange(state, next, action, machines) {
       reject('ROOM_HEIGHT_EXCEEDED',end.id,'LID_CLEARANCE');
     if (current.attachment.parentId === null) continue;
     const parent = next.furniture.find(f => f.id === current.attachment.parentId);
+    const lined=parent.type==='shelf'&&parent.levels.find(l=>l.id===current.attachment.surfaceId)?.liner;
+    if(lined){
+      const [base,top]=end.verticalRangeMm,prior=previous.get(end.id);
+      if(top>next.room.wallHeightMm&&(!prior||prior.verticalRangeMm[1]<top))fail('WHALEN_CLEARANCE','levels');
+      if(action.type!=='UPDATE_FURNITURE'&&parent.levels.some(l=>l.topMm>base&&l.topMm-whalenLimits(getWhalenRack(parent.modelId)).drop<top))
+        fail('WHALEN_CLEARANCE','levels');
+    }
     if(end.lidAngle&&parent.type==='shelf'){
       const drop=boardDrop(parent,end.lidAngle);
       const [bottom,top]=end.verticalRangeMm;
@@ -604,9 +615,9 @@ function restrictPlacementChange(state, next, action, machines) {
     &&oldFurniture?.heightMm===newFurniture?.heightMm&&JSON.stringify(oldFurniture?.levels)===JSON.stringify(newFurniture?.levels);
   if(!rigid&&action.type==='UPDATE_FURNITURE'&&getWhalenRack(newFurniture?.modelId)){
     const hits=scene=>scene.printers.filter(p=>p.parentId===action.id).flatMap(p=>
-      scene.furniture.find(f=>f.id===action.id).boards.filter(b=>b.topYM>p.supportYM&&
-        p.verticalRangeMm[1]>b.topYM*1000-whalenLimits(getWhalenRack(newFurniture.modelId)).drop)
-        .map(b=>[p.id,b.id,p.verticalRangeMm[1]-b.topYM*1000]));
+      scene.furniture.find(f=>f.id===action.id).boards.filter(b=>b.topMm>p.verticalRangeMm[0]&&
+        p.verticalRangeMm[1]>b.topMm-whalenLimits(getWhalenRack(newFurniture.modelId)).drop)
+        .map(b=>[p.id,b.id,p.verticalRangeMm[1]-b.topMm]));
     const prior=hits(before);
     if(hits(after).some(([id,level,depth])=>!prior.some(([i,l,d])=>id===i&&level===l&&depth<=d)))
       fail('WHALEN_CLEARANCE','levels');
@@ -1028,10 +1039,11 @@ function surfaceUnchecked(state, parentId, surfaceId) {
       yawRad:f.pose.yawDeg*Math.PI/180,polygonMm,worldEnvelopeMm:transformPolygon(polygonMm,f.pose),
       furnitureType:f.type,mountMachineId:U1_LAYOUT_MACHINE_ID,fixedMount:true,capacity:1};
   }
-  const heightMm = f.type === 'desk' && surfaceId === 'top' ? f.heightMm : f.type === 'shelf' ? f.levels.find(l => l.id === surfaceId)?.topMm : undefined;
+  const level=f.type==='shelf'?f.levels.find(l=>l.id===surfaceId):null;
+  const heightMm = f.type === 'desk' && surfaceId === 'top' ? f.heightMm : level?shelfSurfaceMm(level):undefined;
   if (heightMm === undefined) fail('UNKNOWN_SURFACE', 'surfaceId', {surfaceId});
   const rack=getWhalenRack(f.modelId),inset=rack?.insetMm??0;
-  const polygonMm = rectangle(f.widthMm-2*inset, f.depthMm-2*inset);
+  const polygonMm = level?.liner?supportPolygon(f,surfaceId):rectangle(f.widthMm-2*inset, f.depthMm-2*inset);
   return {parentId, surfaceId, heightMm, ...f.pose, positionM: {x: f.pose.xMm / 1000, y: heightMm / 1000, z: f.pose.zMm / 1000},
     yawRad: f.pose.yawDeg * Math.PI / 180, polygonMm, worldEnvelopeMm: transformPolygon(polygonMm, f.pose)};
 }
@@ -1059,8 +1071,11 @@ export function deriveScene(state, catalog = []) {
       const thicknessMm = f.type === 'desk' ? 30 : f.boardThicknessMm;
       surfaces.push(surfaceUnchecked(state, f.id, l.id));
       const inset=getWhalenRack(f.modelId)?.insetMm??0;
-      return {id: l.id, widthM: (f.widthMm-2*inset) / 1000, depthM: (f.depthMm-2*inset) / 1000, thicknessM: thicknessMm / 1000,
-        localCenterYM: (l.topMm - thicknessMm / 2) / 1000, topYM: l.topMm / 1000};
+      const rack=getWhalenRack(f.modelId);
+      return {id:l.id,...(rack?{topMm:l.topMm}:{}),...(l.liner?{liner:l.liner}:{}),
+        widthM:(l.liner?WHALEN_LINER.clearWidthMm:f.widthMm-2*inset)/1000,
+        depthM:(l.liner?WHALEN_LINER.depthMm:f.depthMm-2*inset)/1000,thicknessM:thicknessMm/1000,
+        localCenterYM: (l.topMm - thicknessMm / 2) / 1000, topYM: shelfSurfaceMm(l) / 1000};
     });
     return {id: f.id, type: f.type, ...(f.modelId?{modelId:f.modelId}:{}), ...f.pose, widthMm: f.widthMm, depthMm: f.depthMm, heightMm: f.heightMm,
       ...(f.type==='popstation_mini_biqu_v1'?{equipmentVariant:'supplied'}:{}),
@@ -1104,8 +1119,9 @@ export function validatePlacement(state, catalog = []) {
     const parent = state.furniture.find(f => f.id === p.parentId);
     const source = state.printers.find(e => e.id === p.id), machines = catalogOf(catalog);
     if (!polygonContains(supportPolygon(parent,p.surfaceId), localPrinterSupportPolygon(source, machines, state))) warn('SURFACE_OVERHANG', [p.id, p.parentId], {surfaceId: p.surfaceId});
+    const lined=parent.type==='shelf'&&parent.levels.find(l=>l.id===p.surfaceId)?.liner;
     if (parent.type === 'shelf') for (const level of parent.levels) {
-      const bottom = level.topMm - boardDrop(parent,p.lidAngle);
+      const bottom = level.topMm - boardDrop(parent,p.lidAngle||lined);
       if (level.topMm > s.heightMm && p.verticalRangeMm[1] > bottom && p.verticalRangeMm[0] < level.topMm
         && polygonsOverlap(p.worldEnvelopeMm, s.worldEnvelopeMm)) warn('SHELF_BOARD_INTERSECTION', [p.id, parent.id], {levelId: level.id, boardBottomMm: bottom, printerTopMm: p.verticalRangeMm[1]});
     }

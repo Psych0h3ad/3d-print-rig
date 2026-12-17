@@ -21,9 +21,30 @@ export function lowWhalenRows(f){
  const index=Math.ceil(f.levels.length/2);
  return variants.map((rack,i)=>({rack,levels:i?f.levels.slice(index):f.levels.slice(0,index)}));
 }
+// Outer wire extents of the modeled CUS77 deck. The 14 mm side braces
+// start at |x| = 948.9 mm and reach just past |z| = 266 mm diagonally.
+export const WHALEN_LINER=freeze({modelId:'whalen-cus77ir4s-bs',widthMm:1904.8,depthMm:571,
+  clearWidthMm:1897.6,min:1,max:50,defaults:{thicknessMm:12,color:'#cfaa78'}});
+export const shelfSurfaceMm=level=>level.topMm+(level.liner?.thicknessMm??0);
+function linerGeometry(THREE){
+ const w=WHALEN_LINER.widthMm/2,d=WHALEN_LINER.depthMm/2,x=WHALEN_LINER.clearWidthMm/2,z=267;
+ const path=new THREE.Shape();
+ path.moveTo(-w,-d);
+ for(const [a,b] of [[w,-d],[w,-z],[x,-z],[x,z],[w,z],[w,d],[-w,d],[-w,z],[-x,z],[-x,-z],[-w,-z]])path.lineTo(a,b);
+ path.closePath();
+ return new THREE.ExtrudeGeometry(path,{depth:1,bevelEnabled:false}).rotateX(-Math.PI/2).scale(.001,.001,.001);
+}
 export function whalenShelfProblems(f){
  const r=getWhalenRack(f.modelId);if(!r)return ['UNKNOWN_FURNITURE_MODEL'];
  if(f.type!=='shelf'||['widthMm','depthMm','heightMm','boardThicknessMm'].some(k=>f[k]!==r[k])||!Array.isArray(f.levels)||!f.levels.length||f.levels.length>r.shelfTopsMm.length)return ['WHALEN_FIXED_REFERENCE'];
+ for(const [i,l]of f.levels.entries()){
+  if(!l||!Object.hasOwn(l,'liner'))continue;
+  const panel=l.liner,t=panel?.thicknessMm;
+  if(r.id!==WHALEN_LINER.modelId||!Number.isFinite(t)||t<WHALEN_LINER.min||t>WHALEN_LINER.max||
+     typeof panel.color!=='string'||!/^#[0-9a-f]{6}$/i.test(panel.color))return ['WHALEN_LINER'];
+  const ceiling=i+1<f.levels.length?f.levels[i+1]?.topMm-whalenLimits(r).drop:r.heightMm;
+  if(l.topMm+t>ceiling)return ['WHALEN_CLEARANCE'];
+ }
  return f.levels.some((l,i)=>!Number.isFinite(l?.topMm)||l.topMm<60||l.topMm>whalenLimits(r).max||(i&&l.topMm-f.levels[i-1].topMm<r.minGapMm))?['WHALEN_SHELF_POSITION']:[];
 }
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s);
@@ -53,9 +74,37 @@ function geometry(THREE,ops){
 export function createWhalenRackCache(THREE){
  const cached=new Map(),materials=[['#343b40',.42,.66],['#282c30',.04,.88],['#949da0',.68,.43],['#1c2023',0,.8]].map(([color,metalness,roughness])=>new THREE.MeshStandardMaterial({color,metalness,roughness}));
  function prepare(r){if(!cached.has(r.id))cached.set(r.id,[r.frame,r.shelf].map(group=>group.map(([material,ops])=>({material,geometry:geometry(THREE,ops)}))));return cached.get(r.id)}
- return {create(id,heights,override){const r=getWhalenRack(id);if(!r)throw Error('Unknown rack');const levels=heights??r.shelfTopsMm;
-  if(whalenShelfProblems({type:'shelf',modelId:id,...Object.fromEntries(['widthMm','depthMm','heightMm','boardThicknessMm'].map(k=>[k,r[k]])),levels:levels.map(topMm=>({topMm}))}).length)throw Error('Invalid rack shelf positions');
+ let panel;
+ const finishes=new Map();
+ function finish(color){
+  if(!finishes.has(color))finishes.set(color,new THREE.MeshStandardMaterial({color,roughness:.76}));
+  return finishes.get(color);
+ }
+ function retainFinishes(colors){
+  for(const [key,mat]of finishes)if(!colors.has(key)){mat.dispose();finishes.delete(key);}
+ }
+ return {retainFinishes,create(id,heights,override){
+  const r=getWhalenRack(id);if(!r)throw Error('Unknown rack');
+  const levels=(heights??r.shelfTopsMm).map(l=>typeof l==='number'?{topMm:l}:l);
+  if(whalenShelfProblems({...r,type:'shelf',modelId:id,levels}).length)throw Error('Invalid rack shelf positions');
   const templates=prepare(r),root=new THREE.Group();root.userData.whalenRack=id;
-  for(const [i,y]of [[-1,0],...levels.map((y,i)=>[i,y])]){const group=new THREE.Group();group.name=i<0?'frame':'shelf-'+(i+1);group.position.y=y*.001;group.userData.role=i<0?'frame':'shelf';for(const part of templates[i<0?0:1]){const m=new THREE.Mesh(part.geometry,override??materials[part.material]);m.castShadow=m.receiveShadow=!override;group.add(m)}root.add(group)}return root;
- },dispose(){for(const groups of cached.values())for(const parts of groups)for(const p of parts)p.geometry.dispose();cached.clear();materials.forEach(m=>m.dispose())}};
+  for(let i=-1;i<levels.length;i++){
+   const group=new THREE.Group(),level=levels[i];
+   group.name=i<0?'frame':'shelf-'+(i+1);group.position.y=(level?.topMm??0)*.001;group.userData.role=i<0?'frame':'shelf';
+   for(const part of templates[i<0?0:1]){
+    const m=new THREE.Mesh(part.geometry,override??materials[part.material]);m.castShadow=m.receiveShadow=!override;group.add(m);
+   }
+   if(level?.liner){
+    panel??=linerGeometry(THREE);
+    const m=new THREE.Mesh(panel,override??finish(level.liner.color));
+    m.name='liner';m.userData.role='liner';m.scale.y=level.liner.thicknessMm;
+    m.castShadow=m.receiveShadow=!override;group.add(m);
+   }
+   root.add(group);
+  }
+  return root;
+ },dispose(){
+  for(const groups of cached.values())for(const parts of groups)for(const p of parts)p.geometry.dispose();
+  cached.clear();materials.forEach(m=>m.dispose());retainFinishes(new Set());panel?.dispose();panel=null;
+ }};
 }

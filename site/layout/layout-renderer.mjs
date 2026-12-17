@@ -10,16 +10,16 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=70edaf917bb65d5486a7';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=f6d13f19e66b61f3f74c';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=384119b1dae1a2359ac4';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=7e3b8222f08dee951997';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createStationCache,getStation} from './layout-stations.mjs?v=fd66a3ee02b56a16dd41';
-import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
+import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=8d0b4b0cea236f382463';
 import {pickPlanOpening} from './layout-opening-picking.mjs?v=71801d6020368f88a44d';
@@ -316,7 +316,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const g=new THREE.Group();furnitureGroup.add(g);record(e,g);
     if(e.type==='storage'&&getBiquVault(e.modelId)){g.add(biquVaultCache.create(e.modelId));return g;}
     if(e.type==='desk'&&e.modelId){g.add(stationCache.create(e.modelId));return g;}
-    if(getWhalenRack(e.modelId)){g.add(whalenRackCache.create(e.modelId,e.boards.map(b=>b.topYM*1000)));return g;}
+    if(getWhalenRack(e.modelId)){g.add(whalenRackCache.create(e.modelId,e.boards));return g;}
     if(['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)){
       addPopStationPreview(g);
       g.userData.equipment=true;return g;
@@ -677,6 +677,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     current=state;selectedId=id;openingInteraction?.refresh();derived=deriveScene(state,catalog);
     if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId&&detail.angle===e.lidAngle))clearDetail(false);
     clearContacts();resetGroup(furnitureGroup);resetGroup(printersGroup);objects.clear();groupEntities.clear();makeRoom(state.room);
+    whalenRackCache.retainFinishes(new Set(derived.furniture.flatMap(f=>f.boards.filter(b=>b.liner).map(b=>b.liner.color))));
     for(const e of derived.furniture)makeFurniture(e);for(const e of derived.printers)makePrinter(e);
     for(const e of [...derived.furniture,...derived.printers])makeContact(e);
     // Detached anchors carry only the pivot. They never enter the scene, plan,
@@ -753,7 +754,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(placing?.kind==='printer')for(const e of derived.furniture)for(const board of e.boards){
       const y=isPlan()?0:board.topYM,p=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());if(!p)continue;
       const dx=p.x-e.positionM.x,dz=p.z-e.positionM.z,c=Math.cos(e.yawRad),s=Math.sin(e.yawRad),x=c*dx-s*dz,z=s*dx+c*dz;
-      if(Math.abs(x)>e.widthM/2||Math.abs(z)>e.depthM/2)continue;
+      if(Math.abs(x)>(board.liner?board.widthM:e.widthM)/2||Math.abs(z)>(board.liner?board.depthM:e.depthM)/2)continue;
       const distance=raycaster.ray.origin.distanceToSquared(p),preferred=placing.parentId===e.id&&placing.surfaceId===board.id;
       if(!best||distance<best.distance-1e-10||isPlan()&&preferred)best={point:p,parentId:e.id,surfaceId:board.id,distance,preferred};
     }
@@ -818,6 +819,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
               addPrinterPreview(node,row,true,e.lidAngle);
             }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)){
               addPopStationPreview(node,ghostMaterial);
+            }else if(getWhalenRack(e.modelId)){
+              node.add(whalenRackCache.create(e.modelId,e.boards,ghostMaterial));
             }else{
               for(const board of e.boards)addPart(node,[board.widthM,board.thicknessM,board.depthM],[0,board.localCenterYM,0]);
               const leg=e.type==='desk'?.045:.035;
@@ -833,7 +836,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
         placementBody.add(stationCache.create(value.copy.modelId,ghostMaterial));
       }else if(value.kind==='shelf'&&getWhalenRack(value.copy?.modelId)){
         const rack=value.copy;
-        placementBody.add(whalenRackCache.create(rack.modelId,rack.levels.map(l=>l.topMm),ghostMaterial));
+        placementBody.add(whalenRackCache.create(rack.modelId,rack.levels,ghostMaterial));
         for(const p of value.split?.children??[]){
           const row=catalogMachine(p.machineId),a=p.attachment,node=new THREE.Group();
           node.position.set(a.xMm*MM,rack.levels.find(l=>l.id===a.surfaceId).topMm*MM,a.zMm*MM);

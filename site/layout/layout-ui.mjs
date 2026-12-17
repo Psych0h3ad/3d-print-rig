@@ -1,12 +1,12 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=70edaf917bb65d5486a7';
+import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=f6d13f19e66b61f3f74c';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=70edaf917bb65d5486a7';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=f6d13f19e66b61f3f74c';
 import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=fd66a3ee02b56a16dd41';
-import {WHALEN_RACKS,getWhalenRack,canSplitWhalen} from './layout-whalen-racks.mjs?v=432479dce994a6868f07';
+import {WHALEN_RACKS,getWhalenRack,canSplitWhalen,WHALEN_LINER} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=384119b1dae1a2359ac4';
+import {alignmentTargets} from './layout-groups.mjs?v=7e3b8222f08dee951997';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';
@@ -1116,6 +1116,50 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     };
   }
 
+  const linerRows=new Map();
+  function addLinerControls(row,rows,id){
+    const heading=el('div','layout-wire-heading'),toggle=el('label'),check=el('input');
+    check.type='checkbox';check.dataset.liner=id;
+    toggle.append(check,copy(el('span'),'layout.liner'));
+    heading.append(row.firstElementChild,toggle);row.prepend(heading);
+    const settings=el('div','layout-liner-fields'),wrap=el('div','layout-wire-level');
+    wrap.setAttribute('role','group');wrap.setAttribute('aria-label',heading.firstElementChild.textContent);
+    wrap.append(row,settings);rows.append(wrap);
+    function update(patch,all=false){
+      const rack=selected(),current=rack.levels.find(l=>l.id===id);
+      const liner=patch&&{...(current.liner||WHALEN_LINER.defaults),...patch};
+      patchEntity(rack,{levels:rack.levels.map(l=>{
+        if(!all&&l.id!==id)return l;
+        const next={...l};
+        if(liner)next.liner={...liner};else delete next.liner;
+        return next;
+      })});
+    }
+    listen(check,'change',()=>update(check.checked?{}:null));
+    const {min,max}=WHALEN_LINER;
+    numberField(settings,'layout.thickness','liner-'+id,{min,max,action:thicknessMm=>update({thicknessMm})});
+    const colors=el('div','layout-field'),chips=el('div','layout-liner-chips'),custom=el('input');
+    colors.append(copy(el('span'),'layout.linerColor'),chips);
+    custom.type='color';custom.setAttribute('aria-label',tr('layout.linerColor'));
+    listen(custom,'change',()=>update({color:custom.value}));
+    const swatches=[WHALEN_LINER.defaults.color,'#885536','#efece3','#383d43'].map(color=>{
+      const chip=el('button');chip.type='button';chip.style.backgroundColor=color;
+      chip.setAttribute('aria-label',tr('layout.linerColor')+' '+color);
+      chip.dataset.linerColor=color;listen(chip,'click',()=>update({color}));chips.append(chip);return chip;
+    });
+    chips.append(custom);
+    const top=el('span','layout-liner-top'),all=button('layout.linerAll',()=>update({},true));
+    settings.append(colors,top,all);
+    linerRows.set(id,level=>{
+      const liner=level.liner;
+      check.checked=!!liner;settings.hidden=!liner;
+      if(!liner)return;
+      value('liner-'+id,liner.thicknessMm);
+      custom.value=liner.color;
+      for(const chip of swatches)chip.setAttribute('aria-pressed',String(chip.dataset.linerColor===liner.color.toLowerCase()));
+      copy(top,'layout.linerTop',{height:fixedOne(level.topMm+liner.thicknessMm)});
+    });
+  }
   function buildEditor() {
     editor.hidden=!!selectedOpening();
     const e=selectedOpening()?null:selected(), group=e&&isGroup(e);
@@ -1137,7 +1181,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     editorKey=nextKey;
     editor.className=group?'layout-editor layout-group-editor':'layout-editor';
     for(const name of [...fields.keys()])if(!name.startsWith('room-')&&!name.startsWith('opening-'))fields.delete(name);
-    editor.replaceChildren();
+    editor.replaceChildren();linerRows.clear();
     if(batch){editor.append(arrangeTools(roots(),true));return;}
     if(!e){roomSummary();return;}
     if(group){buildGroupEditor(e);return;}
@@ -1303,6 +1347,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(e.type==='shelf'){
       const rack=getWhalenRack(e.modelId),boards=el('div');
       boards.append(copy(el('h3'),'layout.boards'));
+      const wire=e.modelId===WHALEN_LINER.modelId;
+      if(wire)boards.append(copy(el('p','layout-help'),'layout.linerSize',{width:WHALEN_LINER.widthMm,depth:WHALEN_LINER.depthMm}));
       const rows=el('div','layout-board-list');
       e.levels.forEach((level,index)=>{
         const row=el('div','layout-board-row');row.append(el('span','',tr('layout.boardNumber',{number:index+1})));
@@ -1311,7 +1357,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         const remove=button(occupied?'layout.whalenOccupied':'layout.removeBoard',
           ()=>emit({type:'remove-level',id:e.id,levelId:level.id}),'minus',{titleOnly:true});
         if(occupied||e.levels.length===1)remove.dataset.mountLocked='true';
-        row.append(remove);rows.append(row);
+        row.append(remove);
+        if(wire)addLinerControls(row,rows,level.id);else rows.append(row);
       });
       boards.append(rows);
       if(!rack||e.levels.length<rack.shelfTopsMm.length)boards.append(button('layout.addBoard',()=>emit({type:'add-level',id:e.id}),'plus'));
@@ -1390,7 +1437,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     for(const key of ['widthMm','depthMm','heightMm','topThicknessMm','boardThicknessMm'])value(key,e[key]);
     const popStationDimensions=editor.querySelector('[data-layout-popstation-dimensions]');
     if(popStationDimensions)copy(popStationDimensions,'layout.machineSize',{width:fixedOne(e.widthMm),depth:fixedOne(e.depthMm),height:fixedOne(e.heightMm)});
-    for(const l of e.levels||[])value(`board-${l.id}`,l.topMm);
+    for(const l of e.levels||[]){value(`board-${l.id}`,l.topMm);linerRows.get(l.id)?.(l);}
     const support=editor.querySelector('#layout-support');if(support)support.value=JSON.stringify([e.attachment.parentId,e.attachment.surfaceId]);
     if(e.attachment)editor.querySelector('[data-arrange-board]')?.refreshBoard(e.attachment.surfaceId);
     const sourceLink=editor.querySelector('[data-layout-source-link]');if(sourceLink){const href=selectedSourceURL(byMachine.get(e.machineId));if(href)sourceLink.href=href;else sourceLink.remove();}
