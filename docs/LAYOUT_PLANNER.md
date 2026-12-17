@@ -28,8 +28,9 @@ The planner is an alpha. Full-model PNG rendering uses registered defaults.
 Placement uses the registered static printer envelopes.
 
 The Bambu Lab, Creality, QIDI, Flashforge and ELEGOO printer previews and
-3D exports include the build sheet, toolhead and guides. Interior details,
-finish and markings are visual approximations. Use the manufacturer's
+3D exports include the build sheet, toolhead and guides. Look through the door to
+compare the head covers, nozzle recesses and the grip along the front of
+each plate. The profiles, finish and markings are visual approximations. Use the manufacturer's
 specifications for printable area, servicing and clearances.
 
 Opening tools keep the floor plan visible while dimensions are edited in the

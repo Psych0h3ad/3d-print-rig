@@ -1,12 +1,12 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
-import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=f32674fbba110ea7ee76';
+import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=91a94d4c0f3d00967b86';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=f32674fbba110ea7ee76';
-import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=5b581e0253e9e8a2bce3';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=91a94d4c0f3d00967b86';
+import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=05a7a17782c6c0d5a975';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen,WHALEN_LINER} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=79b43c88c7ec7a79f7d9';
+import {alignmentTargets} from './layout-groups.mjs?v=3892fb5a2d1480f808e2';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';

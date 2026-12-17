@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=5a2057f07a222f006121';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=36a530a162d8323b399d';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
 // product envelope, not the working clearance or a printable assembly.
@@ -50,7 +50,7 @@ export function createBambuModel(T,row){
   const {width:W,height:H,depth:D}=row.dimensionsMm;
   const key=row.variant,model=key.replace('-combo','');
   const h2=model.startsWith('h2');
-  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing}=createModelParts(T,batches);
+  const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing,profile}=createModelParts(T,batches);
   const lettering=[],spoolDetail=[];
   function mark(text,x,y,z,col,size=1.8,side=0){
     // Keep lettering on its original panel even at macro zoom.
@@ -224,8 +224,11 @@ export function createBambuModel(T,row){
     block(34,49,22,x,y+12,z+9,steel,metal,3);
     block(37,52,12,x,y+12,z+18,ink,polymer,4);
     block(37,53,7,x,y+12,z+21,0x9fa2a1,polymer,3);
-    shell(x,[[y-15,32,face-2,z+22,2],[y-13,36,face,z+21,3],
-      [y+36,36,face,z+21,3],[y+39,32,face-1,z+22,2]],0xf3f3f1);
+    const windowX=x+4;
+    profile([[-15,38],[15,38],[17,35],[17,-11],[15,-14],
+      [12,-14],[12,-12],[10,-12],[10,-14],[-10,-14],
+      [-10,-12],[-12,-12],[-12,-14],[-15,-14],[-17,-11],[-17,35]],
+      6,x,y,face-3,0xf3f3f1,false,.55,[4,13,10.3]);
     for(const s of [-1,1]){
       const xx=x+s*20;
       block(4,45,11,xx,y+8,z+15,0xb0b3b5,metal,1.5);
@@ -256,15 +259,15 @@ export function createBambuModel(T,row){
     block(16,10,17,x,y-19,z+11,ink,polymer,2);
     rod(6,2,x,y-24,z+11,graphite);
     emit(new T.CylinderGeometry(3.6,.7,4,12).translate(x,y-27,z+11),gold,metal);
-    for(const [r,d,c] of [[11,0,0xb4b6b7],[9.5,1,0x797c80],[8.7,2,ink],[5.5,3,0x252727],[2.1,4,steel]])
-      rod(r,1.1,x,y+13,face+d,c,'z',metal,40);
+    for(const [r,d,c] of [[10.1,-5,0xb4b6b7],[9.5,-4,0x797c80],[8.7,-3,ink],[5.5,-2,0x252727],[2.1,-1,steel]])
+      rod(r,1.1,windowX,y+13,face+d,c,'z',metal,40);
     // Three lobes of the visible feed indicator.
     for(let i=0;i<3;i++){
       const a=i*2*Math.PI/3;
       const lobe=new T.Shape();
       lobe.absarc(0,0,7.8,a+.12,a+1.43);
       lobe.absarc(0,0,4.9,a+1.33,a+.35,true);
-      emit(new T.ShapeGeometry(lobe,15).translate(x,y+13,face+3.7),0xffb733,metal);
+      emit(new T.ShapeGeometry(lobe,15).translate(windowX,y+13,face-1.3),0xffb733,metal);
     }
     mark('BAMBU',x-12.5,y-6,face+.15,graphite,1.25);
     // Fine register marks on the front cover and a knurled locator.
@@ -274,9 +277,9 @@ export function createBambuModel(T,row){
       block(.8,5.5,.6,x+k*14.8,y-9,face-.03,0xd8d9d8,polymer,.3);
     }
     for(const [a,b] of [[27,18],[29,12]])block(b,.65,.32,x-9+b/2,y+a,face+.06,0xa2a6aa);
-    emit(new T.TorusGeometry(9.85,.55,6,48).translate(x,y+13,face+1.42),alloy,metal);
-    rod(1.47,.5,x,y+13,face+4.64,grey,'z',metal,6);
-    block(1.1,4,.5,x,y+11,face+4.29,0x858a90,metal);
+    emit(new T.TorusGeometry(10.1,.62,6,48).translate(windowX,y+13,face-.12),alloy,metal);
+    rod(1.47,.5,windowX,y+13,face-.36,grey,'z',metal,6);
+    block(1.1,4,.5,windowX,y+11,face-.71,0x858a90,metal);
     mark('BAMBU',x+10,y-23,z+25.1,alloy,.56);
     block(18,5,20,x-1,y+41,z+12,0xd5d6d5,polymer,2);
     rod(6,7,x-2,y+46,z+12,steel);
@@ -289,13 +292,31 @@ export function createBambuModel(T,row){
     rod(3,7,x+9,y+64,z-9,ink);
     block(5,26,6,x-22,y+26,z+14,0x878a8f,metal,2,'x');
   }
+  function springSheet(x,top,z,size,mini=false){
+    const a=size/2,wide=model.startsWith('h');
+    // Traverse the rear (wiping edge) from left to right, then the pull
+    // edge right to left. The H sheet has two shoulders instead of a tab.
+    const back=wide?[[-a+34,-a],[-a+39,-a+4],[a-39,-a+4],[a-34,-a]]:
+      mini?[[-56,-a],[-51,-a-6],[-29,-a-6],[-24,-a],[24,-a],[29,-a-6],[51,-a-6],[56,-a]]:
+      [[-32,-a],[-25,-a-8],[25,-a-8],[32,-a]];
+    const front=wide?[[a-3,a+10],[56,a+10],[43,a],[-43,a],[-56,a+10],[-a+3,a+10]]:
+      [[a-3,a+10],[-a*.37,a+10],[-a*.37-9,a],[-a+3,a]];
+    profile([[-a,-a+3],[-a+3,-a],...back,[a-3,-a],[a,-a+3],
+      [a,a+7],...front,[-a,wide?a+7:a-3]],.9,x,top-.45,z,0x957443,true);
+    if(!wide&&!mini)block(36,.15,3,x,top+.07,z-a-4,steel,metal);
+    // Registration marks on the exposed lip, clear of the heater below.
+    for(const side of wide?[-1,1]:[1]){
+      for(let j=0;j<3;j++)block(j===1?9:3,.2,4,x+side*(a-10-8*j),top+.09,z+a+5,pearl);
+    }
+    block(wide?55:a*.9,.18,3,x+(wide?a*.63:7),top+.08,z+a+5,0x685a45,metal);
+  }
   function aPlate(x,y,z,size){
     const a=size/2;
     block(size-15,5,size-17,x,y-7,z,ink,polymer,6,'y');
     block(size-4,3,size-6,x,y-3.6,z,0x333437,polymer,5,'y');
     block(size,1.6,size,x,y-1.15,z,steel,metal,3,'y');
-    block(size+1,.8,size+1,x,y,z,0x544e42,metal,3,'y');
-    block(size-1,.45,size-1,x,y+.41,z,0x524d45,polymer,2.8,'y');
+    block(size-2,.18,size-2,x,y-.35,z,ink,metal,3,'y');
+    springSheet(x,y+.635,z,size-1,key==='a1-mini');
     block(38,2,11,x,y-2,z-a-4,steel,metal,2,'y');
     for(const s of [-1,1]){
       block(18,5,8,x+s*(a-15),y-1.8,z-a-3,graphite,polymer,1.6,'y');
@@ -307,9 +328,7 @@ export function createBambuModel(T,row){
       rod(6,2,x+s*(a-25),y-13,z+a-25,alloy);
       rod(3,2,x+s*(a-25),y-15,z+a-25,ink,'y',metal,6);
     }
-    for(let j=0;j<13;j++)block(1.2,.3,9,x+(j-6)*1.9,y-.23,z-a-5,0xb5b8ba);
-    block(48,1,9,x,y-.11,z+a+3,0x645a49,metal,3,'y');
-    for(let j=-4;j<=4;j++)block(1,.35,4,x+j*4,y+.49,z+a+3,ink);
+    if(key==='a1-mini')for(let j=0;j<13;j++)block(1.2,.3,9,x+(j-6)*1.9,y-.23,z-a-5,0xb5b8ba);
     // Print markings use the same local atlas as the screen and bezel.
     for(const [text,dx,dz,angle] of [['Bambu Textured PEI Plate',-a+5,-a+50,Math.PI/2],['Bambu Lab',a-27,a-5,0]]){
       const top=260+lettering.length*34,width=text.length*18;
@@ -337,17 +356,42 @@ export function createBambuModel(T,row){
   }
   function tool(x,y,z,dual){
     root.userData.toolCenter=[x*.001,y*.001,(z+27)*.001];
-    const w=dual?79:58,compact=model.startsWith('x1')||model.startsWith('p1');
-    const body=compact?0xb9bbbe:model==='h2c'?0x36393d:0x585e64;
-    block(w-2,61,42,x,y,z,ink,polymer,5);
-    block(w,49,11,x,y+6,z+25,body,polymer,4);
+    const shroud=dual||h2;
+    const w=dual?79:58;
+    block(w-2,57,40,x,y+2,z,ink,polymer,5);
     block(w-8,8,22,x,y+33,z+12,graphite,polymer,2);
-    blower(x,y+7,z+30.5,14);
-    mark('BAMBU',x-10,y+26,z+30.7,ink,1);
-    if(dual)for(const dx of [-1,1]){
-      for(let j=0;j<6;j++)block(11,1.4,1,x+dx*27,y-9+3*j,z+30.7,black);
-      block(18,4,2,x+dx*23,y-14,z+30.9,dx<0?0xca9b5e:0x9babba);
-      rod(3,16,x+dx*16,y+38,z+10,grey);
+    if(shroud){
+      // Faceted dark front insert over the finned hotends.
+      const r=w/2-9;
+      for(const sign of [-1,1]){
+        profile([[0,24],[9,19],[8,-8],[0,-19]].map(([a,b])=>[a*sign,b]),
+          29,x+sign*(r-1),y+4,z+7,0x73767b,false,.8);
+      }
+      profile([[-r+6,35],[r-6,35],[r,29],[r,-11],[r-6,-16],
+        [-r+6,-16],[-r,-11],[-r,29]],12,x,y,z+24,0x484e56,false,1);
+      profile([[-r+7,32],[r-7,32],[r-3,28],[r-3,-9],[r-8,-13],
+        [-r+8,-13],[-r+3,-9],[-r+3,28]],1,x,y,z+30.5,0x1c2026);
+      for(const side of [-1,1])rod(1.6,1,x+side*(r-8),y+26,z+31,grey,'z');
+      for(const sign of [-1,1]){
+        block(3,14,1,x+sign*(r-9),y+13,z+31.3,0x2d3238);
+        rod(2,1,x+sign*6,y+15,z+31.1,0x14161a,'z');
+      }
+      block(9,4,1,x,y+8,z+31,0x111214,polymer,1);
+      mark('BAMBU',x-10,y-5,z+31.25,pearl,1);
+      for(const dx of dual?[-15,15]:[0]){
+        rod(3,16,x+dx,y+38,z+10,grey);
+        block(21,23,7,x+dx,y-28,z+22,0x23252a,polymer,3);
+        for(let j=0;j<4;j++)block(18,1,2,x+dx,y-19-2*j,z+26,0x62666c,metal);
+        for(let j=-1;j<=1;j++)block(1,4,1,x+dx+2.4*j,y-32,z+25.9,0xe29e4f);
+      }
+    }else{
+      // The fan sits inside the circular opening, behind the return lip.
+      const cover=model.startsWith('p')?0x3a3d42:0xe0e0df;
+      profile([[-20,34],[20,34],[25,31],[27,26],[27,-23],[24,-27],
+        [-24,-27],[-27,-23],[-27,26],[-25,31]],13,x,y,z+24,cover,false,1.2,[0,-3,18]);
+      blower(x,y-3,z+20,14);
+      emit(new T.TorusGeometry(16.4,.8,5,32).translate(x,y-3,z+29),graphite,metal);
+      mark('BAMBU',x-11,y+22,z+30.8,model.startsWith('p')?alloy:ink,1.08);
     }
     for(const dx of dual?[-15,15]:[0]){
       block(19,15,22,x+dx,y-34,z+10,ink,polymer,3);
@@ -361,7 +405,7 @@ export function createBambuModel(T,row){
       block(19,7,24,outlet,y-38,z+10,0x34383b);
       block(15,4,1,outlet,y-38,z+22.5,0x0f1012);
       block(14,.9,1,outlet,y-40.5,z+22.5,grey,metal);
-      rod(1.6,1.2,x+sign*(w/2-5),y+25,z+30.7,grey,'z');
+      if(!shroud)rod(1.6,1.2,x+sign*22,y+25,z+30.7,grey,'z');
     }
     block(14,13,14,x,y+36,z,graphite,polymer,3);
     for(const sign of [-1,1]){
@@ -369,14 +413,11 @@ export function createBambuModel(T,row){
       for(let k=0;k<4;k++)block(1,2,9,x+sign*(w/2+1.5),y+6-k*4,z+7,grey);
       block(14,4,10,x+sign*(w/2-6),y-30,z-13,grey,metal);
     }
-    block(15,4,1,x,y-12,z+31,0x293840);
-    block(8,1,1,x,y-12,z+31.6,0x7fccc3,light);
-    if(dual){
-      for(let n=0;n<2;n++){
-        const dx=x+(n?16:-16);
-        block(16,9,2,dx,y-25,z+25,grey,metal,2);
-        for(let v=0;v<3;v++)block(11,1,1,dx,y-27+v*2,z+26,ink);
-      }
+    if(!shroud)for(const sign of [-1,1]){
+      const dx=x+sign*15;
+      profile([[-11,5],[11,5],[11,-5],[6,-11],[-7,-11],[-11,-7]],13,
+        dx,y-31,z+20,0x242629,false,.65);
+      block(12,4,1,dx,y-36,z+26.5,0x111213);
     }
   }
   function feet(w,d,z,h,offset=0){
@@ -386,20 +427,9 @@ export function createBambuModel(T,row){
   function bed(x,y,z,size){
     block(size-4,15,size-6,x,y-11,z,graphite,polymer,5,'y');
     block(size+4,3,size+4,x,y-2,z,steel,metal,5,'y');
-    block(size,1,size,x,y,z,0xb0915e,metal,4,'y');
-    block(size-4,.5,size-5,x,y+.75,z,0x6c593e,polymer,3,'y');
-    for(const sign of [-1,1]){
-      block(4,.4,size-14,x+sign*(size/2-5),y+1.2,z,0x292929);
-      block(size-8,.5,6,x,y+1.25,z+sign*(size/2-5),ink);
-    }
-    for(let j=0;j<7;j++)block(3+j%3,.3,1,x-size/2+14+j*5,y+1.65,z+size/2-5,pearl);
-    block(size*.35,1,7,x,y,z+size/2+3,steel,metal,2,'y');
-    block(size*.31,1,5,x,y+.65,z+size/2+3,graphite);
-    // Recessed front grip and a pale register line along the left edge.
-    block(1,.25,size-80,x-size/2+5,y+1.52,z,0xaf9c78,metal);
-    for(let i=0;i<4;i++)block(2,.25,4,x+size/2-16-i*4,y+1.6,z+size/2-5,0xdec68c,metal);
-    for(let j=-3;j<=3;j++)block(2,.5,3,x+j*6,y+1.32,z+size/2+3,grey,metal);
-    for(const s of [-1,1])block(6,.6,18,x+s*(size/2-10),y+1.3,z-size/2+15,gold);
+    block(size,.6,size,x,y-.2,z,graphite,metal,4,'y');
+    springSheet(x,y+1,z,size-5);
+    for(const side of [-1,1])block(1.4,.2,size-64,x+side*(size/2-6),y+1.09,z,0xc5ad77,metal);
   }
   // A stack of rounded horizontal sections, each [y,width,front,rear,radius].
   // The front can sweep back independently of the two side walls.

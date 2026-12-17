@@ -51,6 +51,21 @@ export function createModelParts(T,batches,hoseSegments=28){
   function hose(points,r,col){
     emit(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>vec(...p))),hoseSegments,r,8,false),col);
   }
+  // XY outlines of vertical covers and XZ outlines of spring sheets. The
+  // actual boundary carries the recesses, grips and wiping tabs.
+  function profile(points,depth,x,y,z,color,flat=false,bevel=0,bore=null){
+    const shape=new T.Shape(points.map(([u,v])=>new T.Vector2(u,flat?-v:v)));
+    if(bore){
+      const hole=new T.Path();
+      hole.absarc(...bore,0,Math.PI*2,true);
+      shape.holes.push(hole);
+    }
+    const g=new T.ExtrudeGeometry(shape,{depth:depth-2*bevel,curveSegments:6,
+      bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1});
+    g.translate(0,0,bevel-depth/2);
+    if(flat)g.rotateX(-Math.PI/2);
+    emit(g.translate(x,y,z),color,flat?metal:polymer);
+  }
   // Keep the plate in its original finish batch. Local millimetres work on
   // offset beds too (A1 mini and printers with a spool on only one side).
   let deck;
@@ -127,7 +142,7 @@ export function createModelParts(T,batches,hoseSegments=28){
       return copy;
     };
   }
-  return {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing};
+  return {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing,profile};
 }
 
 // Save only the moving vertex spans in each existing finish batch. The
