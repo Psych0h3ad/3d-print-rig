@@ -88,7 +88,7 @@ await test('hostile imported group shapes reject with structured errors and no p
   rejected(()=>S.parseLayout(JSON.stringify(pollution),C),['UNKNOWN_FIELD']);assert.equal({}.reviewPolluted,undefined);assert.equal(encode(base),before);
 });
 await test('group import enforces bounded arrays, names and finite canonical coordinates',[ref('state','if (!Array.isArray(g.memberIds)'),ref('state','poseCheck(g.pose')],()=>{
-  const base=farm();const edits=[g=>g.name='x'.repeat(81),g=>g.name='bad\u0000name',g=>g.memberIds=Array(193).fill('bench'),g=>g.memberPoses=Array(193).fill({id:'bench',pose:pose()}),g=>g.originPose.xMm=S.LIMITS.maxCoordinateMm+1,g=>g.pose.yawDeg=S.LIMITS.maxYawDeg+1,g=>delete g.pose.zMm];
+  const base=farm();const edits=[g=>g.name='x'.repeat(81),g=>g.name='bad\u0000name',g=>g.memberIds=Array(S.LIMITS.maxFurniture+S.LIMITS.maxPrinters+1).fill('bench'),g=>g.memberPoses=Array(S.LIMITS.maxFurniture+S.LIMITS.maxPrinters+1).fill({id:'bench',pose:pose()}),g=>g.originPose.xMm=S.LIMITS.maxCoordinateMm+1,g=>g.pose.yawDeg=S.LIMITS.maxYawDeg+1,g=>delete g.pose.zMm];
   for(const edit of edits){const candidate=clone(base);edit(candidate.groups[0]);rejected(()=>S.parseLayout(JSON.stringify(candidate),C));}
   rejected(()=>S.parseLayout(' '.repeat(S.LIMITS.maxJsonChars+1),C),['JSON_SIZE_LIMIT']);
 });

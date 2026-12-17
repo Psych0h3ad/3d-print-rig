@@ -33,6 +33,27 @@ const accepted = result => {finitePreview(result); assert.equal(result.valid, tr
 const cases = [];
 function test(name, run) {run(); cases.push(name);}
 
+test('a 40 by 25 fleet accepts the last printer and rejects the next without modifying the saved plan', () => {
+  assert.equal(S.LIMITS.maxPrinters, 1000);
+  const printers = Array.from({length: 999}, (_, i) => ({
+    id: 'p-' + i, machineId: 'small', configurationId: 'profile-' + i,
+    attachment: {parentId: null, surfaceId: 'floor', xMm: i%40*300-5850, zMm: Math.floor(i/40)*250-3000, yawDeg: 0}
+  }));
+  const start = S.createDefaultLayout({room: S.createRoomRect({widthMm: 14000, depthMm: 8000}), printers}, catalog);
+  const last = accepted(propose(start, {id: 'last', xMm: 5850, zMm: 3000})).state;
+  assert.equal(last.printers.length, 1000);
+  assert.equal(start.printers.length, 999);
+  const text = S.serializeLayout(last, catalog);
+  const restored = S.parseLayout(text, catalog);
+  assert.deepEqual(restored, last);
+  assert.equal(S.deriveScene(restored, catalog).printers.length, 1000);
+  assert.deepEqual(S.validatePlacement(restored, catalog), []);
+  rejects(propose(restored, {id: 'overflow', xMm: 6400, zMm: 3000}), 'PRINTER_COUNT');
+  assert.equal(S.serializeLayout(restored, catalog), text);
+  const less = S.applyAction(restored, {type: 'REMOVE_PRINTER', id: 'last'}, catalog);
+  assert.deepEqual(accepted(propose(less, {id: 'last', xMm: 5850, zMm: 3000})).state, restored);
+});
+
 test('empty layout: real defaults, world grid, no model base-offset in ghost', () => {
   for (const kind of ['desk', 'shelf', 'printer']) {
     const result = accepted(propose(empty(), {kind, id: `new-${kind}`, xMm: 113, zMm: -127, snapMm: 10}));
