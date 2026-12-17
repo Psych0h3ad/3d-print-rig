@@ -27,6 +27,16 @@ mobile controls.
 The planner is an alpha. Full-model PNG rendering uses registered defaults.
 Placement uses the registered static printer envelopes.
 
+In **Add**, use the **VORON** list to choose a registered build and size.
+V0.2, V0.2r1, standard Trident, printed V2.4 and Switchwire use shaped
+toolheads and plates in the lightweight view. Kit and custom builds keep
+their own planning symbols. These shapes illustrate the registered envelopes.
+
+Under **Output**, choose **Quick PNG** for a picture with the placement
+models. This skips all full-model downloads, even for mixed rooms. Choose
+**Create image** for the full models. Both 3D options return any printer
+shown in detail to its lightweight view.
+
 The Bambu Lab, Creality, QIDI, Flashforge and ELEGOO printer previews and
 3D exports include the build sheet, toolhead and guides. Look through the door to
 compare the head covers, nozzle recesses and the grip along the front of

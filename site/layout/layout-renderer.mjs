@@ -13,7 +13,7 @@ import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
 import {deriveScene,lidClearance} from './layout-state.mjs?v=91a94d4c0f3d00967b86';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
-import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=26ff5f902acd447a9e81';
+import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=403fd6e4d6c30e1b454f';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
 import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=3892fb5a2d1480f808e2';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
@@ -158,6 +158,120 @@ function printerPreviewParts(row) {
         add('bracket',[.017,.045,.022],[s*.107,.031,.032+t*.107],'#1c1f24');
       }
       add('base',[.062,.035,.012],[s*.073,.031,.139],'#24272c');
+    }
+  }
+  // Only matched source profiles get these planning cues. Keep kit, CNC
+  // and custom configurations on their own registered silhouettes.
+  const flying=/^voron_v24_(250|300|350)_printed$/.exec(row.id);
+  const mini=/^voron_v02(r1)?_120$/.test(row.id),sw=row.id==='voron_switchwire_250';
+  if(detail.length&&(stock||flying||mini||sw)){
+    const head=parts.find(p=>p.proxyRole==='head'||p.proxyRole==='head-cue');
+    const bed=parts.find(p=>p.proxyRole==='bed'),lcd=parts.find(p=>p.proxyRole==='display');
+    if(head&&bed&&lcd){
+      const red='#cc1426',ink='#1b1c21',steel='#87909a';
+      const put=(color,x,y,z,a,b,c,role='bracket')=>add(role,[a/1000,b/1000,c/1000],[x/1000,y/1000,z/1000],color);
+      const dims=p=>p.centerM.concat(p.sizeM).map(v=>v*1000);
+      const [x,y,t,a,b,c]=dims(head),[u,v,r,w1,h1,d1]=dims(bed);
+      const [sx,sy,sz,sw1,sh,sd]=dims(lcd),sides=[-1,1];
+      head.profile=mini?'mini':'sb';bed.profile='sheet';
+      for(const p of parts.slice(original.length)){
+        if(p!==head&&p.proxyRole==='head')p.profile='duct';
+        if(p.proxyRole==='base'||p.proxyRole==='base-cue')p.profile='grille';
+      }
+      // Recessed nozzle, carriage and the plate edge are local to each
+      // default carriage position, not the centre of the room footprint.
+      const tip=Math.max(v+h1/2+.5,y-b/2-5),back=t-c/2;
+      put('#bc874a',x,tip+3,t-4,6,6,6);parts.at(-1).shape='cylinder';
+      put(steel,x,(tip+6+y-b/2+12)/2,t-4,12,y-b/2+6-tip,12);
+      if(!stock)put(ink,x,y+2,back-(mini?4:23),a*.82,b*.69,mini?8:46);
+      const bezel=sw?'#69aa37':mini?ink:red;
+      for(const s of sides){
+        put(bezel,sx+s*(sw1/2+3),sy,sz+sd/2-4,6,sh+8,13);
+        put(bezel,sx,sy+s*(sh/2+2),sz+sd/2-4,sw1,4,13);
+      }
+      put(ink,u,v-h1/2-2,r,w1-6,4,d1-6);
+      for(const s of sides){
+        put(steel,u+s*w1*.36,v-1,r+d1/2+3,mini?10:18,1,7);
+        if(!mini)put(ink,x+s*31,y-4,t-8,9,40,16);
+      }
+      if(mini){
+        put(steel,0,265,40,166,9,7);
+        put(ink,76,238,-121,18,21,95);
+        put(ink,76,238,-169,27,26,6);
+        put(ink,0,337,-76,210,67,2,'panel');parts.at(-1).opacity=.16;
+        put(ink,0,148,-14,8,164,8);
+        put(ink,-109,169,152,13,45,10);
+        for(const s of sides){
+          put(ink,108,175+s*83,147,20,23,12);
+          put(steel,s*34,148,-12,8,161,6);
+          put(ink,s*34,186,-10,21,43,19);
+          put(ink,s*108,288,30,20,16,26);
+          put(ink,s*108,60,30,20,20,26);
+          put(ink,s*85,264,32,28,34,43);
+          put(red,s*82,280,-59,34,6,32);
+          put(ink,s*93,264,117,16,33,32);
+          put(red,s*96,275,116,18,5,33);
+          put(steel,s*108,254,32,7,6,157);
+          put(ink,s*116,335,32,2,71,212,'panel');parts.at(-1).opacity=.16;
+          for(const e of sides){
+            put(ink,s*108,371,32+e*106,23,20,23);
+            put(red,s*106,7,32+e*108,22,5,23);
+          }
+        }
+      }else if(sw){
+        put(steel,0,180,-56,288,12,8);
+        put(ink,0,112,-15,226,14,211);
+        put(ink,0,575,-104,16,134,24);
+        put(ink,0,649,-104,26,24,132);parts.at(-1).shape='cylinder';parts.at(-1).axis='z';
+        put(ink,0,649,-37,29,29,4);parts.at(-1).shape='cylinder';parts.at(-1).axis='z';
+        for(const s of sides){
+          put(steel,s*165,282,-85,12,352,8);
+          put(ink,s*157,180,-78,44,52,50);
+          put(ink,s*56,508,236,85,10,12);
+          put(ink,s*16,279,242,12,68,15);
+          put(ink,s*161,110,-276,36,70,21);
+          put(red,s*160,182,-51,25,32,4);
+          put(ink,s*180,293,111,3,426,250,'panel');parts.at(-1).opacity=.16;
+          put(ink,s*90,293,236,178,426,3,'panel');parts.at(-1).opacity=.16;
+          for(const h of [138,446])put(ink,s*168,h,238,24,40,13);
+        }
+      }else{
+        const q=Number((stock||flying)[1])/2,front=q+(stock?104:122),top=stock?571:2*q+255;
+        put(ink,x,top,front,54,13,8);
+        if(flying){
+          const rear=-z*500,anchor=-q-40;
+          put(ink,q-8,top-62,(rear+5+anchor)/2,20,18,anchor-rear-5);
+          put(ink,q-8,top-62,rear+2.5,27,27,5);
+        }
+        for(const s of sides){
+          put(ink,x+s*11,top-13,front,12,16,8);
+          const px=x+s*(q+70);
+          const zc=stock?22:40;
+          for(const e of sides){
+            put(red,px+s*10,49,zc+e*29,4,49,49,'side-fan');
+            put(ink,px+s*10,top,zc+e*(q-8),8,24,31);
+            put(ink,px+s*10,96,zc+e*(q-8),8,24,31);
+          }
+          put(red,px-s*19,51,front-3,27,30,6,'side-fan');
+          if(!flying)continue;
+          put(steel,s*(q/2+16),221,38,q+26,12,7);
+          put(ink,px-s*8,51,front-12,42,65,19);
+          put(ink,px,52,40,20,64,122,'base');
+          put(steel,px-s*13,231,40,7,8,2*q+39);
+          put(ink,px-s*31,222,26,42,40,44);
+          put(red,px-s*32,244,26,41,5,44);
+          put(red,px-s*43,231,-q-15,44,9,45);
+          for(const e of sides){
+            const pz=40+e*(q+70);
+            put(steel,px-s*14,(top+95)/2,pz,8,top-130,12);
+            put(ink,px-s*23,(top+95)/2,pz,8,top-137,4);
+            put(ink,px-s*10,top-12,pz-e*8,39,37,37);
+            put(ink,px-s*12,221,pz-e*12,43,53,42);
+            put(red,px-s*14,246,pz-e*13,45,7,42);
+          }
+          for(const h of [138,top-17,(top+95)/2])put(ink,px-s*5,h,front,27,30,12);
+        }
+      }
     }
   }
   if(parts.length>128)throw Error('Printer preview part budget exceeded');
@@ -1085,15 +1199,16 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       return {blob,width:w,height:h,machines:derived.printers.map(p=>p.machineId),projection:'orthographic-floorplan',camera:'current-camera',rendering:'flat-floorplan',modelDetail:'footprints'};
     }finally{exporting=false;exportAbort=null;externalSignal?.removeEventListener('abort',forward);enableControls();if(disposed)releaseResources();else{resize();draw();}}
   }
-  async function exportImage({loadMachine,width=1920,signal,onProgress=()=>{}}={}){
+  async function exportImage({loadMachine,previewOnly=false,width=1920,signal,onProgress=()=>{}}={}){
     if(exporting||disposed||!current)throw Error('Layout is not ready');
     if(isPlan())return exportPlanImage({width,signal,onProgress});
+    if(previewOnly)clearDetail();
     cancel();
     if(!renderer.extensions.has('EXT_color_buffer_float'))throw Object.assign(Error('HDR image output is unavailable'),{code:'RENDER_UNSUPPORTED'});
     const externalSignal=signal,controller=new AbortController(),forwardAbort=()=>controller.abort();exportAbort=controller;
     if(signal?.aborted)controller.abort();else signal?.addEventListener('abort',forwardAbort,{once:true});signal=controller.signal;
     const snapshot=[...derived.printers,...derived.furniture.filter(e=>['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)).map(e=>({...e,machineId:'biqu_popstation_mini_cad_v1',equipmentVariant:'standard-feet'}))].map(p=>({...p,positionM:{...p.positionM}}));
-    const streamedFurniture=[...furnitureGroup.children].filter(g=>g.userData.equipment),furnitureVisibility=streamedFurniture.map(g=>g.visible);
+    const streamedFurniture=previewOnly?[]:[...furnitureGroup.children].filter(g=>g.userData.equipment),furnitureVisibility=streamedFurniture.map(g=>g.visible);
     const limit=Math.min(renderer.capabilities.maxTextureSize,2560),long=Math.max(320,Math.min(limit,width)),aspect=lastWidth/Math.max(1,lastHeight),w=Math.max(1,Math.round(aspect>=1?long:long*aspect)),h=Math.max(1,Math.round(aspect>=1?long/aspect:long));
     let target,outputTarget,outputGeometry,outputMaterial;const oldTarget=renderer.getRenderTarget(),oldAuto=renderer.autoClear,oldBackground=scene.background,oldShaderError=renderer.debug.onShaderError,transparentRoot=new THREE.Group(),previewVisible=placementGroup.visible,guidesVisible=placementGuides.visible;
     const opaqueScene=new THREE.Scene();opaqueScene.environment=scene.environment;opaqueScene.environmentIntensity=scene.environmentIntensity;
@@ -1102,7 +1217,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     for(const l of scene.children.filter(c=>c.isLight)){const copy=l.clone();copy.castShadow=false;opaqueScene.add(copy);if(copy.target)opaqueScene.add(copy.target);}
     let transparentBytes=0,active=null;const openingGlass=[];
     const openingFeedbackWasVisible=openingFeedback.visible;
-    exporting=true;openingFeedback.visible=false;openingHandles.hide();renderer.debug.onShaderError=()=>{throw Object.assign(Error('Image shader compilation failed'),{code:'RENDER_SHADER_FAILED'});};if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;selectionBox.visible=false;pickedSolid.visible=pickedPlan.visible=false;printersGroup.visible=false;for(const g of streamedFurniture)g.visible=false;placementGroup.visible=placementGuides.visible=false;
+    exporting=true;openingFeedback.visible=false;openingHandles.hide();renderer.debug.onShaderError=()=>{throw Object.assign(Error('Image shader compilation failed'),{code:'RENDER_SHADER_FAILED'});};if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;selectionBox.visible=false;pickedSolid.visible=pickedPlan.visible=false;printersGroup.visible=previewOnly;for(const g of streamedFurniture)g.visible=false;placementGroup.visible=placementGuides.visible=false;
     const exportCamera=camera.clone();exportCamera.aspect=w/h;exportCamera.updateProjectionMatrix();
     try{
       aborted(signal);target=new THREE.WebGLRenderTarget(w,h,{samples:0,format:THREE.RGBAFormat,type:THREE.HalfFloatType});target.texture.colorSpace=THREE.LinearSRGBColorSpace;
@@ -1110,12 +1225,12 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       // Borrow the actual visible panes for the final transparent pass, after
       // streamed opaque models. Restore their wall ownership even on failure;
       // disposing the export's cloned materials must never dispose these panes.
-      roomGroup.traverseVisible(o=>{if(o.userData.openingRole==='window-glass')openingGlass.push([o,o.parent]);});
+      if(!previewOnly)roomGroup.traverseVisible(o=>{if(o.userData.openingRole==='window-glass')openingGlass.push([o,o.parent]);});
       for(const [pane]of openingGlass)transparentRoot.attach(pane);
       // Opaque room surfaces and approximate envelope contacts write the base
       // image once. Its depth buffer then correctly occludes streamed models.
       renderer.setRenderTarget(target);renderer.autoClear=true;renderer.render(scene,exportCamera);renderer.autoClear=false;
-      for(let i=0;i<snapshot.length;i++){
+      for(let i=0;!previewOnly&&i<snapshot.length;i++){
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});
         active=await loadMachine(p.machineId,{...(p.equipmentVariant?{equipmentVariant:p.equipmentVariant}:{}),signal,onProgress:detail=>onProgress({...detail,phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:Number.isFinite(detail?.ratio)?detail.ratio:Number.isFinite(detail?.percent)?detail.percent/100:Number.isFinite(detail?.total)&&detail.total>0&&Number.isFinite(detail?.loaded)?detail.loaded/detail.total:0})});
         aborted(signal);const root=active.root;openLid(root,p.lidAngle);root.position.set(p.positionM.x,p.supportYM??p.positionM.y,p.positionM.z);root.rotation.y=p.yawRad;root.updateMatrixWorld(true);
@@ -1162,7 +1277,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       const output=document.createElement('canvas');output.width=w;output.height=h;const context=output.getContext('2d'),image=context.createImageData(w,h),row=w*4;
       for(let y=0;y<h;y++)image.data.set(pixels.subarray((h-y-1)*row,(h-y)*row),y*row);context.putImageData(image,0,0);
       const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error('Image export failed');aborted(signal);
-      return {blob,width:w,height:h,machines:snapshot.map(p=>p.machineId),projection:'perspective-3d',camera:'current-camera',rendering:'streamed-browser-raster'};
+      return {blob,width:w,height:h,machines:snapshot.map(p=>p.machineId),projection:'perspective-3d',camera:'current-camera',rendering:previewOnly?'layout-preview':'streamed-browser-raster'};
     }finally{
       active?.dispose();for(const [pane,parent]of openingGlass)parent.attach(pane);disposeTree(transparentRoot);target?.dispose();outputTarget?.dispose();outputGeometry?.dispose();outputMaterial?.dispose();renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;renderer.debug.onShaderError=oldShaderError;scene.background=oldBackground;printersGroup.visible=true;streamedFurniture.forEach((g,i)=>g.visible=furnitureVisibility[i]);placementGroup.visible=previewVisible;placementGuides.visible=guidesVisible;refreshWalls();
       openingFeedback.visible=openingFeedbackWasVisible;exporting=false;exportAbort=null;externalSignal?.removeEventListener('abort',forwardAbort);presentView();if(disposed)releaseResources();else{resize();draw();}
