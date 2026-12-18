@@ -1,9 +1,30 @@
 // Procedural Layout parts. Dimensions are in mm, Three.js positions in metres.
+// Share identical corners only inside an untextured extrusion. Compare
+// every Float32 bit, including crease normals. UV-mapped tiles stay unique.
+export function indexShell(T,g){
+  const p=g.attributes.position,n=g.attributes.normal;
+  const bits=a=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length);
+  const a=bits(p),b=bits(n),seen=new Map(),indices=[];
+  let count=0;
+  for(let j=0;j<p.count*3;j+=3){
+    const key=[a[j],a[j+1],a[j+2],b[j],b[j+1],b[j+2]].join();
+    if(!seen.has(key)){
+      seen.set(key,count);
+      for(const data of [a,b])data.copyWithin(3*count,j,j+3);
+      count++;
+    }
+    indices.push(seen.get(key));
+  }
+  for(const attr of [p,n])g.setAttribute(attr===p?'position':'normal',new T.BufferAttribute(attr.array.slice(0,3*count),3));
+  g.deleteAttribute('uv');g.setIndex(indices);
+}
+
 // The Display batch uses a 512 px atlas with a white gutter for untextured lights.
 export function createModelParts(T,batches,hoseSegments=28){
   const vec=(...args)=>new T.Vector3(...args);
   const polymer='Housing',metal='Hardware',light='Display',glass='Glazing';
   function emit(g,color,finish=polymer,tile=null){
+    if(!tile&&!g.index&&g.attributes.position.count>24)indexShell(T,g);
     if(!batches.has(finish))batches.set(finish,{p:[],n:[],c:[],i:[],uv:[]});
     const {p,n,c,i,uv}=batches.get(finish),offset=p.length/3;
     const {position,normal}=g.attributes,col=new T.Color(color);
@@ -34,7 +55,7 @@ export function createModelParts(T,batches,hoseSegments=28){
       path.lineTo(a,b-r);path.quadraticCurveTo(a,b,a-r,b);
       path.lineTo(-a+r,b);path.quadraticCurveTo(-a,b,-a,b-r);
       path.lineTo(-a,-b+r);path.quadraticCurveTo(-a,-b,-a+r,-b);
-      g=new T.ExtrudeGeometry(path,{depth:t-2*bevel,bevelEnabled:!!bevel,curveSegments:3,
+      g=new T.ExtrudeGeometry(path,{depth:t-2*bevel,bevelEnabled:!!bevel,curveSegments:r<=2.5?2:3,
         bevelSize:bevel,bevelThickness:bevel,bevelSegments:1}).translate(0,0,-t/2+bevel);
       if(axis==='x')g.rotateY(Math.PI/2);
       if(axis==='y')g.rotateX(-Math.PI/2);
@@ -91,7 +112,10 @@ export function createModelParts(T,batches,hoseSegments=28){
       vec2 margin=smoothstep(vec2(-12.),vec2(20.),inset);
       float bay=margin.x*margin.y*smoothstep(-45.,8.,bedPos.y)
         *(1.-smoothstep(rigHead.y+22.,rigHead.y+62.,mm.y));
-      outgoingLight+=vec3(.91,.96,1.)*(diffuseColor.rgb+.014)*(.35*bay+.92*headLight);
+      float strip=1.-smoothstep(.015,.36,abs(ray.x+.42*ray.y+.25));
+      vec3 fill=(diffuseColor.rgb+.021)*vec3(.89,.956,1.);
+      outgoingLight+=fill*(.48*bay+1.04*headLight)+
+        vec3(.062,.073,.09)*strip*(.34*bay+headLight);
       if(abs(bedPos.y)<.03&&min(inset.x,inset.y)>-.02){
         // Powder texture, rolled edge, satin reflection and a soft shadow
         // under the carriage. Filter fine grain and rim ticks at a distance.
@@ -127,6 +151,16 @@ export function createModelParts(T,batches,hoseSegments=28){
         }
         outgoingLight=mix(outgoingLight,vec3(.86,.83,.75),
           max(corner*.88,max(ticks*.64,rim*.36))*(1.-smoothstep(2.,9.,spanMM)));
+        // Fine steel return and a screen-printed hot plate symbol.
+        vec2 q=bedPos.xz-vec2(halfBed-34.,halfBed-23.);
+        float edge=max(q.y-5.,abs(q.x)*.866-.5*q.y-3.4);
+        float aa=clamp(.55*spanMM,.08,2.);
+        float line=1.-smoothstep(.53-aa,.53+aa,abs(edge));
+        float wave=abs(mod(q.x+.45*sin(1.4*q.y)+1.12,2.24)-1.12);
+        float heat=1.-smoothstep(.44-aa,.44+aa,max(wave,abs(q.y-1.45)-1.46));
+        float symbol=max(line,heat*(1.-smoothstep(3.1,3.1+aa,abs(q.x))));
+        outgoingLight=mix(outgoingLight,vec3(.94,.86,.67),symbol*(1.-smoothstep(.65,2.9,spanMM)));
+        outgoingLight+=vec3(.16,.17,.19)*rim*(.4+strip);
       }
     `;
     shader.fragmentShader='uniform vec4 rigPlate; uniform int rigRim; uniform vec3 rigHead;\n'+

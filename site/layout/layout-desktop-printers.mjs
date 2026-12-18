@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=36a530a162d8323b399d';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
 
 // Original room-planning exteriors based on public product photos and case
 // dimensions. Millimetres, Y up, +Z front. No downloaded CAD or product art.
@@ -80,6 +80,7 @@ export function createDesktopPrinter(T,row){
   const plus=k==='k2-plus',pro=k==='k2-pro',se=k.startsWith('k2-se'),multi=k==='k2-se-4c',k3=k==='k3';
   const k2Shell=k==='k2'||pro||plus,caseRadius=plus?14:pro?34:31;
   const root=new T.Group(),batches=new Map(),labels=[];
+  let spoolFace;
   const {vec,polymer,metal,light,glass,emit,block,rod,hose,printSurface,shadeChamber,keepGlazing,profile}=createModelParts(T,batches);
   root.name=spec.label;
   const half=W/2,F=D/2,R=-F,top=multi?482:H,bodyTop=top-(xp?46:xs?21:k3||q1||xm||se?0:max?3:creality?14:15);
@@ -588,6 +589,10 @@ export function createDesktopPrinter(T,row){
       const w=q2?24:26,finish=q2?0xe2e3e6:0x85888e;
       profile([[-w+6,50],[w-6,50],[w-2,48],[w,43],[w,-31],[w-3,-39],
         ...lower,[-w+3,-39],[-w,-31],[-w,43],[-w+2,48]],26,hx,hy,hz+17,finish,false,1.3);
+      for(const side of sides){
+        rod(1.65,1,hx+side*(w-5),hy+42,hz+30.25,slate,'z',metal,8);
+        rod(.83,1,hx+side*(w-5),hy+42,hz+30.4,pitch,'z',metal,6);
+      }
       const slots=q2?4:5,step=q2?4:3.55;
       for(let j=-slots;j<=slots;j++){
         block(2.4,19,1,hx+j*step,hy+2,hz+30.4,pitch,polymer,1);
@@ -624,9 +629,12 @@ export function createDesktopPrinter(T,row){
     rod(5,3,hx,hy-39.5,hz-5,steel,'y',metal,6);
     emit(new T.CylinderGeometry(3.8,.8,4,12).translate(hx,hy-43,hz-5),0xc09956,metal);
     for(const s of sides){
-      block(15,14,27,hx+s*17,hy-32,hz-1,0x35363b,polymer,3);
-      block(11,4,1,hx+s*17,hy-36,hz+13,pitch);
-      block(10,1,1,hx+s*17,hy-38.5,hz+13,grey,metal);
+      profile([[-7,-4],[-7,6],[7,6],[7,-5],[4,-9],[-3,-9]].map(([u,v])=>[s*u,v]),
+        27,hx+s*17,hy-32,hz-1,0x3b3c41);
+      // Fold the lip under the grille while keeping the throat open.
+      profile([[-5,-2],[5,-2],[3,-7],[-2,-7]].map(([u,v])=>[s*u,v]),
+        .9,hx+s*17,hy-32,hz+13,pitch);
+      block(7,.8,1,hx+s*17,hy-40,hz+13,grey,metal);
     }
     root.userData.toolCenter=[hx/1000,hy/1000,(hz+30)/1000];
     if(!k3)hose([[hx,hy+35,hz],[hx-14,bodyTop-32,z],[W*.25,bodyTop-31,mid-40],[W*.3,rail+10,rear+20]],4,black);
@@ -1109,6 +1117,7 @@ export function createDesktopPrinter(T,row){
         block(q3?6:11,q3?44:37,7,x,y,face+4,q3?steel:coal,polymer,3);
         rod(3.4,39,x-4,y,face+5,black);
         for(const j of sides)rod(1.25,1,x+2,y+j*11,face+7.5,steel,'z');
+        for(const j of sides)rod(3.5,1.15,x-4,y+j*10,face+5,grey,'y',metal,10);
       }
     }
     const handleX=cx+w/2-(q3?18:q2?23:k3?12:14),handleY=k==='q2'?cy+h*.14:cy;
@@ -1139,10 +1148,11 @@ export function createDesktopPrinter(T,row){
       for(const s of sides)block(11,17,F-face-9,handleX,cy+len*.32*s,(F+face-9)/2,black,polymer,3);
       const pull=creality||max||xm?silver:coal;
       block(19,len,8,handleX,cy,F-5,black,polymer,9);
-      block(k2Shell?21:17,len-2,3,handleX,cy,F-1.5,k2Shell?0xd0d1d3:pull,metal,k2Shell?10:8);
+      block(k2Shell?21:17,len-2,k2Shell?2.5:3,handleX,cy,F-(k2Shell?1.75:1.5),k2Shell?0xd0d1d3:pull,metal,k2Shell?10:8);
       for(const s of sides){
         block(1.2,len-17,2,handleX+s*(k2Shell?9.8:8.3),cy,F-1.3,pull===silver?white:slate,metal);
         block(8,12,1,handleX,cy+s*len*.32,face-1.5,grey,metal,2);
+        if(k2Shell)block(.95,len-22,1.1,handleX+s*8.4,cy,F-.55,s===1?0x83858b:white,metal);
       }
       for(const sign of sides)rod(3,4,handleX,cy+len*.32*sign,face-1,grey,'z');
       block(20,len+2,3,handleX,cy,F-10.5,pitch,polymer,9);
@@ -1223,6 +1233,7 @@ export function createDesktopPrinter(T,row){
       block(10,19,25,s*15,246,62,slate,polymer,3);
       for(let n=0;n<3;n++)block(8,1.7,1,s*15,242+n*4,75,pitch);
       rod(2,1,s*16,304,75,grey,'z');
+      block(7,1,1,s*15,237,75,grey,metal);
     }
     rod(5,3,0,231,52,steel,'y',metal,6);
     emit(new T.CylinderGeometry(3.5,.7,4,12).translate(0,227.5,52),0xb39461,metal);
@@ -1758,6 +1769,13 @@ export function createDesktopPrinter(T,row){
         .translate(0,19,0).rotateZ(j*pi/12).translate(toolX,faceY,z+68.2),0x96989b,metal);
     }
     block(32,16,28,toolX,toolY-39,z+44,graphite,metal,3);
+    for(const s of sides){
+      profile([[-8,5],[6,10],[6,-1],[1,-8],[-8,-8]].map(([x,y])=>[s*x,y]),
+        26,toolX+s*20,toolY-37,z+48,graphite);
+      block(9,4,1,toolX+s*18,toolY-41,z+61.5,pitch);
+      block(9,.8,1,toolX+s*18,toolY-44,z+61.5,grey,metal);
+      rod(1.6,1,toolX+s*19,toolY+27,z+68.1,black,'z',metal,8);
+    }
     rod(5,3,toolX,toolY-48,z+44,steel,'y',metal,6);
     emit(new T.CylinderGeometry(3.7,.8,4,12).translate(toolX,toolY-51.5,z+44),0xc89942,metal);
     root.userData.toolCenter=[toolX*.001,toolY*.001,(z+70)*.001];
@@ -1875,6 +1893,7 @@ export function createDesktopPrinter(T,row){
       const reach=half-r,hub=r+reach/2+1,colors=ad?[0xf2812b,0xc1c5c9,0x009bd9,0x6867bd]:
         cc?[0x3bc0c9,0x8e8d90,0xeb90bd,0x6742a5]:[0x9288dd,0xb4b7b7,0xe57e36,0x77a57b];
       const n=cc&&!combo?1:4,rad=ad?97:99;
+      if(!cc)spoolFace=new T.Vector4(hub+29.5,ad?241.5:237,ad?104.5:108,ad?101:108);
       for(let i=0;i<n;i++){
         const y=n===1?169:(ad?137:cc?137:129)+(i>=2?ad?209:216:0);
         const zc=n===1?z+16:(ad?101:108)*(i%2?-1:1);
@@ -1892,6 +1911,9 @@ export function createDesktopPrinter(T,row){
               emit(ring.rotateY(pi/2).translate(face,y,zc),pitch);
             }
             const spokes=ad?6:3;
+            const tint=new T.Color(colors[i]).multiplyScalar(.54);
+            for(const radius of [38,48,58,68,78,85])
+              emit(new T.RingGeometry(radius,radius+.8,40).rotateY(pi/2).translate(hub+29.6,y,zc),tint);
             for(let j=0;j<spokes;j++){
               const a=j*2*pi/spokes+.16;
               for(const t of sides){
@@ -1998,14 +2020,16 @@ export function createDesktopPrinter(T,row){
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
       const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v6-'+kind+(plate?'-printer':'')+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(reels?'-reels':'');
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v7-'+kind+(plate?'-printer':'')+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(spoolFace?'-open':'')+(reels?'-reels':'');
       if(glazed&&(plate||k==='cfs'))keepGlazing(mat);
       mat.onBeforeCompile=shader=>{
         shader.uniforms.rigScale={value:vec(1000/W,1000/H,1000/D)};
+        if(spoolFace)shader.uniforms.rigReel={value:spoolFace};
         shader.vertexShader='varying vec3 rigPoint;\n'+shader.vertexShader.replace(
           '#include <begin_vertex>','#include <begin_vertex>\nrigPoint=position;');
         const surface=`varying vec3 rigPoint;
           uniform vec3 rigScale;
+          ${spoolFace?'uniform vec4 rigReel;':''}
         `;
         const lighting=`
           vec3 point=rigPoint*rigScale;
@@ -2051,6 +2075,11 @@ export function createDesktopPrinter(T,row){
             outgoingLight=mix(outgoingLight*.68,smoke,flank);
             diffuseColor.a=mix(min(.89,diffuseColor.a),.93,flank);
           `:''}
+          ${plate?`
+          float doorWash=smoothstep(.28,.4,point.z)*smoothstep(.1,.52,point.y);
+          outgoingLight+=tint*doorWash*(.052*soft+.21*frame+.024*pane);
+          diffuseColor.a*=1.-.22*doorWash;
+          `:''}
         `:isMetal?`
           float stroke=sin(4100.*rigPoint.y)*max(0.,1.-fwidth(rigPoint.y)*950.);
           float glint=1.-smoothstep(.015,.22,abs(span-.46*point.y+.36));
@@ -2067,7 +2096,12 @@ export function createDesktopPrinter(T,row){
           outgoingLight+=tint*(.022*windowLight+.014*rimLight+.026*fresnel)*occlusion;
         `;
         shader.fragmentShader=surface+shader.fragmentShader.replace('#include <opaque_fragment>',
-          lighting+finish+(k==='cfs'&&key===polymer?`
+          lighting+finish+(plate&&!glazed?`
+            float planeLight=1.-smoothstep(.01,.31,abs(span-.39*height+point.y*.53-.12));
+            float edgeGlow=1.-smoothstep(.0,.043,abs(span-.39*height+point.y*.53-.03));
+            float outside=smoothstep(.376,.47,max(abs(point.x),abs(point.z)));
+            outgoingLight+=tint*outside*(.035*planeLight+.017*edgeGlow)*smoothstep(.0,.69,point.y);
+          `:'')+(k==='cfs'&&key===polymer?`
             // Resolve the turns on the four windings only at close range.
             float r=length(rigPoint.yz-vec2(.149,-.007));
             float lane=mod(rigPoint.x,.081)-.0405;
@@ -2082,6 +2116,18 @@ export function createDesktopPrinter(T,row){
             float coverage=1.-smoothstep(.18,.56,fwidth(turns));
             float wrap=smoothstep(.18,.43,chroma)*smoothstep(.001,.022,fwidth(turns));
             outgoingLight*=1.+wrap*(.092*cos(6.283185*turns)*coverage+.15*rimLight-.15*abs(ray.y));
+          ${spoolFace?`
+            vec3 mmReel=1000.*rigPoint;
+            vec2 radial=abs(mmReel.yz-vec2(rigReel.y,0.))-rigReel.zw;
+            float radius=length(radial);
+            float turnsEnd=radius/1.85;
+            float resolved=1.-smoothstep(.17,.57,fwidth(turnsEnd));
+            if(abs(mmReel.x-rigReel.x)<.03&&radius>28.&&radius<93.){
+              float edgeShade=smoothstep(27.,39.,radius)*(1.-smoothstep(78.,94.,radius));
+              outgoingLight*=.55+.42*edgeShade+resolved*.19*cos(6.283185*turnsEnd);
+              outgoingLight+=vec3(.137)*pow(abs(radial.x)/radius,8.)*edgeShade;
+            }
+          `:''}
           `:'')+(k3&&!glazed?`
             // The light bar illuminates the head and leading edge inside the enclosure.
             float litBay=1.-smoothstep(.36,.43,abs(point.z));

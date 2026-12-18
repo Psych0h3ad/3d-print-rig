@@ -957,6 +957,9 @@ for(const mode of ['top','perspective']){
   const heads=shape.parts.filter(p=>['sb','mini'].includes(p.profile));
   assert.equal(heads.length,Number(stock),original.id);
   assert.equal(shape.parts.filter(p=>p.profile==='sheet').length,Number(stock));
+  if(stock){
+   for(const profile of ['control','loom','feed'])assert.equal(shape.parts.filter(p=>p.profile===profile).length,1,original.id+' '+profile);
+  }
   let triangles=0;
   if(stock){
    const stale=preview({...original,dimensionsMm:{...original.dimensionsMm,width:original.dimensionsMm.width+2}});
@@ -968,15 +971,25 @@ for(const mode of ['top','perspective']){
     if(!parts.length)continue;
     const g=allFinishes.geometry(parts);
     triangles+=g.index.count/3;
+    if(stock){
+     const face=g.attributes.layoutFace;
+     assert(face.isFloat16BufferAttribute);
+     for(let i=0;i<face.count;i++){
+      assert([face.getX(i),face.getY(i),face.getZ(i),face.getW(i)].every(Number.isFinite));
+      if(clear)assert.equal(face.getZ(i),12,original.id);
+     }
+    }
     if(stock&&!clear){
      const roles=new Set();
      for(let i=0;i<g.attributes.layoutFace.count;i++)roles.add(g.attributes.layoutFace.getZ(i));
      assert(roles.has(original.family==='v0'?8:7)&&roles.has(10),original.id+' merged intake and plate');
+     assert(roles.has(13),original.id+' merged control panel');
     }
     assert.equal(g.attributes.layoutFace.count,g.attributes.position.count);
     assert(g.attributes.layoutFace.array.every(Number.isFinite));
    }
   }
+  if(stock)assert(triangles<=2300,original.id+' lightweight preview');
   if(/^voron_trident_(250|300|350)$/.test(original.id)){
    const bed=shape.parts.find(p=>p.proxyRole==='bed'),head=shape.parts.find(p=>p.proxyRole==='head-cue');
    assert(head.centerM[1]-head.sizeM[1]/2>bed.centerM[1]+bed.sizeM[1]/2,'Head above bed');
@@ -1683,7 +1696,7 @@ for(const mode of ['perspective','top']){
  const renderer=renderers.at(-1),groups=[];renderer.lastScene.traverse(o=>{if(o.userData.simplePreview&&o.userData.entityId)groups.push(o)});
  assert.equal(groups.length,100);const geometries=new Set(groups.flatMap(g=>g.children.map(o=>o.geometry)));
  assert(geometries.size<=2);assert(groups.every(g=>g.children.length<=2));
- const before=api.getPreviewMetrics().cache;assert(before.bytes<256*1024,'One machine type has small retained buffers');
+ const before=api.getPreviewMetrics().cache;assert(before.bytes<212000,'One machine type has small retained buffers');
  const start=renderer.calls.length;
  const quick=await api.exportImage({width:320,previewOnly:true,loadMachine(){assert.fail('Farm preview requested CAD')}});
  assert.equal(quick.machines.length,printers.length);
