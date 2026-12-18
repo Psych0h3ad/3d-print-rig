@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {createPrinterPreviewMeshCache} from '../site/layout/layout-printer-preview-mesh.mjs';
+import {indexShell} from '../site/layout/layout-model-parts.mjs';
 
 // Allow independent fixture/catalog workers without importing renderer or CAD.
 const args = process.argv.slice(2), suite = args.length === 0 ? 'all' : args[1];
@@ -21,6 +22,20 @@ function test(name, run, scope = 'components') {
   if (suite !== 'all' && suite !== scope) return;
   run(); cases.push(name);
 }
+test('shared corners retain triangle order and sharp edges', () => {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape([
+    [0,0],[2,0],[2,1],[1,1],[1,2],[0,2]].map(p => new THREE.Vector2(...p))),
+    {depth: 2, bevelEnabled: false});
+  const before = g.clone();
+  indexShell(THREE, g);
+  assert.ok(g.attributes.position.count < g.index.count);
+  const flat = g.toNonIndexed();
+  for (const key of ['position','normal']) {
+    assert.deepEqual(new Uint32Array(flat.attributes[key].array.buffer),
+      new Uint32Array(before.attributes[key].array.buffer), key);
+  }
+  g.dispose(); flat.dispose(); before.dispose();
+});
 function rejected(cache, parts, pattern) {
   const before = cache.stats();
   assert.throws(() => cache.geometry(parts), e => e.code === 'LAYOUT_PRINTER_PREVIEW_MESH' && pattern.test(e.message));

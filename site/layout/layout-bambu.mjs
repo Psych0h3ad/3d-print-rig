@@ -1,4 +1,4 @@
-import {createModelParts,lidSections} from './layout-model-parts.mjs?v=36a530a162d8323b399d';
+import {createModelParts,lidSections} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
 // product envelope, not the working clearance or a printable assembly.
@@ -254,6 +254,7 @@ export function createBambuModel(T,row){
       // Recessed mouths with a narrow lower lip on either side of the tip.
       block(12,5,1,x+s*15,y-24,z+25,0x111214,polymer,2);
       block(10,.8,.7,x+s*15,y-26,z+25.5,grey,metal);
+      for(const n of [-1,1])block(.65,4,.8,x+s*15+n*2,y-24,z+25.45,0x54575b);
       block(2,17,9,xx,y-8,z+3,grey,metal);
     }
     block(16,10,17,x,y-19,z+11,ink,polymer,2);
@@ -352,7 +353,7 @@ export function createBambuModel(T,row){
     }
     disc(.4,1.3,4,graphite,metal);disc(.206,1.4,4.4,grey);
     for(const f of [.44,.86])
-      emit(new T.TorusGeometry(f*r,.67,4,24).translate(x,y,z+5),graphite);
+      emit(new T.TorusGeometry(f*r,.67,4,f<.5?16:24).translate(x,y,z+5),graphite);
   }
   function tool(x,y,z,dual){
     root.userData.toolCenter=[x*.001,y*.001,(z+27)*.001];
@@ -375,6 +376,7 @@ export function createBambuModel(T,row){
       for(const sign of [-1,1]){
         block(3,14,1,x+sign*(r-9),y+13,z+31.3,0x2d3238);
         rod(2,1,x+sign*6,y+15,z+31.1,0x14161a,'z');
+        block(1.4,2.1,.7,x+sign*6.4,y+15.4,z+31.65,0x596575,metal);
       }
       block(9,4,1,x,y+8,z+31,0x111214,polymer,1);
       mark('BAMBU',x-10,y-5,z+31.25,pearl,1);
@@ -402,9 +404,10 @@ export function createBambuModel(T,row){
       block(9,21,27,x+sign*(w/2-5),y-28,z+11,black,polymer,3);
       for(let j=0;j<3;j++)block(6,1.3,1,x+sign*(w/2-5),y-28+j*3,z+25,grey);
       const outlet=x+sign*(w/2-10);
-      block(19,7,24,outlet,y-38,z+10,0x34383b);
-      block(15,4,1,outlet,y-38,z+22.5,0x0f1012);
-      block(14,.9,1,outlet,y-40.5,z+22.5,grey,metal);
+      profile([[-10,4],[10,4],[10,0],[6,-4],[-6,-4],[-10,0]],24,outlet,y-38,z+10,0x41464c);
+      profile([[-8,2],[8,2],[5,-2],[-5,-2]],.8,outlet,y-38,z+22.4,0x0e0f12);
+      block(11,.8,1,outlet,y-40.8,z+22.4,grey,metal);
+      if(!shroud)for(const n of [-1,1])block(.85,4,1,outlet+n*2.5,y-38,z+22.9,grey);
       if(!shroud)rod(1.6,1.2,x+sign*22,y+25,z+30.7,grey,'z');
     }
     block(14,13,14,x,y+36,z,graphite,polymer,3);
@@ -430,6 +433,12 @@ export function createBambuModel(T,row){
     block(size,.6,size,x,y-.2,z,graphite,metal,4,'y');
     springSheet(x,y+1,z,size-5);
     for(const side of [-1,1])block(1.4,.2,size-64,x+side*(size/2-6),y+1.09,z,0xc5ad77,metal);
+    for(const s of [-1,1]){
+      const xx=x+s*(size/2-19);
+      block(19,9,2,xx,y-10,z+size/2-2,ink);
+      block(16,1,1,xx,y-14,z+size/2-.6,grey,metal);
+      rod(1.8,1,xx,y-9,z+size/2-.6,steel,'z',metal,6);
+    }
   }
   // A stack of rounded horizontal sections, each [y,width,front,rear,radius].
   // The front can sweep back independently of the two side walls.
@@ -1782,7 +1791,7 @@ export function createBambuModel(T,row){
     if(name!==light){
       const threshold=key.endsWith('-combo')?getBambu('bambu-'+model).dimensionsMm.height/1000:2;
       mat.customProgramCacheKey=()=>[
-        'bambu-studio-6',name,drums,dome,enclosed?threshold:0,printer,h2,
+        'bambu-studio-7',name,drums,dome,enclosed?threshold:0,printer,h2,
       ].join('-');
       mat.onBeforeCompile=shader=>{
         shader.vertexShader='varying vec3 vCase;\n'+shader.vertexShader.replace(
@@ -1867,6 +1876,9 @@ export function createBambuModel(T,row){
             diffuseColor.a=.54-.22*falloff+.29*edge;
             `:''}
             outgoingLight+=vec3(.80,.90,1.)*(.067*broad+.031*returnLight)*(.18+.82*vertical);
+            float seam=1.-smoothstep(.002,.014,abs(sweep-.22));
+            outgoingLight+=vec3(.71,.87,1.)*.084*seam*vertical;
+            diffuseColor.a*=1.-.14*vertical;
           }`:''}
         `: `
           vec3 eye=normalize(vViewPosition);
@@ -1882,6 +1894,10 @@ export function createBambuModel(T,row){
           float bounce=smoothstep(.0,.075,vCase.y);
           outgoingLight*=(.54+.33*soft+.12*normal.y+.032*brushed+.29*grad)*(.75+.25*bounce);
           outgoingLight+=vec3(.86,.92,1.)*(.032*edge+.009*soft+.018*streak)*(.52+.48*bounce);
+          ${printer?`
+          float gleam=1.-smoothstep(.0,.19,abs(roomRay.x-.27*roomRay.y-.3*vCase.y+.8*vCase.z-.14));
+          outgoingLight+=vec3(.86,.92,1.)*gleam*(.037+.085*edge)*grad;
+          `:''}
           ${h2&&name===polymer?`
           // Perforated rear covers. Blend to the mean aperture area at room scale.
           vec2 ventScale=fwidth(vCase.xy)*vec2(196.08,227.27);

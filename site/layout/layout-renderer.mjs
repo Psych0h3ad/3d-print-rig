@@ -1,7 +1,7 @@
-import {openLid} from './layout-model-parts.mjs?v=36a530a162d8323b399d';
-import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=5b71d0fe416fd8ef59f4';
-import {createBambuModel} from './layout-bambu.mjs?v=0844d75ff858706f46ad';
-import {createDryerModel} from './layout-dryers.mjs?v=f08415233e8e31792d8f';
+import {openLid} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=1a7d430255247fadf07b';
+import {createBambuModel} from './layout-bambu.mjs?v=ee641f9a9fd476551009';
+import {createDryerModel} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
 import {createOpeningInteraction,defaultOpeningDraft} from './layout-opening-interaction.mjs?v=c8772e0daf0260148e86';
@@ -10,15 +10,15 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=91a94d4c0f3d00967b86';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e996';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
-import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=403fd6e4d6c30e1b454f';
+import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=3892fb5a2d1480f808e2';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
-import {createStationCache,getStation} from './layout-stations.mjs?v=05a7a17782c6c0d5a975';
+import {createStationCache,getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=8d0b4b0cea236f382463';
@@ -174,16 +174,31 @@ function printerPreviewParts(row) {
       const [x,y,t,a,b,c]=dims(head),[u,v,r,w1,h1,d1]=dims(bed);
       const [sx,sy,sz,sw1,sh,sd]=dims(lcd),sides=[-1,1];
       head.profile=mini?'mini':'sb';bed.profile='sheet';
-      for(const p of parts.slice(original.length)){
-        if(p!==head&&p.proxyRole==='head')p.profile='duct';
-        if(p.proxyRole==='base'||p.proxyRole==='base-cue')p.profile='grille';
-      }
+      lcd.profile='control';
+
       // Recessed nozzle, carriage and the plate edge are local to each
       // default carriage position, not the centre of the room footprint.
       const tip=Math.max(v+h1/2+.5,y-b/2-5),back=t-c/2;
       put('#bc874a',x,tip+3,t-4,6,6,6);parts.at(-1).shape='cylinder';
       put(steel,x,(tip+6+y-b/2+12)/2,t-4,12,y-b/2+6-tip,12);
       if(!stock)put(ink,x,y+2,back-(mini?4:23),a*.82,b*.69,mini?8:46);
+      // Arch above the carriage, below the lid and inside the measured back.
+      const q=Number((stock||flying)?.[1]??0)/2;
+      const ceiling=sw?490:mini?365:stock?575:2*q+238;
+      const rearZ=sw?-282:mini?-85:stock?-q-62:-q-42;
+      const start=y+b/2-5,span=mini?39:92;
+      for(const [dx,radius,profile,color]of [[-10,3,'loom',ink],[7,1.8,'feed','#dce0db']]){
+        const rise=ceiling-start+(profile==='loom'?-11:0);
+        put(color,x+dx+span/2,start+rise/2,(t+rearZ)/2,span+radius*2,rise+radius*2,t-rearZ+radius*2);
+        parts.at(-1).profile=profile;
+      }
+      put(ink,x,y+b/2-1,t,31,7,15);
+      put(ink,x+span,start+(ceiling-start)*.39-2,rearZ+4,32,19,10);
+      const dial=Math.min(8,z*500-sz-sd/2);
+      for(const [diameter,thickness,offset,col] of [[.45,dial*.56,0,ink],[.37,dial*.44,dial*.56,steel]]){
+        put(col,sx+sw1*.295,sy,sz+sd/2+offset+thickness/2,sh*diameter,sh*diameter,thickness);
+        Object.assign(parts.at(-1),{shape:'cylinder',axis:'z'});
+      }
       const bezel=sw?'#69aa37':mini?ink:red;
       for(const s of sides){
         put(bezel,sx+s*(sw1/2+3),sy,sz+sd/2-4,6,sh+8,13);
@@ -236,7 +251,7 @@ function printerPreviewParts(row) {
           for(const h of [138,446])put(ink,s*168,h,238,24,40,13);
         }
       }else{
-        const q=Number((stock||flying)[1])/2,front=q+(stock?104:122),top=stock?571:2*q+255;
+        const front=q+(stock?104:122),top=stock?571:2*q+255;
         put(ink,x,top,front,54,13,8);
         if(flying){
           const rear=-z*500,anchor=-q-40;
@@ -271,6 +286,12 @@ function printerPreviewParts(row) {
           }
           for(const h of [138,top-17,(top+95)/2])put(ink,px-s*5,h,front,27,30,12);
         }
+      }
+      for(const p of parts.slice(original.length)){
+        if(p.opacity<1)p.profile='window';
+        if(p!==head&&p.proxyRole==='head')p.profile='duct';
+        if(p.proxyRole==='base'||p.proxyRole==='base-cue')p.profile='grille';
+        if(p.proxyRole==='bracket'&&p.sizeM[2]<.019&&p.sizeM[1]>.018&&p.centerM[2]>z*.39)p.profile='hinge';
       }
     }
   }
@@ -337,8 +358,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const stationCache=createStationCache(THREE),whalenRackCache=createWhalenRackCache(THREE),biquVaultCache=createBiquVaultCache(THREE);
   let popStationFootGeometry,popStationFootMaterial;
   const printerMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.12});
-  const printerMeshCache=createPrinterPreviewMeshCache(THREE,printerMaterial),printerPreviews=new Map();
   const printerGlassMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.03,transparent:true,opacity:.18,depthWrite:false});
+  const printerMeshCache=createPrinterPreviewMeshCache(THREE,printerMaterial,printerGlassMaterial),printerPreviews=new Map();
   const placementGroup=new THREE.Group(),placementBody=new THREE.Group();placementGroup.userData.layoutPlacementPreview=true;placementGroup.add(placementBody);scene.add(placementGroup);placementGroup.visible=false;
   const ghostMaterial=new THREE.MeshBasicMaterial({color:0x21a795,transparent:true,opacity:.4,depthWrite:false});
   const ghostLineMaterial=new THREE.LineBasicMaterial({color:0x21a795,transparent:true,opacity:.95,depthTest:false,depthWrite:false});

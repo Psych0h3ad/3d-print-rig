@@ -1,4 +1,5 @@
 // Layout planning symbols only. No source models, hardware or I/O belong here.
+import {indexShell} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
 const MAX_PARTS = 128;
 const MAX_TRIANGLES = 2500;
 const MAX_GEOMETRIES = 192; // Two stable arrays for each of the current 72 rows, plus headroom.
@@ -13,6 +14,10 @@ const bytesOf = geometry => Object.values(geometry.attributes).reduce((n, a) => 
 // remain visual cues: no new pick targets, textures, geometry or model loads.
 function surfaceCode(role, size, nx, ny, nz) {
   const [x,y,z]=size;
+  if(role==='window')return 12;
+  if(role==='control')return nz>0?13:0;
+  if(role==='hinge')return nz>0?14:0;
+  if(role==='loom'||role==='feed')return 0;
   if(role==='sb'||role==='mini')return nz>.999?(role==='mini'?8:7):0;
   if(role==='duct')return 0;
   if(role==='sheet')return ny>.999?10:0;
@@ -31,7 +36,7 @@ function surfaceCode(role, size, nx, ny, nz) {
 }
 
 function finishMaterial(material){
-  material.customProgramCacheKey=()=>'layout-finish-2';
+  material.customProgramCacheKey=()=>'layout-finish-3';
   material.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec4 layoutFace; varying vec4 vFace;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=layoutFace;');
@@ -87,6 +92,10 @@ function finishMaterial(material){
           float blades=smoothstep(-.28,.25,sin(t*7.+r*6.));
           vec3 fan=vec3(.003+.037*blades);
           fan=mix(vec3(.028),fan,smoothstep(.17,.22,r));
+          float slot=abs(sin(t*3.+.3))*r;
+          float rib=(1.-smoothstep(.014,.03+aa,slot))*smoothstep(.16,.19,r);
+          fan=mix(fan,vec3(.045),rib);
+          fan+=vec3(.17)*(1.-smoothstep(.004,.02+aa,abs(r-.19)));
           c=mix(fan,c,smoothstep(ring-aa,ring+aa,r));
           c+=.1*(1.-smoothstep(.008,.04+aa,abs(r-ring)));
           vec2 u=vec2(p.x,(p.y-.49)/ratio);
@@ -100,6 +109,7 @@ function finishMaterial(material){
           c=mix(grill,c,smoothstep(.60-aa,.60+aa,d));
           vec2 bolt=vec2(a.x-.687,(abs(p.y+.41)-.172)/ratio);
           c=mix(vec3(.009),c,smoothstep(.053,.088,length(bolt)));
+          c+=.28*(1.-smoothstep(.003,.02+aa,abs(length(bolt)-.07)));
         }else if(k==9.){
           vec2 q=vec2(p.x*ratio,p.y)*1.65;
           vec2 stepSize=vec2(1.,1.732);
@@ -114,6 +124,24 @@ function finishMaterial(material){
             c=vec3(.01+.025*sin(d*20.));
           }
           if(length(a-vec2(.84))<.09)c=vec3(.1);
+        }else if(k==13.){
+          vec2 lcd=vec2((p.x+.215)/.55,p.y/.61);
+          c*=.78+.22*smoothstep(0.,.11,1.-max(a.x,a.y));
+          if(max(abs(lcd.x),abs(lcd.y))<1.){
+            c=vec3(.004,.028,.05);
+            vec2 gap=abs(lcd);
+            if(gap.x<.88&&gap.y<.77){
+              if(lcd.y>.39&&fract(lcd.x*3.)<.74)c=vec3(.48,.86,1.);
+              if(gap.y<.08)c=lcd.x<.32?vec3(.02,.72,1.):vec3(.043,.14,.23);
+              if(lcd.y<-.43&&lcd.x<.06&&fract(lcd.x*4.)<.78)c=vec3(.53,.88,.93);
+            }
+          }
+          float bolt=length((a-vec2(.9,.81))*vec2(ratio,1.));
+          if(bolt<.094)c=bolt<.042?vec3(.01):vec3(.38);
+        }else if(k==14.){
+          float d=length((a-vec2(.6,.6))*vec2(ratio,1.));
+          if(d<.19)c=d<.09?vec3(.008):vec3(.28);
+          c*=.64+.36*smoothstep(.0,.105,1.-max(a.x,a.y));
         }else if(k==10.){
           float fine=sin(p.x*127.+p.y*83.)*sin(p.y*211.-p.x*150.);
           c*=.93+.07*fine;
@@ -154,11 +182,45 @@ function contour(THREE,kind){
   g.center();g.computeBoundingBox();
   const s=g.boundingBox.getSize(new THREE.Vector3());
   g.scale(1/s.x,1/s.y,1/s.z);g.deleteAttribute('uv');g.clearGroups();
-  g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
+  indexShell(THREE,g);
   return g;
 }
 
-export function createPrinterPreviewMeshCache(THREE, material = null) {
+// The head and rear feed are fixed by the planning pose. Keep the bore
+// circular in world units even when the available rise changes by size.
+function lead(T,[w,h,d],r){
+  const path=[[0,0,0],[.04,.5,.065],[.4,.91,.32],[.9,.68,.76],[1,.39,1]];
+  const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>
+    new T.Vector3((x-.5)*(w-2*r),(y-.5)*(h-2*r),(.5-z)*(d-2*r))));
+  return new T.TubeGeometry(curve,16,r,6,false).scale(1/w,1/h,1/d);
+}
+// The lightweight room and Quick PNG share a single glazing pass.
+function finishWindows(mat){
+  mat.customProgramCacheKey=()=>'layout-window-1';
+  mat.onBeforeCompile=s=>{
+    s.vertexShader='attribute vec4 layoutFace; varying vec4 pane;\n'+s.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npane=layoutFace;');
+    s.fragmentShader='varying vec4 pane;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      if(floor(pane.z+.5)==12.){
+        vec2 uv=pane.xy;
+        vec3 eye=normalize(vViewPosition);
+        vec3 r=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+        float glint=dot(r,vec3(.78,.29,.44))+uv.x*.17+uv.y*.09;
+        float w=1.-smoothstep(.05,.29,abs(glint-.21));
+        float line=1.-smoothstep(.005,.014,abs(glint-.32));
+        float edge=1.-smoothstep(.968,.995,max(abs(uv.x),abs(uv.y)));
+        float grazing=pow(max(0.,1.-abs(dot(eye,normal))),3.);
+        float fill=smoothstep(.16,.94,uv.y);
+        float strip=1.-smoothstep(.012,.042,abs(glint-.174));
+        outgoingLight=.055*outgoingLight+vec3(.73,.88,1.)*(.018+.145*w+.18*line+.13*strip*fill+.31*grazing+.16*(1.-edge));
+        diffuseColor.a=.15+.14*w+.25*grazing+.21*(1.-edge);
+      }
+      #include <opaque_fragment>`);
+  };
+}
+
+export function createPrinterPreviewMeshCache(THREE, material = null, glass = null) {
+  if(glass)finishWindows(glass);
   if(material)finishMaterial(material);
   let lookup = new WeakMap(), disposed = false, bytes = 0, triangles = 0;
   const retained = new Set(), templates = new Map();
@@ -198,14 +260,16 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
     const color = new THREE.Color(NaN, NaN, NaN).set(input);
     if (![color.r, color.g, color.b].every(v => Number.isFinite(v) && v >= 0 && v <= 1)) throw fail('invalid color');
     const profile=part.profile;
-    if(profile && !['mini','sb','sheet','duct','grille'].includes(profile))throw fail('unsupported profile');
-    const form=profile&&profile!=='grille'?profile:shape;
+    if(profile && !['mini','sb','sheet','duct','grille','control','window','hinge','loom','feed'].includes(profile))throw fail('unsupported profile');
+    const form=['mini','sb','sheet','duct'].includes(profile)?profile:shape;
+    const wire=profile==='loom'||profile==='feed';
+    const local=wire?lead(THREE,part.sizeM,profile==='loom'?.003:.0018):null;
     if(!templates.has(form)){
       const g=contour(THREE,form);
       if(bytes+bytesOf(g)>MAX_BYTES){g.dispose();throw fail('retained geometry byte cap exceeded');}
       templates.set(form,g);bytes+=bytesOf(g);
     }
-    return {role:profile||part.proxyRole,shape:form,axis,size:[...part.sizeM],center:[...part.centerM],color};
+    return {local,role:profile||part.proxyRole,shape:form,axis,size:[...part.sizeM],center:[...part.centerM],color};
   }
 
   function geometry(parts) {
@@ -218,19 +282,22 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
     const plan = Array.from(parts, describe);
     let vertexCount = 0, indexCount = 0;
     for (const part of plan) {
-      const template = templates.get(part.shape);
+      const template = part.local??templates.get(part.shape);
       vertexCount += template.attributes.position.count;
       indexCount += template.index.count;
     }
     if (indexCount / 3 > MAX_TRIANGLES) throw fail('2500 triangle cap exceeded');
-    const addedBytes = vertexCount * (material ? 52 : 36) + indexCount * 2;
+    // Only face paint coordinates use half floats. Positions, normals and
+    // colors retain Float32 precision, and all face IDs are small integers.
+    const compact=material&&plan.some(p=>p.role==='control'||p.role==='window');
+    const addedBytes = vertexCount * (compact ? 44 : material ? 52 : 36) + indexCount * 2;
     if (bytes + addedBytes > MAX_BYTES) throw fail('retained geometry byte cap exceeded');
     const position = new Float32Array(vertexCount * 3), normal = new Float32Array(vertexCount * 3);
     const color = new Float32Array(vertexCount * 3), index = new Uint16Array(indexCount);
     const face = material ? new Float32Array(vertexCount * 4) : null;
     let vertexOffset = 0, indexOffset = 0;
     for (const part of plan) {
-      const template = templates.get(part.shape), p = template.attributes.position, n = template.attributes.normal;
+      const template = part.local??templates.get(part.shape), p = template.attributes.position, n = template.attributes.normal;
       const [sx, sy, sz] = part.size, [cx, cy, cz] = part.center;
       for (let i = 0; i < p.count; i++) {
         let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -256,6 +323,7 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
         color[j] = part.color.r; color[j + 1] = part.color.g; color[j + 2] = part.color.b;
       }
       for (const i of template.index.array) index[indexOffset++] = vertexOffset + i;
+      part.local?.dispose();
       vertexOffset += p.count;
     }
     if (!position.every(Number.isFinite) || !normal.every(Number.isFinite) || (face && !face.every(Number.isFinite))) throw fail('nonfinite GPU coordinates');
@@ -276,7 +344,8 @@ export function createPrinterPreviewMeshCache(THREE, material = null) {
     merged.setAttribute('position', new THREE.BufferAttribute(position, 3));
     merged.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
     merged.setAttribute('color', new THREE.BufferAttribute(color, 3));
-    if(face)merged.setAttribute('layoutFace',new THREE.BufferAttribute(face,4));
+    if(face)merged.setAttribute('layoutFace',compact?
+      new THREE.Float16BufferAttribute(Uint16Array.from(face,THREE.DataUtils.toHalfFloat),4):new THREE.BufferAttribute(face,4));
     merged.setIndex(new THREE.BufferAttribute(index, 1));
     merged.computeBoundingBox();
     if (!vertexCount) { merged.boundingBox.min.set(0, 0, 0); merged.boundingBox.max.set(0, 0, 0); }
