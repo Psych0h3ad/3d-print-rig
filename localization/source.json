@@ -16583,6 +16583,16 @@
       "kind": "message",
       "ja": "3D Print Rig · 3Dプリンター CAD 構成ツール",
       "en": "3D Print Rig · 3D printer CAD configurator"
+    },
+    "ui.afterburner_route_note": {
+      "kind": "message",
+      "ja": "配線とPTFEチューブの経路は標準ヘッド用です。CW1への接続は再現していません。",
+      "en": "The original cable and PTFE paths are references for the stock head. They do not show connections to CW1."
+    },
+    "ui.afterburner_routes": {
+      "kind": "message",
+      "ja": "標準ヘッドの配線とPTFE経路を重ねる",
+      "en": "Show stock cable and PTFE paths"
     }
   }
 }

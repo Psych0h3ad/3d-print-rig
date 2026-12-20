@@ -13177,6 +13177,14 @@
     "ui.gallery_page_title": {
       "source_revision": "82becc59c1b9ac52944a",
       "text": "3D Print Rig · Configurador CAD de impresoras 3D"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "Los recorridos del cable y del tubo de PTFE son del cabezal original. No muestran las conexiones al CW1."
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "Mostrar el cable y el tubo de PTFE originales"
     }
   }
 }

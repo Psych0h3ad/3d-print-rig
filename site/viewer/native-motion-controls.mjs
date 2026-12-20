@@ -1,7 +1,7 @@
 import {workspaceFrame,workspaceListen,workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {validateAxes} from './community-state.mjs?v=460b3fa78cc503ddb6e6';
-import {translate} from './i18n.mjs?v=3f887f5c3e12a5acadf4';
-export function setupNativeMotionControls({adapter,profile,camera,controls,render,scope,onPose=()=>{},getDisplay=()=>({}),setDisplay=()=>{},validateDisplay=()=>{}}){
+import {translate} from './i18n.mjs?v=75477a56376da6c095ff';
+export function setupNativeMotionControls({adapter,profile,camera,controls,render,scope,onPose=()=>{},prepareDisplay,getDisplay=()=>({}),setDisplay=()=>{},validateDisplay=()=>{}}){
  const $=id=>document.getElementById(id),zero=()=>Object.fromEntries(Object.keys(profile.axes).map(k=>[k,0])),t=s=>translate(s,document.documentElement.lang);let animation=null;
  function set(next){adapter.setAxes(next);for(const[k,v]of Object.entries(next)){$(k).value=v;$(k+'Value').textContent=v.toFixed(1)+' mm'}document.body.dataset.pose=JSON.stringify(next);onPose();render()}
  for(const[k,range]of Object.entries(profile.axes)){const input=$(k);input.min=range[0];input.max=range[1];input.step='any';input.disabled=false;input.oninput=()=>{animation=null;set({...adapter.getAxes(),[k]:Number(input.value)})}}
@@ -19,12 +19,13 @@ export function setupNativeMotionControls({adapter,profile,camera,controls,rende
   for(const k of ['position','target','up'])if(!Array.isArray(data.camera?.[k])||data.camera[k].length!==3||!data.camera[k].every(v=>Number.isFinite(v)&&Math.abs(v)<30))throw Error('Invalid camera');
   if(Math.hypot(...data.camera.up)<.5||data.camera.position.every((v,i)=>Math.abs(v-data.camera.target[i])<.001))throw Error('Invalid camera');
   if(data.display!==undefined)validateDisplay(data.display);
-  animation=null;if(data.display!==undefined)setDisplay(data.display);set(data.axes);camera.position.fromArray(data.camera.position);camera.up.fromArray(data.camera.up);controls.target.fromArray(data.camera.target);controls.update();render();
+  const commit=()=>{animation=null;if(data.display!==undefined||prepareDisplay)setDisplay(data.display);set(data.axes);camera.position.fromArray(data.camera.position);camera.up.fromArray(data.camera.up);controls.target.fromArray(data.camera.target);controls.update();render()};
+  const pending=prepareDisplay?.(data.display);return pending?pending.then(commit):commit();
  }
  if($('saveConfiguration')){
   $('saveConfiguration').disabled=$('loadConfiguration').disabled=false;
   $('saveConfiguration').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(capture(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=profile.machine_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('configurationStatus').textContent=t('構成JSONを保存しました。')};
-  $('loadConfiguration').onclick=()=>$('configurationFile').click();$('configurationFile').onchange=()=>workspaceTask(async()=>{const file=$('configurationFile').files?.[0];$('configurationFile').value='';if(!file)return;try{if(file.size>65536)throw Error('Configuration exceeds 64 KB');restore(JSON.parse(await file.text()));$('configurationStatus').textContent=t('構成JSONを復元しました。')}catch(e){$('configurationStatus').textContent=e.message}});
+  $('loadConfiguration').onclick=()=>$('configurationFile').click();$('configurationFile').onchange=()=>workspaceTask(async()=>{const file=$('configurationFile').files?.[0];$('configurationFile').value='';if(!file)return;try{if(file.size>65536)throw Error('Configuration exceeds 64 KB');await restore(JSON.parse(await file.text()));$('configurationStatus').textContent=t('構成JSONを復元しました。')}catch(e){$('configurationStatus').textContent=e.message}});
  }
  document.body.dataset.motionEnabled='true';set(zero());return {set,capture,restore};
 }

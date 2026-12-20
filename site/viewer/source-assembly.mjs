@@ -4,7 +4,7 @@ import {sourceControlBounds} from './source-control-bounds.mjs?v=fa6c992e2ca967f
 import * as THREE from './vendor-r180/three.module.js?v=c8211c69345d2e9949dc';
 import{OrbitControls}from'./vendor-r180/OrbitControls.js?v=1c5dfa7751d7ab320ac0';
 import{RoomEnvironment}from'./vendor-r180/RoomEnvironment.js?v=c20f0b4677f6128a138d';
-import{loadLanguage}from'./i18n.mjs?v=3f887f5c3e12a5acadf4';
+import{loadLanguage}from'./i18n.mjs?v=75477a56376da6c095ff';
 import{setupMachineNavigation}from'./machines.js?v=eb44b698abc0df13c612';
 import{sceneLightingState}from'./scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import{readDisplay,rememberDisplayControl}from'./display-preferences.mjs?v=8f347468def25922153c';
@@ -12,19 +12,19 @@ import{workspaceFrame,workspaceListen,workspaceTask,WorkspaceResizeObserver}from
 import{setResponsiveAspect,frameResponsiveView}from'./responsive-camera.mjs?v=149a79a654914b2af652';
 import{setupRenderExport}from'./render-export.js?v=92d6e71ee392361a4f7d';
 import{sourceLanguages,sourceText}from'./source-assembly-messages.mjs?v=806e0655578bbd01c7ed';
-import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=0b4075a6a4ae4765f42c';
+import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=94d6747313bd14b8f216';
 import{sourceReviewBounds}from'./source-assembly-runtime/receiver_guard309.mjs?v=e73d2df413e8fdcf045d';
 import{sourceMinimumContext,sourceMinimumState}from'./source-assembly-runtime/state.mjs?v=7f10c4eb159f371ed3d5';
 import{restoreCurrentAssemblyState}from'./source-assembly-runtime/restore_current_state.mjs?v=f99cb0b48f76601b38bf';
 import{releaseRoot}from'./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede';
-import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=c6d24df8ba2d3a257f06';
-import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=c8f9cecc5e353e4ccfd6';
+import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=5c0f198f10fed6f5d410';
+import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=e2a7b9c58c328296cea4';
 import{sourceXYMessage}from'./source-assembly-runtime/source_XY309.mjs?v=6041f76c50e89015bbf8';
 import{captureCamera,restoreCamera}from './source-assembly-view-state.mjs?v=fd9ad51b6102c745bc55';
 import{bindSourceConfigurationLoad,selectSourceCameraPreset}from './source-assembly-configuration-ui.mjs?v=7887eb8d33c4a7f24aef';
 import{createSourceUIText,sourceCreditNote,sourceCreditLabel}from './source-assembly-ui-text.mjs?v=386688a1fdea46d3fd85';
 import{sourceReferencePanel,sourceCreditRecords}from './source-assembly-references.mjs?v=0a283a57ad3b7af595e8';
-import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=3821b3fc6d950b40fc5c';
+import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=46becf04026d106cef9e';
 export async function mount(scope){
  await loadLanguage(document.documentElement.lang);if(scope.disposed)return;
  const $=id=>document.getElementById(id),lang=()=>document.documentElement.lang,t=k=>sourceText(k,lang()),machine=new URLSearchParams(location.search).get('machine');

@@ -1,5 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=3216e1a0f12e37ee08fe';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -12,9 +13,9 @@ import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b4
 import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=5625fdab353318b74a14';
+import {setupPublicInfo} from './public-info.js?v=9dac17dde85c6ffe826e';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=799c92138926f691d11e';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=ad4e423130c49cd0c6f5';
 export async function mount(scope){
 const $=s=>document.querySelector(s),id='fysetc_v24_250_pro',stage=$('#stage');
 setupMachineNavigation(id);setupPublicInfo({includeDownloads:false});
@@ -35,20 +36,26 @@ try{
  // The adapter owns cloned materials; color controls must use these current instances.
  for(const e of entries)e.mats=[].concat(e.mesh.material);
  box=new THREE.Box3().setFromObject(g.scene);grid.position.y=box.min.y-.002;resize();view('iso');
- const palette={};function appearance(){for(const e of entries)for(let i=0;i<e.mats.length;i++){const c=palette[appearanceRole(e.p)];if(c)e.mats[i].color.set(c);else e.mats[i].color.copy(e.originals[i])}render()}
+ const palette={};let referenceHead;function appearance(){referenceHead?.colors(palette);for(const e of entries)for(let i=0;i<e.mats.length;i++){const c=palette[appearanceRole(e.p)];if(c)e.mats[i].color.set(c);else e.mats[i].color.copy(e.originals[i])}render()}
  for(const role of ['base','accent','frame'])$('#'+role).oninput=()=>{palette[role]=$('#'+role).value;appearance()};$('#resetPalette').onclick=()=>{for(const role of Object.keys(palette))delete palette[role];appearance()};
  const enclosure=()=>{for(const e of entries)if(e.p.component==='enclosure')e.mesh.visible=$('#enclosure').checked;render()};$('#enclosure').onchange=enclosure;
  const displayKeys=['night','gridVisible','enclosure'];
- const nativeMotion=setupNativeMotionControls({adapter,profile,camera,controls:orbit,render,scope,onPose:enclosure,
-  getDisplay:()=>({...Object.fromEntries(displayKeys.map(k=>[k,$('#'+k).checked])),palette:{...palette}}),
-  validateDisplay:d=>{if(!d||displayKeys.some(k=>typeof d[k]!=='boolean')||!d.palette||Object.entries(d.palette).some(([k,v])=>!['base','accent','frame'].includes(k)||!/^#[a-f0-9]{6}$/i.test(v)))throw Error('Invalid display setting')},
-  setDisplay:d=>{for(const k of displayKeys){$('#'+k).checked=d[k];$('#'+k).dispatchEvent(new Event('change'))}for(const k of Object.keys(palette))delete palette[k];Object.assign(palette,d.palette);for(const[k,v]of Object.entries(palette))$('#'+k).value=v;appearance();enclosure()}
+ const files=Object.fromEntries(replay_asset_identity.files.map(f=>[f.name,f.decoded_sha256]));
+ files.motion=replay_asset_identity.motion_registration_sha256;
+ function syncHead(){enclosure();const {x,y,z}=adapter.getAxes();referenceHead?.update([x,y,z])}
+ referenceHead=await setupReferenceHead({machine:id,profile,records:lookup,nodes:adapter.nodes,files,scene,scope,render,
+  anchor:$('#parts'),onChange(){syncHead();appearance();render()}});
+ const nativeMotion=setupNativeMotionControls({adapter,profile,camera,controls:orbit,render,scope,onPose:syncHead,
+  prepareDisplay:d=>referenceHead.ensure(d?.configuration),
+  getDisplay:()=>({...referenceHead.state(),...Object.fromEntries(displayKeys.map(k=>[k,$('#'+k).checked])),palette:{...palette}}),
+  validateDisplay:d=>{referenceHead.validate(d?.configuration,d?.stock_routes);if(!d||displayKeys.some(k=>typeof d[k]!=='boolean')||!d.palette||Object.entries(d.palette).some(([k,v])=>!['base','accent','frame'].includes(k)||!/^#[a-f0-9]{6}$/i.test(v)))throw Error('Invalid display setting')},
+  setDisplay:d=>{referenceHead.apply(d?.configuration,d?.stock_routes);if(!d)return;for(const k of displayKeys){$('#'+k).checked=d[k];$('#'+k).dispatchEvent(new Event('change'))}for(const k of Object.keys(palette))delete palette[k];Object.assign(palette,d.palette);for(const[k,v]of Object.entries(palette))$('#'+k).value=v;appearance();enclosure()}
  });
  setupGcodePanel({container:document.querySelector('aside'),profile,adapter,scene,render,drawPath:false,coordinateNote:displacementCoordinateNote,
   getPose:()=>['x','y','z'].map(a=>adapter.getAxes()[a]),getLimits:()=>displacementGcodeSettings(profile,adapter.getAxes()).limits,
   getFirmwareSettings:()=>displacementGcodeSettings(profile,adapter.getAxes()),
-  getContext:()=>({machine:id,asset_identity:replay_asset_identity,secondary_axes:Object.fromEntries(Object.entries(adapter.getAxes()).filter(([a])=>!['x','y','z'].includes(a)))}),beforePlayback:()=>$('#motionPause').click(),
-  setPose:xyz=>nativeMotion.set({...adapter.getAxes(),...Object.fromEntries(['x','y','z'].map((a,i)=>[a,xyz[i]]))})}); $('#parts').textContent=meta.parts.length.toLocaleString()+' 部品 · 250 mm基準';$('#status').hidden=true;document.body.dataset.ready='true';document.body.dataset.parts=String(meta.parts.length);setupRenderExport({renderer,scene,camera,controls:orbit,name:id,afterRender:render});
+  getContext:()=>({machine:id,...referenceHead.state(),asset_identity:replay_asset_identity,secondary_axes:Object.fromEntries(Object.entries(adapter.getAxes()).filter(([a])=>!['x','y','z'].includes(a)))}),beforePlayback:()=>$('#motionPause').click(),
+  setPose:xyz=>nativeMotion.set({...adapter.getAxes(),...Object.fromEntries(['x','y','z'].map((a,i)=>[a,xyz[i]]))})}); $('#parts').textContent=meta.parts.length.toLocaleString()+' · 250 mm';$('#status').hidden=true;document.body.dataset.ready='true';document.body.dataset.parts=String(meta.parts.length);setupRenderExport({renderer,scene,camera,controls:orbit,name:id,afterRender:render});
 }catch(e){$('#status').textContent='読込エラー: '+e.message;document.body.dataset.error=e.message}
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);

@@ -13177,6 +13177,14 @@
     "ui.gallery_page_title": {
       "source_revision": "82becc59c1b9ac52944a",
       "text": "3D Print Rig · 3D 프린터 CAD 구성 도구"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "케이블과 PTFE 튜브의 경로는 기본 헤드용입니다. CW1 연결은 표시하지 않습니다."
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "기본 케이블 및 PTFE 경로 표시"
     }
   }
 }

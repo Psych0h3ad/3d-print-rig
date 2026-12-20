@@ -13177,6 +13177,14 @@
     "ui.gallery_page_title": {
       "source_revision": "82becc59c1b9ac52944a",
       "text": "3D Print Rig · CAD-Konfigurator für 3D-Drucker"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "Die Kabel- und PTFE-Schlauchführung bezieht sich auf den Originaldruckkopf. Die Anschlüsse am CW1 sind nicht dargestellt."
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "Originalkabel und PTFE-Schlauch einblenden"
     }
   }
 }

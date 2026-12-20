@@ -1,7 +1,7 @@
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {WorkspaceMutationObserver,workspaceListen,onWorkspaceDispose} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {supportedLanguages,languageNames,normalizeLanguage,chooseLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
-import {definitions,localeLoaders} from './locales/manifest.mjs?v=37a90911539458cb4d75';
+import {definitions,localeLoaders} from './locales/manifest.mjs?v=621e852f62a8455d8be9';
 import {createTranslator} from './translation-engine.mjs?v=ad5021536c774dab7b4d';
 export {supportedLanguages,chooseLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 

@@ -13177,6 +13177,14 @@
     "ui.gallery_page_title": {
       "source_revision": "82becc59c1b9ac52944a",
       "text": "3D Print Rig · 3D 打印机 CAD 配置工具"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "线缆和 PTFE 管的走线仅供原装打印头参考，未展示与 CW1 的连接。"
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "叠加原装线缆和 PTFE 管路径"
     }
   }
 }

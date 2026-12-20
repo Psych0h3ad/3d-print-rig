@@ -1,16 +1,6 @@
 // V2.4r2 Afterburner. Original CAD and derivative credit in modules/ab24/CREDITS.txt.
 const registration = {
-  "machine": "voron_v24_350_printed",
-  "hashes": {
-    "machine_profile.json": "41f5a89c9528683497020ebaa3f007d86bdb8a337df552b1d333c3c62916d755",
-    "assembly_manifest.json": "dfff39a5b4b6c32a3f06be08ecc19830fd7b1a31ee73fd006c0a9465f1037716"
-  },
   "binding": {
-    "origin_mm": [
-      3.0734041636559795e-05,
-      -7.000489897715573,
-      136.0094187940393
-    ],
     "axis_error_mm": 6.773602045984253e-07,
     "part_key": "v24_00069",
     "belt_width_mm": 6,
@@ -149,9 +139,7 @@ const registration = {
       "v24_00066",
       "v24_00067",
       "v24_00068"
-    ],
-    "profile": "machines/voron_v24_350_printed/machine_profile.json",
-    "meta": "machines/voron_v24_350_printed/assembly_manifest.json"
+    ]
   },
   "spec": {
     "meta": "modules/ab24/parts.json",
@@ -160,7 +148,6 @@ const registration = {
     "decoded_model_sha256": "c1c8c429ba0dba1d4607b7e7ac5e36bee2557422961761313d28717b715b7674"
   },
   "variant": {
-    "id": "installed__voron_v24_350_printed__afterburner_cw1_v6",
     "toolhead": "afterburner",
     "extruder": "cw1",
     "gantry": "machine_gantry",
@@ -171,42 +158,11 @@ const registration = {
     "board": "none",
     "cooling": "ab_4020",
     "belt_width_mm": 6,
-    "xy_motors": 2,
     "modules": [],
     "base_asset": "afterburner_cw1",
     "notes": [
       "Afterburner · Clockwork 1 · E3D V6. Visual reference only. The belt grips and M3 screw holes have mesh intersections. Physical fit and travel are unverified."
     ],
-    "fit": {
-      "nozzle_mm": [
-        2.8409815409968786e-05,
-        -36.00048289598678,
-        87.00867617957483
-      ],
-      "bed_reference_drop_mm": 0
-    },
-    "machine_head": {
-      "base": "afterburner_cw1",
-      "translation": [
-        4.633970375378382e-05,
-        -7.1009700041031465,
-        136.0094195124881
-      ],
-      "translation_delta_mm": [
-        1.560566211722403e-05,
-        -0.10048010638757354,
-        7.184488026723557e-07
-      ],
-      "hidden": [],
-      "modules": [],
-      "nozzle_mm": [
-        2.8409815409968786e-05,
-        -36.00048289598678,
-        87.00867617957483
-      ],
-      "source_variant": "afterburner_cw1_v6",
-      "source_gantry": "machine_gantry"
-    },
     "registration_source": "voron_afterburner_cw1"
   },
   "options": {
@@ -235,40 +191,276 @@ const registration = {
     "label": "Voron Design · V2.4r2 Afterburner · GPL-3.0",
     "url": "https://github.com/VoronDesign/Voron-2/tree/33bc46f7a78c46af624c9329fa74a04eb8bc79f8"
   },
-  "transport": {
-    "path": "modules/ab24/Afterburner-CW1.glb.gz",
-    "bytes": 7250020,
-    "sha256": "ddefb504f27c09fb4c706f2b8d2c760854a63edd48d50e4d3bcd789a18e7818c",
-    "decoded_bytes": 13321484,
-    "url": "https://github.com/Psych0h3ad/3d-print-rig/releases/download/viewer-afterburner-cw1-v1/Afterburner-CW1.glb.gz"
+  "nozzleRelative": [
+    -1.7929888343815037e-05,
+    -28.89951289188363,
+    -49.000743332913274
+  ]
+};
+
+// Receiver, measured landing plane and exact delivered input pins for each supported host.
+const hosts = {
+  "fysetc_v24_250_pro": {
+    "size": 250,
+    "kind": "kit",
+    "origin": [
+      127.0000385567073,
+      159.99951010225902,
+      77.7000001372822
+    ],
+    "translation": [
+      127.00005416236941,
+      159.89902430737857,
+      77.700000855731
+    ],
+    "profile": "839883aa01513e02b1caedfc72e7ee3c1f1c85c77520e614004b8464afdd3cf1",
+    "manifest": "a7789b3ff5c999da085610156379efa3c18f3a087a9f18e74a2aa9ad0bbff782",
+    "model": "4ee4c9612380f007a9c5f107d1d7a2f59e2d89bc7ebabe802bf272eb7c53faff",
+    "motion": "5238d8bac77d47b00a069de660d586f724a8115d9ab03dd60ea01a2fe87e43fb"
+  },
+  "siboor_v24_350": {
+    "size": 350,
+    "kind": "siboor",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.1009700041031465,
+      136.0094195124881
+    ],
+    "profile": "ddc328b4a53fa53f4cee85fd533ac47eb8441b92b08873c261ad7212f5b9f4ae",
+    "manifest": "25be4131a6198d7ec2f42bffc367fd136dc465f51e9ca814f821a282b02b67aa",
+    "model": "679d362a57c5512213f19c5a4c2eef6b38719dbd5ce0a0a0e395dfd32e7e1bf2"
+  },
+  "voron_v24_1000_custom": {
+    "size": 1000,
+    "kind": "custom",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.100970469764434,
+      136.0094195124881
+    ],
+    "profile": "76040fee984f76b2004e8d1349dc58fbea3325e585db704288137bcc1bcd3dc3",
+    "manifest": "82c421891fed42099df90386d03b05e3afae6aa8c4af3d49354050d82375e567",
+    "model": "aacca629d947491958eab426727f9b5653c3aa00bd8fa2b5ab53c5b4c9c1a6cd"
+  },
+  "voron_v24_250_ldo_cnc": {
+    "size": 250,
+    "kind": "ldo_cnc_awd",
+    "origin": [
+      3.0734041664981504e-05,
+      -7.000489897715573,
+      136.00941879403933
+    ],
+    "translation": [
+      4.633970378220553e-05,
+      -7.1009700041031465,
+      136.00941951248814
+    ],
+    "profile": "e26d865bc6f5862f33dd8c938bd40abe397f6e000dc8403b6991667882a9af8c",
+    "manifest": "c3554b251bb2b6dd9f8eb11c1d2398d0eda55687bf1d5c47259d89a47c2cd229",
+    "model": "7eb406d1350e3da483c8e1beade769b9571abe977c92e4b67ad4fae000c81065"
+  },
+  "voron_v24_250_printed": {
+    "size": 250,
+    "kind": "printed",
+    "origin": [
+      3.0734041664981504e-05,
+      -7.000489897715573,
+      136.00941879403933
+    ],
+    "translation": [
+      4.633970378220553e-05,
+      -7.1009700041031465,
+      136.00941951248814
+    ],
+    "profile": "16c3a36dea81bae86155d3ec9520e0d3e8cbf5792a85961e838195bb2c044ee5",
+    "manifest": "b6c591e56f2c637e86ad0fd54e7a6e2235119a13156e7ae69144b26b84104279",
+    "model": "c94f64fbf04fc48a2b1f5d474dc6c4f70f4d946d9cea2edddcd430be8ca7aebe"
+  },
+  "voron_v24_300_ldo_cnc": {
+    "size": 300,
+    "kind": "ldo_cnc_awd",
+    "origin": [
+      3.0734041664981504e-05,
+      -7.000489897715573,
+      136.00941879403933
+    ],
+    "translation": [
+      4.633970378220553e-05,
+      -7.1009700041031465,
+      136.00941951248814
+    ],
+    "profile": "d52229f602d906f52fe9109bdb6c31a0d23bb9f86970869dcf77d65b59545b3d",
+    "manifest": "b0d72b1f8d8a180a8fe0007194fd12340099d4f678022d204f7a2ff7f80a0eb2",
+    "model": "451074148753e60129c619d915efa64c305b5a3397b0d9f822d713273702425c"
+  },
+  "voron_v24_300_printed": {
+    "size": 300,
+    "kind": "printed",
+    "origin": [
+      3.0734041664981504e-05,
+      -7.000489897715573,
+      136.00941879403933
+    ],
+    "translation": [
+      4.633970378220553e-05,
+      -7.1009700041031465,
+      136.00941951248814
+    ],
+    "profile": "fcfc04264da6ad47d4d95cf5ac3af91c527a63e7eda37d16260a4e50dcff6241",
+    "manifest": "269cb96ccb68d2a15dd8406509afcd4ce43d19b2cbdf2907ac73ed17ce4e2d69",
+    "model": "6f16caedf58dd81149955d5c215aba46cea386bc3ded88bc18bd73722a8d2f5a"
+  },
+  "voron_v24_350_half_z": {
+    "size": 350,
+    "kind": "custom",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.100970469764434,
+      136.0094195124881
+    ],
+    "profile": "a3bf4bf1e78ac47a193b2c9edaa211443d6a068d77a095699a00e12645dd0df3",
+    "manifest": "2f5d780359c2c7cd6934f2196ad089e155edd48a22a7cbe84b0a6b154aec4924",
+    "model": "b6622e56f991fdf68b58ea8c2b51c157fc48eb5f3e01b05e953ed7e2ab3df298"
+  },
+  "voron_v24_350_ldo_cnc": {
+    "size": 350,
+    "kind": "ldo_cnc_awd",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.1009700041031465,
+      136.0094195124881
+    ],
+    "profile": "5724e420cd995003f50bc74a416560b5cf880e8a678436f9c1809ed45c5f369a",
+    "manifest": "95ee1b913749edc996b6707fbdbfae47dafa716f3aed2402bf03703e9cf2c170",
+    "model": "bd520951b97f06a98049ac29b4ba39d52ad0d6cfd491b2b621002bf612540ba6"
+  },
+  "voron_v24_350_printed": {
+    "size": 350,
+    "kind": "printed",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.1009700041031465,
+      136.0094195124881
+    ],
+    "profile": "41f5a89c9528683497020ebaa3f007d86bdb8a337df552b1d333c3c62916d755",
+    "manifest": "dfff39a5b4b6c32a3f06be08ecc19830fd7b1a31ee73fd006c0a9465f1037716",
+    "model": "255ba847abf4f7d862d6e5aaac3f284a860eedac08e5bac32534d75ef42f361f"
+  },
+  "voron_v24_500_custom": {
+    "size": 500,
+    "kind": "custom",
+    "origin": [
+      3.0734041636559795e-05,
+      -7.000489897715573,
+      136.0094187940393
+    ],
+    "translation": [
+      4.633970375378382e-05,
+      -7.100970469764434,
+      136.0094195124881
+    ],
+    "profile": "41adfbb85f3fbc51f3e2a2ff92d5017a5307cfd6281f2ee027124f41c4dca89c",
+    "manifest": "5be4c147a45550001e7c1ecd8c0ade137df74a87b275a6c9eea26b1e0a493dd1",
+    "model": "5696e6097763134ee47e6453b023245a237f9272f6eddac76e554fd79655f632"
   }
 };
 
-export const afterburnerHost = registration.machine;
-export const afterburnerId = registration.variant.id;
+export const afterburnerHosts=Object.freeze(Object.keys(hosts));
+export const afterburnerId=machine=>'installed__'+machine+'__afterburner_cw1_v6';
+export const isReferenceHost=machine=>Object.hasOwn(hosts,machine)&&['custom','kit'].includes(hosts[machine].kind);
 
-// The source carriage lands on the retained MGN12 block. Never reuse this
-// transform for a different host, belt width, carriage or manufactured frame.
-export function registerAfterburner(catalog, profile, binding, hashes, nodes) {
- const r = registration;
- if (catalog.machine_id !== r.machine) return catalog;
- if (profile.size_mm !== 350 || profile.structure !== 'printed' || profile.xy_belt_width_mm !== 6 ||
-     !Object.entries(r.hashes).every(([name,hash])=>hashes?.[name]===hash) ||
-     !Object.entries(r.binding).every(([k,v])=>JSON.stringify(binding?.[k])===JSON.stringify(v)) ||
-     ![binding.part_key,...binding.stock_head_keys,...binding.stock_carriage_keys].every(k=>nodes.has(k))) {
-  throw Error('Afterburner host identity mismatch');
- }
- if (catalog.variants.some(v=>v.id===r.variant.id) || catalog.assets[r.variant.base_asset])
-  throw Error('Duplicate Afterburner registration');
- const result = {...catalog, assets:{...catalog.assets,[r.variant.base_asset]:{...r.spec}},
-  variants:[...catalog.variants,structuredClone(r.variant)],sources:[...(catalog.sources||[]),{...r.source}]};
- for (const [key,[id,label]] of Object.entries(r.options)) {
+function placement(machine) {
+ const host=hosts[machine],translation=[...host.translation];
+ const nozzle_mm=translation.map((x,i)=>x+registration.nozzleRelative[i]);
+ const variant=structuredClone(registration.variant);
+ return {...variant,id:afterburnerId(machine),xy_motors:host.kind==='ldo_cnc_awd'?4:2,
+  fit:{nozzle_mm:[...nozzle_mm],bed_reference_drop_mm:0},
+  machine_head:{base:variant.base_asset,translation,translation_delta_mm:translation.map((x,i)=>x-host.origin[i]),
+   hidden:[],modules:[],nozzle_mm,source_variant:'afterburner_cw1_v6',source_gantry:'machine_gantry'}};
+}
+
+function validateInputs(host,hashes){
+ if(hashes?.['machine_profile.json']!==host.profile || hashes?.['assembly_manifest.json']!==host.manifest ||
+    hashes?.['model.glb']!==host.model)throw Error('Afterburner host identity mismatch');
+}
+function withHead(catalog) {
+ const v=placement(catalog.machine_id);
+ if(catalog.variants.some(row=>row.id===v.id)||catalog.assets[v.base_asset])throw Error('Duplicate Afterburner registration');
+ const result={...catalog,assets:{...catalog.assets,[v.base_asset]:{...registration.spec}},
+  variants:[...catalog.variants,v],sources:[...(catalog.sources||[]),{...registration.source}]};
+ for (const [key,[id,label]] of Object.entries(registration.options)) {
   if (!result[key].some(o=>o.id===id)) result[key]=[...result[key],{id,label}];
  }
  return result;
 }
 
-export function showAfterburnerReference(active, notice) {
+export function registerAfterburner(catalog,profile,binding,hashes,nodes) {
+ const machine=catalog.machine_id;
+ if(!Object.hasOwn(hosts,machine)||isReferenceHost(machine))return catalog;
+ const host=hosts[machine],siboor=host.kind==='siboor';
+ validateInputs(host,hashes);
+ const expected={...registration.binding,origin_mm:host.origin,
+  profile:'machines/'+machine+'/machine_profile.json',meta:'machines/'+machine+'/assembly_manifest.json'};
+ if(siboor)delete expected.stock_probe_keys;
+ if(profile.machine_id!==machine||profile.xy_belt_width_mm!==6||
+    (siboor?profile.build_surface_mm?.[0]!==350:profile.size_mm!==host.size||profile.structure!==host.kind)||
+    (host.kind==='ldo_cnc_awd'?profile.cnc?.xy_drive_count!==4:!!profile.cnc)||
+    !Object.entries(expected).every(([k,v])=>JSON.stringify(binding?.[k])===JSON.stringify(v))||
+    ![...expected.stock_head_keys,...expected.stock_carriage_keys].every(k=>nodes.has(k)))
+   throw Error('Afterburner host binding mismatch');
+ return withHead(catalog);
+}
+
+// The standalone custom and FYSETC viewers do not run the main head builder.
+export function referenceCatalog(machine,hashes){
+ if(!isReferenceHost(machine))throw Error('Unknown Afterburner reference host');
+ const host=hosts[machine];
+ validateInputs(host,hashes);
+ if(host.kind==='kit'&&hashes.motion!==host.motion)throw Error('Unexpected FYSETC motion registration');
+ return withHead({machine_id:machine,assets:{},variants:[],gantries:[],dimensions:['toolhead','extruder','hotend','carriage','probe','cooling','mount','board'],
+  toolheads:[],extruders:[],carriages:[],probes:[],cooling_options:[],hotends:[{id:'v6',label:'E3D V6'}],mounts:[{id:'fixed',label:'Fixed'}],boards:[{id:'none',label:'None'}]});
+}
+export function referenceParts(machine,records,nodes){
+ if(!isReferenceHost(machine))throw Error('Unknown Afterburner reference host');
+ const kit=hosts[machine].kind==='kit';
+ // FYSETC replaces its own TAP, LEDs, extruder, cable fitting and hotend.
+ // The nine MGN12 parts stay on the machine. Belts and external routes are independent.
+ const key=n=>machine+'_'+n;
+ const replace=kit?[84,86,...Array.from({length:139},(_,i)=>88+i)].map(key):registration.binding.stock_head_keys;
+ const keep=kit?Array.from({length:9},(_,i)=>key(353+i)):registration.binding.stock_carriage_keys;
+ const group=kit?'head':'V24_Toolhead';
+ if([...records.values()].filter(p=>p.group===group).length!==replace.length+keep.length||
+    ![...replace,...keep].every(k=>nodes.has(k)&&records.get(k)?.group===group&&(kit||records.get(k).motion==='xyz')))
+  throw Error('Unexpected stock assembly');
+ return {replace:[...replace],keep:[...keep]};
+}
+
+export function showAfterburnerReference(active, notice, anchor=document.querySelector('#configStatus')) {
  const existing=document.querySelector('#afterburnerPreview');
  if (!active) { existing?.remove();return; }
  if (existing) return;
@@ -279,7 +471,7 @@ export function showAfterburnerReference(active, notice) {
  text.dataset.i18nId='ui.afterburner_preview';
  text.textContent=notice;
  const link=document.createElement('a');
- link.href='../modules/ab24/Afterburner.html?analytics=off';
+ link.href='../modules/ab24/Afterburner.html?analytics=off&lang='+encodeURIComponent(document.documentElement.lang||'en');
  link.className='workbench-link';
  link.target='_blank';
  link.rel='noopener';
@@ -289,5 +481,5 @@ export function showAfterburnerReference(active, notice) {
  const style=document.createElement('style');
  style.textContent='#openDownloads,#machineStepDownloads,#buildSurfaceStep,#toolheadLink{display:none!important}';
  panel.append(text,link,style);
- document.querySelector('#configStatus').after(panel);
+ anchor.after(panel);
 }

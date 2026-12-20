@@ -8,6 +8,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const arg=process.argv.indexOf('--source'),source=arg<0?root:path.resolve(process.argv[arg+1]);
 const viewer=path.join(source,'site/viewer');
 const THREE=await import(pathToFileURL(path.join(root,'site/viewer/vendor/three.module.js')));
+const {afterburnerHosts}=await import(pathToFileURL(path.join(viewer,'afterburner-cw1.mjs')));
 const text=name=>fs.readFileSync(path.join(viewer,name),'utf8');
 function production(text,name,dependencies){
  const start=text.indexOf('export async function '+name);assert(start>=0,name);
@@ -27,7 +28,7 @@ function fixture({initialFailure=true,allowInitialFailure=true}={}){
  const rig={rig:group,gantry:{setFlexibleVisible(){}},install:async()=>{if(fail)throw Error('controlled source fetch failure')},setDelta:p=>group.position.set(p[0]/1000,p[2]/1000,-p[1]/1000),setPalette(){},get active(){return current}};
  const visibility={install(){},update(){}},location={search:'',href:'http://localhost/viewer/v24-reference.html'};
  const setup=production(text('machine-heads.js'),'setupV24MachineHeads',{
-  THREE,document,location,workspaceTask:f=>f(),loadMachineHeadCatalog:async()=>({heads:{},registry:{machines:{test:{stock_head_keys:[]}}},bank:{}}),v24HeadCatalog:()=>catalog,loadMonolithMachines:async c=>c,createMachineHeads:()=>rig,stockGantryVisibility:()=>visibility,ensureMachineHeadControls:()=>new Element(),stockProbeFit:()=>null,v24NativeDriveMetadata:()=>null,
+  afterburnerHosts,THREE,document,location,workspaceTask:f=>f(),loadMachineHeadCatalog:async()=>({heads:{},registry:{machines:{test:{stock_head_keys:[]}}},bank:{}}),v24HeadCatalog:()=>catalog,loadMonolithMachines:async c=>c,createMachineHeads:()=>rig,stockGantryVisibility:()=>visibility,ensureMachineHeadControls:()=>new Element(),stockProbeFit:()=>null,v24NativeDriveMetadata:()=>null,
   setupChangerBank:()=>({install:rig.install,bind:async c=>c,options:{onSettled:()=>bankSettled++}}),
   setupConfigurations:async(_catalog,install,options)=>{
    configuration={get current(){return current},retry:async()=>{try{await install(variant);current=variant;return true}catch{current=null;return false}finally{options.onSettled?.(current)}}};await configuration.retry();return configuration;

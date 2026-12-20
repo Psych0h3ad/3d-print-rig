@@ -1,4 +1,4 @@
-import {formatMessage} from './i18n.mjs?v=3f887f5c3e12a5acadf4';
+import {formatMessage} from './i18n.mjs?v=75477a56376da6c095ff';
 
 /** Mount the catalog assembly, independently of selected viewer Mods. */
 export function mountAssemblyDownload(container, machineId, catalog, {baseUrl = document.baseURI, noticeId = container.dataset?.assemblyDownloadNoticeId} = {}) {

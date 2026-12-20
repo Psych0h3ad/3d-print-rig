@@ -1,5 +1,5 @@
-import {registerAfterburner,afterburnerHost} from '../site/viewer/afterburner-cw1.mjs';
-import {augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE} from '../site/viewer/trinity-alpha-host-extensions.mjs';
+import {registerAfterburner,afterburnerHosts,isReferenceHost,referenceCatalog} from '../site/viewer/afterburner-cw1.mjs';
+import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE} from '../site/viewer/trinity-alpha-host-extensions.mjs';
 import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE,assertSiboorIndexInput} from '../site/viewer/trinity-alpha-siboor-r2.mjs';
 import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from '../site/viewer/trinity-alpha-installation.mjs';
 // The support index uses the same exported catalogs and composition functions
@@ -73,12 +73,29 @@ export function buildSupport(root){
    else throw Error('Unclassified registered printer '+m.id);
    let frame=withInternalSpool(mods.machines[m.id],internalSpool,m.id);if(frame){frame=mergeRequestedMods({...frame,assets:mods.assets},requestedMods,m.id);catalog.accessories=[...(catalog.accessories||[]),...frame.accessories.filter(a=>!catalog.accessories?.some(b=>a.id===b.id))];}
    catalog=withMonolithMachines(catalog,heads,registry,gantries,mounts);
-   if(m.id===afterburnerHost){
+   if(afterburnerHosts.includes(m.id)){
     const dir='machines/'+m.id+'/',profile=read(dir+'machine_profile.json'),manifest=read(dir+'assembly_manifest.json');
     const hashes=Object.fromEntries(['machine_profile.json','assembly_manifest.json'].map(k=>[k,input_sha256[dir+k]]));
+    hashes['model.glb']=alphaNativeHostModelOptions(m.id).verifySha256;
     catalog=registerAfterburner(catalog,profile,registry.machines[m.id],hashes,new Set(manifest.parts.map(r=>r.key)));
    }
    target.status='supported';compact(target,catalog);
+  }else if(isReferenceHost(m.id)){
+   const files={};
+   if(m.id==='fysetc_v24_250_pro'){
+    for(const name of ['machine_profile.json','assembly_manifest.json']){
+     const input='machines/'+m.id+'/'+name;
+     read(input);files[name]=input_sha256[input];
+    }
+    const rig=read('viewer/motion-profiles/'+m.id+'.json');
+    files['model.glb']=rig.model_sha256;
+    const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+    files.motion=createHash('sha256').update(JSON.stringify(canonical(rig))).digest('hex');
+   }else{
+    const row=read('CUSTOM_VORON_ASSETS.json').machines.find(r=>r.id===m.id);
+    for(const [name,f] of Object.entries(row.files))files[name]=f.decoded_sha256||f.sha256;
+   }
+   catalog=referenceCatalog(m.id,files);target.status='supported';compact(target,catalog);
   }else if(v0.machines[m.id]){
    target.status='supported';target.kind='v0';catalog=enumerateV0(v0.machines[m.id]);compact(target,catalog);
    details.get(target.file).mods=library.items.filter(i=>i.id.startsWith('v0mod_')).map(item=>({id:item.id,label:item.label,options:v0.machines[m.id].options.filter(o=>o.attachments.some(a=>a.module===item.module||a.module===item.id)).map(o=>({id:o.id,slot:o.slot,label:o.label,requires:o.requires||{},conflicts:o.conflicts||{}}))}));
@@ -94,7 +111,7 @@ export function buildSupport(root){
  const index={schema:1,scope:'Viewer registration only. Counts exclude independent accessories, dock-bank selections, colors and motion. Not physical compatibility certification.',model_bundle:read('ASSET_BUNDLE.json'),targets,head_families:heads.toolheads.map(h=>({id:h.id,label:h.label,configuration:heads.variants.find(v=>v.toolhead===h.id)?.id})),input_sha256};
  // This installation has its own viewer and is absent from the shared head catalog.
  const previewHosts=targets.filter(t=>t.heads?.includes('afterburner'));
- if(previewHosts.length!==1||previewHosts[0].id!==afterburnerHost||index.head_families.some(h=>h.id==='afterburner'))
+ if(previewHosts.length!==afterburnerHosts.length||afterburnerHosts.some(id=>!previewHosts.some(t=>t.id===id))||index.head_families.some(h=>h.id==='afterburner'))
   throw Error('Unexpected Afterburner coverage');
  index.head_families.push({id:'afterburner',label:'Afterburner · CW1 · E3D V6 (3D preview)'});
  return {index,details};

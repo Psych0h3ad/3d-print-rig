@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {validateChunkManifest} from './chunk_loader.mjs?v=e108d5c59a57af879bc6';
-import {fetchPinned,createChunkProgress} from './loading.mjs?v=c6d24df8ba2d3a257f06';
+import {validateChunkManifest} from './chunk_loader.mjs?v=322a7561a97bf1fce4aa';
+import {fetchPinned,createChunkProgress} from './loading.mjs?v=5c0f198f10fed6f5d410';
 import {fetchExactChunk} from './exact_gzip_transport.mjs?v=e2841a828f7106242706';
 import {releaseRoot} from './resources.mjs?v=53e0f29aff2fcb720ede';
 
