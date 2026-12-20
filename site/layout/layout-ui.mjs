@@ -45,6 +45,7 @@ const PATHS = {
   dryer: 'M6 3h12l2 4v13H4V7Zm-2 13h16M10 18h4M4 7h16',
   printer: 'M5 3h14v18H5ZM5 7h14M8 17h8M12 7v6m-2 0h4l-2 3Z',
   plus: 'M12 5v14M5 12h14',
+  array: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
   duplicate: 'M8 8h13v13H8ZM4 16H3V3h13v1',
   paste: 'M9 4h6v4H9ZM9 6H5v15h14V6h-4M8 12h8M8 16h8',
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
@@ -537,7 +538,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     addGear(dryer,label);
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))addGear(byMachine.get(VAULT_SOLO_MACHINE_ID),'layout.bqdry.addSoloContainer');
-  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO'],['voron','VORON']]){
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO'],['axiloop','AXILOOP'],['voron','VORON']]){
     const options=machines.filter(m=>family==='voron'?m.id.startsWith('voron_'):m.family===family);
     if(!options.length)continue;
     if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
@@ -603,7 +604,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const accessory=isEquipment(m);
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
-      const alias=m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
       const text=[label,m.id,alias].join(' '),hit=includes(text)&&visible(accessory?'gear':'printers');
       const item=results.get(m.id);
       if(item){
@@ -764,7 +765,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo','axiloop'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -1189,6 +1190,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(!e){roomSummary();return;}
     if(group){buildGroupEditor(e);return;}
     editor.append(el('p','layout-editor-subtitle',title(e)));
+    const host=e.attachment&&state.furniture.find(f=>f.id===e.attachment.parentId);
+    if(!getVaultSoloSlot(host?.modelId,e.attachment?.surfaceId)&&host?.type!=='popstation_mini')
+      editor.append(arrayButton(e));
     if(roots().length>1&&roots().some(o=>o.id===e.id))
       editor.append(button('layout.align.tools',()=>setPickedRootIds([e.id]),'alignxmin'));
     arrangeOnBoard(e);
@@ -1289,7 +1293,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       else if(m?.boxBase||m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
         editor.append(copy(el('p','layout-help'),m.id==='qidi-box'||m.boxBase?'layout.qidi.boxNotice':'layout.qidi.coolerNotice'));
       else if(m?.id==='bambu-e1')editor.append(copy(el('p','layout-help'),'layout.e1.notice'));
-      else if(['flashforge','elegoo'].includes(m?.family))
+      else if(['flashforge','elegoo','axiloop'].includes(m?.family))
         editor.append(copy(el('p','layout-help'),m.variant==='ad5x'||m.variant==='centauri-carbon'?'layout.sideFeedEstimate':'layout.sideFeed'));
       else if(['bambu','qidi','creality'].includes(m?.family))editor.append(copy(el('p','layout-help'),'layout.bambu.notice'));
       else if(isAccessory(e)){
@@ -1385,10 +1389,13 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(detach){remove.disabled=true;listen(detach,'change',()=>{remove.disabled=status.busy||!detach.checked;});remove.dataset.requiresDetach='true';}
     bottom.append(remove);editor.append(bottom);
   }
+  function arrayButton(e){
+    return button('layout.array.title',()=>emit({type:'array',id:e.id,title:isGroup(e)?selected().name:title(e)}),'array');
+  }
   function buildGroupEditor(group) {
     const identity=el('div','layout-unit-identity layout-group-heading');identity.id='layout-selected-unit';identity.setAttribute('role','group');identity.setAttribute('aria-label',unitTitle(group));identity.title=unitTitle(group);
     const label=el('label','layout-field layout-group-name-field');label.append(copy(el('span','layout-sr-only'),'layout.group.name'));
-    const name=el('input');name.type='text';name.required=true;name.maxLength=80;name.id='layout-group-edit-name';label.append(name);identity.append(unitBadge(group),label);editor.append(identity);
+    const name=el('input');name.type='text';name.required=true;name.maxLength=80;name.id='layout-group-edit-name';label.append(name);identity.append(unitBadge(group),label);editor.append(identity,arrayButton(group));
     let submittedName=null;
     listen(name,'input',()=>{name._dirty=true;submittedName=null;name.removeAttribute('aria-invalid');});
     const commitName=()=>{

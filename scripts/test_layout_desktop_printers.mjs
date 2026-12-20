@@ -19,6 +19,7 @@ const expected={
   'k2-se':[355,355,482],'k2-se-4c':[355,355,715],'k3-4':[600,482,536],k3:[420,482,536],cfs:[379,314,276],
   ad5x:[462,402,542],'creator-5':[520,443,710],'creator-5-pro':[520,425,722],
   'centauri-carbon':[496,442,490],'centauri-carbon-2-combo':[500,480,743],
+  mc8:[635,635,868],'mc8-pro':[635,647,871],
 };
 assert.deepEqual(DESKTOP_PRINTERS.filter(m=>!m.boxBase).map(m=>m.variant),Object.keys(expected));
 const rows=DESKTOP_PRINTERS.map(m=>({...m,widthMm:m.dimensionsMm.width,
@@ -35,7 +36,8 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   assert.deepEqual([...chooser.options].map(o=>o.value),rows.filter(m=>!m.boxBase&&m.family===row.family).map(m=>m.id));
   assert.equal(row.id,row.family+'-'+row.variant);
   const flash=['ad5x','creator-5','creator-5-pro'].includes(row.variant),elegoo=row.variant.startsWith('centauri-');
-  assert.equal(row.family,flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')||row.variant==='cfs'?'creality':'qidi');
+  const axiloop=['mc8','mc8-pro'].includes(row.variant);
+  assert.equal(row.family,axiloop?'axiloop':flash?'flashforge':elegoo?'elegoo':row.variant.startsWith('k')||row.variant==='cfs'?'creality':'qidi');
   const [width,depth,height]=expected[row.variant];
   assert.deepEqual(row.dimensionsMm,{width,depth,height});
   assert.equal(new URL(row.sourceURL).protocol,'https:');
@@ -45,7 +47,7 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   const spec={...actions.at(-1),id:'sample',parentId:'desk',surfaceId:'top',xMm:0,zMm:0,yawDeg:90,snapMm:0};
   const result=proposePlacement(state,spec,rows);
   assert(result.valid,JSON.stringify(result.issues));
-  const baseWidth=row.variant==='k3-4'?420:width;
+  const baseWidth=axiloop?466:row.variant==='k3-4'?420:width;
   assert(!proposePlacement(state,{...spec,zMm:301-baseWidth/2},rows).valid,'1 mm overhang');
   assert(!proposePlacement(result.state,{...spec,id:'clone',xMm:depth-1},rows).valid,'1 mm overlap');
   const saved=serializeLayout(result.state,rows);
@@ -62,7 +64,7 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   assert.equal(model.source.manufacturerCAD,false);
   assert.equal(model.source.category,row.category);
   const {frontPane,toolCenter,panelCenter,rollCenter}=model.root.userData;
-  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se')&&!['ad5x','creator-5'].includes(row.variant));
+  assert.equal(!!frontPane,row.category==='printer'&&!row.variant.startsWith('k2-se')&&!['ad5x','creator-5','mc8'].includes(row.variant));
   assert.equal(!!toolCenter,row.category==='printer');
   assert.equal(!!panelCenter,row.category==='printer');
   assert.equal(!!rollCenter,row.category==='filament-system');
@@ -136,6 +138,32 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
       assert(Math.abs(sign*side.x-(width/2-(plus?2.6:1.6)))<.001,row.id+' panel inset');
     }
     assert(Math.abs(surface('Glazing',[0,height/2,depth/2+20],[0,0,-1]).z-front+1.5)<.001,'Door reveal');
+  }
+  if(axiloop){
+    const enclosed=row.variant==='mc8-pro',body=enclosed?595:553;
+    assert.deepEqual(row.supportFootprintMm,[[-233,depth/2-body],[233,depth/2-body],[233,depth/2],[-233,depth/2]]);
+    // At 90 degrees the support test above uses the housing. At zero, the
+    // rear connections must clear the wall even when the housing fits.
+    const aligned={...spec,yawDeg:0,zMm:300-depth/2};
+    assert(proposePlacement(state,aligned,rows).valid);
+    assert(!proposePlacement(state,{...aligned,zMm:aligned.zMm+1},rows).valid);
+    assert(!proposePlacement(state,{...aligned,zMm:aligned.zMm+body-601},rows).valid);
+    for(const sign of [-1,1])for(const y of [112,430])for(const z of [depth/2-130,depth/2-390]){
+      const spindle=surface('Hardware',[sign*360,y+.7,z],[-sign,0,0]);
+      assert(Math.abs(sign*spindle.x-317.5)<.001,row.id+' spindle');
+      const rim=surface('Housing',[sign*360,y+66,z+34],[-sign,0,0]);
+      assert(Math.abs(sign*rim.x-308)<.001,row.id+' flange');
+    }
+    const crown=enclosed?832:868,tail=enclosed?depth/2-body-27:-depth/2+4;
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*42,z=i===2?depth/2-152:depth/2-body+83;
+      const crest=surface('Housing',[x,900,(z+tail)/2],[0,-1,0]);
+      assert(Math.abs(crest.y-crown)<.001,row.id+' tube '+i);
+      const nozzle=surface('Hardware',[x+.3,200,z+.3],[0,1,0]);
+      assert(Math.abs(nozzle.y-372)<.001,row.id+' tool '+i);
+    }
+    if(enclosed)assert(Math.abs(surface('Glazing',[0,900,11],[0,-1,0]).y-871)<.001);
+    else assert(!model.root.getObjectByName('Glazing'));
   }
   if(flash||elegoo){
     const cc1=row.variant==='centauri-carbon',ad=row.variant==='ad5x';
@@ -301,7 +329,8 @@ for(const row of DESKTOP_PRINTERS.filter(m=>!m.boxBase)){
   }
   if(frontPane){
     const v=new THREE.Vector3(...frontPane.pivot);
-    const origin=new THREE.Vector3(0,height*.0005,1);
+    // The MC8 Pro canopy starts above the door. Sample the door centre.
+    const origin=new THREE.Vector3(0,row.variant==='mc8-pro'?.233:height*.0005,1);
     const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1)).intersectObject(model.root.getObjectByName('Glazing'));
     assert(hits.length&&hits[0].point.z>v.z&&hits[0].point.z<v.z+.002,row.id);
   }
