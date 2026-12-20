@@ -49,6 +49,10 @@ def checked_external(name, row, delivery, mapping=None):
 
 def verify(site, mapping=None):
     site = Path(site)
+    from catalog_transport import PINS, read_packed
+    packed = any((site/(name+'.gz')).is_file() for name in PINS)
+    if packed:
+        read_packed(site)
     required = {}
     required_models = set()
     class PageReferences(HTMLParser):
@@ -76,7 +80,7 @@ def verify(site, mapping=None):
         if (site / 'viewer' / consumer).is_file(): required.setdefault(name, []).append('viewer/' + consumer)
     if (site / 'viewer/lighting.js').is_file(): required_models.add('Disco_on_a_Stick_XXL_350.glb')
     failures = [{'path': name, 'consumers': consumers, 'kind': 'missing required catalog'}
-                for name, consumers in required.items() if not (site / name).is_file()]
+                for name, consumers in required.items() if not (site / name).is_file() and not (packed and name in PINS)]
     delivery = read_delivery(site)
     seen = set()
     external = set()
@@ -89,8 +93,12 @@ def verify(site, mapping=None):
         else: failures.append({'kind':'missing required default model','path':relative})
     for name in CATALOGS:
         file = site / name
-        if not file.is_file(): continue
-        obj = json.loads(file.read_bytes())
+        if packed and name in PINS:
+            obj = json.loads(gzip.decompress((site/(name+'.gz')).read_bytes()))
+        elif file.is_file():
+            obj = json.loads(file.read_bytes())
+        else:
+            continue
         for field in ['assets', 'base_assets']:
             for identifier, asset in obj.get(field, {}).items():
                 if not isinstance(asset, dict) or asset.get('external') or asset.get('base_url'): continue

@@ -1,3 +1,4 @@
+import {catalogResponse} from '../site/viewer/catalog-transport.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -132,7 +133,8 @@ async function communityStatusFixture({lang='en',machine='voron_switchwire_250',
   if(eva){profile.eva_installation={configuration:'eva-source'};profile.configurations['eva-source']={label:'EVA',source_license_notices:['GPL-3.0']}}
   return {root,profile,manifest:{native_leaf_count:1,reference_leaves:[]},adapter:{nodes:new Map([['fixture',mesh]]),records:new Map([['fixture',{group:'head'}]]),setPalette(){},setReferences(){},setConfiguration:id=>id,getAxes:()=>({...axes}),setAxes:next=>(axes={...next})}};
  }
- const dependencies={displacementGcodeSettings:uiGcode.displacementGcodeSettings,displacementCoordinateNote:uiGcode.displacementCoordinateNote,unavailableCoordinateNote:uiGcode.unavailableCoordinateNote,THREE:{...uiThree,WebGLRenderer:StatusRenderer,PMREMGenerator:StatusPMREM},OrbitControls:StatusControls,RoomEnvironment:class extends uiThree.Scene{},document:doc,window:win,location:loc,history:win.history,devicePixelRatio:1,
+ const dependencies={catalogResponse:(path,url,options)=>catalogResponse(path,url,options,dependencies.fetch),
+  displacementGcodeSettings:uiGcode.displacementGcodeSettings,displacementCoordinateNote:uiGcode.displacementCoordinateNote,unavailableCoordinateNote:uiGcode.unavailableCoordinateNote,THREE:{...uiThree,WebGLRenderer:StatusRenderer,PMREMGenerator:StatusPMREM},OrbitControls:StatusControls,RoomEnvironment:class extends uiThree.Scene{},document:doc,window:win,location:loc,history:win.history,devicePixelRatio:1,
   translate:uiI18n.translate,loadLanguage:uiI18n.loadLanguage,messageIdFor:uiI18n.messageIdFor,isSourceAssemblyMachine:uiRegistry.isSourceAssemblyMachine,isElegooMachine:uiElegoo.isElegooMachine,communitySchema:uiCommunity.communitySchema,communityConfiguration:uiCommunity.communityConfiguration,communityMotionEnabled:uiCommunity.communityMotionEnabled,
   sceneLightingState:()=>({background:'#eeeeee',environmentIntensity:1,exposure:1,ambientIntensity:.3}),setResponsiveAspect(){},frameResponsiveView(){},setupMachineNavigation(){},setupGcodePanel(){},setupRenderExport(){stats.exports++},
   workspaceFrame:fn=>{const owner=currentScope;queueMicrotask(()=>{if(!owner.disposed)fn(performance.now())});return 1},WorkspaceResizeObserver:class{observe(){}},workspaceTask:fn=>fn(),workspaceListen:(target,type,fn)=>{target.addEventListener(type,fn);currentScope.cleanup(()=>target.removeEventListener(type,fn))},

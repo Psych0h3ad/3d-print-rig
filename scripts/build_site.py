@@ -552,10 +552,12 @@ def main():
     args, _ = parser.parse_known_args()
     target = args.output.resolve()
     contract_sha256 = hashlib.sha256(args.delivery.read_bytes()).hexdigest()
-    build_approved()
+    from catalog_transport import pack
+    build_approved(stage_for_pages=True)
     with audit_delivery_contract(args.delivery, target, contract_sha256):
         _audit_built_runtime(target)
     compact_generated_reviews(target)
+    pack(target)
     size = sum(path.stat().st_size for path in target.rglob('*') if path.is_file())
     if size >= MAX_SITE_BYTES:
         raise ValueError('Site exceeds the deployment size budget.')

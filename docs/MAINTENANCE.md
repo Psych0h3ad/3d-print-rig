@@ -106,6 +106,22 @@ checks, and removes that copy before measuring or serving the final site. An
 approved runtime row cannot reintroduce this build-only path. Runtime catalogs,
 models, licenses and the deployment size limit are unchanged by that exclusion.
 
+The Pages build audits five catalogs as original JSON before packing them.
+The final site serves `HEAD_VALIDATION.json.gz`, `TOOLHEAD_CONFIGURATIONS.json.gz`
+and `machines/voron_trident_{250,300,350}/configurations.json.gz`. Direct clients
+must use those URLs and decompress gzip if the browser has not already done so.
+The viewer and Layout share `viewer/catalog-transport.mjs` and verify the
+expanded byte length and SHA-256 before parsing. Source previews use plain JSON.
+
+Keep independent inputs for all five paths. When a catalog changes, update
+its approved source, its pin in `scripts/catalog_transport.py` and the transport
+module revision, then refresh the import versions. Assembly reserves up to
+700,000 bytes for the compressed files and generated checksums. The staging
+directory still contains original inputs during the audits. Only the final
+output of `scripts/build_site.py` is deployable. Run
+`scripts/check_approved_site_size.py --site ../rig-preview` to verify the
+generated module, both byte representations and the complete site size.
+
 When rerunning an assembled-site audit that reads this contract, use the same
 reviewed contract and its recorded SHA-256. The wrapper exposes it only for the
 command and removes the unchanged temporary copy on success or audit failure:

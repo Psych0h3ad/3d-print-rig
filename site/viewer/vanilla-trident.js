@@ -1,3 +1,4 @@
+import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
 import {alphaReference,alphaLimits,alphaContext,alphaNotice,alphaBedReferenceDrop} from './trinity-alpha-installation.mjs?v=f1aef833e366d8cc1c3c';
 import {baselineReference,baselineLimits,baselineResetPose,baselineGcodeContext,NATIVE_BASELINE_SOURCE,contentSHA256} from './baseline-native-datum.mjs?v=b86b6ff7d71bab3c1117';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
@@ -23,7 +24,7 @@ import {setupPublicInfo} from './public-info.js?v=01756c7bab5e8c0e2913';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {createTridentMotion} from './trident-motion.mjs?v=77312c6bfbf6c7e7563d';
 import {headPlan,partKey} from './head-assembly.js?v=workspace-belts-1';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=31c60adadb707eef0707';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=5a19392bbf641d447f62';
 import {setupChangerBank} from './changer-bank.js?v=f5029fbbdd962cbe2c85';
 import {expandedPrinterCatalog} from './machine-head-model.mjs?v=3b060adf10784b39ac26';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=66041e969f9190a81416';
@@ -100,7 +101,7 @@ async function install(variant){return workspaceTask(async()=>{program?.invalida
  document.body.dataset.ready='true';
 });}
 try{
- const getJSON=async(path,expectedSHA)=>{return workspaceTask(async()=>{const r=await fetch('../'+path,{cache:'no-cache'});if(!r.ok)throw Error(path);if(expectedSHA){const text=await r.text();if(await contentSHA256(text)!==expectedSHA)throw Error('Native baseline datum hash mismatch: '+path);return JSON.parse(text)}return r.json()});};
+ const getJSON=async(path,expectedSHA)=>{return workspaceTask(async()=>{const r=await catalogResponse(path,'../'+path,{cache:'no-cache'});if(!r.ok)throw Error(path);if(expectedSHA){const text=await r.text();if(await contentSHA256(text)!==expectedSHA)throw Error('Native baseline datum hash mismatch: '+path);return JSON.parse(text)}return r.json()});};
  [profile,catalog]=await Promise.all([getJSON(`machines/${machine}/machine_profile.json`),getJSON(`machines/${machine}/configurations.json`)]);
  originalLimits=JSON.parse(JSON.stringify(profile.display_limits_mm));stockReference.push(...profile.display_reference_xyz_mm);
  const headData=await loadMachineHeadCatalog(machine);

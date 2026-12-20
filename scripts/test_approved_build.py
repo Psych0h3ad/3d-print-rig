@@ -302,7 +302,8 @@ class ApprovedDeliveryAuditContext(unittest.TestCase):
         root, source, site, body, _ = self.fixture(existing_site=False)
         target = site/'APPROVED_DELIVERY.json'; events = []
         failure = subprocess.CalledProcessError(9, ['mandatory-fixture-audit'])
-        def approved_build():
+        def approved_build(*, stage_for_pages):
+            self.assertTrue(stage_for_pages)
             events.append('build')
             self.assertFalse(site.exists())
             site.mkdir(); (site/'runtime.bin').write_bytes(b'tiny runtime')
@@ -319,6 +320,7 @@ class ApprovedDeliveryAuditContext(unittest.TestCase):
                 patch.object(build_approved_site, 'main', side_effect=approved_build) as approved, \
                 patch.object(build_site, '_audit_built_runtime', side_effect=actual_audit) as audit, \
                 patch.object(build_site, 'compact_generated_reviews', side_effect=lambda _: events.append('compact')) as compact, \
+                patch('catalog_transport.pack', side_effect=lambda _: events.append('pack')) as pack, \
                 patch.object(build_site, 'MAX_SITE_BYTES', len(b'tiny runtime')+1), \
                 patch('sys.stdout', new_callable=io.StringIO) as stdout:
             if change_source:
@@ -332,12 +334,16 @@ class ApprovedDeliveryAuditContext(unittest.TestCase):
             else:
                 build_site.main()
                 self.assertIn('Static viewer built (12 bytes).', stdout.getvalue())
-            approved.assert_called_once_with()
+            approved.assert_called_once_with(stage_for_pages=True)
             if not change_source: audit.assert_called_once_with(site.resolve())
             if change_source or audit_fails: self.assertEqual(stdout.getvalue(), '')
-            if change_source or audit_fails: compact.assert_not_called()
-            else: compact.assert_called_once_with(site.resolve())
-        self.assertEqual(events, ['build'] if change_source else ['build', 'audit'] if audit_fails else ['build', 'audit', 'compact'])
+            if change_source or audit_fails:
+                compact.assert_not_called()
+                pack.assert_not_called()
+            else:
+                compact.assert_called_once_with(site.resolve())
+                pack.assert_called_once_with(site.resolve())
+        self.assertEqual(events, ['build'] if change_source else ['build', 'audit'] if audit_fails else ['build', 'audit', 'compact', 'pack'])
         self.assertFalse(target.exists())
         self.assertEqual({p.name for p in site.iterdir()}, {'runtime.bin'})
         self.assertEqual((site/'runtime.bin').read_bytes(), b'tiny runtime')

@@ -15,7 +15,7 @@ import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=f1a
 import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=7ad38dd226c4a5084531';
 import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=f1aef833e366d8cc1c3c';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {createCatalogRequests} from './catalog-requests.mjs?v=e08161a1108d8bf2b5b3';
+import {createCatalogRequests} from './catalog-requests.mjs?v=67d5846941c853a21981';
 import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=4260c136e35da1cdf18b';
 import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=b29dcf2d21191f7964d6';
 import * as THREE from 'three';

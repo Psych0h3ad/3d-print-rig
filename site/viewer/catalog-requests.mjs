@@ -1,3 +1,4 @@
+import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
 import {contentSHA256} from './mount-validation.mjs';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 
@@ -13,7 +14,7 @@ export function createCatalogRequests({fetch:fetchSource=globalThis.fetch,hash=c
   let pending=requests.get(name);
   if(!pending) {
    pending=(async()=>{
-    const response=await fetchSource('../'+name,{cache:'no-cache'});
+    const response=await catalogResponse(name,'../'+name,{cache:'no-cache'},fetchSource);
     if(!response.ok)throw Error('ヘッドの取付データを取得できません');
     const text=await response.text();
     try {

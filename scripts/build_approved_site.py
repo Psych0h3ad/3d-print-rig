@@ -602,7 +602,7 @@ def approved_source47_delivery(root, sources, rows):
 
 
 def run(root, contract, output, inputs=None, plan_only=False, verify_inputs=False, equipment_inputs=None,
-        equipment_prepared_dir=None):
+        equipment_prepared_dir=None, *, stage_for_pages=False):
     rows = validate_contract(contract); sources = source_files(root)
     if any(row['path'] in BUILD_ONLY_SOURCE_PATHS for row in rows):
         raise ValueError('Build-only source path cannot be an approved runtime body')
@@ -629,6 +629,13 @@ def run(root, contract, output, inputs=None, plan_only=False, verify_inputs=Fals
             + sum(len(body) for body, _ in (manual_delivery or []))
             + sum(len(body) for body, _ in (trident_manual_delivery or []))
             + sum(len(body) for body, _ in (source47_delivery or [])))
+    # Only the Pages path has a mandatory post-audit packing step. Plain
+    # builds and input plans never subtract bytes they will not reclaim.
+    if stage_for_pages:
+        if plan_only:
+            raise ValueError('Pages requires an actual build')
+        from catalog_transport import reservation
+        size -= reservation(sources, rows)
     if size >= MAX_SITE_BYTES: raise ValueError('Approved site reaches/exceeds 990000000 bytes: '+str(size))
     failures = release_failures(root, contract); verified = []; missing = []
     mapping = (inputs or {}).get('files', {})
@@ -689,8 +696,10 @@ def run(root, contract, output, inputs=None, plan_only=False, verify_inputs=Fals
     if not plan_only: (output/'.nojekyll').touch()
     result = {'schema':'approved-static-build-check-v1','planned_site_bytes':size,'site_limit_bytes':MAX_SITE_BYTES,
             'runtime_files':len(rows),'source_files':len(sources),'verified_exact_bodies':len(verified),
-            'plan_only':plan_only,'release_failures':failures,'deployment_ready':not failures and not plan_only,
+            'plan_only':plan_only,'release_failures':failures,'deployment_ready':not failures and not plan_only and not stage_for_pages,
             'legacy_archive_opened':False,'raw_model_substitution':False}
+    if stage_for_pages:
+        result['pending_pages_catalog_packing'] = True
     if equipment_audits is not None: result['layout_equipment_audits'] = equipment_audits
     if power_delivery: result['generated_power_references'] = power_delivery[1]
     if manual_delivery: result['generated_v0_manual_references'] = [receipt for _, receipt in manual_delivery]
@@ -698,7 +707,7 @@ def run(root, contract, output, inputs=None, plan_only=False, verify_inputs=Fals
     if source47_delivery: result['generated_source47_references'] = [receipt for _, receipt in source47_delivery]
     return result
 
-def main():
+def main(*, stage_for_pages=False):
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=pathlib.Path,required=True)
     parser.add_argument('--delivery',type=pathlib.Path,default=ROOT/'site/APPROVED_DELIVERY.json')
     parser.add_argument('--inputs',type=pathlib.Path);parser.add_argument('--plan-only',action='store_true');parser.add_argument('--verify-inputs',action='store_true');parser.add_argument('--report',type=pathlib.Path)
@@ -707,7 +716,8 @@ def main():
     args=parser.parse_args();contract=json.loads(args.delivery.read_text(encoding='utf-8'))
     inputs=json.loads(args.inputs.read_text(encoding='utf-8')) if args.inputs else None
     equipment_inputs=layout_equipment_inputs.load_exact_input_map(args.equipment_inputs) if args.equipment_inputs else None
-    result=run(ROOT,contract,args.output.resolve(),inputs,args.plan_only,args.verify_inputs,equipment_inputs,args.equipment_prepared_dir)
+    result=run(ROOT,contract,args.output.resolve(),inputs,args.plan_only,args.verify_inputs,equipment_inputs,args.equipment_prepared_dir,
+               stage_for_pages=stage_for_pages)
     if args.report: args.report.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result));return result
 
