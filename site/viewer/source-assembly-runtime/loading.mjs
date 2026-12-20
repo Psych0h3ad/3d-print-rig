@@ -1,4 +1,4 @@
-import {formatMessage} from '../i18n.mjs?v=45b67268e11f0aa7cbf5';
+import {formatMessage} from '../i18n.mjs?v=3f887f5c3e12a5acadf4';
 export async function fetchPinned(url,expected,signal,onProgress=()=>{}){
  if(!Number.isSafeInteger(expected.bytes)||expected.bytes<=0||expected.bytes>128*1024*1024)throw Error('Asset exceeds the 128 MiB transfer budget');
  if(signal?.aborted)throw new DOMException('Canceled','AbortError');

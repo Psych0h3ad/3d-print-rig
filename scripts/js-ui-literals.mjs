@@ -1,12 +1,12 @@
 /** Extract UI string literals, respecting regexes and nested templates. */
 const regexWords=new Set(['return','throw','case','delete','void','typeof','instanceof','in','of','yield','await','else']);
-export function javascriptLiterals(text){
+export function javascriptLiterals(text,format=value=>value){
  const values=[];let i=0;
- function quoted(quote){let value='';i++;while(i<text.length){const c=text[i++];if(c==='\\'){value+=c+(text[i++]||'');continue}if(c===quote)break;value+=c}values.push(value)}
+ function quoted(quote){let value='';i++;while(i<text.length){const c=text[i++];if(c==='\\'){value+=c+(text[i++]||'');continue}if(c===quote)break;value+=c}values.push(format(value,i))}
  function regexp(){i++;let inClass=false;while(i<text.length){const c=text[i++];if(c==='\\'){i++;continue}if(c==='[')inClass=true;else if(c===']')inClass=false;else if(c==='/'&&!inClass)break}while(/[a-z]/iu.test(text[i]||''))i++}
  function template(){
   i++;let value='',parameter=0;
-  while(i<text.length){const c=text[i++];if(c==='\\'){value+=c+(text[i++]||'');continue}if(c==='`'){values.push(value);return}if(c==='$'&&text[i]==='{'){value+='{'+parameter+++'}';i++;code(true);continue}value+=c}
+  while(i<text.length){const c=text[i++];if(c==='\\'){value+=c+(text[i++]||'');continue}if(c==='`'){values.push(format(value,i));return}if(c==='$'&&text[i]==='{'){value+='{'+parameter+++'}';i++;code(true);continue}value+=c}
  }
  function code(interpolation=false){
   let canRegex=true,braces=0;
@@ -26,4 +26,21 @@ export function javascriptLiterals(text){
   }
  }
  code();return values;
+}
+
+// Recognize only explicit Chinese string values, string lists and flat message
+// dictionaries. Never exempt a whole file or the same text outside its locale.
+export function localizedJavascriptLiterals(text){
+ const string=String.raw`(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")`;
+ const member=String.raw`["'][\w-]+["']\s*:\s*${string}`;
+ const data=new RegExp(String.raw`\s*:\s*(?:${string}|\[\s*${string}(?:\s*,\s*${string})*\s*\]|\{\s*${member}(?:\s*,\s*${member})*\s*\})(?=\s*[,}])`,'uy');
+ let until=0,language;
+ return javascriptLiterals(text,(value,end)=>{
+  if(end<=until)return {value,language};
+  if(value==='zh-Hans'||value==='zh-Hant'){
+   data.lastIndex=end;
+   if(data.test(text)){until=data.lastIndex;language=value}
+  }
+  return {value};
+ });
 }

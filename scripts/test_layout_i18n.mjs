@@ -10,7 +10,7 @@ const site = argument >= 0 ? path.resolve(process.argv[argument + 1]) : fileURLT
 const directory = path.join(site, 'layout');
 const {messages, messageKeys, supportedLanguages, hasMessage, t, chooseLanguage, languageURL} =
   await import(pathToFileURL(path.join(directory, 'layout-i18n.mjs')).href);
-assert.deepEqual(supportedLanguages, ['en', 'ja', 'es', 'ko', 'ru', 'de']);
+assert.deepEqual(supportedLanguages, ['en', 'ja', 'es', 'ko', 'ru', 'de', 'zh-Hans', 'zh-Hant']);
 assert.equal(new Set(messageKeys).size, messageKeys.length, 'Duplicate message IDs');
 const placeholders = text => [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/gu)].map(m => m[1]).sort();
 let rendered = 0;

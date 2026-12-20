@@ -9,9 +9,9 @@ import {OrbitControls} from './vendor-r180/OrbitControls.js?v=workspace-belts-1'
 import {RoomEnvironment} from './vendor-r180/RoomEnvironment.js';
 import {loadCrossant,disposeCrossant} from './crossant-loader.mjs?v=2f9fde96818e445ca184';
 import {crossantSchema,crossantGroups,validateCrossantState} from './crossant-state.mjs?v=92bcc54e0fa49212ee08';
-import {setupMachineNavigation} from './machines.js?v=def15e6e5867393ab8db';
+import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=1b4a23017efc865f7f70';
+import {setupPublicInfo} from './public-info.js?v=5625fdab353318b74a14';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 export async function mount(scope){
 const $=id=>document.getElementById(id),stage=$('stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));

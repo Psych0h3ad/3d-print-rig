@@ -9,12 +9,12 @@ import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b41';
-import {setupMachineNavigation} from './machines.js?v=def15e6e5867393ab8db';
+import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=1b4a23017efc865f7f70';
+import {setupPublicInfo} from './public-info.js?v=5625fdab353318b74a14';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=f34543a786a57e07ea54';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=799c92138926f691d11e';
 export async function mount(scope){
 const $=s=>document.querySelector(s),id='fysetc_v24_250_pro',stage=$('#stage');
 setupMachineNavigation(id);setupPublicInfo({includeDownloads:false});

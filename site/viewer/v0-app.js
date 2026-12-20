@@ -1,6 +1,6 @@
 import {getV0AssemblyFocus} from './v0-reference-focus.mjs?v=f3eb16d3c627d0df0fae';
-import {loadV0ManualData,checkedV0ManualBundle} from './v0-manual-data.mjs?v=02c5ea8d6a8687e71f2b';
-import {translateV0ManualCopy} from './v0-current-manual-copy.mjs?v=24f2ee26978d0c24f609';
+import {loadV0ManualData,checkedV0ManualBundle} from './v0-manual-data.mjs?v=093a23ee2a3f4d9871d2';
+import {translateV0ManualCopy} from './v0-current-manual-copy.mjs?v=1cf37a07e0dbf661a56b';
 import {applyV0HingeSourceGeometry,guardV0HingeSourceGeometry} from './v0-hinge-source-geometry.mjs?v=069e8252a014807f9c8a';
 import {createAssemblyStageEmphasis} from './assembly-stage-emphasis.mjs?v=31de7db3c02f47abdc16';
 const assemblyEmphasis=createAssemblyStageEmphasis();
@@ -21,16 +21,16 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {createV0Adapter} from './v0_adapter.mjs?v=d0de1de3b303ba8e0256';
-import {setupMachineNavigation} from './machines.js?v=def15e6e5867393ab8db';
+import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=1b4a23017efc865f7f70';
+import {setupPublicInfo} from './public-info.js?v=5625fdab353318b74a14';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=66041e969f9190a81416';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {createAssemblyIndex} from './assembly-workbench-model.mjs?v=818f5a0b4bebe7ba6256';
 import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=1620946afff79264eb3a';
 import {createAssemblyPicker} from './assembly-picking.mjs?v=32b91919c45312facdd1';
-import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=45b67268e11f0aa7cbf5';
+import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=3f887f5c3e12a5acadf4';
 const translate=(text,language=document.documentElement.lang||'en')=>translateV0ManualCopy(text,language,sourceTranslate);
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=['voron_v02r1_120','voron_v02_120'];
@@ -226,7 +226,7 @@ function setupAssemblyControls(receipts){
   assemblySnapshot={configuration:captureV0State(),camera:camera.position.clone(),up:camera.up.clone(),target:orbit.target.clone()};lockControls();
   try{
    if(!assemblyData){const loaded=checkedV0ManualBundle(await loadV0ManualData());assemblyData=loaded.data['v0-assembly-stages'];assemblyStageHash=loaded.stageSHA256}
-   const {createV0AssemblyStages,prepareV0AssemblyM2Seating}=await import('./v0-assembly.mjs?v=50ec494552065a0733bc');
+   const {createV0AssemblyStages,prepareV0AssemblyM2Seating}=await import('./v0-assembly.mjs?v=bf9a5609be4c511858de');
    assemblyStateTouched=true;program?.invalidate();
    if(!await setV0Mods(stockV0Mods()))throw Error('標準構成を読み込めません');
    $('#enclosure').checked=true;$('#enclosure').onchange();$('#belts').checked=true;$('#belts').onchange();

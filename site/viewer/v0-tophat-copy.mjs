@@ -1,8 +1,9 @@
-import {checkedV0ManualData} from './v0-manual-data.mjs?v=02c5ea8d6a8687e71f2b';
+import {normalizeLanguage} from './languages.mjs?v=cc941088315db1bd6d22';
+import {checkedV0ManualData} from './v0-manual-data.mjs?v=093a23ee2a3f4d9871d2';
 
 export function translateV0TophatCopy(text,language,fallback){
  const copy=checkedV0ManualData('v0-tophat-copy');
- const lang=String(language||'en').toLowerCase().split('-')[0];
+ const lang=normalizeLanguage(language);
  if(lang==='en')return text;
  return copy[text]?.[lang]??fallback(text,language);
 }

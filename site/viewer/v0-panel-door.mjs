@@ -1,4 +1,4 @@
-import {checkedV0ManualData} from './v0-manual-data.mjs?v=02c5ea8d6a8687e71f2b';
+import {checkedV0ManualData} from './v0-manual-data.mjs?v=093a23ee2a3f4d9871d2';
 
 const fail=s=>{throw Error('V0 panel/door: '+s)};
 const dense=a=>Array.isArray(a)&&Array.from({length:a.length},(_,i)=>Object.hasOwn(a,i)).every(Boolean);

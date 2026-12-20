@@ -1,8 +1,8 @@
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
-import {setupMachineNavigation} from './machines.js?v=def15e6e5867393ab8db';
-import {machineAssetsAvailable,showMissingAssets} from './asset-availability.js?v=d5dadbe8b86122223447';
+import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {machineAssetsAvailable,showMissingAssets} from './asset-availability.js?v=32edfcd60182ec006c72';
 export async function mount(scope){
- if(await machineAssetsAvailable('siboor_v24_350'))await (await import('./v24-app.js?v=ffd1d4a198b97ae58660')).mount(scope);
+ if(await machineAssetsAvailable('siboor_v24_350'))await (await import('./v24-app.js?v=8d5fc91c870240c45a85')).mount(scope);
  else{setupMachineNavigation('siboor_v24_350');await showMissingAssets()}
 }

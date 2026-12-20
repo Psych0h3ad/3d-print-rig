@@ -1,4 +1,4 @@
-import {stateSchema,initialState,validateState} from './state.mjs?v=b5247a9c87c6a42703d7';
+import {stateSchema,initialState,validateState} from './state.mjs?v=7f10c4eb159f371ed3d5';
 
 // The packet is hash-pinned. Compatibility is an explicit reviewed revision pair,
 // never a filename, prefix, configuration family or approximate geometry match.

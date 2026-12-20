@@ -1,3 +1,4 @@
+import {hasJapaneseSourceText} from './build_locales.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -42,7 +43,7 @@ for (const id of [...galleryIDs, 'ui.printer', 'ui.toolhead', 'ui.gantry', 'ui.j
   for (const language of supportedLanguages) {
     const text = translator.formatMessage(id, {0: 'VORON Trident 350', 1: String(available.length)}, language);
     assert(text && text !== id && !/\{\d+\}/u.test(text), id + ' in ' + language);
-    if (language !== 'ja') assert(!/[\u3040-\u30ff\u3400-\u9fff]/u.test(text), 'No untranslated Japanese: ' + id + ' in ' + language);
+    if (language !== 'ja') assert(!hasJapaneseSourceText(text,language), 'No untranslated Japanese: ' + id + ' in ' + language);
   }
 }
 assert.equal(chooseLanguage({}), 'en'); assert.equal(chooseLanguage({query: 'ko-KR', stored: 'ru'}), 'ko');
@@ -219,7 +220,7 @@ try {
 const hostile = createMachineCard({...trident, label: '<img src=x onerror=alert(1)>'}, {document: failed.document, current, language: 'en', translate: text => text, message: id => id});
 assert.equal(descendants(hostile).filter(node => node.tagName === 'IMG').length, 1, 'Hostile catalog text cannot create markup');
 assert(descendants(hostile).some(node => node.tagName === 'H3' && node.textContent === '<img src=x onerror=alert(1)>'));
-console.log('Gallery source checks passed: exact' + available.length + ' registrations, 6 languages, all card routes, filters, lazy images, safe URLs, loading/error/retry/empty states and A-to-B-to-A language changes.');
+console.log('Gallery source checks passed: exact' + available.length + ' registrations, ' + supportedLanguages.length + ' languages, all card routes, filters, lazy images, safe URLs, loading/error/retry/empty states and A-to-B-to-A language changes.');
 if (sourceOnly) { console.log('SOURCE ONLY: actual thumbnail/index/support delivery is not audited by this mode.'); process.exit(0); }
 
 // Current actual image/model evidence is mandatory for the asset phase. The
@@ -275,7 +276,7 @@ for (const row of actual) {
   assert((await fs.stat(registeredPage)).isFile(), row.id + ' registered viewer page exists');
 }
 const translationBytes = Buffer.byteLength(JSON.stringify(Object.fromEntries(galleryIDs.map(id => [id, source.entries[id]])))
-  + ['es', 'ko', 'ru', 'de'].map(language => JSON.stringify(Object.fromEntries(galleryIDs.map(id => [id, dictionaries[language].messages[id]])))).join(''));
+  + ['es', 'ko', 'ru', 'de', 'zh-Hans', 'zh-Hant'].map(language => JSON.stringify(Object.fromEntries(galleryIDs.map(id => [id, dictionaries[language].messages[id]])))).join(''));
 const sourceBytes = Buffer.byteLength(html + css + moduleSource), totalBytes = sourceBytes + translationBytes + imageBytes;
 assert(totalBytes < 1_300_000, 'Gallery source + new translations + actual registered thumbnails exceed 1.3 MB: ' + totalBytes);
 console.log('Actual gallery asset checks passed: current' + available.length + ' coverage model/stored/companion hashes, exact image hashes and registered routes; gallery payload ' + totalBytes + ' bytes.');

@@ -1,3 +1,4 @@
+import {hasJapaneseSourceText} from './build_locales.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {translate,loadLanguage,formatMessage,languageURL,chooseLanguage,supportedLanguages} from '../site/viewer/i18n.mjs';
@@ -7,12 +8,12 @@ import {definitions} from '../site/viewer/locales/manifest.mjs';
 import {printerWorkspaceURL} from '../site/viewer/workspace-return.mjs';
 
 const root=new URL('../localization/',import.meta.url),read=async name=>JSON.parse(await fs.readFile(new URL(name+'.json',root),'utf8'));
-const source=await read('source'),dictionaries=Object.fromEntries(await Promise.all(['es','ko','ru','de'].map(async language=>[language,await read(language)])));
+const source=await read('source'),dictionaries=Object.fromEntries(await Promise.all(['es','ko','ru','de','zh-Hans','zh-Hant'].map(async language=>[language,await read(language)])));
 const glossary=await read('glossary');
 assert.deepEqual(validateTranslations(source,dictionaries,glossary),[]);
 assert.equal(contentRevision('export const label="Yavoth";\r\n'),contentRevision('export const label="Yavoth";\n'));
 assert.notEqual(contentRevision('export const label="Yavoth";\n'),contentRevision('export const label="Xol";\n'));
-assert.deepEqual(supportedLanguages,['en','ja','es','ko','ru','de']);
+assert.deepEqual(supportedLanguages,['en','ja','es','ko','ru','de','zh-Hans','zh-Hant']);
 assert.equal(chooseLanguage({query:'es-MX',stored:'ko',languages:['ru-RU']}),'es');
 assert.equal(chooseLanguage({query:'de-DE',stored:'ja'}),'de');
 assert.equal(chooseLanguage({stored:'de-AT'}),'de');
@@ -34,9 +35,9 @@ const spaced=createTranslator({heater:{kind:'template',ja:' · {0}: {1} °C',en:
 assert.equal(spaced.translate(' · extruder: 200 °C','es'),' · calentador extruder: 200 °C');
 assert.equal(spaced.translate('  · extruder: 200 °C  ','es'),'  · calentador extruder: 200 °C  ');
 assert.equal(spaced.translate('macro:12 · ','es'),'macro:12 · ');
-await Promise.all(['es','ko','ru','de'].map(loadLanguage));
+await Promise.all(['es','ko','ru','de','zh-Hans','zh-Hant'].map(loadLanguage));
 let checked=0;
-for(const language of ['es','ko','ru','de']){
+for(const language of ['es','ko','ru','de','zh-Hans','zh-Hant']){
  for(const[id,e]of Object.entries(source.entries)){
   assert.equal(translate(e.ja,language),dictionaries[language].messages[id].text,language+':'+id);
   assert.equal(translate(e.en,language).trim(),dictionaries[language].messages[id].text.trim(),language+': English alias '+id);
@@ -44,7 +45,7 @@ for(const language of ['es','ko','ru','de']){
   checked++;
  }
  for(const raw of ['constructor','__proto__','G1 X10  Y20\n; hello','NH36','sherpa_mini_v2.step','d2488dcc768d199c23d44d81c242d526accdba6a'])assert.equal(translate(raw,language),raw);
- const counts=translate('Stealthburner · 24構成',language);assert(counts.includes('Stealthburner')&&counts.includes('24'));assert(!/[\u3040-\u30ff\u3400-\u9fff]/u.test(counts));
+ const counts=translate('Stealthburner · 24構成',language);assert(counts.includes('Stealthburner')&&counts.includes('24'));assert(!hasJapaneseSourceText(counts,language));
  const href='https://example.test/viewer/toolheads.html?configuration=kept&bank=three#mount';
  const url=new URL(languageURL(href,language));assert.equal(url.searchParams.get('lang'),language);assert.equal(url.searchParams.get('configuration'),'kept');assert.equal(url.searchParams.get('bank'),'three');assert.equal(url.hash,'#mount');
  const back=new URL(printerWorkspaceURL(url.href,'https://example.test/viewer/v24-reference.html?machine=voron_v24_250_printed&configuration=kept'));

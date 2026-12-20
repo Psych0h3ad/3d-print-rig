@@ -28,6 +28,8 @@ assert.equal(byline.textContent,'Kerry Stevenson · Fabbaloo · 2026-10-20');
 assert.equal(byline.getAttribute('data-i18n'),'off');
 assert(!section.children.some(node=>['IMG','IFRAME','SCRIPT'].includes(node.tagName)));
 const expected={
+ 'zh-Hans':['媒体报道','感谢 Kerry Stevenson 和 Fabbaloo 介绍 3D Print Rig。'],
+ 'zh-Hant':['媒體報導','感謝 Kerry Stevenson 和 Fabbaloo 介紹 3D Print Rig。'],
  en:['In the press','Thank you to Kerry Stevenson and Fabbaloo for featuring 3D Print Rig.'],
  ja:['メディア掲載','Kerry Stevensonさん、Fabbalooで3D Print Rigをご紹介いただきありがとうございます！'],
  es:['En los medios','Gracias a Kerry Stevenson y a Fabbaloo por presentar 3D Print Rig.'],

@@ -31,6 +31,11 @@ export function compileCatalog(source){
   ' return [key,Object.fromEntries(fields.map(field=>[field,field==="kind"?kind:field==="revision"?hex.slice(20*j,20*j+20):values[i++]]))]}))}\n'+
   'export const definitions=unpackCatalog('+JSON.stringify(layouts)+','+JSON.stringify(rows)+',atob("'+Buffer.from(revisions.join(''),'hex').toString('base64')+'"));\n';
 }
+// Han characters are shared by Japanese and written Chinese. Kana still
+// indicate untranslated Japanese in either Chinese bundle.
+export function hasJapaneseSourceText(text,language){
+ return (language==='zh-Hans'||language==='zh-Hant' ? /[\p{Script=Hiragana}\p{Script=Katakana}]/u : /[\u3040-\u30ff\u3400-\u9fff]/u).test(text);
+}
 export function validateTranslations(source,dictionaries,glossary={protected_terms:[]}){
  const errors=[],seen=new Set();
  if(source.schema_version!==1||source.source_language!=='en')errors.push({issue:'invalid_source_schema'});
@@ -52,7 +57,7 @@ export function validateTranslations(source,dictionaries,glossary={protected_ter
    if(JSON.stringify(placeholders(e.en))!==JSON.stringify(placeholders(record.text)))errors.push({language,id,issue:'placeholders'});
    const sourceNumbers=counts(e.en.match(/\d+(?:\.\d+)*/gu)||[]),targetNumbers=counts(record.text.match(/\d+(?:\.\d+)*/gu)||[]);
    for(const[n,c]of sourceNumbers)if((targetNumbers.get(n)||0)<c)errors.push({language,id,issue:'numeric_value',value:n});
-   if(/[\u3040-\u30ff\u3400-\u9fff]/u.test(record.text))errors.push({language,id,issue:'source_script_remaining'});
+   if(hasJapaneseSourceText(record.text,language))errors.push({language,id,issue:'source_script_remaining'});
    if(/RIGENTRY|ZXQ\d+|QXZ/u.test(record.text))errors.push({language,id,issue:'preparation_marker'});
    if(!/[\r\n]/u.test(e.en)&&/[\r\n]/u.test(record.text))errors.push({language,id,issue:'unexpected_line_break'});
    if(!/^\s*,/u.test(e.en)&&/^\s*,/u.test(record.text))errors.push({language,id,issue:'incomplete_clause'});
@@ -119,6 +124,7 @@ async function cacheReferences(outputs){
  await scan(resolve(viewer,'../layout'));
  await scan(resolve(viewer,'../home'));
  await scan(resolve(viewer,'../embed'));
+ const afterburner=resolve(viewer,'../modules/ab24/Afterburner.html');files.set(afterburner,await fs.readFile(afterburner,'utf8'));
  const homeIndex=resolve(viewer,'../index.html');files.set(homeIndex,await fs.readFile(homeIndex,'utf8'));
  const changed=new Map(Object.entries(outputs).map(([name,text])=>[fileURLToPath(new URL(name,root)),text]));
  for(const name of ['step-surface-selection.mjs','step-surface-package.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
@@ -126,7 +132,7 @@ async function cacheReferences(outputs){
  for(const name of ['responsive-camera.mjs','head-camera.mjs','source-assembly-view-state.mjs','stealthburner-cutaway.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const name of ['usage-analytics.mjs','usage-analytics-config.mjs','usage-statistics.mjs','usage-statistics.css','privacy.mjs','privacy.css']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const [path,text]of files)if(path.startsWith(resolve(viewer,'../home')+sep))changed.set(path,text);
- for(const name of ['afterburner-cw1.mjs','catalog-transport.mjs','catalog-requests.mjs','community-renderer.mjs','vanilla-trident.js']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
+ for(const name of ['languages.mjs','source-assembly-runtime/state.mjs','source-assembly-runtime/source_XY309.mjs','source-assembly-notices509.mjs','source-assembly-messages.mjs','afterburner-cw1.mjs','catalog-transport.mjs','catalog-requests.mjs','community-renderer.mjs','vanilla-trident.js']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  const preference=resolve(viewer,'statistics-preference.mjs');changed.set(preference,await fs.readFile(preference,'utf8'));
  const layoutRoot=resolve(viewer,'../layout');
  for(const [path,text]of files)if(path.startsWith(layoutRoot+sep)||path===resolve(viewer,'layout-nav.mjs'))changed.set(path,text);
@@ -185,7 +191,7 @@ async function main(){
  if(errors.length)throw Error('Translation checks failed: '+JSON.stringify(errors.slice(0,30))+'; total '+errors.length);
  const outputs={'catalog.mjs':compileCatalog(source),...Object.fromEntries(languages.map(language=>[language+'.mjs',compileLocale(dictionaries[language])]))};
  outputs['fun.mjs']=compileFunMessages(source,dictionaries,JSON.parse(await fs.readFile(new URL('fun.json',inputRoot),'utf8')));
- outputs['manifest.mjs']='// Generated locale revisions; no online translation at runtime.\nexport {definitions} from \'./catalog.mjs?v='+digest(outputs['catalog.mjs'])+'\';\nexport const localeLoaders={'+languages.map(language=>language+':()=>import(\'./'+language+'.mjs?v='+digest(outputs[language+'.mjs'])+'\')').join(',')+'};\n';
+ outputs['manifest.mjs']='// Generated locale revisions; no online translation at runtime.\nexport {definitions} from \'./catalog.mjs?v='+digest(outputs['catalog.mjs'])+'\';\nexport const localeLoaders={'+languages.map(language=>JSON.stringify(language)+':()=>import(\'./'+language+'.mjs?v='+digest(outputs[language+'.mjs'])+'\')').join(',')+'};\n';
  for(const[path,text]of await cacheReferences(outputs)){
   if(process.argv.includes('--write'))await fs.writeFile(path,text);
   else if(await fs.readFile(path,'utf8')!==text)throw Error('Generated locale differs: '+relative(fileURLToPath(root),path)+'; run node scripts/build_locales.mjs --write after reviewing translations.');

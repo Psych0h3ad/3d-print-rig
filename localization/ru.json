@@ -13153,6 +13153,30 @@
     "ui.afterburner_preview": {
       "source_revision": "3b9879612f9f392f8dad",
       "text": "Только для наглядности. Сетки пересекаются у зажимов ремня и отверстий M3. Посадка и ход не проверены."
+    },
+    "support.index_label": {
+      "source_revision": "1cd69041e4fd1c594ee1",
+      "text": "/ СОВМЕСТИМОСТЬ"
+    },
+    "support.intro_label": {
+      "source_revision": "92720e688b9dc0329c1f",
+      "text": "ПОИСК КОНФИГУРАЦИЙ"
+    },
+    "ui.v24_page_title": {
+      "source_revision": "140da1ed4157ad55d264",
+      "text": "Сборки CAD VORON V2.4 · 3D Print Rig"
+    },
+    "ui.trident_page_title": {
+      "source_revision": "90551959d9eee693eea0",
+      "text": "Конфигуратор VORON Trident · 3D Print Rig"
+    },
+    "ui.v0_page_title": {
+      "source_revision": "562ef2bf7d4c2f9b6ed7",
+      "text": "Конфигуратор VORON V0 · 3D Print Rig"
+    },
+    "ui.gallery_page_title": {
+      "source_revision": "82becc59c1b9ac52944a",
+      "text": "3D Print Rig · Конфигуратор CAD 3D-принтеров"
     }
   }
 }

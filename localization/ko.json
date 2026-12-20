@@ -13153,6 +13153,30 @@
     "ui.afterburner_preview": {
       "source_revision": "3b9879612f9f392f8dad",
       "text": "외관 확인용입니다. 벨트 고정부와 M3 나사 구멍에서 메시가 교차합니다. 실제 장착과 이동 범위는 확인되지 않았습니다."
+    },
+    "support.index_label": {
+      "source_revision": "1cd69041e4fd1c594ee1",
+      "text": "/ 호환성 목록"
+    },
+    "support.intro_label": {
+      "source_revision": "92720e688b9dc0329c1f",
+      "text": "구성 찾기"
+    },
+    "ui.v24_page_title": {
+      "source_revision": "140da1ed4157ad55d264",
+      "text": "VORON V2.4 CAD 조립체 · 3D Print Rig"
+    },
+    "ui.trident_page_title": {
+      "source_revision": "90551959d9eee693eea0",
+      "text": "VORON Trident 구성 도구 · 3D Print Rig"
+    },
+    "ui.v0_page_title": {
+      "source_revision": "562ef2bf7d4c2f9b6ed7",
+      "text": "VORON V0 구성 도구 · 3D Print Rig"
+    },
+    "ui.gallery_page_title": {
+      "source_revision": "82becc59c1b9ac52944a",
+      "text": "3D Print Rig · 3D 프린터 CAD 구성 도구"
     }
   }
 }

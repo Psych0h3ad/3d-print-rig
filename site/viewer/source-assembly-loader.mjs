@@ -1,13 +1,13 @@
 import {attachSourceMaterialDisplay} from './source-assembly-runtime/source-material-display.mjs?v=5d773caa9598cb098acb';
 import {attachE3NGMods} from './source-assembly-runtime/e3ng-mods.mjs?v=de4e6dbe8cee9009ed32';
 import {e3ngModAsset,e3ngPanelAsset,e3ngModModel} from './source-assembly-runtime/e3ng-mod-data.mjs?v=6c0d243d5a84b25d0ea1';
-import {loadProgressiveSource,createProgressiveUploader} from './source-assembly-runtime/progressive-source-loader.mjs?v=ae9745e5c8c32afac0fb';
+import {loadProgressiveSource,createProgressiveUploader} from './source-assembly-runtime/progressive-source-loader.mjs?v=92ace068332064dd64b5';
 import {attachIllustrativeLatchDisplay} from './source-assembly-runtime/illustrative-latch-adapter.mjs?v=99ad800d6fe1e947f0cf';
 import{GLTFLoader}from'./vendor-r180/GLTFLoader.js?v=adbbafe8ce40416525b6';
-import{fetchPinned,assertLoadingBudget}from'./source-assembly-runtime/loading.mjs?v=62aed55b178a6fe08fe9';
-import{loadChunkedModel,validateChunkManifest}from'./source-assembly-runtime/chunk_loader.mjs?v=b2922a3d04ece5c6937b';
+import{fetchPinned,assertLoadingBudget}from'./source-assembly-runtime/loading.mjs?v=c6d24df8ba2d3a257f06';
+import{loadChunkedModel,validateChunkManifest}from'./source-assembly-runtime/chunk_loader.mjs?v=e108d5c59a57af879bc6';
 import{headSubsetPlan,headSubsetPacket}from'./source-assembly-runtime/head_subset.mjs?v=9d559758a3aaa9114976';
-import{createAssembly}from'./source-assembly-runtime/assembly.mjs?v=184e8963c12cd2734592';
+import{createAssembly}from'./source-assembly-runtime/assembly.mjs?v=822ff8e679c3bcc8b619';
 import{releaseRoot}from'./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede';
 import{sourceAssemblyMachines}from'./source-assembly-registry.mjs?v=626a5779c846d77e1ee8';
 const indexURL=new URL('../SOURCE_ASSEMBLIES.json',import.meta.url);

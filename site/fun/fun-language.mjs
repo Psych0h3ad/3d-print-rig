@@ -1,5 +1,5 @@
-import {normalizeLanguage} from '../viewer/languages.mjs?v=2e376566920474c0f57c';
-import {funMessages} from '../viewer/locales/fun.mjs?v=961a84cdcd97a44c43a0';
+import {normalizeLanguage} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
+import {funMessages} from '../viewer/locales/fun.mjs?v=0832ded3385e5e0bb9e6';
 
 const messageId=key=>'fun.'+key.replace(/[A-Z]/gu,letter=>'_'+letter.toLowerCase());
 export function funWords(language='en'){

@@ -13,7 +13,7 @@ const fixtureCode=compileCatalog(fixture),fixtureModule=await import('data:text/
 const fixtureExpected=Object.fromEntries(Object.entries(fixture.entries).map(([id,e])=>[id,JSON.parse(JSON.stringify({...e,revision:sourceRevision(e)}))]));
 assert.equal(JSON.stringify(fixtureModule.definitions),JSON.stringify(fixtureExpected));assert(!Object.hasOwn(fixtureModule.definitions.third,'omitted'));
 assert(!/^(?:const|let|var)\s+(?:layouts|rows)=/m.test(compileCatalog(source)),'Do not retain a redundant packed input alongside the exported catalog');
-const dictionaries=new Map();for(const lang of ['es','ko','ru','de'])dictionaries.set(lang,(await import(new URL('../site/viewer/locales/'+lang+'.mjs',import.meta.url))).default);
+const dictionaries=new Map();for(const lang of ['es','ko','ru','de','zh-Hans','zh-Hant'])dictionaries.set(lang,(await import(new URL('../site/viewer/locales/'+lang+'.mjs',import.meta.url))).default);
 for(const [lang,decoded] of dictionaries){
  const locale=JSON.parse(await fs.readFile(new URL('../localization/'+lang+'.json',import.meta.url),'utf8'));
  const plain=Object.fromEntries(Object.entries(locale.messages).map(([id,m])=>[id,[m.source_revision,m.text]]));
@@ -34,7 +34,7 @@ for(const bad of [null,0,'a'.repeat(19),'0'.repeat(21),'x'.repeat(20)]){
 const before=createTranslator(expected,{dictionaries}),after=createTranslator(definitions,{dictionaries});let formats=0,lookups=0;
 for(const[id,e]of Object.entries(expected)){
  for(const text of [e.ja,e.en,...e.aliases||[]]){assert.equal(after.messageIdFor(text),before.messageIdFor(text));lookups++}
- for(const lang of ['en','ja','es','ko','ru','de']){assert.equal(after.formatMessage(id,['A','B','C','D'],lang),before.formatMessage(id,['A','B','C','D'],lang));formats++}
+ for(const lang of ['en','ja','es','ko','ru','de','zh-Hans','zh-Hant']){assert.equal(after.formatMessage(id,['A','B','C','D'],lang),before.formatMessage(id,['A','B','C','D'],lang));formats++}
 }
 assert.equal(compileCatalog(source),await fs.readFile(new URL('../site/viewer/locales/catalog.mjs',import.meta.url),'utf8'));
 console.log(JSON.stringify({sourceEntries:Object.keys(expected).length,formattedLanguageCases:formats,sourceAliasLookups:lookups,fixtureCases:3,fullRuntimeObjectAndFieldOrderExact:true,scope:'Lossless generated message catalog representation; no UI text, model or physical-fit change'}));

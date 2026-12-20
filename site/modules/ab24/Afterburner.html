@@ -82,18 +82,52 @@ import * as T from '@rig/viewer/vendor/three.module.js';
 import {OrbitControls} from '@rig/viewer/vendor/OrbitControls.js';
 import {GLTFLoader} from '@rig/viewer/vendor/GLTFLoader.js';
 import {RoomEnvironment} from '@rig/viewer/vendor/RoomEnvironment.js';
+import {normalizeLanguage} from '../../viewer/languages.mjs?v=cc941088315db1bd6d22';
 const status=document.querySelector('#status'),wrap=document.querySelector('#wrap');
-const text='部品を選ぶと名前が表示されます';
+let language=normalizeLanguage(new URL(location.href).searchParams.get('lang'));
+if(!language)try{language=normalizeLanguage(localStorage.getItem('3d-print-rig-language'))}catch{}
+const copy={
+ 'zh-Hans':{
+  head:'打印头',save:'保存 GLB',accent:'强调色',colors:['橙色','红色','蓝色','灰色'],
+  fields:['滑块','风扇','探头','零件数'],views:['斜视','正面','左侧','右侧','背面','底面'],
+  help:['拖动旋转，滚动缩放。','点击零件即可查看原始 CAD 名称。'],
+  loading:'正在加载模型',pick:'选择零件以查看名称',credits:'来源与改动',
+  notice:'仅供外观参考。尚未在实机上验证干涉或安装情况。',
+  mismatch:'文件内容不匹配',error:'无法加载',parts:'零件核对失败'
+ },
+ 'zh-Hant':{
+  head:'列印頭',save:'儲存 GLB',accent:'強調色',colors:['橘色','紅色','藍色','灰色'],
+  fields:['滑塊','風扇','探針','零件數'],views:['斜視','正面','左側','右側','背面','底面'],
+  help:['拖曳旋轉，捲動縮放。','點選零件即可查看原始 CAD 名稱。'],
+  loading:'正在載入模型',pick:'選取零件以查看名稱',credits:'來源與修改內容',
+  notice:'僅供外觀參考。尚未在實機上驗證干涉或安裝情形。',
+  mismatch:'檔案內容不符',error:'無法載入',parts:'零件核對失敗'
+ }
+}[language];
+if(copy){
+ document.documentElement.lang=language;
+ document.querySelector('header span').textContent=copy.head;
+ document.querySelector('#glb').textContent=copy.save;
+ document.querySelector('.swatches small').textContent=copy.accent;
+ document.querySelectorAll('[data-c]').forEach((b,i)=>b.setAttribute('aria-label',copy.colors[i]));
+ document.querySelectorAll('dt').forEach((d,i)=>d.textContent=copy.fields[i]);
+ document.querySelectorAll('[data-v]').forEach((b,i)=>b.textContent=copy.views[i]);
+ document.querySelector('aside p').replaceChildren(copy.help[0],document.createElement('br'),copy.help[1]);
+ document.querySelector('footer span').textContent=copy.notice;
+ document.querySelector('footer a:last-child').textContent=copy.credits;
+ status.textContent=copy.loading;
+}
+const text=copy?.pick||'部品を選ぶと名前が表示されます';
 try{
 
 async function exact(data,n,hash) {
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
- if(data.byteLength!==n||digest!==hash) throw Error('ファイルの内容が一致しません');
+ if(data.byteLength!==n||digest!==hash) throw Error(copy?.mismatch||'ファイルの内容が一致しません');
  return data;
 }
 async function load(url) {
  const r=await fetch(url,{cache:'no-cache'});
- if(!r.ok)throw Error('読み込めませんでした '+url);
+ if(!r.ok)throw Error((copy?.error||'読み込めませんでした')+' '+url);
  return r.arrayBuffer();
 }
 const [metaBytes,wire]=await Promise.all([load('./parts.json'),load('./Afterburner-CW1.glb.gz')]);
@@ -111,7 +145,7 @@ for(const [x,y,z,color,power] of [[-3,6,4,0xfff7ec,2.25],[3,3,-4,0xe4eeff,2.8],[
 const model=(await new GLTFLoader().parseAsync(bytes,'')).scene;scene.add(model);
 const box=new T.Box3().setFromObject(model),center=box.getCenter(new T.Vector3()),parts=[],info=new Map(meta.parts.map(x=>[x.key,x]));
 model.traverse(m=>{if(m.isMesh){m.material=m.material.clone();parts.push(m)}});
-if(parts.length!==102||parts.some(x=>!info.has(x.userData.part_key)))throw Error('部品の照合に失敗しました');
+if(parts.length!==102||parts.some(x=>!info.has(x.userData.part_key)))throw Error(copy?.parts||'部品の照合に失敗しました');
 const render=()=>renderer.render(scene,camera),views={iso:[.52,.27,1],front:[0,0,1],left:[-1,0,0],right:[1,0,0],back:[0,0,-1],bottom:[0,-1,0]};
 let selected=null,active='iso';const show=(p)=>{if(selected)selected.material.emissive.setHex(0);selected=p;
 if(p){p.material.emissive.setHex(0x673006);const r=info.get(p.userData.part_key);status.textContent=r.name+'  ·  #'+r.solid}else status.textContent=text;render()};

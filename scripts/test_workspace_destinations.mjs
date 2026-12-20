@@ -125,7 +125,7 @@ async function gallery(source,{href,stored,browser='ja-JP',blockedStorage=false}
 const baseline=[];
 if(args.length){
   const automatic=await gallery(shippedFun);baseline.push({query:null,browser:'ja-JP',selected:automatic.result.language});
-  for(const language of ['es','ko','ru','de']){
+  for(const language of ['es','ko','ru','de','zh-Hans','zh-Hant']){
     const page=await gallery(shippedFun,{href:root+'fun/?lang='+language});
     baseline.push({query:language,picker:page.picker.value,returnLanguage:new URL(page.anchors[0].href).searchParams.get('lang')});
   }

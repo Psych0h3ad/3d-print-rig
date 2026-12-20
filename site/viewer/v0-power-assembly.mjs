@@ -1,4 +1,4 @@
-import {createV0FanAssembly} from './v0-fan-assembly.mjs?v=3cc5ef985ea6cb7019e4';
+import {createV0FanAssembly} from './v0-fan-assembly.mjs?v=f7e1217f7221fe37345e';
 import {checkedV0PowerReferences} from './v0-power-references.mjs?v=e2467d4d4ae38b8fa20f';
 // Original-source power references. No placement or electrical state is modified.
 const fail=s=>{throw Error('V0 power assembly: '+s)};

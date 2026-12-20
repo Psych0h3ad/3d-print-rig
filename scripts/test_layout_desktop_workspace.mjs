@@ -145,6 +145,7 @@ await test('overview respects polygon area, footprints, surface choices, locale 
   assert.equal(tab.getAttribute('aria-label'),t('layout.nav.overview'));
   assert.equal(x.find('[data-finish="tile"]').getAttribute('aria-label'),t('layout.appearance.floor.tile'));
  }
+ x.ui.setLocale(createLayoutTranslator('de'));
  x.ui.setStatus({busy:true});x.find('[data-finish="tile"]').click();
  x.ui.setStatus({busy:false});x.find('[data-finish="oak"]').click();assert.deepEqual(x.actions,[]);
  const old=x.find('[data-finish="tile"]');old.click();
