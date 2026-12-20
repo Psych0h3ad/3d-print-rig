@@ -1,4 +1,4 @@
-import{sourceText}from './source-assembly-messages.mjs?v=ca9a1808a98c73d5824f';
+import{sourceText}from './source-assembly-messages.mjs?v=806e0655578bbd01c7ed';
 import{sourceCreditPresentation}from './source-credit-format.mjs';
 export const sourceCreditLabel=source=>sourceCreditPresentation(source).label;
 export function createSourceUIText(language){

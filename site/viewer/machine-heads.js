@@ -1,5 +1,5 @@
-import {registerAfterburner,showAfterburnerReference} from './afterburner-cw1.mjs?v=c285b4702ec4e07caf93';
-import {messageSource} from './i18n.mjs?v=45b67268e11f0aa7cbf5';
+import {afterburnerHosts,registerAfterburner,showAfterburnerReference} from './afterburner-cw1.mjs?v=f4d46af5bba0eb0da9f3';
+import {messageSource} from './i18n.mjs?v=75477a56376da6c095ff';
 import {captureAssemblyState} from './assembly-transaction.mjs';
 import {createInactiveHeadCache,canRestoreInactiveHeadIndices} from './inactive-head-cache.mjs';
 import {bindLedSource} from './led-source-binding.mjs';
@@ -12,23 +12,23 @@ import {madmaxJointAssetSpec,madmaxJointApplies,captureMadmaxJoint,setMadmaxJoin
 import {madmaxPtfeAssetSpec} from './madmax-ptfe.mjs?v=5c6deded33e560c6e7b6';
 import {withRapidoXUhfCover,setRapidoXUhfSurface} from './rapido-x-uhf-cover.mjs?v=8b458475dac84cfcd8c7';
 import {v24NativeDriveMetadata} from './v24-drive-metadata.mjs?v=dbdf9f37cb0849ffc262';
-import {augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=817d15bd6ddc9bf06612';
-import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=fdaeb5fe6b7cda73aa23';
-import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=4b78f726d6936d2ada76';
-import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=fdaeb5fe6b7cda73aa23';
+import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=64d20de17ad8bfc64782';
+import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=970ddcde47e875b20418';
+import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=450cc09509b40025d0e2';
+import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=970ddcde47e875b20418';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {createCatalogRequests} from './catalog-requests.mjs?v=67d5846941c853a21981';
-import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=a26302e26770db249663';
-import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=b7809bae6d7942a5468a';
+import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=ef6ef0c54ea241c07431';
+import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=3bd1a66d91e6c63c22c4';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {partKey} from './head-assembly.js';
-import {v24HeadCatalog} from './machine-head-model.mjs?v=4b49684cfc1ce77043c9';
-import {setupConfigurations} from './configurations.js?v=1a710f75a2d90bf1eb24';
+import {v24HeadCatalog} from './machine-head-model.mjs?v=f6e2b28c5fcd604a49ac';
+import {setupConfigurations} from './configurations.js?v=3c9d1861a6ce08bd4fa9';
 
-import {loadSiboorRegistration} from './siboor-catalog.mjs?v=40e05e9d1e9613c73a7e';
+import {loadSiboorRegistration} from './siboor-catalog.mjs?v=0732f834c93a31baaf6b';
 import {stockProbeFit} from './probe-mounts.js?v=517d139912b21c017b1b';
 
 import {xolEmbeddedBoard,sbEmbeddedBoard,withEmbeddedBoards} from './embedded-boards.mjs';
@@ -185,8 +185,8 @@ export async function setupV24MachineHeads({machine,profile,adapter,scene,render
  for(const p of probes)if(!catalog.probes.some(v=>v.id===p.id))catalog.probes.push({id:p.id,label:p.label});
  const baseline=probes.map(p=>({id:(profile.available_configurations?.[0]?.id||'stock')+'__'+p.id,toolhead:'stealthburner',mount:'fixed',extruder:'cw2',hotend:'revo_voron',gantry:'machine_gantry',carriage:'standard',probe:p.id,board:'none',cooling:'source',belt_width_mm:6,xy_motors:v24NativeDriveMetadata(machine,profile)?.xy_drive_count??binding.xy_motors,modules:[],baseline_probe:p.id,notes:['元の機体CADの標準ヘッド。'],fit:{nozzle_mm:stock.tip,...(stockProbeFit(p)?{probe:stockProbeFit(p)}:{})}}));catalog.variants.unshift(...baseline);
  catalog=await loadMonolithMachines(catalog,data);catalog.dimensions=['gantry','mount','toolhead','extruder','hotend','carriage','probe','board','cooling'];catalog.bank_data=bank;
- if(machine==='voron_v24_350_printed' && nativeInputHashes)
-  catalog=registerAfterburner(catalog,profile,binding,nativeInputHashes,adapter.nodes);
+ if(nativeInputHashes && afterburnerHosts.includes(machine))
+  catalog=registerAfterburner(catalog,profile,binding,{...nativeInputHashes,'model.glb':alphaNativeHostModelOptions(machine).verifySha256},adapter.nodes);
  const rig=createMachineHeads(scene,catalog,{render}),gantryVisibility=stockGantryVisibility(adapter.nodes);
  const markers=new THREE.Group();markers.name='Native_Intersection_Part_Bounds';scene.add(markers);
  const clearMarkers=()=>{for(const h of markers.children){h.geometry.dispose();h.material.dispose()}markers.clear()};
@@ -211,7 +211,7 @@ export async function setupV24MachineHeads({machine,profile,adapter,scene,render
   const clearance=document.querySelector('#clearanceStatus');if(clearance)clearance.textContent=v.native_alpha_92?alphaRangeNotice(v):v.machine_gantry?.z_delta_limits_mm?'Monolith · '+['X','Y','Z'].map(a=>a+' '+profile.display_limits_mm[a].map(n=>n.toFixed(1)).join('–')).join(' / ')+' mm':stock.clearance;
   const resetButton=document.querySelector('#reset');if(resetButton){resetButton.dataset.i18nId=v.native_alpha_92?'text.0843':'text.0745';resetButton.textContent=alphaResetLabel(v);}
   onChange(v);applyPose();visibility();gantryVisibility.update();installed=true;const link=document.querySelector('#toolheadLink');if(link){const url=new URL('./toolheads.html',location.href);url.searchParams.set('configuration',v.source_head_configuration||'trident_r2__stealthburner__revo_voron__cw2');link.href=url.href}
-  if(machine==='voron_v24_350_printed' && nativeInputHashes) {
+  if(nativeInputHashes && afterburnerHosts.includes(machine)) {
    const preview=v.registration_source==='voron_afterburner_cw1';
    showAfterburnerReference(preview,messageSource('ui.afterburner_preview'));
    if(preview && link)link.href='../modules/ab24/Afterburner.html?analytics=off';

@@ -9,11 +9,14 @@ Compare toolheads, hotends, extruders, probes, gantries and Mods on a printer, o
 ## Reuse, credit and support
 
 > [!IMPORTANT]
-> ### Approximately US$6,539 in AI development usage
+> ### Approximately US$7,211 in AI development usage
 >
-> As of November 23, 2026, including usage covered by my subscription. This estimate uses [current Standard credit rates](https://learn.chatgpt.com/docs/pricing#token-rates) and US$0.04 per credit; it is a valuation of the usage, not the amount of cash paid.
+> As of December 20, 2026, AI usage across 326 project threads came to about **180,286 credits**, including usage covered by my subscription. I used [OpenAI’s Standard rates](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business) and [US$0.04 per credit](https://learn.chatgpt.com/docs/pricing#token-rates) to estimate the value of that usage. Actual spending may differ.
 
-3D Print Rig is **free and open source**. There is no need to reinvent the wheel: give your AI assistant this repository and reuse the parts that help your own project, under their applicable licenses.
+3D Print Rig is **free to use, with source code available**. You can reuse the original code and data in your own projects, including commercial projects, under the [3D Print Rig License](LICENSE). Reuse with other AI assistants is welcome.
+
+> [!WARNING]
+> **Do not use Claude with this project's code or data.** This includes Claude Code, the Claude API and integrations that send data to Claude, even with training disabled. Anthropic has no permission to use the covered material. The restriction stays in place until I confirm a change to Anthropic's Claude policy and publish a dated notice lifting it here. See [section 3](LICENSE).
 
 **Please clearly credit [3D Print Rig by Psych0h3ad](https://github.com/Psych0h3ad/3d-print-rig)** in your README, About page or project credits. Keep the required copyright and license notices, and preserve the original authors' credits and license terms for any third-party work you reuse.
 
@@ -59,6 +62,6 @@ Thank you to Kerry Stevenson and Fabbaloo for featuring 3D Print Rig.
 
 ## License
 
-The original viewer and repository helper code use the [MIT License](LICENSE). Third-party models, code and other assets retain their own licenses. Original authors, source versions and model changes are listed in the viewer and [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+The [3D Print Rig License 1.0](LICENSE) covers Psych0h3ad's original code, documentation and project data in this version. Earlier MIT grants remain in effect for the material released under them. Third-party models, code and other assets retain their own licenses. Original authors, source versions and model changes are listed in the viewer and [third-party notices](docs/THIRD_PARTY_NOTICES.md).
 
 If your company uses 3D Print Rig on its website or in its products or services, please support development through [GitHub Sponsors](https://github.com/sponsors/Psych0h3ad). Sponsorship is voluntary and does not change the software license or the separate terms for third-party assets.

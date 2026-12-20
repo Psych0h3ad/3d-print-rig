@@ -1,5 +1,5 @@
-import {normalizeLanguage} from './languages.mjs?v=2e376566920474c0f57c';
-import {machinePage} from './machines.js?v=def15e6e5867393ab8db';
+import {normalizeLanguage} from './languages.mjs?v=cc941088315db1bd6d22';
+import {machinePage} from './machines.js?v=eb44b698abc0df13c612';
 
 export const workspaceReturnKey='3d-print-rig-workspace-return';
 export function workspaceKindFor(page){

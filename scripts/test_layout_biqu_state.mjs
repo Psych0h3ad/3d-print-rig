@@ -424,7 +424,7 @@ function uiFixture(initial,selected='biqu',onAction,language='en') {
     change(node,value){node.value=String(value);node.dispatch('input');node.dispatch('change');}};
 }
 await test('ordinary add button uses committed label/action in every supported language',()=>{
-  assert.deepEqual([...I.supportedLanguages],['en','ja','es','ko','ru','de']);
+  assert.deepEqual([...I.supportedLanguages],['en','ja','es','ko','ru','de','zh-Hans','zh-Hant']);
   for(const language of I.supportedLanguages){
     const t=I.createLayoutTranslator(language),r=uiFixture(S.createDefaultLayout({},catalog),null,undefined,language),b=r.command('layout.addBiquPopStation');
     assert.equal(r.container.querySelectorAll('[data-layout-command="layout.addBiquPopStation"]').length,1);
@@ -436,13 +436,15 @@ await test('ordinary add button uses committed label/action in every supported l
     r.ui.dispose();
   }
 });
-await test('all six locales distinguish the source body, four photo-reference pads, absent inventory and unqualified fit',()=>{
+await test('all supported locales distinguish the source body, four photo-reference pads, absent inventory and unqualified fit',()=>{
   const evidence={
     en:[/BIQU.*CAD/i,/four.*photo-based.*references/i,/No spools, holders or feeders/i,/placement.*pad details.*fastening.*load.*unverified/i],
     ja:[/BIQU.*CAD/,/写真.*参考.*パッド4個/,/スプール.*ホルダー.*フィーダー.*含みません/,/配置.*固定.*耐荷重.*未検証/],
     es:[/CAD.*BIQU/i,/cuatro.*referencia.*fotos/i,/Sin bobinas.*soportes.*alimentadores/i,/colocación.*fijación.*carga.*no.*verificados/i],
     ko:[/BIQU.*CAD/,/사진.*패드.*참고.*4개/,/스풀.*홀더.*피더.*없/,/배치.*고정.*하중.*미검증/],
     ru:[/CAD.*BIQU/,/четырьмя.*условными.*фото/i,/Без катушек.*держателей.*податчиков/i,/Размещение.*крепление.*нагрузка.*не проверены/i],
+    'zh-Hans':[/BIQU.*CAD/,/四个.*照片.*橡胶垫/,/不含线盘、支架或送料器/,/U1.*摆放.*胶垫.*固定.*承重.*未验证/],
+    'zh-Hant':[/BIQU.*CAD/,/四個.*照片.*橡膠墊/,/不含線盤、支架或送料器/,/U1.*擺放.*膠墊.*固定.*承重.*未驗證/],
     de:[/BIQU.*CAD/i,/vier.*Referenzen.*Fotos/i,/Ohne Spulen.*Halter.*Zuführungen/i,/U1-Platzierung.*Befestigung.*Tragfähigkeit.*ungeprüft/i]
   };
   for(const language of I.supportedLanguages){

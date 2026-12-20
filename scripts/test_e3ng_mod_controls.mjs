@@ -18,7 +18,7 @@ const {
 }=await import('../site/viewer/e3ng-mod-controls.mjs');
 import {createSourceUIText} from '../site/viewer/source-assembly-ui-text.mjs';
 import {bindSourceConfigurationLoad} from '../site/viewer/source-assembly-configuration-ui.mjs';
-import {sourceText} from '../site/viewer/source-assembly-messages.mjs';
+import {sourceLanguages,sourceText} from '../site/viewer/source-assembly-messages.mjs';
 import {captureViewAppearance,transferViewAppearance} from '../site/viewer/source-assembly-runtime/view_appearance.mjs';
 import {PerspectiveCamera,Vector3} from '../site/viewer/vendor-r180/three.module.js';
 
@@ -198,7 +198,7 @@ function adapter(value){
 function loadFixture(initial){
  const stats={sync:0,captures:0,restores:0};
  const env={
-  initial:adapter(initial),stats,machine,packet,headPlan:{loading_budget:{single_load_peak_bytes:1}},
+  initial:adapter(initial),sourceLanguages,stats,machine,packet,headPlan:{loading_budget:{single_load_peak_bytes:1}},
   coordinator:{start:()=>({signal:null,current:()=>true}),run:(job,operation)=>operation()},
   requestModelChoice:async()=> 'full',navigator:{},choose:{},captureViewAppearance,transferViewAppearance,
   captureE3NGModSelection:(...args)=>{stats.captures++;return captureE3NGModSelection(...args);},transferE3NGModSelection,
@@ -210,7 +210,7 @@ function loadFixture(initial){
   grid:{position:{set(){}}},placeSceneFill(){},view(){},$:()=>({disabled:false}),setupRenderExport:()=>({}),console
  };
  return Function('env',`
- const {stats,machine,packet,headPlan,coordinator,requestModelChoice,navigator,choose,captureViewAppearance,transferViewAppearance,captureE3NGModSelection,transferE3NGModSelection,loadSourceAssembly,sourceProgressStatus,restoreCurrentAssemblyState,releaseRoot,readDisplay,lang,messages,status,cancelLoad,renderer,scene,visibleBounds,THREE,grid,placeSceneFill,view,$,setupRenderExport,console}=env;
+ const {sourceLanguages,stats,machine,packet,headPlan,coordinator,requestModelChoice,navigator,choose,captureViewAppearance,transferViewAppearance,captureE3NGModSelection,transferE3NGModSelection,loadSourceAssembly,sourceProgressStatus,restoreCurrentAssemblyState,releaseRoot,readDisplay,lang,messages,status,cancelLoad,renderer,scene,visibleBounds,THREE,grid,placeSceneFill,view,$,setupRenderExport,console}=env;
  let active=env.initial,mode='full',renderExport=true;
  function release(){active=null;}function sync(){stats.sync++;}
  ${loadSource}
@@ -239,8 +239,8 @@ for(const [b,c,p]of combinations){
 // boundary. Pending pointer input is exercised separately by camera regressions.
 language='ja';state=fixture();choose('reinforced','cable-hole','hex');
 const savedCamera={position:[.3,.2,.5],target:[0,0,0],up:[0,1,0]};let savedBlob,downloadAnchor,revoked=false;
-const save=Function('active','captureCamera','camera','controls','lang','Blob','URL','owned','setTimeout','messages','$','machine','mode','return '+saveSource)(
- active,()=>structuredClone(savedCamera),{}, {},()=>language,Blob,
+const save=Function('sourceLanguages','active','captureCamera','camera','controls','lang','Blob','URL','owned','setTimeout','messages','$','machine','mode','return '+saveSource)(
+ sourceLanguages,active,()=>structuredClone(savedCamera),{}, {},()=>language,Blob,
  {createObjectURL:blob=>{savedBlob=blob;return 'blob:e3ng-mod-test';},revokeObjectURL:url=>{assert.equal(url,'blob:e3ng-mod-test');revoked=true;}},
  (tag,attributes)=>{downloadAnchor=owned(tag,attributes);return downloadAnchor;},fn=>fn(),messages,()=>owned('p'),machine,'head'
 );

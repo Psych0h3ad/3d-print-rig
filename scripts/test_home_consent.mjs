@@ -64,9 +64,9 @@ test('existing grants and refusals suppress the initial prompt and share the vie
 test('closing or Escape never supplies consent; settings can reopen the choice',()=>{
  for(const escape of [false,true]){const f=fixture();if(escape){f.ui.dialog.dispatchEvent(new Event('cancel'));f.ui.dialog.close();}else f.buttons[2].click();assert.equal(f.analytics.choice,null);assert(!f.values.has(statisticsConsentKey));assert.deepEqual(f.document.requests,[]);f.ui.open.click();assert(f.ui.dialog.open);f.hide();}
 });
-test('six languages keep the same dialog and focus and preserve the privacy route',()=>{
+test('all supported languages keep the same dialog and focus and preserve the privacy route',()=>{
  const f=fixture();const heading=f.document.activeElement,dialog=f.ui.dialog;
- for(const language of ['en','ja','es','ko','ru','de']){f.setLanguage(language);assert.equal(f.ui.dialog,dialog);assert.equal(f.document.activeElement,heading);assert.equal(heading.textContent,homeMessages[language].statisticsTitle);assert.equal(f.buttons[1].textContent,homeMessages[language].statisticsAllow);const policy=dialog.children.find(n=>n.tagName==='A');assert.equal(new URL(policy.href).searchParams.get('lang'),language);assert.equal(new URL(policy.href).pathname.split('/').at(-1),'privacy.html');}
+ for(const language of ['en','ja','es','ko','ru','de','zh-Hans','zh-Hant']){f.setLanguage(language);assert.equal(f.ui.dialog,dialog);assert.equal(f.document.activeElement,heading);assert.equal(heading.textContent,homeMessages[language].statisticsTitle);assert.equal(f.buttons[1].textContent,homeMessages[language].statisticsAllow);const policy=dialog.children.find(n=>n.tagName==='A');assert.equal(new URL(policy.href).searchParams.get('lang'),language);assert.equal(new URL(policy.href).pathname.split('/').at(-1),'privacy.html');}
  assert.deepEqual(f.document.requests,[]);f.hide();
 });
 test('expired, changed-version and malformed consent prompt again without loading Google',()=>{
@@ -102,5 +102,5 @@ test('localized labels reuse the existing approved statistics messages',()=>{
  for(const lang of Object.keys(homeMessages)){const locale=['en','ja'].includes(lang)?null:JSON.parse(fs.readFileSync(new URL('localization/'+lang+'.json',root),'utf8')).messages;for(const [key,id]of Object.entries(keys))assert.equal(homeMessages[lang][key],locale?locale[id].text:source[id][lang]);}
  const html=fs.readFileSync(new URL('site/index.html',root),'utf8');assert(/rel="stylesheet" href="\.\/viewer\/usage-statistics\.css(?:\?v=[a-f0-9]+)?"/u.test(html));
 });
-assert.equal(network,0);console.log(JSON.stringify({passed:true,cases,languages:6,transport:'production consent controller and GA core with inert script elements; real network forbidden',browser:false,wholeMachineFit:false,peak_rss_bytes:process.resourceUsage().maxRSS*1024}));
+assert.equal(network,0);console.log(JSON.stringify({passed:true,cases,languages:8,transport:'production consent controller and GA core with inert script elements; real network forbidden',browser:false,wholeMachineFit:false,peak_rss_bytes:process.resourceUsage().maxRSS*1024}));
 }finally{Date.now=realNow;globalThis.fetch=savedFetch;}

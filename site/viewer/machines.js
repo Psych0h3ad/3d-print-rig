@@ -1,4 +1,4 @@
-import {normalizeLanguage} from './languages.mjs?v=2e376566920474c0f57c';
+import {normalizeLanguage} from './languages.mjs?v=cc941088315db1bd6d22';
 import {annexMachines} from './annex-machines.mjs?v=3a0e3f3d8e456bee4e5a';
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {navigateWorkspace} from './workspace-navigation.mjs?v=424451cc1e036690fee7';

@@ -1,6 +1,6 @@
 # Home page
 
-The project root is a lightweight, six-language entry page for the machine
+The project root is a lightweight, eight-language entry page for the machine
 collection, room planner and component library. Explicit root links carrying
 `machine` or `configuration` still enter the viewer with their query and fragment.
 Existing `/viewer/` URLs are unchanged.

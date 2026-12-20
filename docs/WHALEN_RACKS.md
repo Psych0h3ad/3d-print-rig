@@ -63,8 +63,9 @@ Sources:
 `layout-whalen-racks.mjs` generates opaque mesh buffers with real open slots and
 wire-grid geometry. The renderer shares immutable geometry between rack copies;
 each shelf group retains its own placement. No full printer model is fetched for
-a rack preview. Original code and generated geometry use the project's MIT
-license; manufacturer reference documents, designs and marks retain their rights.
+a rack preview. The [3D Print Rig License](../LICENSE) covers the original code and
+generated geometry. The rights to manufacturer documents, designs and marks
+remain with their owners.
 
 To keep delivery below its existing cap, `TOOLCHANGER_CONFIGURATIONS.json` is
 tracked with an exact source-catalog SHA256. Its transformation removes only

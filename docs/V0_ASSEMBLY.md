@@ -51,8 +51,8 @@ source identities. The original M3x10 screw named `M3x10 BHCS (3)` belongs to
 the motor-cable support operation, rather than the earlier front-frame operation.
 Its source pose is preserved; native engagement and holding remain unverified.
 
-Thirteen pinned gzip JSON bodies contain the editable stage/source tables and
-six-language phrase dictionaries. They are data, not executable compressed code.
+Fourteen pinned gzip JSON bodies contain the editable stage/source tables and
+eight-language phrase dictionaries. They are data, not executable compressed code.
 Before changing the current configuration, the reader receives and validates the
 complete bundle using encoded and decoded lengths and SHA-256 hashes. Failure
 keeps the previous configuration available for retry. Raw source JSON stays in

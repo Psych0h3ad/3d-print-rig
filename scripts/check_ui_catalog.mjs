@@ -2,14 +2,15 @@ import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,relative} from 'node:path';
 import {createTranslator} from '../site/viewer/translation-engine.mjs';
-import {javascriptLiterals} from './js-ui-literals.mjs';
+import {hasJapaneseSourceText} from './build_locales.mjs';
+import {localizedJavascriptLiterals} from './js-ui-literals.mjs';
 
 const root=fileURLToPath(new URL('../site/viewer/',import.meta.url));
 const source=JSON.parse(await fs.readFile(new URL('../localization/source.json',import.meta.url),'utf8'));
-const translator=createTranslator(source.entries),jp=/[\u3040-\u30ff\u3400-\u9fff]/u;
+const translator=createTranslator(source.entries);
 const decode=text=>text.replace(/\\(?:u\{([a-f0-9]+)\}|u([a-f0-9]{4})|x([a-f0-9]{2})|([\s\S]))/giu,(_,point,u,x,c)=>point||u||x?String.fromCodePoint(parseInt(point||u||x,16)):({n:'\n',r:'\r',t:'\t'}[c]??c));
 function literals(text){
- return javascriptLiterals(text).map(decode);
+ return localizedJavascriptLiterals(text).map(({value,language})=>({value:decode(value),language}));
 }
 const unknown=[],invalid=[];
 async function scan(directory){
@@ -19,12 +20,12 @@ async function scan(directory){
   const raw=await fs.readFile(path,'utf8');let values;
   if(entry.name.endsWith('.html')){
    const html=raw.replace(/<(script|style|code|pre)\b[^>]*>[\s\S]*?<\/\1>/giu,'');
-   values=[...html.matchAll(/>([^<>]+)</gu)].map(m=>m[1]).concat([...html.matchAll(/(?:aria-label|title|alt|placeholder)\s*=\s*(["'])(.*?)\1/gu)].map(m=>m[2]));
+   values=[...html.matchAll(/>([^<>]+)</gu)].map(m=>m[1]).concat([...html.matchAll(/(?:aria-label|title|alt|placeholder)\s*=\s*(["'])(.*?)\1/gu)].map(m=>m[2])).map(value=>({value}));
   }else values=literals(raw);
-  for(const rawValue of values){
+  for(const {value:rawValue,language} of values){
    const value=rawValue.trim().replace(/\s+/gu,' ');if(!value)continue;
    if(/^(?:ui|view|status|navigation|title)\.[a-z0-9_]+$/u.test(value)&&!Object.hasOwn(source.entries,value))invalid.push({file:relative(root,path).replaceAll('\\','/'),id:value});
-   if(jp.test(value)&&jp.test(translator.translate(value,'en')))unknown.push({file:relative(root,path).replaceAll('\\','/'),text:value});
+   if(hasJapaneseSourceText(value,language)&&hasJapaneseSourceText(translator.translate(value,'en'),language))unknown.push({file:relative(root,path).replaceAll('\\','/'),text:value});
   }
  }
 }

@@ -1,5 +1,5 @@
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {setupPublicInfo} from './public-info.js?v=1b4a23017efc865f7f70';
+import {setupPublicInfo} from './public-info.js?v=9dac17dde85c6ffe826e';
 import {modelURL} from './model-loader.js?v=319442cce47f582793a9';
 
 const files={

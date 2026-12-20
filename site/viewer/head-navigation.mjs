@@ -1,7 +1,7 @@
-import {normalizeLanguage} from './languages.mjs?v=2e376566920474c0f57c';
-import {monolithHeadCatalog} from './monolith-head-model.mjs?v=d7fe6f071e0e20a909bc';
-import {machinePage} from './machines.js?v=def15e6e5867393ab8db';
-import {machineHeadVariants} from './machine-head-model.mjs?v=4b49684cfc1ce77043c9';
+import {normalizeLanguage} from './languages.mjs?v=cc941088315db1bd6d22';
+import {monolithHeadCatalog} from './monolith-head-model.mjs?v=7d28b87d270ddbd9418e';
+import {machinePage} from './machines.js?v=eb44b698abc0df13c612';
+import {machineHeadVariants} from './machine-head-model.mjs?v=f6e2b28c5fcd604a49ac';
 
 export function headPrinterLink(variant,registry,href){
  const source=new URL(href),preferred=source.searchParams.get('return_machine');

@@ -1,33 +1,71 @@
-MIT License
+3D Print Rig License 1.0
+SPDX-License-Identifier: LicenseRef-3D-Print-Rig-1.0
 
 Copyright (c) 2026 Psych0h3ad
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license applies to the original code, documentation, and project data
+that Psych0h3ad owns and distributes under these terms (the "Work"). This
+includes the viewer, repository tools, original layouts, and original model
+and configuration data to the extent protected by rights Psych0h3ad holds.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+Third-party code, CAD, meshes, designs, trademarks, and other third-party
+material keep their own terms. Separately licensed files keep those terms.
+The MIT notice packaged with the selected surface STEP generator covers the
+three generator files identified in that package. It is not a grant for
+the rest of this version of 3D Print Rig. See docs/THIRD_PARTY_NOTICES.md.
+
+This license does not claim rights in users' own inputs or independent
+creations. It does not revoke earlier grants, including MIT licenses for
+previously distributed versions, or restrict rights that do not require
+permission from the copyright holder.
+
+2. Permission
+
+Subject to sections 3 and 4, permission is granted free of charge to use,
+copy, modify, merge, publish, distribute, sublicense, and sell copies of
+the Work, including for commercial purposes, and to allow recipients to
+do the same on these terms.
+
+3. Temporary restriction on Anthropic and Claude
+
+Anthropic, PBC has no permission to use the Work. This also applies to
+anyone acting on its behalf, solely in that capacity. You may not knowingly
+provide the Work to Anthropic for its use, including crawling, training,
+or evaluation. Merely publishing the Work on a public site or repository
+does not constitute such provision.
+
+No one may use Claude to access, read, process, analyze, transform, or
+otherwise use the Work, in whole or in part. This includes uploading,
+pasting, or connecting the Work to Claude, giving Claude Code access to
+the Work, or routing it to a Claude model through an API, a third-party
+service, an agent, or an automated workflow. The restriction applies to
+personal and commercial use, even when training and retention are disabled.
+It covers the Work as incorporated in modified versions and redistributions.
+
+Using other AI tools is permitted under this license if the use does not
+involve Claude or provide the Work to Anthropic. The restriction does not
+bar independent users from using Claude for unrelated material.
+
+This section remains in effect until Psych0h3ad confirms a revision of
+Anthropic's Claude policy and publishes a dated notice lifting this
+section at https://github.com/Psych0h3ad/3d-print-rig. The notice specifies
+the effective date and the versions it covers. No unrelated policy update
+automatically lifts this restriction.
+
+4. Notices
+
+Include this license and the copyright notice in all copies or substantial
+portions of the Work. Preserve section 3 in redistributions and sublicenses.
+You may not grant rights to the Work beyond those granted here.
+
+5. Disclaimer
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-Scope: this license applies to the original viewer and repository helper code.
-Third-party code retains its own notices and licenses. It does not apply to
-third-party CAD, meshes, printer designs, logos, or other externally authored
-assets. See docs/THIRD_PARTY_NOTICES.md and site/viewer/vendor/THREE_LICENSE.txt.
-
-Sponsorship request (optional): If your company uses 3D Print Rig on its
-website or in its products or services, please support development through
-GitHub Sponsors: https://github.com/sponsors/Psych0h3ad
-
-Sponsorship is voluntary and does not change the software license or the
-separate terms for third-party assets.
+OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE
+WORK.

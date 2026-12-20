@@ -1,6 +1,6 @@
-import {funWords,formatFunMessage} from './fun-language.mjs?v=a8011b66e283b8758de3';
+import {funWords,formatFunMessage} from './fun-language.mjs?v=78c707d4f8d643d7ff4c';
 import {applyDisplay,displayKey,setupHeaderThemeToggle} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
-import {chooseLanguage,languageURL,supportedLanguages,languageNames} from '../viewer/languages.mjs?v=2e376566920474c0f57c';
+import {chooseLanguage,languageURL,supportedLanguages,languageNames} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
 const $=id=>document.getElementById(id),query=new URLSearchParams(location.search),form=$('filters');
 let stored;try{stored=window.localStorage.getItem('3d-print-rig-language')}catch{}
 const language=chooseLanguage({query:query.get('lang'),stored}),ja=language==='ja';
@@ -21,7 +21,7 @@ $('heroTitle').replaceChildren(document.createTextNode(words.heroFirst),document
 document.querySelector('.collection-picks').setAttribute('aria-label',words.collectionAria);
 for(const meta of document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]'))meta.content=words.description;
 for(const meta of document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]'))meta.content=document.title;
-for(const meta of document.querySelectorAll('meta[property="og:locale"]'))meta.content={en:'en_US',ja:'ja_JP',es:'es_ES',ko:'ko_KR',ru:'ru_RU',de:'de_DE'}[language];
+for(const meta of document.querySelectorAll('meta[property="og:locale"]'))meta.content={en:'en_US',ja:'ja_JP',es:'es_ES',ko:'ko_KR',ru:'ru_RU',de:'de_DE','zh-Hans':'zh_CN','zh-Hant':'zh_TW'}[language];
 for(const option of form.elements.kind.options)option.textContent=words[option.value];
 const dimensions={phone:'1440 × 3120',desktop:'3840 × 2160',ultrawide:'5120 × 2160'};
 for(const option of form.elements.format.options)option.textContent=words[option.value]+' · '+dimensions[option.value];

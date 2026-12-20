@@ -29,6 +29,10 @@ eligible parts; the dialog reports that state without substituting another head.
 The ZIP includes `Selected_Surface_Reference.step`, `COPYING.txt`,
 `configuration-and-sources.json`, `README.txt`, generator source, its MIT license,
 a SHA-256 file ledger and editable source mesh buffers.
+The archived MIT notice in `CODE_LICENSE.txt` covers the three generator files
+`step-surface-writer.mjs`, `step-surface-zero-area.mjs` and
+`step-surface-rebuild.mjs`. The selected VORON geometry retains its GPL-3.0
+terms. The [3D Print Rig License](../LICENSE) applies separately to the viewer.
 The JSON records each selected source identity, original revision, original CAD
 link, exported placement/color and every omission. Original author CAD is linked
 at its exact revision. Buffers and the public generator permit reproducing the

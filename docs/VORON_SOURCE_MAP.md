@@ -16,7 +16,7 @@ steps or an insertion order. Related chapter links use the pinned official
 V2.4r2 2023-07-04 and Trident 2026-06-24 manuals. CNC variants and source-specific
 companions still require their original instructions. The map links to each
 original component's public source metadata and retains its existing notices
-and licenses; it does not relabel model content as the application's MIT code.
+and licenses. The [viewer license](../LICENSE) applies separately.
 
 The review checklist is personal navigation state, not mechanical validation.
 It supports local resume, JSON export/load, clear and undo. Identity includes the

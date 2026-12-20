@@ -34,7 +34,7 @@
 <a href="./">Open printer</a>
 </p>
 <script type="module">
-import {printerWorkspaceURL,workspaceReturnKey} from './workspace-return.mjs?v=ae42ffadba4c105fe02e';
+import {printerWorkspaceURL,workspaceReturnKey} from './workspace-return.mjs?v=722086b44a0c62b3965c';
 let remembered;try{remembered=sessionStorage.getItem(workspaceReturnKey)}catch{}
 location.replace(printerWorkspaceURL(location.href,remembered));
 </script>

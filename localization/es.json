@@ -13153,6 +13153,38 @@
     "ui.afterburner_preview": {
       "source_revision": "3b9879612f9f392f8dad",
       "text": "Solo como referencia visual. Las mallas se cruzan en las sujeciones de la correa y los orificios M3. El ajuste y el recorrido no se han verificado."
+    },
+    "support.index_label": {
+      "source_revision": "1cd69041e4fd1c594ee1",
+      "text": "/ COMPATIBILIDAD"
+    },
+    "support.intro_label": {
+      "source_revision": "92720e688b9dc0329c1f",
+      "text": "EXPLORA LAS COMBINACIONES"
+    },
+    "ui.v24_page_title": {
+      "source_revision": "140da1ed4157ad55d264",
+      "text": "Ensamblajes CAD de VORON V2.4 · 3D Print Rig"
+    },
+    "ui.trident_page_title": {
+      "source_revision": "90551959d9eee693eea0",
+      "text": "Configurador de VORON Trident · 3D Print Rig"
+    },
+    "ui.v0_page_title": {
+      "source_revision": "562ef2bf7d4c2f9b6ed7",
+      "text": "Configurador de VORON V0 · 3D Print Rig"
+    },
+    "ui.gallery_page_title": {
+      "source_revision": "82becc59c1b9ac52944a",
+      "text": "3D Print Rig · Configurador CAD de impresoras 3D"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "Los recorridos del cable y del tubo de PTFE son del cabezal original. No muestran las conexiones al CW1."
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "Mostrar el cable y el tubo de PTFE originales"
     }
   }
 }

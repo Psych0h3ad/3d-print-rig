@@ -1,4 +1,4 @@
-import {migrateCompatibleState} from './state_compatibility.mjs?v=fe0c4aaa528280ed9a99';
+import {migrateCompatibleState} from './state_compatibility.mjs?v=d0452c59a5353c317c9a';
 // Keep the loaded assembly as the transition authority. Recreating it at zero
 // must not turn a blocked saved-state jump into an allowed endpoint.
 export function restoreCurrentAssemblyState(adapter,saved){const migration=migrateCompatibleState(saved,adapter.packet);adapter.apply(migration.state);return migration;}

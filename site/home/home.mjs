@@ -1,5 +1,5 @@
-import {homeMessages} from './locale-data.mjs?v=771c15bf08f2ed32576a';
-import {chooseLanguage,languageNames} from '../viewer/languages.mjs?v=2e376566920474c0f57c';
+import {homeMessages} from './locale-data.mjs?v=70c77c17ee2bca7282e6';
+import {chooseLanguage,languageNames} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
 import {setupHeaderThemeToggle} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {startHomeAnalytics} from './usage.mjs?v=63f5f545fe478ffdf215';
 import {setupHomeConsent} from './consent.mjs?v=4f56d70d37bc6f307faf';
@@ -51,7 +51,7 @@ export function setupHome({document=globalThis.document,window=globalThis.window
  function render(){
   const copy=homeMessages[language];document.documentElement.lang=language;
   const project=projectMessages[language];if(project)for(const node of document.querySelectorAll('[data-project-copy]'))node.textContent=project[node.dataset.projectCopy];
-  document.title='3D Print Rig · '+copy.headline+(language==='ja'?'':' ')+copy.highlight;
+  document.title='3D Print Rig · '+copy.headline+(language==='ja'||language.startsWith('zh-')?'':' ')+copy.highlight;
   search.elements.namedItem('lang').value=language;
   const query=search.elements.namedItem('q');
   query.placeholder=copy.search;

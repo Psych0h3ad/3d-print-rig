@@ -5,8 +5,8 @@ const{translateV0ManualCopy}=await import('../site/viewer/v0-current-manual-copy
 const dict=JSON.parse(await fs.readFile(new URL('../site/viewer/data/v0-reference-copy.source.json',import.meta.url),'utf8'));
 assert.deepEqual(bundle.data['v0-reference-copy'],dict);assert.equal(Object.keys(dict).length,21);
 let translations=0;for(const[text,row]of Object.entries(dict)){
- assert.deepEqual(Object.keys(row).sort(),['de','es','ja','ko','ru']);
- for(const lang of['en','ja','es','de','ko','ru']){const expected=lang==='en'?text:row[lang];assert(expected.trim());assert.equal(translateV0ManualCopy(text,lang),expected);assert.equal(translateV0ManualCopy(text,lang+'-XX'),expected);translations++;}
+ assert.deepEqual(Object.keys(row).sort(),['de','es','ja','ko','ru','zh-Hans','zh-Hant']);
+ for(const lang of['en','ja','es','de','ko','ru','zh-Hans','zh-Hant']){const expected=lang==='en'?text:row[lang];assert(expected.trim());assert.equal(translateV0ManualCopy(text,lang),expected);assert.equal(translateV0ManualCopy(text,lang+'-XX'),expected);translations++;}
 }
 for(const[id,spec]of Object.entries(bundle.data['v0-assembly-stages'].machines)){
  const stages=spec.stages,at=id=>stages.findIndex(s=>s.id===id),top=stages[at('reference-tophat-profiles')],r1=id==='voron_v02r1_120';

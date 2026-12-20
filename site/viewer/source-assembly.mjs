@@ -1,30 +1,30 @@
-import {e3ngSourceNotices,sourceColorLabel,sourceReferenceNoticeKeys} from './source-assembly-notices509.mjs?v=1903c71bd5ecb3b76bca';
+import {e3ngSourceNotices,sourceColorLabel,sourceReferenceNoticeKeys} from './source-assembly-notices509.mjs?v=1b0b0ffd59e94029a27b';
 import{captureViewAppearance,transferViewAppearance}from'./source-assembly-runtime/view_appearance.mjs?v=c5ea5729242099e8769e';
-import {sourceControlBounds} from './source-control-bounds.mjs?v=1c112b375b6d53fd5117';
+import {sourceControlBounds} from './source-control-bounds.mjs?v=fa6c992e2ca967f25ef5';
 import * as THREE from './vendor-r180/three.module.js?v=c8211c69345d2e9949dc';
 import{OrbitControls}from'./vendor-r180/OrbitControls.js?v=1c5dfa7751d7ab320ac0';
 import{RoomEnvironment}from'./vendor-r180/RoomEnvironment.js?v=c20f0b4677f6128a138d';
-import{loadLanguage}from'./i18n.mjs?v=45b67268e11f0aa7cbf5';
-import{setupMachineNavigation}from'./machines.js?v=def15e6e5867393ab8db';
+import{loadLanguage}from'./i18n.mjs?v=75477a56376da6c095ff';
+import{setupMachineNavigation}from'./machines.js?v=eb44b698abc0df13c612';
 import{sceneLightingState}from'./scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import{readDisplay,rememberDisplayControl}from'./display-preferences.mjs?v=8f347468def25922153c';
 import{workspaceFrame,workspaceListen,workspaceTask,WorkspaceResizeObserver}from'./workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import{setResponsiveAspect,frameResponsiveView}from'./responsive-camera.mjs?v=149a79a654914b2af652';
 import{setupRenderExport}from'./render-export.js?v=92d6e71ee392361a4f7d';
-import{sourceText}from'./source-assembly-messages.mjs?v=ca9a1808a98c73d5824f';
-import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=aa6d1c75ee3b5a135906';
+import{sourceLanguages,sourceText}from'./source-assembly-messages.mjs?v=806e0655578bbd01c7ed';
+import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=94d6747313bd14b8f216';
 import{sourceReviewBounds}from'./source-assembly-runtime/receiver_guard309.mjs?v=e73d2df413e8fdcf045d';
-import{sourceMinimumContext,sourceMinimumState}from'./source-assembly-runtime/state.mjs?v=b5247a9c87c6a42703d7';
-import{restoreCurrentAssemblyState}from'./source-assembly-runtime/restore_current_state.mjs?v=88db86b7780e49ae0a4f';
+import{sourceMinimumContext,sourceMinimumState}from'./source-assembly-runtime/state.mjs?v=7f10c4eb159f371ed3d5';
+import{restoreCurrentAssemblyState}from'./source-assembly-runtime/restore_current_state.mjs?v=f99cb0b48f76601b38bf';
 import{releaseRoot}from'./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede';
-import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=62aed55b178a6fe08fe9';
-import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=fae4e620772c5ea613d9';
-import{sourceXYMessage}from'./source-assembly-runtime/source_XY309.mjs?v=9e7ad89598a23adcc9e0';
+import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=5c0f198f10fed6f5d410';
+import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=e2a7b9c58c328296cea4';
+import{sourceXYMessage}from'./source-assembly-runtime/source_XY309.mjs?v=6041f76c50e89015bbf8';
 import{captureCamera,restoreCamera}from './source-assembly-view-state.mjs?v=fd9ad51b6102c745bc55';
 import{bindSourceConfigurationLoad,selectSourceCameraPreset}from './source-assembly-configuration-ui.mjs?v=7887eb8d33c4a7f24aef';
-import{createSourceUIText,sourceCreditNote,sourceCreditLabel}from './source-assembly-ui-text.mjs?v=02957ea40a587daba0a1';
+import{createSourceUIText,sourceCreditNote,sourceCreditLabel}from './source-assembly-ui-text.mjs?v=386688a1fdea46d3fd85';
 import{sourceReferencePanel,sourceCreditRecords}from './source-assembly-references.mjs?v=0a283a57ad3b7af595e8';
-import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=813b41466602408e4605';
+import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=46becf04026d106cef9e';
 export async function mount(scope){
  await loadLanguage(document.documentElement.lang);if(scope.disposed)return;
  const $=id=>document.getElementById(id),lang=()=>document.documentElement.lang,t=k=>sourceText(k,lang()),machine=new URLSearchParams(location.search).get('machine');
@@ -88,7 +88,7 @@ export async function mount(scope){
   let choice=requested;if(requested==='full')choice=await requestModelChoice(packet,{device:navigator,signal:job.signal,choose,headPeakBytes:headPlan.loading_budget.single_load_peak_bytes});if(choice==='cancel'||!job.current()){viewSelect.value=mode;return false;}
   const carriedAppearance=active&&!saved?captureViewAppearance(active.snapshot(),active.packet):null,carriedMods=active&&!saved?captureE3NGModSelection(machine,active.snapshot()):null;release();cancelLoad.hidden=false;messages.set(status,'loading');$('openRender').disabled=true;
   next=await loadSourceAssembly(packet,{renderer,signal:job.signal,mode:choice,headPlan,onProgress:sourceProgressStatus({job,messages,node:status,language:lang})});if(!job.current()){releaseRoot(next.root,next);return false;}
-  const migration=saved?restoreCurrentAssemblyState(next,saved):null;if(!saved){const s=next.snapshot();s.theme=readDisplay().dark?'dark':'light';s.language=['en','ja','es','ko','ru','de'].includes(lang())?lang():'en';s.grid=false;next.apply(transferE3NGModSelection(machine,transferViewAppearance(s,next.packet,carriedAppearance),carriedMods));}
+  const migration=saved?restoreCurrentAssemblyState(next,saved):null;if(!saved){const s=next.snapshot();s.theme=readDisplay().dark?'dark':'light';s.language=sourceLanguages.includes(lang())?lang():'en';s.grid=false;next.apply(transferE3NGModSelection(machine,transferViewAppearance(s,next.packet,carriedAppearance),carriedMods));}
   active=next;next=null;mode=choice;scene.add(active.root);const b=visibleBounds(),center=b.getCenter(new THREE.Vector3());grid.position.set(center.x,b.min.y-.0019,center.z);placeSceneFill(b);sync();view();messages.clear(status);cancelLoad.hidden=true;
   if(!renderExport)renderExport=setupRenderExport({renderer,scene,camera,controls,name:machine,three:THREE});$('openRender').disabled=false;return migration??true;
  }catch(e){if(next)releaseRoot(next.root,next);if(job.current()){release();for(const inputs of Object.values(axisControls))for(const input of inputs)input.disabled=true;for(const input of Object.values(colorControls))input.disabled=true;$('openRender').disabled=true;if(e.name==='AbortError')messages.clear(status);else{console.error('Source assembly load failed',e);messages.set(status,saved?'unsafe':'error');}cancelLoad.hidden=true;}return false;}});}
@@ -96,7 +96,7 @@ export async function mount(scope){
  workspaceListen(renderer.domElement,'webglcontextrestored',()=>{sourceContextLost=false;const saved=sourceContextState,preset=sourceContextPreset;sourceContextState=null;sourceContextPreset=null;workspaceTask(async()=>{rebuildEnvironment();release();const restored=await load(mode,saved);if(restored&&saved?.camera){restoreCamera(saved.camera,camera,controls);selectSourceCameraPreset(tools,preset);render();}});});
  open.onclick=()=>workspaceTask(()=>load(viewSelect.value));
  const save=$('saveConfiguration'),loadButton=$('loadConfiguration'),file=$('configurationFile');save.disabled=loadButton.disabled=false;text(save,'save');text(loadButton,'load');
- save.onclick=()=>{if(!active)return;const s=active.snapshot();s.camera=captureCamera(camera,controls);s.language=['en','ja','es','ko','ru','de'].includes(lang())?lang():'en';const blob=new Blob([JSON.stringify({schema:'source-assembly-view-v1',machine,view:mode,settings:s},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=owned('a',{href:url,download:machine+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(url),0);messages.set($('configurationStatus'),'saved');};loadButton.onclick=()=>file.click();
+ save.onclick=()=>{if(!active)return;const s=active.snapshot();s.camera=captureCamera(camera,controls);s.language=sourceLanguages.includes(lang())?lang():'en';const blob=new Blob([JSON.stringify({schema:'source-assembly-view-v1',machine,view:mode,settings:s},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=owned('a',{href:url,download:machine+'.json'});a.click();setTimeout(()=>URL.revokeObjectURL(url),0);messages.set($('configurationStatus'),'saved');};loadButton.onclick=()=>file.click();
  bindSourceConfigurationLoad({file,machine,load,camera,controls,tools,render,messages,status:$('configurationStatus'),task:workspaceTask});
  const resize=()=>{const b=stage.getBoundingClientRect();renderer.setSize(Math.max(1,b.width),Math.max(1,b.height),false);setResponsiveAspect(camera,controls,b.width,b.height);render();};new WorkspaceResizeObserver(resize).observe(stage);controls.addEventListener('change',render);controls.addEventListener('start',()=>selectSourceCameraPreset(tools));scope.cleanup(()=>{coordinator.cancel();release();});
  workspaceListen(window,'rig-language-change',()=>{messages.refresh();choose.refresh();modControls.refresh();if(active)sync();});

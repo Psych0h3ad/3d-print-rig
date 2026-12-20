@@ -16553,6 +16553,46 @@
       "kind": "message",
       "ja": "外観確認用です。ベルト固定部とM3ネジ穴でモデルが交差しています。実機の取付と可動範囲は未確認です。",
       "en": "Visual reference only. The meshes intersect at the belt grips and M3 screw holes. Fit and travel are unverified."
+    },
+    "support.index_label": {
+      "kind": "message",
+      "ja": "/ 対応一覧",
+      "en": "/ COMPATIBILITY INDEX"
+    },
+    "support.intro_label": {
+      "kind": "message",
+      "ja": "組み合わせを探す",
+      "en": "What can you build?"
+    },
+    "ui.v24_page_title": {
+      "kind": "message",
+      "ja": "VORON V2.4 CADアセンブリ · 3D Print Rig",
+      "en": "VORON V2.4 CAD assemblies · 3D Print Rig"
+    },
+    "ui.trident_page_title": {
+      "kind": "message",
+      "ja": "VORON Trident 構成ツール · 3D Print Rig",
+      "en": "VORON Trident configurator · 3D Print Rig"
+    },
+    "ui.v0_page_title": {
+      "kind": "message",
+      "ja": "VORON V0 構成ツール · 3D Print Rig",
+      "en": "VORON V0 configurator · 3D Print Rig"
+    },
+    "ui.gallery_page_title": {
+      "kind": "message",
+      "ja": "3D Print Rig · 3Dプリンター CAD 構成ツール",
+      "en": "3D Print Rig · 3D printer CAD configurator"
+    },
+    "ui.afterburner_route_note": {
+      "kind": "message",
+      "ja": "配線とPTFEチューブの経路は標準ヘッド用です。CW1への接続は再現していません。",
+      "en": "The original cable and PTFE paths are references for the stock head. They do not show connections to CW1."
+    },
+    "ui.afterburner_routes": {
+      "kind": "message",
+      "ja": "標準ヘッドの配線とPTFE経路を重ねる",
+      "en": "Show stock cable and PTFE paths"
     }
   }
 }

@@ -92,7 +92,7 @@ for(const token of ['__proto__','constructor','toString','<img src=x onerror=ign
 }
 if(process.argv[2]){
  const {index,details}=buildSupport(process.argv[2]);
- assert.deepEqual(index.targets.filter(t=>t.heads?.includes('afterburner')).map(t=>t.id),['voron_v24_350_printed']);
+ assert.deepEqual(index.targets.filter(t=>t.heads?.includes('afterburner')).map(t=>t.id).sort(),machineChoices.filter(m=>m.available!==false&&m.family==='v24').map(m=>m.id).sort());
  assert.deepEqual(index.head_families.filter(h=>h.id==='afterburner'),[{id:'afterburner',label:'Afterburner · CW1 · E3D V6 (3D preview)'}]);
  const delivery=process.argv[3]?JSON.parse(fs.readFileSync(path.join(process.argv[3],'index.json'),'utf8')):null;
  if(delivery){const {resources,...semantic}=delivery;assert.deepEqual(semantic,JSON.parse(JSON.stringify(index)),'Published machine index must match production composition');assert.deepEqual(Object.keys(resources).sort(),[...details.keys()].sort(),'Every registered report needs an exact delivery resource');}

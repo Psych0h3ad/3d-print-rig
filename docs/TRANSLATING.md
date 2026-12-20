@@ -1,8 +1,14 @@
 # Viewer translations
 
 The viewer supports Japanese (`ja`), English (`en`), Spanish (`es`), Korean
-(`ko`), Russian (`ru`) and German (`de`). Dictionaries are served with the site; viewing a
-page makes no request to a translation service.
+(`ko`), Russian (`ru`), German (`de`), Simplified Chinese (`zh-Hans`) and
+Traditional Chinese (`zh-Hant`). The site serves its own dictionaries.
+
+Use `?lang=zh-Hans` or `?lang=zh-Hant` in shared links. The language picker
+stores the same tags. Chinese links with a region such as `zh-CN` or `zh-SG`
+use Simplified Chinese. Taiwan, Hong Kong and Macao region tags use Traditional
+Chinese. An explicit script takes priority over the region. Keep the full
+script tag when looking up translations in the V0 manual and Layout.
 
 New visitors start in English, independently of browser/OS language. An explicit
 `lang` URL parameter takes precedence over the stored user preference; the
@@ -21,7 +27,8 @@ For a wording change:
    still contain its previous Japanese wording, add that wording to `aliases`.
 2. Run `node scripts/build_locales.mjs --report`. Missing or outdated entries
    include their ID, current review text and expected source revision.
-3. Review the same ID in `localization/es.json`, `ko.json`, `ru.json` and `de.json`.
+3. Review the same ID in `localization/es.json`, `ko.json`, `ru.json`, `de.json`,
+   `zh-Hans.json` and `zh-Hant.json`.
    Update its `text` and `source_revision` after reviewing the changed source.
    A source revision is not a statement that a translation is correct.
 4. Run `node scripts/build_locales.mjs --write`, then
@@ -62,7 +69,7 @@ Language selection survives printer/head navigation, saved preference and
 shared URLs. Dictionaries for additional languages load only when selected.
 
 The wallpaper page uses `localization/fun.json` to bind its short UI keys to
-the same stable source IDs. `build_locales.mjs` generates its compact six-language
+the same stable source IDs. `build_locales.mjs` generates its compact eight-language
 subset; do not maintain a separate copy of those translations in the page.
 Shared labels reuse existing IDs, while wallpaper-specific copy has `fun.*`
 IDs. Source revisions and placeholder checks apply to both.

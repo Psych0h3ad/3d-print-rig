@@ -8,6 +8,30 @@ import {storeStatisticsConsent,statisticsConsentKey} from '../site/viewer/statis
 const root=new URL('../site/',import.meta.url),read=name=>fs.readFileSync(new URL(name,root),'utf8');
 const html=read('index.html');
 const css=read('home/home.css');
+// The landing page must carry the same scope as the repository, even without JS.
+const terms=read('licenses/3d-print-rig.txt');
+assert.equal(terms,read('../LICENSE'),'Downloadable project terms differ from LICENSE');
+assert.match(terms,/LicenseRef-3D-Print-Rig-1\.0/u);
+for(const term of ['Anthropic','Claude Code','API','dated notice','Third-party']) assert(terms.includes(term));
+assert(!/free and open source|オープンソース|免费开源|免費開放原始碼/iu.test(html));
+const projectCopy=JSON.parse(html.match(/<script type="application\/json" id="projectNoticeCopy">(.+?)<\/script>/u)[1]);
+assert.deepEqual(Object.keys(projectCopy).sort(),Object.keys(homeMessages).sort());
+// Keep the estimate consistent across the README, initial HTML and translations.
+const readme=read('../README.md');
+const estimate=readme.match(/Approximately US\$([\d,]+) in AI development usage/u);
+const usage=readme.match(/As of ([A-Za-z]+ \d{1,2}, \d{4}), .*?\*\*([\d,]+) credits\*\*/u);
+assert(estimate && usage,'Missing dated AI usage estimate');
+assert(html.includes('<strong>'+estimate[1]+'</strong>'));
+assert(projectCopy.en.costLabel.includes(usage[1]));
+for(const key of ['costLabel','costBasis'])assert(html.includes('data-project-copy="'+key+'">'+projectCopy.en[key]+'<'));
+for(const [lang,copy] of Object.entries(projectCopy)){
+ assert(copy.costLabel.replace(/[.,\s]/gu,'').includes(usage[2].replaceAll(',','')),lang+' credit count');
+ for(const [,name] of html.matchAll(/data-project-copy="([^"]+)"/gu))assert(copy[name]?.trim(),lang+' missing '+name);
+ assert(copy.restriction.includes('Anthropic') && copy.restriction.includes('Claude Code'),lang);
+}
+assert(html.includes('data-project-copy="restriction">'+projectCopy.en.restriction+'<'));
+assert(html.includes('rel="license" href="./licenses/3d-print-rig.txt" data-project-copy="terms"'));
+
 const destinations=[
  {art:'machine-art',file:'machine-render.webp',href:'./viewer/machines.html',note:false},
  {art:'plan-art',file:'layout-render.webp',href:'./layout/',note:true},
@@ -50,7 +74,7 @@ assert(css.includes(':root[data-theme=dark]'),'shared dark theme styles');
 assert(/setupHeaderThemeToggle\(document\.querySelector\('\.header-tools'\)/u.test(read('home/home.mjs')),'shared theme control setup');
 assert(read('viewer/display-preferences.mjs').includes('3d-print-rig-display-v1'),'shared persisted theme preference');
 assert(!/http-equiv="refresh"/i.test(html));assert(html.includes('<main id="main">'));
-for(const key of [...html.matchAll(/data-home-(?:copy|label)="([^"]+)"/gu)].map(m=>m[1]))for(const lang of ['en','ja','es','ko','ru','de'])assert(homeMessages[lang][key],lang+' '+key);
+for(const key of [...html.matchAll(/data-home-(?:copy|label)="([^"]+)"/gu)].map(m=>m[1]))for(const lang of ['en','ja','es','ko','ru','de','zh-Hans','zh-Hant'])assert(homeMessages[lang][key],lang+' '+key);
 for(const lang of Object.keys(homeMessages))assert.deepEqual(Object.keys(homeMessages[lang]).sort(),Object.keys(homeMessages.en).sort());
 const current='https://psych0h3ad.github.io/3d-print-rig/?lang=ja&analytics=off';
 for(const href of ['./','./?lang=ja','./?analytics=off#main'])assert.equal(legacyViewerURL(new URL(href,current)),null);
@@ -167,4 +191,4 @@ assert(read('fun/fun.mjs').includes('a.brand[href="../"]'));
 assert(read('layout/index.html').includes('href="../viewer/machines.html" data-layout-link data-layout-i18n="layout.machines"'));
 assert(read('viewer/workspace-ui.mjs').includes("credits, $('.brand')].filter(Boolean)"));
 const excluded=fixture('granted','?analytics=off');assert.equal(excluded.calls[0][1].excluded,true);assert.equal(excluded.session.get('3d-print-rig-analytics-review'),'off');
-console.log(JSON.stringify({passed:true,languages:6,home_module_bytes:bytes,local_links:true,thumbnail_pin:true,deep_links:true,theme_source:true,destination_cards:3,render_provenance_sha256:createHash('sha256').update(fs.readFileSync(provenanceFile)).digest('hex'),renders:renderEvidence,peak_rss_bytes:process.resourceUsage().maxRSS*1024,consent:'shared record, initial choice, withdrawal and review latch; fake tracker only',scope:'Homepage source/routing/consent fixtures and WebP headers/hashes/registered scene metadata; no browser, live telemetry, render reproduction or model-fit claim'}));
+console.log(JSON.stringify({passed:true,languages:8,home_module_bytes:bytes,local_links:true,thumbnail_pin:true,deep_links:true,theme_source:true,destination_cards:3,render_provenance_sha256:createHash('sha256').update(fs.readFileSync(provenanceFile)).digest('hex'),renders:renderEvidence,peak_rss_bytes:process.resourceUsage().maxRSS*1024,consent:'shared record, initial choice, withdrawal and review latch; fake tracker only',scope:'Homepage source/routing/consent fixtures and WebP headers/hashes/registered scene metadata; no browser, live telemetry, render reproduction or model-fit claim'}));

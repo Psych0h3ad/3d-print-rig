@@ -13153,6 +13153,38 @@
     "ui.afterburner_preview": {
       "source_revision": "3b9879612f9f392f8dad",
       "text": "Nur zur Ansicht. An den Riemenklemmen und M3-Bohrungen überschneiden sich die Netze. Passform und Verfahrweg sind ungeprüft."
+    },
+    "support.index_label": {
+      "source_revision": "1cd69041e4fd1c594ee1",
+      "text": "/ KOMPATIBILITÄT"
+    },
+    "support.intro_label": {
+      "source_revision": "92720e688b9dc0329c1f",
+      "text": "KOMBINATIONEN ENTDECKEN"
+    },
+    "ui.v24_page_title": {
+      "source_revision": "140da1ed4157ad55d264",
+      "text": "VORON V2.4 CAD-Baugruppen · 3D Print Rig"
+    },
+    "ui.trident_page_title": {
+      "source_revision": "90551959d9eee693eea0",
+      "text": "VORON Trident Konfigurator · 3D Print Rig"
+    },
+    "ui.v0_page_title": {
+      "source_revision": "562ef2bf7d4c2f9b6ed7",
+      "text": "VORON V0 Konfigurator · 3D Print Rig"
+    },
+    "ui.gallery_page_title": {
+      "source_revision": "82becc59c1b9ac52944a",
+      "text": "3D Print Rig · CAD-Konfigurator für 3D-Drucker"
+    },
+    "ui.afterburner_route_note": {
+      "source_revision": "89c41deca7e8e2f888e0",
+      "text": "Die Kabel- und PTFE-Schlauchführung bezieht sich auf den Originaldruckkopf. Die Anschlüsse am CW1 sind nicht dargestellt."
+    },
+    "ui.afterburner_routes": {
+      "source_revision": "9ae6cc4610ef120ab658",
+      "text": "Originalkabel und PTFE-Schlauch einblenden"
     }
   }
 }
