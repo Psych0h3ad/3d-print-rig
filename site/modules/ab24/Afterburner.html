@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- Generated SEO: scripts/build_seo.py -->
+<title>Afterburner · Clockwork 1 · 3D Print Rig</title>
+<meta name="description" content="VORON 2.4 R2 の初代 Afterburner と Clockwork 1、E3D V6 を3Dで確認できます。角度や色を変え、部品ごとの構成を確認できる外観参照モデルです。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Afterburner · Clockwork 1 · 3D Print Rig">
+<meta name="twitter:description" content="VORON 2.4 R2 の初代 Afterburner と Clockwork 1、E3D V6 を3Dで確認できます。角度や色を変え、部品ごとの構成を確認できる外観参照モデルです。">
+<meta name="twitter:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta name="twitter:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="3D Print Rig">
+<meta property="og:title" content="Afterburner · Clockwork 1 · 3D Print Rig">
+<meta property="og:description" content="VORON 2.4 R2 の初代 Afterburner と Clockwork 1、E3D V6 を3Dで確認できます。角度や色を変え、部品ごとの構成を確認できる外観参照モデルです。">
+<meta property="og:url" content="https://psych0h3ad.github.io/3d-print-rig/modules/ab24/Afterburner.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<link rel="canonical" href="https://psych0h3ad.github.io/3d-print-rig/modules/ab24/Afterburner.html">
+<link rel="sitemap" type="application/xml" href="https://psych0h3ad.github.io/3d-print-rig/sitemap.xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://psych0h3ad.github.io/3d-print-rig/modules/ab24/Afterburner.html#page","name":"Afterburner \u00b7 Clockwork 1 \u00b7 3D Print Rig","description":"VORON 2.4 R2 \u306e\u521d\u4ee3 Afterburner \u3068 Clockwork 1\u3001E3D V6 \u30923D\u3067\u78ba\u8a8d\u3067\u304d\u307e\u3059\u3002\u89d2\u5ea6\u3084\u8272\u3092\u5909\u3048\u3001\u90e8\u54c1\u3054\u3068\u306e\u69cb\u6210\u3092\u78ba\u8a8d\u3067\u304d\u308b\u5916\u89b3\u53c2\u7167\u30e2\u30c7\u30eb\u3067\u3059\u3002","url":"https://psych0h3ad.github.io/3d-print-rig/modules/ab24/Afterburner.html","inLanguage":"ja","isPartOf":{"@type":"WebSite","@id":"https://psych0h3ad.github.io/3d-print-rig/#website","name":"3D Print Rig","url":"https://psych0h3ad.github.io/3d-print-rig/"}}</script>
+<!-- End generated SEO -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f1ef;color:#1a1b1e;font-family:"Segoe UI",Meiryo,sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh}
+header,footer,nav,.row,.swatches{display:flex;align-items:center;gap:12px}header,footer{padding:16px 3vw;justify-content:space-between;font-size:12px}header{border-bottom:1px solid #cccfcf}header b{letter-spacing:.8px;font:italic 900 16px Arial}a{color:inherit;text-underline-offset:3px}header span,.tag,small{font:600 11px Consolas,monospace;letter-spacing:1.6px}.tag{color:#555c63;display:flex;align-items:center;gap:10px}.tag:before{content:"";background:#ed521d;width:30px;height:3px}h1{font:800 clamp(32px,3.6vw,55px)/1 Arial;letter-spacing:-2px;margin:14px 0 7px}h2{font:500 18px Arial;margin:0;color:#42454a}
+button,.download{border:1px solid #c6c9cb;border-radius:7px;padding:10px 14px;color:#1e2227;background:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover{border-color:#555}button[aria-pressed=true],.download{color:white;background:#202326;border-color:#202326}button:focus-visible,a:focus-visible{outline:3px solid #ef6321}
+main{min-height:0;display:grid;grid-template-columns:clamp(302px,27vw,420px) minmax(0,1fr);padding:0 3vw;gap:12px}
+aside{align-self:center;padding:26px 0;overflow:auto;max-height:100%}dl{margin:34px 0 24px;font-size:14px}dl div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #d1d3d3}dt{color:#555c63}dd{font-weight:600;margin:0}p{font-size:12px;color:#60676a;line-height:1.7;margin:14px 0}
+#stage{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;background:radial-gradient(ellipse at center,#fff 0%,transparent 70%)}
+#wrap{position:relative;min-height:0}canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#status{font-size:13px;line-height:1.4;min-height:32px;text-align:center;color:#404447;overflow-wrap:anywhere}
+nav{justify-content:center;gap:6px;padding:6px 0 22px}.swatches{margin:8px 0 16px;gap:14px}.swatches button{height:28px;width:28px;border-radius:50%;background:var(--color);border:2px solid #f1f1ef;padding:0;outline:1px solid #c7c7c7}.swatches button[aria-pressed=true]{outline:2px solid #202326}
+footer{border-top:1px solid #cccfcf;color:#5a5f62;flex-wrap:wrap}
+@media(max-width:840px){main{display:flex;flex-direction:column;gap:0}aside{padding:14px 0 3px;overflow:visible}h1{font-size:30px;margin:6px 0}h2{font-size:15px}aside p,dl,header span{display:none}#stage{flex:1}.swatches{position:absolute;right:4vw;top:82px;gap:8px}.swatches small{display:none}.swatches button{width:22px;height:22px}header,footer{padding:8px 3vw}footer{font-size:10px;gap:6px}nav{gap:4px;padding:4px 0 12px}button,.download{padding:8px;font-size:12px}#status{font-size:11px;min-height:22px}}
+@media(max-width:490px){.swatches{position:static;margin:12px 0 4px}.swatches small{display:inline}.swatches button{width:24px;height:24px}}
+</style><script type="importmap">{"imports":{"three":"../../viewer/vendor/three.module.js","@rig/":"../../"}}</script></head>
+
+
+
+
+<body>
+<header><div class="row"><b>3D PRINT RIG</b><span>TOOLHEAD</span></div><a class="download" id="glb" download="Afterburner-CW1.glb">GLB を保存</a></header>
+<main><aside><div class="tag">VORON 2.4 R2</div><h1>Afterburner</h1><h2>Clockwork 1 · E3D V6</h2>
+<dl><div><dt>キャリッジ</dt><dd>MGN12</dd></div><div><dt>ファン</dt><dd>4020 + 4010</dd></div><div><dt>プローブ</dt><dd>Omron TL-Q5MC2</dd></div><div><dt>部品数</dt><dd>102</dd></div></dl>
+<div class="swatches"><small>ACCENT</small><button aria-label="オレンジ" data-c="#ee591b" style="--color:#ee591b" aria-pressed="true"></button><button aria-label="赤" data-c="#df1936" style="--color:#df1936"></button><button aria-label="青" data-c="#2468be" style="--color:#2468be"></button><button aria-label="グレー" data-c="#bbc0c4" style="--color:#bbc0c4"></button></div>
+<p>ドラッグで回転、スクロールで拡大。<br>部品をクリックすると元のCAD名を表示します。</p>
+</aside>
+<section id="stage"><div id="wrap"></div><div id="status" aria-live="polite">モデルを読み込んでいます</div>
+<nav><button data-v="iso" aria-pressed="true">斜め</button><button data-v="front">正面</button><button data-v="left">左側</button><button data-v="right">右側</button><button data-v="back">背面</button><button data-v="bottom">底面</button></nav></section></main>
+<footer><span>外観確認用。実機での干渉や取付は未確認です。</span><div class="row"><a href="https://github.com/VoronDesign/Voron-2/tree/33bc46f7a78c46af624c9329fa74a04eb8bc79f8" target="_blank" rel="noopener">VoronDesign · 2.4r2</a><a id="license" download="LICENSE.txt">GPL-3.0</a><a href="./CREDITS.txt">出典と変更点</a></div></footer>
+<script type="module">
+import * as T from '@rig/viewer/vendor/three.module.js';
+import {OrbitControls} from '@rig/viewer/vendor/OrbitControls.js';
+import {GLTFLoader} from '@rig/viewer/vendor/GLTFLoader.js';
+import {RoomEnvironment} from '@rig/viewer/vendor/RoomEnvironment.js';
+const status=document.querySelector('#status'),wrap=document.querySelector('#wrap');
+const text='部品を選ぶと名前が表示されます';
+try{
+
+async function exact(data,n,hash) {
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+ if(data.byteLength!==n||digest!==hash) throw Error('ファイルの内容が一致しません');
+ return data;
+}
+async function load(url) {
+ const r=await fetch(url,{cache:'no-cache'});
+ if(!r.ok)throw Error('読み込めませんでした '+url);
+ return r.arrayBuffer();
+}
+const [metaBytes,wire]=await Promise.all([load('./parts.json'),load('./Afterburner-CW1.glb.gz')]);
+const meta=JSON.parse(new TextDecoder().decode(await exact(metaBytes,17625,'8462374a971ac523b5fae587955dfa9af938004d8700ef515acb982a39b7e73a')));
+const data=wire.byteLength===13321484 ? wire : await new Response(
+ new Blob([await exact(wire,7250020,'ddefb504f27c09fb4c706f2b8d2c760854a63edd48d50e4d3bcd789a18e7818c')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const bytes=await exact(data,13321484,'c1c8c429ba0dba1d4607b7e7ac5e36bee2557422961761313d28717b715b7674');
+document.querySelector('#glb').href=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
+document.querySelector('#license').href='./LICENSE';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.001,4),renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const canvas=renderer.domElement;wrap.append(canvas);const controls=new OrbitControls(camera,canvas);
+const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.035).texture;scene.environmentIntensity=.65;room.dispose();pmrem.dispose();
+for(const [x,y,z,color,power] of [[-3,6,4,0xfff7ec,2.25],[3,3,-4,0xe4eeff,2.8],[4,-2,2,0xf3f6ff,.75]]){const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l)}
+const model=(await new GLTFLoader().parseAsync(bytes,'')).scene;scene.add(model);
+const box=new T.Box3().setFromObject(model),center=box.getCenter(new T.Vector3()),parts=[],info=new Map(meta.parts.map(x=>[x.key,x]));
+model.traverse(m=>{if(m.isMesh){m.material=m.material.clone();parts.push(m)}});
+if(parts.length!==102||parts.some(x=>!info.has(x.userData.part_key)))throw Error('部品の照合に失敗しました');
+const render=()=>renderer.render(scene,camera),views={iso:[.52,.27,1],front:[0,0,1],left:[-1,0,0],right:[1,0,0],back:[0,0,-1],bottom:[0,-1,0]};
+let selected=null,active='iso';const show=(p)=>{if(selected)selected.material.emissive.setHex(0);selected=p;
+if(p){p.material.emissive.setHex(0x673006);const r=info.get(p.userData.part_key);status.textContent=r.name+'  ·  #'+r.solid}else status.textContent=text;render()};
+function choose(v){active=v;camera.up.set(0,v==='bottom'?0:1,v==='bottom'?1:0);controls.target.copy(center);const dist=.337*Math.max(1,.845/camera.aspect);
+camera.position.copy(center).addScaledVector(new T.Vector3(...views[v]).normalize(),dist);controls.minDistance=.059;controls.maxDistance=1.4;camera.lookAt(center);controls.update();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));render()}
+function tint(t){for(const m of parts)if(m.userData.appearance_role==='accent')m.material.color.set(t);document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===t)));render()}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>choose(b.dataset.v));document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>tint(b.dataset.c));
+controls.addEventListener('change',render);controls.addEventListener('start',()=>{active=null;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed','false'))});
+const ray=new T.Raycaster();let down;canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);canvas.addEventListener('click',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);const hit=ray.intersectObjects(parts,false)[0]?.object;show(hit===selected?null:hit||null)});
+new ResizeObserver(()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(active)choose(active);else render()}).observe(wrap);
+tint('#ee591b');choose('iso');show(null);document.body.dataset.ready='1'
+}catch(err){status.textContent=err.message;console.error(err)}
+</script></body></html>

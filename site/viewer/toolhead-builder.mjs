@@ -1,4 +1,4 @@
-import {collections,catalogDimensions,isHeadMountReference} from './configuration-model.js?v=ffcb5378701b391d2cab';
+import {collections,catalogDimensions,isHeadMountReference} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {headPlan} from './head-assembly.js?v=trident-clearance-35';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {probeHasConflict} from './probe-checks.js?v=0f70f5c099338db857e7';

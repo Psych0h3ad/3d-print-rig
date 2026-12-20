@@ -1,7 +1,7 @@
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {importedVariant} from './configuration-model.js?v=ffcb5378701b391d2cab';
-import {bankChoices,bankCapacity,bankDockUnavailable,normalizeBank,initialBank,readBankURL,bankBedReferenceDrop,bankSystem,bankSource,bankSpec,variantBankSystem,bankStateForVariant,bankPlan} from './changer-bank-model.mjs?v=024cc52a5bbc61da7506';
+import {importedVariant} from './configuration-model.js?v=0027ef1a336cef33a31b';
+import {bankChoices,bankCapacity,bankDockUnavailable,normalizeBank,initialBank,readBankURL,bankBedReferenceDrop,bankSystem,bankSource,bankSpec,variantBankSystem,bankStateForVariant,bankPlan} from './changer-bank-model.mjs?v=4e75647d43710dbcb9a6';
 import {bankWitnessCheck}from './head-validation.mjs?v=bba39d88e1b5b7f848c0';
 
 export function setupChangerBank({catalog,rig,data,extras={},before=document.querySelector('#configurationControls'),inspectPose}={}){
@@ -18,7 +18,7 @@ export function setupChangerBank({catalog,rig,data,extras={},before=document.que
  function menus(){
   const system=bankSystem(state),indx=system==='indx',madmax=system==='madmax',opts=choices(),spec=bankSpec(data,system),mount=spec.machines[catalog.machine_id],monolith=!!controller?.current?.machine_gantry;
   panel.dataset.system=system;
-  panel.hidden=bankDockUnavailable(catalog,data,system);
+  panel.hidden=controller?.current?.toolhead==='afterburner'||bankDockUnavailable(catalog,data,system);
   if(panel.hidden){fields.replaceChildren();enabled.checked=false;enabled.disabled=true;panel.open=false;return}
   fields.replaceChildren();fields.hidden=!state.enabled;enabled.checked=state.enabled;enabled.disabled=!controller||busy||controller.busy||!opts.length||mount?.bank_permitted===false;
   panel.querySelector('#bankTitle').textContent=indx?'INDX・受動ツール':madmax?'MadMax・XY交換':'StealthChanger・ツールバンク';

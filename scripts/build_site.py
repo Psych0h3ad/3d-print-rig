@@ -384,6 +384,9 @@ def _audit_built_runtime(target):
                         *(['--inputs', str(input_options.inputs)] if input_options.inputs else [])],
                        cwd=ROOT, check=True)
     validate_mounting_evidence(target)
+    subprocess.run(['node','--max-old-space-size=176','--max-semi-space-size=1','--v8-pool-size=1',
+                    str(ROOT/'scripts/test_afterburner_cw1.mjs'),'--site',str(target)],
+                   cwd=ROOT,check=True,timeout=120)
     # Dependency ledgers alone do not exercise the browser's composition of
     # retained witnesses. Run the production loader against the built bytes.
     (target/'review').mkdir(exist_ok=True)

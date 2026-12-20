@@ -13149,6 +13149,10 @@
     "assembly.workbench.stage_failed": {
       "source_revision": "4f27b10c0436f7bc00b6",
       "text": "요청한 단계를 표시하지 못해 진행 상황 파일을 불러오지 않았습니다."
+    },
+    "ui.afterburner_preview": {
+      "source_revision": "3b9879612f9f392f8dad",
+      "text": "외관 확인용입니다. 벨트 고정부와 M3 나사 구멍에서 메시가 교차합니다. 실제 장착과 이동 범위는 확인되지 않았습니다."
     }
   }
 }

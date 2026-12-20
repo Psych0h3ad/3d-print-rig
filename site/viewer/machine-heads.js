@@ -1,3 +1,5 @@
+import {registerAfterburner,showAfterburnerReference} from './afterburner-cw1.mjs?v=c285b4702ec4e07caf93';
+import {messageSource} from './i18n.mjs?v=45b67268e11f0aa7cbf5';
 import {captureAssemblyState} from './assembly-transaction.mjs';
 import {createInactiveHeadCache,canRestoreInactiveHeadIndices} from './inactive-head-cache.mjs';
 import {bindLedSource} from './led-source-binding.mjs';
@@ -10,31 +12,31 @@ import {madmaxJointAssetSpec,madmaxJointApplies,captureMadmaxJoint,setMadmaxJoin
 import {madmaxPtfeAssetSpec} from './madmax-ptfe.mjs?v=5c6deded33e560c6e7b6';
 import {withRapidoXUhfCover,setRapidoXUhfSurface} from './rapido-x-uhf-cover.mjs?v=8b458475dac84cfcd8c7';
 import {v24NativeDriveMetadata} from './v24-drive-metadata.mjs?v=dbdf9f37cb0849ffc262';
-import {augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=0ba663056e1cebee3b6c';
-import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=f1aef833e366d8cc1c3c';
-import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=7ad38dd226c4a5084531';
-import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=f1aef833e366d8cc1c3c';
+import {augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=817d15bd6ddc9bf06612';
+import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=fdaeb5fe6b7cda73aa23';
+import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=4b78f726d6936d2ada76';
+import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=fdaeb5fe6b7cda73aa23';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {createCatalogRequests} from './catalog-requests.mjs?v=67d5846941c853a21981';
-import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=4260c136e35da1cdf18b';
-import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=b29dcf2d21191f7964d6';
+import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=a26302e26770db249663';
+import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=b7809bae6d7942a5468a';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {partKey} from './head-assembly.js';
-import {v24HeadCatalog} from './machine-head-model.mjs?v=3b060adf10784b39ac26';
-import {setupConfigurations} from './configurations.js?v=6df8d054098b3312e69f';
+import {v24HeadCatalog} from './machine-head-model.mjs?v=4b49684cfc1ce77043c9';
+import {setupConfigurations} from './configurations.js?v=1a710f75a2d90bf1eb24';
 
-import {loadSiboorRegistration} from './siboor-catalog.mjs?v=d3b8e7d8582981a570bf';
+import {loadSiboorRegistration} from './siboor-catalog.mjs?v=40e05e9d1e9613c73a7e';
 import {stockProbeFit} from './probe-mounts.js?v=517d139912b21c017b1b';
 
 import {xolEmbeddedBoard,sbEmbeddedBoard,withEmbeddedBoards} from './embedded-boards.mjs';
-import {bankPlan} from './changer-bank-model.mjs?v=024cc52a5bbc61da7506';
-import {setupChangerBank} from './changer-bank.js?v=f5029fbbdd962cbe2c85';
+import {bankPlan} from './changer-bank-model.mjs?v=4e75647d43710dbcb9a6';
+import {setupChangerBank} from './changer-bank.js?v=17e0414acca67867959e';
 import {contentSHA256,acceptedMountValidation} from './mount-validation.mjs';
 import {acceptedHeadValidation}from './head-validation.mjs';
-import {withHeadAdditions} from './head-additions.mjs?v=a1cfc8aca74dc421ee1a';
+import {withHeadAdditions} from './head-additions.mjs?v=3a485a7182e65e3277d5';
 import {nativeDeckEvidenceSource,nativeCatalogEvidenceSource,nativeWitnessInputs} from './native-evidence-bridge.mjs?v=5bf756b0b363fe86538c';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
 
@@ -94,6 +96,7 @@ export function createMachineHeads(scene,catalog,{render=()=>{}}={}){
  });}
  function setPalette(value){gantry.setPalette(value);palette={...palette,...value};const rows=[...bankEntries,...[...cache.values()].flatMap(p=>p.loaded?.entries||[])];for(const row of rows)for(let i=0;i<row.materials.length;i++){const m=row.materials[i],color=palette[row.role];if(color)m.color.set(color);else m.color.copy(row.colors[i]);if(['base','accent'].includes(row.role)){m.metalness=0;m.roughness=.58}}}
  async function stagedBank(state,variant){return workspaceTask(async()=>{
+  if(variant?.toolhead==='afterburner' && state?.enabled)throw Error('Afterburner requires a fixed mount');
   if(!state?.enabled)return {state,roots:[],entries:[]};const plan=bankPlan(state,catalog,catalog.bank_data,variant);
   const ids=[...new Set(plan.instances.map(p=>p.id))],loaded=await Promise.allSettled(ids.map(async id=>{return workspaceTask(async()=>{const a=await asset(id);cache.get(id).loaded=a});}));
   const failure=loaded.find(r=>r.status==='rejected');if(failure)throw failure.reason;
@@ -181,7 +184,10 @@ export async function setupV24MachineHeads({machine,profile,adapter,scene,render
  const probes=stockProbes.length?stockProbes:[{id:'stock_panasonic',label:'標準Panasonic'},{id:'none',label:'プローブなし',hidden_stock_keys:binding.stock_probe_keys||[]}];
  for(const p of probes)if(!catalog.probes.some(v=>v.id===p.id))catalog.probes.push({id:p.id,label:p.label});
  const baseline=probes.map(p=>({id:(profile.available_configurations?.[0]?.id||'stock')+'__'+p.id,toolhead:'stealthburner',mount:'fixed',extruder:'cw2',hotend:'revo_voron',gantry:'machine_gantry',carriage:'standard',probe:p.id,board:'none',cooling:'source',belt_width_mm:6,xy_motors:v24NativeDriveMetadata(machine,profile)?.xy_drive_count??binding.xy_motors,modules:[],baseline_probe:p.id,notes:['元の機体CADの標準ヘッド。'],fit:{nozzle_mm:stock.tip,...(stockProbeFit(p)?{probe:stockProbeFit(p)}:{})}}));catalog.variants.unshift(...baseline);
- catalog=await loadMonolithMachines(catalog,data);catalog.dimensions=['gantry','mount','toolhead','extruder','hotend','carriage','probe','board','cooling'];catalog.bank_data=bank;const rig=createMachineHeads(scene,catalog,{render}),gantryVisibility=stockGantryVisibility(adapter.nodes);
+ catalog=await loadMonolithMachines(catalog,data);catalog.dimensions=['gantry','mount','toolhead','extruder','hotend','carriage','probe','board','cooling'];catalog.bank_data=bank;
+ if(machine==='voron_v24_350_printed' && nativeInputHashes)
+  catalog=registerAfterburner(catalog,profile,binding,nativeInputHashes,adapter.nodes);
+ const rig=createMachineHeads(scene,catalog,{render}),gantryVisibility=stockGantryVisibility(adapter.nodes);
  const markers=new THREE.Group();markers.name='Native_Intersection_Part_Bounds';scene.add(markers);
  const clearMarkers=()=>{for(const h of markers.children){h.geometry.dispose();h.material.dispose()}markers.clear()};
  const inspectPose=(xyz,hit)=>{
@@ -205,6 +211,12 @@ export async function setupV24MachineHeads({machine,profile,adapter,scene,render
   const clearance=document.querySelector('#clearanceStatus');if(clearance)clearance.textContent=v.native_alpha_92?alphaRangeNotice(v):v.machine_gantry?.z_delta_limits_mm?'Monolith · '+['X','Y','Z'].map(a=>a+' '+profile.display_limits_mm[a].map(n=>n.toFixed(1)).join('–')).join(' / ')+' mm':stock.clearance;
   const resetButton=document.querySelector('#reset');if(resetButton){resetButton.dataset.i18nId=v.native_alpha_92?'text.0843':'text.0745';resetButton.textContent=alphaResetLabel(v);}
   onChange(v);applyPose();visibility();gantryVisibility.update();installed=true;const link=document.querySelector('#toolheadLink');if(link){const url=new URL('./toolheads.html',location.href);url.searchParams.set('configuration',v.source_head_configuration||'trident_r2__stealthburner__revo_voron__cw2');link.href=url.href}
+  if(machine==='voron_v24_350_printed' && nativeInputHashes) {
+   const preview=v.registration_source==='voron_afterburner_cw1';
+   showAfterburnerReference(preview,messageSource('ui.afterburner_preview'));
+   if(preview && link)link.href='../modules/ab24/Afterburner.html?analytics=off';
+   if(preview && clearance)clearance.textContent=messageSource('ui.afterburner_preview');
+  }
  });}
  const query=new URLSearchParams(location.search),requestedProbe=query.get('probe');
  if(!catalog.variants.some(v=>v.id===query.get('configuration'))&&requestedProbe){const preferred=baseline.find(v=>v.probe===requestedProbe);if(preferred){catalog.variants=catalog.variants.filter(v=>v!==preferred);catalog.variants.unshift(preferred)}}

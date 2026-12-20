@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 BASE = 'https://psych0h3ad.github.io/3d-print-rig/'
 GENERAL = 'Choose a printer, combine toolheads, hotends, extruders and Mods, and compare the assembled model in 3D. Save and share configurations, export images and download available STEP assemblies.'
-PAGES = {'viewer/source-map.html': ('Source part map · 3D Print Rig',
+PAGES = {'modules/ab24/Afterburner.html': ('Afterburner · Clockwork 1 · 3D Print Rig',
+                  'VORON 2.4 R2 の初代 Afterburner と Clockwork 1、E3D V6 を3Dで確認できます。角度や色を変え、部品ごとの構成を確認できる外観参照モデルです。'),
+ 'viewer/source-map.html': ('Source part map · 3D Print Rig',
                          'Explore VORON V2.4 and Trident source parts in their default assemblies. Search native components, focus in 3D, open related manual chapters and save review progress.'),
  'layout/index.html': ('Layout planner · 3D Print Rig',
                           'Plan a room for your 3D printers. Import an SVG outline or draw the room, add desks and shelves, then arrange printers and export an image.'),
@@ -127,7 +129,7 @@ def metadata(name, image_url):
     rows.extend(f'<meta property="{key}" content="{esc(value)}">' for key, value in values.items())
     rows += [f'<link rel="canonical" href="{url}">', f'<link rel="sitemap" type="application/xml" href="{BASE}sitemap.xml">']
     schema = {'@context': 'https://schema.org', '@type': 'WebPage', '@id': url + '#page',
-              'name': title, 'description': description, 'url': url, 'inLanguage': 'en',
+              'name': title, 'description': description, 'url': url, 'inLanguage': 'ja' if name == 'modules/ab24/Afterburner.html' else 'en',
               'isPartOf': {'@type': 'WebSite', '@id': BASE + '#website', 'name': '3D Print Rig', 'url': BASE}}
     if name in ('index.html', 'viewer/index.html'):
         schema['mainEntity'] = {'@type': 'WebApplication', '@id': BASE + 'viewer/#application',
