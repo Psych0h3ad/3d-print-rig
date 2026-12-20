@@ -16,7 +16,16 @@ for(const term of ['Anthropic','Claude Code','API','dated notice','Third-party']
 assert(!/free and open source|オープンソース|免费开源|免費開放原始碼/iu.test(html));
 const projectCopy=JSON.parse(html.match(/<script type="application\/json" id="projectNoticeCopy">(.+?)<\/script>/u)[1]);
 assert.deepEqual(Object.keys(projectCopy).sort(),Object.keys(homeMessages).sort());
+// Keep the estimate consistent across the README, initial HTML and translations.
+const readme=read('../README.md');
+const estimate=readme.match(/Approximately US\$([\d,]+) in AI development usage/u);
+const usage=readme.match(/As of ([A-Za-z]+ \d{1,2}, \d{4}), .*?\*\*([\d,]+) credits\*\*/u);
+assert(estimate && usage,'Missing dated AI usage estimate');
+assert(html.includes('<strong>'+estimate[1]+'</strong>'));
+assert(projectCopy.en.costLabel.includes(usage[1]));
+for(const key of ['costLabel','costBasis'])assert(html.includes('data-project-copy="'+key+'">'+projectCopy.en[key]+'<'));
 for(const [lang,copy] of Object.entries(projectCopy)){
+ assert(copy.costLabel.replace(/[.,\s]/gu,'').includes(usage[2].replaceAll(',','')),lang+' credit count');
  for(const [,name] of html.matchAll(/data-project-copy="([^"]+)"/gu))assert(copy[name]?.trim(),lang+' missing '+name);
  assert(copy.restriction.includes('Anthropic') && copy.restriction.includes('Claude Code'),lang);
 }

@@ -40,8 +40,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5588,
-      "sha256": "f9f02eeaf58f48afa15ed5e8a912aee13d122a2fee301f4fe9d71533f8814bf9"
+      "bytes": 5738,
+      "sha256": "6f6be1d3a7bd71faea5d8acd331ae81b12dc075ac5263c6dc9693b9c9d519980"
     },
     {
       "path": "docs/ANALYTICS.md",
@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1417731,
-      "sha256": "2f8495ef78f38d996e2adf20e9fb754838755fec9a31250485820e9f31cc156b"
+      "sha256": "d66d2136c3c23f63eccf7262d6485f52cac3ee9b6fc2db623f3206024a3a8c1a"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2215,8 +2215,8 @@
     },
     {
       "path": "scripts/test_homepage.mjs",
-      "bytes": 16712,
-      "sha256": "7c1b09f79d183afd5072ff1eda064b701081dbc99dac83964ae014e200dd9e6d"
+      "bytes": 17407,
+      "sha256": "bf2232bd31dcef7964464d10e55893ca1028c579439a0084cd3837986ee0c1a8"
     },
     {
       "path": "scripts/test_i18n.mjs",
@@ -6265,8 +6265,8 @@
     },
     {
       "path": "site/index.html",
-      "bytes": 20581,
-      "sha256": "e9796b74eb108ebede1d14e7307bbb2ed97225de2745948c1d5bb783723619ce"
+      "bytes": 21127,
+      "sha256": "20e471be952087f1592bde54de6e81ad75e5b8949adc7303e5a1828c189c5dbd"
     },
     {
       "path": "site/layout/assets/equipment/u1-exterior/MOUNT_SPEC.json",

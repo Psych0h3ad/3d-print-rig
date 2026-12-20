@@ -9,9 +9,9 @@ Compare toolheads, hotends, extruders, probes, gantries and Mods on a printer, o
 ## Reuse, credit and support
 
 > [!IMPORTANT]
-> ### Approximately US$6,539 in AI development usage
+> ### Approximately US$7,211 in AI development usage
 >
-> As of November 23, 2026, including usage covered by my subscription. This estimate uses [current Standard credit rates](https://learn.chatgpt.com/docs/pricing#token-rates) and US$0.04 per credit; it is a valuation of the usage, not the amount of cash paid.
+> As of December 20, 2026, AI usage across 326 project threads came to about **180,286 credits**, including usage covered by my subscription. I used [OpenAI’s Standard rates](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business) and [US$0.04 per credit](https://learn.chatgpt.com/docs/pricing#token-rates) to estimate the value of that usage. Actual spending may differ.
 
 3D Print Rig is **free to use, with source code available**. You can reuse the original code and data in your own projects, including commercial projects, under the [3D Print Rig License](LICENSE). Reuse with other AI assistants is welcome.
 
