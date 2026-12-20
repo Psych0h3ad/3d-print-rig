@@ -21,11 +21,11 @@ async function prepare(run) {
 }
 export async function loadLayoutRecipe(recipe,{signal,onProgress}) {
  const id=recipe.machine_id,progressOptions=headless(onProgress),options={signal,progressOptions,onProgress};
- if(recipe.category==='v24-reference'){const {loadV24ReferenceLayout}=await import('./layout-v24-reference-provider.mjs?v=7e686b354f1e83e7baf4');return loadV24ReferenceLayout(id,{signal,onProgress})}
+ if(recipe.category==='v24-reference'){const {loadV24ReferenceLayout}=await import('./layout-v24-reference-provider.mjs?v=3f54777c45b4ac8b4c69');return loadV24ReferenceLayout(id,{signal,onProgress})}
  if(recipe.category==='v0'){const {loadV0DefaultLayout}=await import('./layout-v0-provider.mjs?v=7329008a712150765626');return loadV0DefaultLayout(id,{signal,onProgress})}
- if(['siboor','trident','v24'].includes(recipe.category)){const {loadVoronDefaultLayout}=await import('./layout-voron-defaults.mjs?v=5db5255b020bce8778a9');return loadVoronDefaultLayout(id,{signal,onProgress})}
+ if(['siboor','trident','v24'].includes(recipe.category)){const {loadVoronDefaultLayout}=await import('./layout-voron-defaults.mjs?v=cb9e8ddd2f52b4c3e9bf');return loadVoronDefaultLayout(id,{signal,onProgress})}
  if(recipe.category==='source') {
-  const m=await import('./source-assembly-loader.mjs?v=84ac77d1cde706aa1447'),{releaseRoot}=await import('./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede');
+  const m=await import('./source-assembly-loader.mjs?v=aa6d1c75ee3b5a135906'),{releaseRoot}=await import('./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede');
   const index=await m.loadSourceIndex(signal),record=index.models.find(r=>r.id===id);if(!record)throw Error('Missing layout source record');
   const packet=await m.loadSourcePacket(record,signal),assembly=await m.loadSourceAssembly(packet,{signal,onProgress,mode:'full',includeModifications:false});
   return {root:assembly.root,manifest:packet,profile:packet,source:{normalSourceRevision:'182cf109acf3fa867927bb017b9705e8b7dac68143e322197a4e3cf517d42391',record,credits:packet.source??packet.sources,mode:'full',variant:assembly.snapshot().variant},dispose:()=>{releaseRoot(assembly.root,assembly);assembly.root.removeFromParent();assembly.root.clear()}};
@@ -43,7 +43,7 @@ export async function loadLayoutRecipe(recipe,{signal,onProgress}) {
    loaded=await loadCommunity(index,id,options);own(loaded);
    const configuration=loaded.profile.eva_installation?.configuration??'stock';
    if(loaded.profile.eva_installation){
-    const [{applyEvaOptionsProfile},{withHeadAdditions}]=await Promise.all([import('./eva-options.mjs?v=6bc7bfbdf9a9949767ac'),import('./head-additions.mjs?v=a1cfc8aca74dc421ee1a')]);
+    const [{applyEvaOptionsProfile},{withHeadAdditions}]=await Promise.all([import('./eva-options.mjs?v=6bc7bfbdf9a9949767ac'),import('./head-additions.mjs?v=3a485a7182e65e3277d5')]);
     const opts=await json('EVA_OPTIONS.json',signal),heads=withHeadAdditions(await json('TOOLHEAD_CONFIGURATIONS.json',signal),await json('HEAD_ADDITIONS.json',signal));
     applyEvaOptionsProfile(loaded,opts,heads);
     if(opts.hosts[id].default_configuration!==configuration)throw Error('EVA default recipe mismatch');

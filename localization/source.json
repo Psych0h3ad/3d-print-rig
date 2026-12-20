@@ -16548,6 +16548,11 @@
       "kind": "message",
       "ja": "指定された工程を表示できなかったため、進捗ファイルは読み込んでいません。",
       "en": "The requested step could not be displayed. Your progress file was not loaded."
+    },
+    "ui.afterburner_preview": {
+      "kind": "message",
+      "ja": "外観確認用です。ベルト固定部とM3ネジ穴でモデルが交差しています。実機の取付と可動範囲は未確認です。",
+      "en": "Visual reference only. The meshes intersect at the belt grips and M3 screw holes. Fit and travel are unverified."
     }
   }
 }

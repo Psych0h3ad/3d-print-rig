@@ -77,6 +77,15 @@
   ],
   "files": [
     {
+      "path": "modules/ab24/Afterburner-CW1.glb.gz",
+      "bytes": 7250020,
+      "sha256": "ddefb504f27c09fb4c706f2b8d2c760854a63edd48d50e4d3bcd789a18e7818c",
+      "url": "https://github.com/Psych0h3ad/3d-print-rig/releases/download/viewer-afterburner-cw1-v1/Afterburner-CW1.glb.gz",
+      "approval_receipt_sha256": "c285b4702ec4e07caf936528d81e5439991583744bb8b896f8e57bb65dbb0422",
+      "origin": "https://github.com/VoronDesign/Voron-2/tree/33bc46f7a78c46af624c9329fa74a04eb8bc79f8",
+      "source_approval_receipt_sha256": "8ed5e587a2e111eacc79efca7a7b7732e486f473e3e7ca5b23f7556e6ac64fc3"
+    },
+    {
       "path": "ASSEMBLY_CONFIGURATIONS.json",
       "bytes": 4614879,
       "sha256": "2542f57d3ddeb63322057bbbf324b154f4e7b1f0c7edf7168fb4155ed042574a",

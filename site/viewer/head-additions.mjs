@@ -1,4 +1,4 @@
-import {collections} from './configuration-model.js?v=ffcb5378701b391d2cab';
+import {collections} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {withSphinxCompanionPresets} from './head-companion-presets.mjs?v=142ddcf204a96d847c30';
 import {withA4TPrintedReference} from './a4t-printed-companions.mjs?v=e7443f72d21fc964b2cf';
 import {validateEvaVariant} from './eva-heads.mjs?v=b53ce6925a6fec3b5b10';

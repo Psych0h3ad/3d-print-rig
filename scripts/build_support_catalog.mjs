@@ -1,3 +1,4 @@
+import {registerAfterburner,afterburnerHost} from '../site/viewer/afterburner-cw1.mjs';
 import {augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE} from '../site/viewer/trinity-alpha-host-extensions.mjs';
 import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE,assertSiboorIndexInput} from '../site/viewer/trinity-alpha-siboor-r2.mjs';
 import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from '../site/viewer/trinity-alpha-installation.mjs';
@@ -71,7 +72,13 @@ export function buildSupport(root){
    else if(m.family==='v24')catalog={...v24HeadCatalog(heads,registry,m.id,read(`machines/${m.id}/machine_profile.json`)),accessories:[]};
    else throw Error('Unclassified registered printer '+m.id);
    let frame=withInternalSpool(mods.machines[m.id],internalSpool,m.id);if(frame){frame=mergeRequestedMods({...frame,assets:mods.assets},requestedMods,m.id);catalog.accessories=[...(catalog.accessories||[]),...frame.accessories.filter(a=>!catalog.accessories?.some(b=>a.id===b.id))];}
-   catalog=withMonolithMachines(catalog,heads,registry,gantries,mounts);target.status='supported';compact(target,catalog);
+   catalog=withMonolithMachines(catalog,heads,registry,gantries,mounts);
+   if(m.id===afterburnerHost){
+    const dir='machines/'+m.id+'/',profile=read(dir+'machine_profile.json'),manifest=read(dir+'assembly_manifest.json');
+    const hashes=Object.fromEntries(['machine_profile.json','assembly_manifest.json'].map(k=>[k,input_sha256[dir+k]]));
+    catalog=registerAfterburner(catalog,profile,registry.machines[m.id],hashes,new Set(manifest.parts.map(r=>r.key)));
+   }
+   target.status='supported';compact(target,catalog);
   }else if(v0.machines[m.id]){
    target.status='supported';target.kind='v0';catalog=enumerateV0(v0.machines[m.id]);compact(target,catalog);
    details.get(target.file).mods=library.items.filter(i=>i.id.startsWith('v0mod_')).map(item=>({id:item.id,label:item.label,options:v0.machines[m.id].options.filter(o=>o.attachments.some(a=>a.module===item.module||a.module===item.id)).map(o=>({id:o.id,slot:o.slot,label:o.label,requires:o.requires||{},conflicts:o.conflicts||{}}))}));
@@ -85,6 +92,11 @@ export function buildSupport(root){
  }
  for(const [id,label,page,catalog] of [['toolheads','ツールヘッド単体','./toolheads.html',heads],['gantries','Monolithガントリー単体','./gantries.html',monolithHeadCatalog(heads,registry,gantries)]]){const target={id,label,page,kind:'standalone',status:'standalone'};targets.push(target);compact(target,{...catalog,accessories:[]})}
  const index={schema:1,scope:'Viewer registration only. Counts exclude independent accessories, dock-bank selections, colors and motion. Not physical compatibility certification.',model_bundle:read('ASSET_BUNDLE.json'),targets,head_families:heads.toolheads.map(h=>({id:h.id,label:h.label,configuration:heads.variants.find(v=>v.toolhead===h.id)?.id})),input_sha256};
+ // This installation has its own viewer and is absent from the shared head catalog.
+ const previewHosts=targets.filter(t=>t.heads?.includes('afterburner'));
+ if(previewHosts.length!==1||previewHosts[0].id!==afterburnerHost||index.head_families.some(h=>h.id==='afterburner'))
+  throw Error('Unexpected Afterburner coverage');
+ index.head_families.push({id:'afterburner',label:'Afterburner · CW1 · E3D V6 (3D preview)'});
  return {index,details};
 }
 export function portableSupportGzip(decoded,compress=gzipSync){

@@ -1,11 +1,11 @@
-import {alphaProductNotice} from './trinity-alpha-installation.mjs?v=f1aef833e366d8cc1c3c';
-import {createConfigurationDraft,configurationLabels,configurationLabel} from './configuration-draft.mjs?v=95b8e760f5163fd579da';
-import {setupConfigurationEditor} from './configuration-editor.mjs?v=2cec2d41aacc81855957';
+import {alphaProductNotice} from './trinity-alpha-installation.mjs?v=fdaeb5fe6b7cda73aa23';
+import {createConfigurationDraft,configurationLabels,configurationLabel} from './configuration-draft.mjs?v=23c8bce89058be78582d';
+import {setupConfigurationEditor} from './configuration-editor.mjs?v=590ed20a0e94e511ae57';
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {workspaceTask,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {translate} from './i18n.mjs?v=7af3eb5f125ed58cdc60';
-import {monolithConfigurationRequest} from './monolith-machine-model.mjs?v=4260c136e35da1cdf18b';
-import {catalogDimensions,collections,resolveVariant,configurationOptions,importedVariant,configurationById} from './configuration-model.js?v=ffcb5378701b391d2cab';
+import {translate} from './i18n.mjs?v=45b67268e11f0aa7cbf5';
+import {monolithConfigurationRequest} from './monolith-machine-model.mjs?v=a26302e26770db249663';
+import {catalogDimensions,collections,resolveVariant,configurationOptions,importedVariant,configurationById} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {probeCheck,probeOptionSuffix,headBodyCollisionNotes,headInspectionState} from './probe-checks.js?v=0f70f5c099338db857e7';
 import {renderProductLinks} from './product-links.js?v=ba0e9d9c9326819ea0fb';
 import {headWitnessCheck}from './head-validation.mjs?v=bba39d88e1b5b7f848c0';

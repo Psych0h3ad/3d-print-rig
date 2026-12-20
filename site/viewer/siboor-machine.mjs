@@ -1,11 +1,11 @@
-import {siboorAlphaModelOptions,assertSiboorRawInput} from './trinity-alpha-siboor-r2.mjs?v=7ad38dd226c4a5084531';
+import {siboorAlphaModelOptions,assertSiboorRawInput} from './trinity-alpha-siboor-r2.mjs?v=4b78f726d6936d2ada76';
 import {contentSHA256} from './mount-validation.mjs';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {extraAssetBase,checkedExtraAsset} from './extra-asset-integrity.mjs?v=7483c3e6dfe211e4d6b5';
 import {beginModelLoading} from './model-progress.mjs?v=beaef781095b6f56b290';
-import {loadSiboorRegistration} from './siboor-catalog.mjs?v=d3b8e7d8582981a570bf';
-export {siboorMachine,loadSiboorRegistration} from './siboor-catalog.mjs?v=d3b8e7d8582981a570bf';
+import {loadSiboorRegistration} from './siboor-catalog.mjs?v=40e05e9d1e9613c73a7e';
+export {siboorMachine,loadSiboorRegistration} from './siboor-catalog.mjs?v=40e05e9d1e9613c73a7e';
 export async function loadSiboorAssembly(machine,{signal,progressOptions,onProgress}={}){
  const loader=new GLTFLoader();
  if(machine==='siboor_trident_350'){

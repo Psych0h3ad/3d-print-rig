@@ -1,0 +1,13 @@
+Source and modifications
+Voron Design — Voron-2, V2.4r2_afterburner. GPL-3.0, see LICENSE.
+https://github.com/VoronDesign/Voron-2/releases/tag/V2.4r2_afterburner
+https://github.com/VoronDesign/Voron-2/tree/33bc46f7a78c46af624c9329fa74a04eb8bc79f8
+https://github.com/VoronDesign/Voron-2/blob/33bc46f7a78c46af624c9329fa74a04eb8bc79f8/CAD/VORON2.4_Assembly_v2_step.zip
+Source ZIP SHA-256  81ba0160e2daafcc4665200500620299b66277213d1f4dc6146b86ac4c93d7d3
+Display conversion by 3D PRINT RIG, 2026-12-20. Selected original assembly
+occurrences, applied rigid placements, generated triangles and normals,
+completed 28 unmeshed conical face bands from their source boundaries,
+converted units and axes, assigned preview materials and part identifiers.
+This independent preview does not imply endorsement by Voron Design.
+Three.js and its modules are used under MIT. The copyright and license
+are included in THREE_LICENSE.txt.

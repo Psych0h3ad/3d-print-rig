@@ -126,7 +126,7 @@ async function cacheReferences(outputs){
  for(const name of ['responsive-camera.mjs','head-camera.mjs','source-assembly-view-state.mjs','stealthburner-cutaway.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const name of ['usage-analytics.mjs','usage-analytics-config.mjs','usage-statistics.mjs','usage-statistics.css','privacy.mjs','privacy.css']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const [path,text]of files)if(path.startsWith(resolve(viewer,'../home')+sep))changed.set(path,text);
- for(const name of ['catalog-transport.mjs','catalog-requests.mjs','community-renderer.mjs','vanilla-trident.js']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
+ for(const name of ['afterburner-cw1.mjs','catalog-transport.mjs','catalog-requests.mjs','community-renderer.mjs','vanilla-trident.js']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  const preference=resolve(viewer,'statistics-preference.mjs');changed.set(preference,await fs.readFile(preference,'utf8'));
  const layoutRoot=resolve(viewer,'../layout');
  for(const [path,text]of files)if(path.startsWith(layoutRoot+sep)||path===resolve(viewer,'layout-nav.mjs'))changed.set(path,text);

@@ -155,6 +155,12 @@ export function importedVariant(catalog,data){
  const index=variantIndex(catalog),resolved=restoredConfigurationId(catalog,id,index);
  const variant=resolved===resolved?index.byId.get(resolved):undefined;
  if(!variant)throw Error('この構成のCADは登録されていません。');
+ if(variant.toolhead==='afterburner'){
+  if(data.tool_bank && (data.tool_bank.enabled!==false || (data.tool_bank.system && data.tool_bank.system!=='stealthchanger')))
+   throw Error('Afterburner requires a fixed mount');
+  if(data.selection && catalogDimensions(catalog).some(key=>data.selection[key]!==variant[key]))
+   throw Error('Afterburner requires Clockwork 1 and E3D V6');
+ }
  for(const key of catalogDimensions(catalog))if(Object.hasOwn(data,key)&&data[key]!==variant[key])throw Error('この構成のCADは登録されていません。');
  return variant;
 }

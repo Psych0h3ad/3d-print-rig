@@ -64,6 +64,8 @@ export function initialBank(catalog,data,gantry,system='stealthchanger'){
  return {enabled:false,active:0,tools:Array.from({length:Math.min(3,bankCapacity(data,catalog.machine_id,system))},(_,i)=>bankSource(choices[i%choices.length],system)),...(system!=='stealthchanger'?{system}: {})};
 }
 export function bankStateForVariant(state,variant,catalog,data){
+ if(variant?.toolhead==='afterburner' && (state?.enabled!==false || bankSystem(state)!=='stealthchanger'))
+  throw Error('Afterburner requires a fixed mount');
  // Older MadMax files inherited the disabled StealthChanger bank by default.
  if(variant?.mount==='madmax'&&state?.enabled===false&&state.system===undefined){
   if(bankDockUnavailable(catalog,data))normalizeBank(state,catalog,data,variant.gantry);

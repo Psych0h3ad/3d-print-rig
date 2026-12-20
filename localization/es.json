@@ -13149,6 +13149,10 @@
     "assembly.workbench.stage_failed": {
       "source_revision": "4f27b10c0436f7bc00b6",
       "text": "No se pudo mostrar el paso solicitado. No se ha cargado el archivo de progreso."
+    },
+    "ui.afterburner_preview": {
+      "source_revision": "3b9879612f9f392f8dad",
+      "text": "Solo como referencia visual. Las mallas se cruzan en las sujeciones de la correa y los orificios M3. El ajuste y el recorrido no se han verificado."
     }
   }
 }
