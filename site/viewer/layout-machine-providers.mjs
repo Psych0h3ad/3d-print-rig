@@ -1,8 +1,9 @@
+import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
 // Lazy family imports: importing this file does not request printer assets.
 const base=new URL('../',import.meta.url);
 const url=path=>new URL(path,base).href;
 const headless=onProgress=>({document:null,navigator:null,onUpdate:onProgress,preferPublicAssets:true});
-async function json(path,signal){const r=await fetch(url(path),{signal,cache:'no-cache'});if(!r.ok)throw Error('Layout source request failed: '+path+' ('+r.status+')');return r.json()}
+async function json(path,signal){const r=await catalogResponse(path,url(path),{signal,cache:'no-cache'});if(!r.ok)throw Error('Layout source request failed: '+path+' ('+r.status+')');return r.json()}
 const pose=p=>Object.fromEntries(['x','y','z'].map((a,i)=>[a,p.display_reference_xyz_mm[i]]));
 
 function disposeRoot(root) {
@@ -22,7 +23,7 @@ export async function loadLayoutRecipe(recipe,{signal,onProgress}) {
  const id=recipe.machine_id,progressOptions=headless(onProgress),options={signal,progressOptions,onProgress};
  if(recipe.category==='v24-reference'){const {loadV24ReferenceLayout}=await import('./layout-v24-reference-provider.mjs?v=7e686b354f1e83e7baf4');return loadV24ReferenceLayout(id,{signal,onProgress})}
  if(recipe.category==='v0'){const {loadV0DefaultLayout}=await import('./layout-v0-provider.mjs?v=7329008a712150765626');return loadV0DefaultLayout(id,{signal,onProgress})}
- if(['siboor','trident','v24'].includes(recipe.category)){const {loadVoronDefaultLayout}=await import('./layout-voron-defaults.mjs?v=f069db74e73d526f8250');return loadVoronDefaultLayout(id,{signal,onProgress})}
+ if(['siboor','trident','v24'].includes(recipe.category)){const {loadVoronDefaultLayout}=await import('./layout-voron-defaults.mjs?v=5db5255b020bce8778a9');return loadVoronDefaultLayout(id,{signal,onProgress})}
  if(recipe.category==='source') {
   const m=await import('./source-assembly-loader.mjs?v=84ac77d1cde706aa1447'),{releaseRoot}=await import('./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede');
   const index=await m.loadSourceIndex(signal),record=index.models.find(r=>r.id===id);if(!record)throw Error('Missing layout source record');

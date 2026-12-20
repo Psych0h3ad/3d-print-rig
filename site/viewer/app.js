@@ -28,7 +28,7 @@ import {setupAccessories} from './accessories.js?v=c1e77678228ba5b730d9';
 import {setupAppearance} from './appearance.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=01756c7bab5e8c0e2913';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=31c60adadb707eef0707';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=5a19392bbf641d447f62';
 import {setupChangerBank} from './changer-bank.js?v=f5029fbbdd962cbe2c85';
 import {expandedPrinterCatalog} from './machine-head-model.mjs?v=3b060adf10784b39ac26';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=66041e969f9190a81416';

@@ -19,7 +19,7 @@ import {createV24Adapter} from './v24_adapter.mjs?v=a185b2e795a7d3f736ac';
 import {setupMachineNavigation} from './machines.js?v=def15e6e5867393ab8db';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=01756c7bab5e8c0e2913';
-import {setupV24MachineHeads} from './machine-heads.js?v=31c60adadb707eef0707';
+import {setupV24MachineHeads} from './machine-heads.js?v=5a19392bbf641d447f62';
 export async function mount(scope){
 setupMachineNavigation('siboor_v24_350');
 setupPublicInfo();

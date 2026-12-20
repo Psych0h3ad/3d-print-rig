@@ -14,7 +14,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {setupPublicInfo} from './public-info.js?v=01756c7bab5e8c0e2913';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=31c60adadb707eef0707';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=5a19392bbf641d447f62';
 import {monolithHeadCatalog} from './monolith-head-model.mjs?v=f7beb8ee10094302804c';
 import {setupConfigurations} from './configurations.js?v=6df8d054098b3312e69f';
 import {gantryDimensions,gantryChoice,gantryAssets} from './gantry-model.js?v=workspace-belts-1';

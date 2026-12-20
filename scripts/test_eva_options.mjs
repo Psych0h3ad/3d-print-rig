@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {spawnSync} from 'node:child_process';
+import {catalogResponse} from '../site/viewer/catalog-transport.mjs';
 import {messageIdFor} from '../site/viewer/i18n.mjs';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {settleCameraPose} from '../site/viewer/responsive-camera.mjs';
@@ -779,7 +780,7 @@ async function parentIntegrationReview(){
    range(source,' async function setInstallation(id){',' for(const[id,kind]of ')+
    range(source,' function describe(){',' workspaceListen(window,');
   function startupFactory(initialization){return new Function('env',`
-   const {$,document,fetch,loadCommunity,evaCommunityIndex,withHeadAdditions,applyEvaOptionsProfile,
+   const {$,document,fetch,catalogResponse,loadCommunity,evaCommunityIndex,withHeadAdditions,applyEvaOptionsProfile,
     createEvaOptionsController,GLTFLoader,scene,scope,machine,communityConfiguration,communityMotionEnabled,
     workspaceTask,history,location,render,view,resize,setupPublicInfo,setupRenderExport,setupGcodePanel,
     displacementGcodeSettings,displacementCoordinateNote,unavailableCoordinateNote,t,grid,communitySchema,
@@ -826,7 +827,7 @@ async function parentIntegrationReview(){
     &&typeof $('x').oninput==='function'&&!$('saveConfiguration').disabled&&!$('openRender').disabled;
    const io=dependencies(f,{fail:asset=>{attempts.push(asset.component_id);timing.push({controls_connected:controlsReady(),render_export_setups:exports});
     if(broken)throw Error('Injected selected head download failure')}});
-   const noop=()=>{},env={$,document,fetch:async name=>({ok:true,json:async()=>name.includes('EVA_OPTIONS.json')?f.registry:{}}),loadCommunity:async()=>c,
+   const noop=()=>{},env={$,document,catalogResponse:(path,url,options)=>catalogResponse(path,url,options,env.fetch),fetch:async name=>({ok:true,json:async()=>name.includes('EVA_OPTIONS.json')?f.registry:{}}),loadCommunity:async()=>c,
     evaCommunityIndex:x=>x,withHeadAdditions:()=>f.heads,applyEvaOptionsProfile,
     createEvaOptionsController:(current,options)=>controller=createEvaOptionsController(current,{...options,...io}),
     GLTFLoader:class{},scene:new THREE.Scene(),scope:{disposed:false,cleanup(){}},machine:f.host.machine_id,

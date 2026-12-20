@@ -1,3 +1,4 @@
+import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
 import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
 import {displacementGcodeSettings,displacementCoordinateNote,unavailableCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import * as THREE from './vendor-r180/three.module.js';
@@ -124,7 +125,7 @@ export async function mount(scope){
  workspaceListen(window,'rig-language-change',async()=>{const language=document.documentElement.lang;await loadLanguage(language);if(language===document.documentElement.lang&&!scope.disposed)describe()});
   const responses=await Promise.all(['COMMUNITY_MACHINES_ASSETS.json','EVA_INSTALLATIONS.json'].map(name=>fetch('../'+name,{cache:'no-cache'})));if(responses.some(r=>!r.ok))throw Error('Native catalog unavailable');const [nativeIndex,evaRegistry]=await Promise.all(responses.map(r=>r.json()));current=await loadCommunity(evaCommunityIndex(nativeIndex,evaRegistry),machine);scene.add(current.root);axisKeys=Object.keys(current.profile.axes);const zeroAxes=()=>Object.fromEntries(axisKeys.map(k=>{const [lo,hi]=(state?ranges():current.profile.axes)[k];return [k,Math.max(lo,Math.min(0,hi))]}));
   if(current.profile.eva_installation){
-   const responses=await Promise.all(['EVA_OPTIONS.json','TOOLHEAD_CONFIGURATIONS.json','HEAD_ADDITIONS.json'].map(name=>fetch('../'+name,{cache:'no-cache'})));
+   const responses=await Promise.all(['EVA_OPTIONS.json','TOOLHEAD_CONFIGURATIONS.json','HEAD_ADDITIONS.json'].map(name=>catalogResponse(name,'../'+name,{cache:'no-cache'})));
    if(responses.some(r=>!r.ok))throw Error('EVA option catalog unavailable');
    const [options,rawHeads,additions]=await Promise.all(responses.map(r=>r.json())),heads=withHeadAdditions(rawHeads,additions);
    applyEvaOptionsProfile(current,options,heads);

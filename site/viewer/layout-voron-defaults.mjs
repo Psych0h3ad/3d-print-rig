@@ -1,3 +1,4 @@
+import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
 // The eight default startup recipes extracted from the frozen normal viewers.
 // No UI, optional configuration, replacement geometry or alternate-head load.
 import * as THREE from './vendor-r180/three.module.js';
@@ -16,7 +17,7 @@ export async function loadVoronDefaultLayout(id,{signal,onProgress=()=>{}}={}){
  const options={signal,progressOptions};let manifest,profile,configuration,details={},active=true;
  async function json(rel){
   signal?.throwIfAborted();const expected=layoutDefaultSourcePins[rel];if(!expected)throw Error('Unpinned default metadata: '+rel);
-  const r=await fetch(new URL(rel,site),{signal,cache:'no-cache'});if(!r.ok)throw Error('Default metadata unavailable: '+rel);
+  const r=await catalogResponse(rel,new URL(rel,site),{signal,cache:'no-cache'});if(!r.ok)throw Error('Default metadata unavailable: '+rel);
   const bytes=new Uint8Array(await r.arrayBuffer()),sha256=await hash(bytes);
   if(bytes.length!==expected.bytes||sha256!==expected.sha256)throw Error('Default metadata changed: '+rel);
   assets.push({path:rel,bytes:bytes.length,sha256});return JSON.parse(new TextDecoder().decode(bytes));

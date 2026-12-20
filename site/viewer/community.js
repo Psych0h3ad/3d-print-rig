@@ -6,5 +6,5 @@ ensureWorkspaceEntry(import.meta.url);
 export async function mount(scope) {
   const machine = new URLSearchParams(location.search).get('machine');
   if (isElegooMachine(machine)) return (await import('./elegoo.mjs?v=0d1d0cff72c065abf236')).mount(scope);
-  return (await import('./community-renderer.mjs?v=a83aae3eafb8db8a62aa')).mount(scope);
+  return (await import('./community-renderer.mjs?v=04cf8f17f0cd938e903b')).mount(scope);
 }
