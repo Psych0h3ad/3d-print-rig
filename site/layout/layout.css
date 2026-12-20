@@ -536,3 +536,55 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .vault-slots>div {grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .vault-slots button {display:flex;align-items:center;justify-content:center;min-height:49px;padding:6px 0;flex-direction:column;gap:4px;border-style:dashed;color:var(--accent);font-size:12px}
 .vault-slots button[data-filled] {border:1px solid var(--accent);background:var(--layout-selected)}
+
+/* Batch placement, top view in room or board coordinates */
+.layout-array {width:min(840px,95vw);max-width:95vw;max-height:94dvh;overflow:auto;padding:0;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #090e2147}
+.layout-array::backdrop {background:#0a102666}
+.layout-array :is(header,footer) {display:flex;align-items:center;gap:12px;padding:18px 22px;flex-wrap:wrap}
+.layout-array header {border-bottom:1px solid var(--line);justify-content:space-between}
+.layout-array h2 {font-size:19px;line-height:1.4;margin:0}
+.layout-array header span {color:var(--muted);overflow-wrap:anywhere;font-weight:550}
+.array-body {display:grid;grid-template-columns:minmax(0,1fr) 324px}
+.array-preview {display:flex;flex-direction:column;align-items:center;padding:20px;gap:12px;background:radial-gradient(circle at 1px 1px,var(--line) 1px, transparent 1.15px) 0 0 / 18px 18px,var(--layout-soft)}
+.array-caption {align-self:flex-start;color:var(--muted);font-size:12px;font-weight:600}
+.array-preview svg {display:block;width:100%;flex:auto;height:220px}
+.array-preview polygon {vector-effect:non-scaling-stroke;stroke:var(--muted);stroke-width:1.25;fill:var(--paper);stroke-linejoin:round}
+.array-preview .door {fill:var(--layout-warn);stroke:none;fill-opacity:.18}
+.array-preview .other {fill:var(--line);stroke-width:.8}
+.array-preview .anchor {color:var(--ink)}
+.array-preview .copy {color:var(--accent)}
+.array-preview .bad {color:var(--layout-error)}
+.array-preview :is(.anchor,.copy,.bad) {fill:currentColor;stroke:currentColor;stroke-width:1.7;fill-opacity:.2}
+.array-preview .anchor {fill-opacity:.7}
+.array-preview .bad {stroke-dasharray:4 2;fill-opacity:.42}
+.array-size {font-variant-numeric:tabular-nums;font-size:16px;min-height:1.4em}
+.array-legend {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:12px;font-weight:600}
+.array-legend span {display:flex;align-items:center;gap:6px}
+.array-legend span::before {content:"";width:10px;height:10px;border-radius:2px;border:1.5px solid currentColor;background:color-mix(in srgb,currentColor 20%,transparent)}
+.array-legend .anchor::before {background:currentColor}
+.array-legend .bad::before {border-style:dashed}
+.array-controls {padding:22px;display:grid;align-content:start;gap:12px}
+.array-controls :is(p,strong,label) {font-size:13px;line-height:1.5;margin:0}
+.array-controls label {font-weight:550;min-width:0}
+.array-controls p {color:var(--muted)}
+.array-presets,.array-anchors,.array-params {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.array-presets button {padding-inline:2px;font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
+.array-params {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0}
+.array-input {position:relative;margin-top:5px}
+.array-input input {width:100%;min-width:0;padding:8px 6px 8px 10px;font-size:15px}
+.array-input input:has(+span) {padding-right:32px}
+.array-input span {position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:12px;font-weight:400}
+.array-anchors button {display:grid;place-content:center;grid-template-columns:repeat(2,8px);gap:3px;height:44px}
+.array-anchors i {width:8px;height:8px;border:1px solid currentColor;border-radius:1.5px}
+.array-anchors .origin {background:currentColor}
+.array-controls button[aria-pressed=true] {color:var(--accent)}
+.layout-array footer {border-top:1px solid var(--line)}
+.array-result {flex:1 1 208px;font-size:14px;line-height:1.45;font-weight:550}
+.array-result[data-valid=false] {color:var(--layout-error)}
+.layout-array footer button {min-height:40px;padding-inline:18px}
+@media(max-width:740px){
+  .array-body {grid-template-columns:1fr}
+  .array-preview {gap:6px;padding:12px}
+  .array-preview svg {height:155px}
+  .array-controls {padding:16px}
+}

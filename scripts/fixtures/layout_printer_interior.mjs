@@ -47,6 +47,8 @@ export function checkPrinterInterior(root,row){
       edge(33.5,-w+3,false);edge(0,-w+3,true);
     }else if(id.startsWith('flashforge-')){
       edge(0,w+4,true);edge(w*.74,w+4,false);
+    }else if(id.startsWith('axiloop-')){
+      edge(0,w+3,false);edge(-w*.74,w+3,true);edge(w*.74,w+3,true);
     }else if(id!=='qidi-smart5'){
       edge(0,w+6,true);edge(-w*.74,w+6,false);
     }

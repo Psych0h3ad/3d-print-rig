@@ -36,9 +36,16 @@ export const DESKTOP_PRINTERS=Object.freeze([
   ['creator-5-pro','Creator 5 Pro',520,425,722,256,'https://www.flashforge.com/products/flashforge-creator-5-pro','Flashforge'],
   ['centauri-carbon','Centauri Carbon',496,442,490,256,'https://www.elegoo.com/products/centauri-carbon','ELEGOO'],
   ['centauri-carbon-2-combo','Centauri Carbon 2 Combo',500,480,743,256,'https://www.elegoo.com/products/centauri-carbon-2-combo','ELEGOO'],
+  // Rack and tube envelope. The case is offset forward by the rear connections.
+  ['mc8','MC8',635,635,868,300,'https://signup.axiloop3d.com/mc8-series','AXILOOP'],
+  ['mc8-pro','MC8 Pro',635,647,871,300,'https://signup.axiloop3d.com/mc8-series','AXILOOP'],
 ].map(([variant,name,width,depth,height,plate,sourceURL,make])=>{
   const brand=make??(variant.startsWith('k')?'Creality':'QIDI'),family=brand.toLowerCase();
-  return Object.freeze({variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
+  const bodyDepth=variant==='mc8'?553:595;
+  const support=family==='axiloop'?{supportFootprintMm:Object.freeze([
+    [-233,depth/2-bodyDepth],[233,depth/2-bodyDepth],[233,depth/2],[-233,depth/2]
+  ].map(p=>Object.freeze(p)))}:{};
+  return Object.freeze({...support,variant,family,id:family+'-'+variant,label:brand+' '+name,sourceURL,plate,
     category:plate?'printer':variant==='polar-cooler'?'extruder-cooler':'filament-system',available:true,dimensionsMm:Object.freeze({width,depth,height})});
 }).flatMap(base=>{
   if(['k2','k2-pro','k2-plus'].includes(base.variant)){
@@ -144,6 +151,23 @@ export function createDesktopPrinter(T,row){
       c.fillText('25',72,102);c.fillText('28',72,214);
       c.font='49px sans-serif';c.fillText('°C',199,96);c.fillText('%',199,209);
       c.font='119px monospace';c.fillText('1',360,165);
+    }else if(spec.family==='axiloop'){
+      c.fillStyle='#1d2025';c.fillRect(0,0,488,246);
+      c.fillStyle='#30353d';c.fillRect(8,8,58,230);
+      for(let i=0;i<5;i++){
+        c.fillStyle=i===0?'#ffc039':'#929ca7';c.fillRect(26,24+i*44,20,18);
+      }
+      c.font='bold 21px Arial';c.textAlign='left';c.fillStyle='#eee';c.fillText(name,80,35);
+      for(let i=0;i<8;i++){
+        const x=80+102*(i%2),y=50+46*Math.floor(i/2);
+        c.fillStyle='#35373c';c.fillRect(x,y,94,38);
+        c.fillStyle=['#32ed98','#c572e8','#ff8856','#eee','#fa5852','#2c92ef','#9eed52','#ffbb1c'][i];
+        c.fillRect(x+8,y+11,14,16);c.fillStyle='#eee';c.font='16px monospace';c.fillText('T'+(i+1),x+32,y+24);
+      }
+      c.fillStyle='#30353d';c.fillRect(300,15,167,212);c.fillStyle='#565f70';c.fillRect(333,48,100,105);
+      c.fillStyle='#181b20';c.fillRect(342,65,82,82);
+      c.fillStyle='#ffbf32';c.fillRect(350,118,66,5);c.fillRect(366,66,30,26);
+      c.fillStyle='#efefef';c.fillRect(322,171,122,37);c.fillStyle='#222';c.font='bold 21px Arial';c.fillText('Print',360,197);
     }else if(spec.family==='elegoo'||spec.family==='flashforge'){
       const cc=spec.family==='elegoo';
       c.fillStyle='#181b1e';c.fillRect(0,0,488,246);
@@ -1996,7 +2020,185 @@ export function createDesktopPrinter(T,row){
     }
   }
 
-  if(spec.family==='elegoo'||spec.family==='flashforge')sideFeedMachine();
+  // AXILOOP MC8 series, static layout view. Eight separate routes to seven
+  // docks and the working tool. +Z is the front and Y is the table normal.
+  function mc8(){
+    const enclosed=k==='mc8-pro',roof=enclosed?545:541,backZ=F-(enclosed?595:553);
+    const satin=0xa0a3a7,edge=0x676d74,rubber=0x17181b,paper=0xc99962,skin=0x959da3;
+    const frameFront=F-5.32,base=10,height=roof-base,center=(roof+base)/2;
+    const lite=0xd6f4ff,doorY=233,opening=394;
+    // Single faced annulus with a real opening; continue the inner returns
+    // into the bay, leaving the standard front and roof unobstructed.
+    rim(0,center,466,height,19,frameFront-3,0,center,460,height-6,16,frameFront,satin,metal);
+    rim(0,center,460,height-6,16,frameFront,0,doorY,opening,404,6,frameFront,satin,metal);
+    rim(0,doorY,opening,404,6,frameFront,0,doorY,381,391,5,frameFront-8,rubber);
+    // Continuous rolled sides following the same corner centres as the fascia.
+    function jacket(z0,z1,color){
+      const span=z1-z0,z=(z1+z0)/2;
+      for(const s of sides){
+        block(10,height-38,span,s*228,center,z,color,metal);
+        for(const t of sides){
+          const a=s>0?t>0?0:3:t>0?1:2;
+          const g=new T.CylinderGeometry(19,19,span,10,1,true,a*pi/2,pi/2);
+          // Cylinder angle zero maps to +X and then toward +Y.
+          g.rotateX(pi/2).rotateZ(pi/2).translate(s*214,center+t*(height/2-19),z);
+          emit(g,color,metal);
+        }
+      }
+      block(428,9,span,0,base+4.5,z,color,metal);
+    }
+    const lip=frameFront-3;
+    jacket(backZ,lip-27,satin);jacket(lip-27,lip,coal);
+    block(428,9,27,0,roof-4.5,lip-13.5,coal,metal);
+    block(428,9,25,0,roof-4.5,lip-39.5,satin,metal);
+    for(const s of sides){
+      block(17,9,lip-52-backZ,s*205.5,roof-4.5,(backZ+lip-52)/2,satin,metal);
+      block(9,18,lip-backZ,s*218.5,roof-9,(backZ+lip)/2,satin,metal);
+      block(22,height-38,lip-backZ-2,s*212,center,(backZ+lip)/2,coal);
+      block(19,409,40,s*200,doorY,frameFront-28,black);
+      block(2,258,5,s*232.7,285,lip-13,lite,light,2,'x');
+      block(2,23,12,s*232.8,82,lip-13,silver,metal,5,'x');
+      block(2,20,9,s*233.2,82,lip-13,black,polymer,4,'x');
+      for(const z of [F-51,backZ+45]){
+        emit(new T.CylinderGeometry(13,17,10,20).translate(s*193,5,z),rubber);
+      }
+    }
+    block(386,22,39,0,20.5,frameFront-27.5,coal);
+    block(400,roof-436,42,0,(roof+430)/2,frameFront-29,black);
+    block(418,28,lip-backZ-43,0,33,(lip+backZ-43)/2,coal);
+    block(428,height,15,0,center,backZ+7.5,slate,metal);
+    block(403,roof-53,20,0,(roof+41)/2,backZ+25,black);
+    block(394,9,56,0,roof-4.5,backZ+43,edge,metal);
+    lcd(-132,roof-54,F-5.32,110,70);
+    label('AXILOOP',118,roof-46,frameFront+.25,132,24,0x585b61);
+    label(enclosed?'MC8 PRO':'MC8',enclosed?142:160,roof-74,frameFront+.25,enclosed?85:48,18);
+    for(const s of sides){
+      rod(7,414,s*179,253,F-85,silver);
+      rod(5,415,s*163,254,backZ+100,steel);
+      block(22,17,412,s*183,456,F-255,slate,metal);
+      block(4,4,377,s*175,468,F-262,silver,metal);
+      block(9,3,374,s*184,504,F-261,lite,light);
+      for(const y of [55,450])block(29,16,30,s*179,y,F-85,rubber);
+    }
+    // Heated platform with two shoulders and a shallow centre cut-out.
+    const deck=F-255;
+    block(320,20,315,0,76,deck,black,metal,9,'y');
+    for(const s of sides)block(28,25,358,s*167,73,deck,slate,metal,4,'y');
+    block(310,4,310,0,88,deck,edge,metal,5,'y');
+    profile([[-151,-149],[-148,-153],[-71,-153],[-65,-158],[65,-158],[71,-153],[148,-153],
+      [151,-149],[151,149],[143,156],[59,156],[50,150],[-50,150],[-59,156],[-143,156],[-151,149]],
+      1.4,0,90.7,deck,0xb89154,true);
+    const travel=F-188,active=2,hy=415,toolY=421;
+    block(359,22,18,0,toolY,travel,coal,metal);
+    block(342,9,3,0,toolY+2,travel+10,silver,metal);
+    block(356,5,2,0,toolY+18,travel,0x784936);
+    for(const s of sides)block(37,39,45,s*178,433,travel,black,metal,4);
+    block(38,38,10.5,-63,toolY,travel+16.75,slate,metal,3);
+    const dockZ=backZ+83;
+    block(351,19,16,0,409,dockZ-28,grey,metal);
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*42,z=i===active?travel+36:dockZ;
+      block(31,82,14,x,436,dockZ-21,coal,polymer,3);
+      rod(8,4,x,412,dockZ-13,0xc3a16f,'z');
+      block(35,65,28,x,hy+5,z,skin,polymer,4);
+      block(31,10,26,x,hy-32,z,rubber,polymer,2);
+      block(24,17,2,x,hy-18,z+15,pitch,polymer,2);
+      for(let j=-4;j<=4;j++)block(.9,15,1,x+2.55*j,hy-18,z+16,edge,metal);
+      block(23,5,19,x,455,z,rubber,polymer,2);
+      rod(6,8,x,461,z,steel);
+      rod(4,6,x,375,z,0xcc9854);
+      if(i===active)label('AXILOOP',x,hy+5,z+14.2,26,5,coal);
+      // Dedicated parallel feed lanes; keep tangencies vertical at both ends.
+      const tail=enclosed?backZ-27:R+4,high=enclosed?832:H;
+      // Allocate two straight runs and 24 crown segments independently.
+      // The semicircle parameter includes the crest and both tangencies.
+      const ry=i===active?167:91,rz=(z-tail)/2,rise=high-4-ry;
+      const angle=u=>pi*(26*u-1)/24;
+      const lane=new T.Curve();
+      lane.getPointAt=u=>u===0?vec(x,465,z):u===1?vec(x,roof-32,tail):
+        vec(x,rise+ry*Math.sin(angle(u)),tail+rz*(1+Math.cos(angle(u))));
+      lane.getTangentAt=u=>u<=1/26?vec(0,1,0):u>=25/26?vec(0,-1,0):
+        vec(0,ry*Math.cos(angle(u)),-rz*Math.sin(angle(u))).normalize();
+      emit(new T.TubeGeometry(lane,26,4,8,false),rubber);
+      block(22,26,backZ-R,x,roof-45,(backZ+R)/2,slate,metal,3);
+      rod(7,6,x,roof-29,tail+(enclosed?0:3),black);
+    }
+    root.userData.toolCenter=[-.063,hy*.001,(travel+50)*.001];
+    printSurface(0,91.4,deck,300,-63,hy,travel+50);
+    for(const s of sides){
+      const loaderZ=backZ+47;
+      block(62,92,85,s*264,271,loaderZ,edge,metal,8,'x');
+      block(3,79,73,s*295,271,loaderZ,grey,polymer,5,'x');
+      for(const j of [-1,1])for(const t of [-1,1]){
+        const y=t===1?430:112,z=F-(j===1?130:390),cx=s*274;
+        const color=(s===1?[0x91b63a,0xf5b21c,0xe33648,0x2c65ce]:[0x52cc98,0xef5366,0xf57935,0xe8e4d7])[(j+1)+(1-t)/2];
+        // Cardboard flanges and a separate winding on the cross-shaft.
+        function ring(inner,outer,start,end,tint,segments=36){
+          const path=[[inner,start],[outer,start],[outer,end],[inner,end],[inner,start]];
+          for(let n=0;n<4;n++){
+            const p=path.slice(n,n+2).map(([a,b])=>new T.Vector2(a,b));
+            emit(new T.LatheGeometry(p,segments).rotateZ(-s*pi/2).translate(cx,y,z),tint);
+          }
+        }
+        ring(26,100,-34,-31.5,paper);
+        ring(26,100,31.5,34,paper);
+        ring(26,30,-31.5,31.5,0x885631,20);
+        ring(30,89,-31.5,31.5,color);
+        rod(13,80,s*273,y,z,coal,'x',polymer,24);
+        rod(16,4.5,s*315.25,y,z,black,'x',polymer,24);
+        rod(10,.65,s*317.175,y,z,slate,'x',metal,16);
+        label('AXILOOP',s*308.2,y+59,z,70,13,0x493528,s);
+        label('PLA  1 kg',s*308.2,y+43,z,47,7,0x5c412b,s);
+        block(.4,6,33,s*308.2,y-4,z-s*58,0x694628);
+        block(.4,3.5,29,s*308.65,y-4,z-s*58,color);
+        for(let m=0;m<3;m++)block(.4,1.2,27-m*4,s*308.2,y-14-5*m,z-s*58,0x845734);
+        for(let j=0;j<8;j++){
+          const a=(j+.5)*pi/4;
+          rod(2.4,.5,s*308.25,y+92*Math.sin(a),z+92*Math.cos(a),0x73502e,'x',polymer,7);
+        }
+        const inY=271+22*t,feedX=s*(266+9*j);
+        rod(5,7,feedX,inY,loaderZ+46,black,'z',polymer,10);
+        const curve=new T.CubicBezierCurve3(vec(cx,y-t*89,z),vec(cx,y-t*127,z-55),
+          vec(feedX,inY,loaderZ+85),vec(feedX,inY,loaderZ+49.5));
+        emit(new T.TubeGeometry(curve,14,1.12,6,false),color);
+      }
+    }
+    if(enclosed){
+      const face=frameFront-2;
+      const starts=new Map([...batches].map(([name,b])=>[name,b.p.length/3]));
+      const door={pivot:[-.194,0,face*.001],spans:{}};
+      block(390,400,3,0,doorY,face,0x25212d,glass,5);
+      for(const s of sides){
+        block(6,396,1,191*s,doorY,face+2,rubber);
+        block(379,6,1,0,doorY+s*196,face+2,rubber);
+        block(7,28,4,-191,doorY+166*s,face+3,silver,metal,2);
+      }
+      block(8,69,5,191,doorY,face+3,coal,metal,3);
+      for(const [key,b] of batches){
+        const start=starts.get(key)??0,end=b.p.length/3;
+        if(end>start)door.spans[key]=[start,end];
+      }
+      root.userData.frontPane=door;
+      const topFront=frameFront-1;
+      const rearCap=R+7,shade=0x262336;
+      block(405,6,7,0,542,rearCap+3.5,edge,metal);
+      for(const s of sides)block(9,6,backZ-rearCap,s*201,542,(rearCap+backZ)/2,edge,metal);
+      // Folded smoked canopy with a narrower rear return over the inlets.
+      for(const s of sides){
+        block(4,322,topFront-backZ-5,s*230,706,(topFront+backZ-5)/2,shade,glass);
+        block(23,322,4,s*217,706,backZ+2,shade,glass);
+        block(4,322,backZ-rearCap,s*203.5,706,(rearCap+backZ)/2,shade,glass);
+        block(3,326,4,s*230,708,topFront-2,slate,metal);
+      }
+      block(457,322,4,0,706,topFront-2,shade,glass);
+      block(405,322,4,0,706,rearCap+2,shade,glass);
+      block(464,4,topFront-backZ,0,869,(topFront+backZ)/2,shade,glass,4,'y');
+      block(411,4,backZ-rearCap,0,869,(backZ+rearCap)/2,shade,glass,3,'y');
+    }
+  }
+
+  if(spec.family==='axiloop')mc8();
+  else if(spec.family==='elegoo'||spec.family==='flashforge')sideFeedMachine();
   else if(k==='smart5')smart5();
   else if(plate){
     feet();back();chamber();
@@ -2019,8 +2221,8 @@ export function createDesktopPrinter(T,row){
       // The reflections share the scene's up direction. Case coordinates keep
       // the lower contact shadow stable when orbiting or rotating the printer.
       const kind=glazed?'glass':isMetal?'metal':'moulding';
-      const reels=loaded||spec.family==='flashforge'||spec.family==='elegoo';
-      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v7-'+kind+(plate?'-printer':'')+(k3?'-k3':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(spoolFace?'-open':'')+(reels?'-reels':'');
+      const reels=loaded||spec.family==='axiloop'||spec.family==='flashforge'||spec.family==='elegoo';
+      mat.customProgramCacheKey=()=> 'layout-desktop-surface-v7-'+kind+(plate?'-printer':'')+(k3?'-k3':spec.family==='axiloop'?'-mc8':'')+(k2Shell?'-k2':q3?'-q3d':k==='cfs'?'-cfs':'')+(spoolFace?'-open':'')+(reels?'-reels':'');
       if(glazed&&(plate||k==='cfs'))keepGlazing(mat);
       mat.onBeforeCompile=shader=>{
         shader.uniforms.rigScale={value:vec(1000/W,1000/H,1000/D)};
@@ -2064,6 +2266,12 @@ export function createDesktopPrinter(T,row){
           ${k3?'outgoingLight=vec3(.0023,.0019,.0037)+vec3(.84,.83,1.)*(.009*sky+.36*shine+.085*fresnel+.004*overhead);':''}
           float sideGlass=smoothstep(.41,.475,abs(point.x));
           diffuseColor.a=min(.94,diffuseColor.a+.19*fresnel+.55*shine+.17*sideGlass);
+          ${k==='mc8-pro'?`
+            if(rigPoint.y>.545){
+              outgoingLight=vec3(.011,.01,.02)+vec3(.78,.78,.97)*(.22*shine+.035*sky+.06*fresnel);
+              diffuseColor.a=.78+.14*fresnel;
+            }
+          `:''}
           ${q3?'outgoingLight=.68*outgoingLight+.006*sky*tint;diffuseColor.a=min(.87,diffuseColor.a+.04);':''}
           ${k2Shell?`
             // The lateral glass is darker than the door and roof. A grazing

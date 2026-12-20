@@ -62,6 +62,42 @@ Choosing **Simple view**, loading another printer in detail, removing the
 printer or starting a 3D image export releases the model. This display choice
 does not alter the saved plan or undo history.
 
+## AXILOOP MC8 and MC8 Pro
+
+Choose **AXILOOP** under Add. Each room model includes eight side spools,
+eight feed loops, seven parked tools and one on the carriage. The Pro has
+a glazed door and a dark upper enclosure. For planning, allow additional
+space for servicing the printer, opening the door and changing spools.
+
+| Model | Case width × depth × height (mm) | Including rack and feeds (mm) |
+| --- | --- | --- |
+| MC8 | 466 × 553 × 541 | 635 × 635 × 868 |
+| MC8 Pro | 466 × 595 × 871 | 635 × 647 × 871 |
+
+The desk check uses the case rectangle aligned to the front. The room
+and neighbouring equipment use the full envelope. These are independent
+visual reconstructions. Tube paths, spool details, the parked positions and
+the door are illustrative. See the [product overview](https://signup.axiloop3d.com/mc8-series)
+and [dimension table](https://www.psych0h3ad.tech/axiloop-mc8-preview/).
+
+## Grid placement
+
+Select a printer, accessory, desk, rack or group and choose **Grid placement**.
+Choose a preset or enter columns, rows and edge gaps in millimetres. The original
+stays at the selected corner and counts toward the total. For example, 3 columns
+and 2 rows add five copies. The dimensions below the plan cover the entire grid.
+
+Select a printer on a desk or shelf to place copies on that same surface.
+Select the furniture to copy it with all its equipment. Each copy of a group
+has its own label. Floor grids follow the room axes. A surface grid follows
+the board, even when the furniture is rotated. A fixed mounting slot cannot
+be copied separately.
+
+The preview marks conflicts in red. **Find free space** checks the other
+corners with the same counts and gaps. **Place copies** commits the entire grid
+as one undoable edit. Escape cancels the preview. Checks use the existing
+planning envelopes and door travel. Allow space for access and maintenance.
+
 ## Flashforge and ELEGOO
 
 Choose the brand in **Add**, or search for **AD5X**, **Creator 5**, **CC1**
