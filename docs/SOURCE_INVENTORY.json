@@ -35,13 +35,13 @@
     },
     {
       "path": "LICENSE",
-      "bytes": 1701,
-      "sha256": "12dd5d3bbb23bc59961188775f7ffe0df63acb168f065edcf68d9d8ab5a3697e"
+      "bytes": 3436,
+      "sha256": "3b07f5aaee3afa809209dd49c2d4fbfad4eecbdebdcb0d4be458a1faed5bbd7a"
     },
     {
       "path": "README.md",
-      "bytes": 5033,
-      "sha256": "80c533677f4daed11ce20f8d8ba33b9e0ae53e3550464de96d06c492d9aa81dd"
+      "bytes": 5588,
+      "sha256": "f9f02eeaf58f48afa15ed5e8a912aee13d122a2fee301f4fe9d71533f8814bf9"
     },
     {
       "path": "docs/ANALYTICS.md",
@@ -60,8 +60,8 @@
     },
     {
       "path": "docs/BIQU_VAULT.md",
-      "bytes": 2956,
-      "sha256": "d96933f311fdb97465b1b207c488da08093cf1f4a376178ec7564565b0532d1d"
+      "bytes": 2965,
+      "sha256": "637a0a5d18570e813b522783833a5fb91c91ee44cc043468da3725244c04b11e"
     },
     {
       "path": "docs/BRAND_MARK_QA_122.json",
@@ -125,8 +125,8 @@
     },
     {
       "path": "docs/CUSTOM_STEP.md",
-      "bytes": 3772,
-      "sha256": "04c6d65ebcd46255e629639349d2f655da5d6657aa378dab099c97a249e48efd"
+      "bytes": 4067,
+      "sha256": "cb7dbf7a17eca53505a7180663699a47078a72c158d593473b0ed1c876a351d4"
     },
     {
       "path": "docs/CUSTOM_VORON.md",
@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1417731,
-      "sha256": "4b7654f75951a139a5ef97593f308550030f129fbb40577a1ff8f379a722f540"
+      "sha256": "2f8495ef78f38d996e2adf20e9fb754838755fec9a31250485820e9f31cc156b"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -500,8 +500,8 @@
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
-      "bytes": 70907,
-      "sha256": "b6a08ca2799992d8b84c0c46eeec1ff04510c9428bdb670a3826462805ed2fe8"
+      "bytes": 71671,
+      "sha256": "4822e7867c1c7f6b392290c38c5ed7a17e5b98713cd06e007fbebb21df181866"
     },
     {
       "path": "docs/TRANSLATING.md",
@@ -680,8 +680,8 @@
     },
     {
       "path": "docs/VORON_SOURCE_MAP.md",
-      "bytes": 7693,
-      "sha256": "2702bbbf9aba90790b364baae6ea0bc906f38297d701338318664d59a9ec7b98"
+      "bytes": 7681,
+      "sha256": "fbac43c6c1568424d9bec7b835d1024ec1bd5e4fee20412cf8c68bbc0f2eeb88"
     },
     {
       "path": "docs/WALLPAPERS.md",
@@ -690,8 +690,8 @@
     },
     {
       "path": "docs/WHALEN_RACKS.md",
-      "bytes": 4974,
-      "sha256": "8a4b39f30703ed53f82cce1cfc061b2e6c360ea940574a2ef76fad6b63948fb7"
+      "bytes": 5003,
+      "sha256": "b883e32591efac1e206c4dfc95e0c555b69b77edd3072baf53ff64fd83cc7629"
     },
     {
       "path": "docs/WHALEN_RACK_SOURCES.json",
@@ -2215,8 +2215,8 @@
     },
     {
       "path": "scripts/test_homepage.mjs",
-      "bytes": 15555,
-      "sha256": "51e741d19b5b0f72d0482c0d5ce7662cbc48b1659b42ad9d307bc0ad241a3905"
+      "bytes": 16712,
+      "sha256": "7c1b09f79d183afd5072ff1eda064b701081dbc99dac83964ae014e200dd9e6d"
     },
     {
       "path": "scripts/test_i18n.mjs",
@@ -6265,8 +6265,8 @@
     },
     {
       "path": "site/index.html",
-      "bytes": 17960,
-      "sha256": "aaa8cb7fa2f1a43c55bb6c67d1fc9f8d319f2bcbccca8abe8fa22912c7ebb514"
+      "bytes": 20581,
+      "sha256": "e9796b74eb108ebede1d14e7307bbb2ed97225de2745948c1d5bb783723619ce"
     },
     {
       "path": "site/layout/assets/equipment/u1-exterior/MOUNT_SPEC.json",
@@ -6627,6 +6627,11 @@
       "path": "site/layout/layout.css",
       "bytes": 52895,
       "sha256": "7369f3850cff6687d86ae478b3efb3ce6f2e842ffad44947e6fca0290cc1dedf"
+    },
+    {
+      "path": "site/licenses/3d-print-rig.txt",
+      "bytes": 3436,
+      "sha256": "3b07f5aaee3afa809209dd49c2d4fbfad4eecbdebdcb0d4be458a1faed5bbd7a"
     },
     {
       "path": "site/licenses/a4t_machine/LICENSE",

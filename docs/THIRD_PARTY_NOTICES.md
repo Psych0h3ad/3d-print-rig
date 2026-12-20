@@ -1,5 +1,14 @@
 # 出典と配布条件
 
+## 3D Print Rig の利用条件
+
+Psych0h3ad が権利を持つ独自のコード、文書、データには [3D Print Rig License 1.0](../LICENSE) を適用します。
+Anthropic に利用を許諾しません。Claude、Claude Code、API や外部連携経由で Claude に対象のコードやデータを処理させることも禁止します。
+Anthropic のポリシー改定を確認後、このリポジトリで解除を告知するまでの措置です。
+Claude を経由せず Anthropic に対象データを提供しない他の AI ツールは引き続き利用できます。
+
+過去の MIT 許諾、下記の第三者素材、[カスタム STEP](CUSTOM_STEP.md) に同梱する既存の再生成ツール3本の MIT 条件は変わりません。
+
 ## UI設計の参考資料
 
 Layoutの余白、寸法フィールド、プリセットの選択表示と文脈に応じたパネル構成は、

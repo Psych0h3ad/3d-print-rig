@@ -8,6 +8,21 @@ import {storeStatisticsConsent,statisticsConsentKey} from '../site/viewer/statis
 const root=new URL('../site/',import.meta.url),read=name=>fs.readFileSync(new URL(name,root),'utf8');
 const html=read('index.html');
 const css=read('home/home.css');
+// The landing page must carry the same scope as the repository, even without JS.
+const terms=read('licenses/3d-print-rig.txt');
+assert.equal(terms,read('../LICENSE'),'Downloadable project terms differ from LICENSE');
+assert.match(terms,/LicenseRef-3D-Print-Rig-1\.0/u);
+for(const term of ['Anthropic','Claude Code','API','dated notice','Third-party']) assert(terms.includes(term));
+assert(!/free and open source|オープンソース|免费开源|免費開放原始碼/iu.test(html));
+const projectCopy=JSON.parse(html.match(/<script type="application\/json" id="projectNoticeCopy">(.+?)<\/script>/u)[1]);
+assert.deepEqual(Object.keys(projectCopy).sort(),Object.keys(homeMessages).sort());
+for(const [lang,copy] of Object.entries(projectCopy)){
+ for(const [,name] of html.matchAll(/data-project-copy="([^"]+)"/gu))assert(copy[name]?.trim(),lang+' missing '+name);
+ assert(copy.restriction.includes('Anthropic') && copy.restriction.includes('Claude Code'),lang);
+}
+assert(html.includes('data-project-copy="restriction">'+projectCopy.en.restriction+'<'));
+assert(html.includes('rel="license" href="./licenses/3d-print-rig.txt" data-project-copy="terms"'));
+
 const destinations=[
  {art:'machine-art',file:'machine-render.webp',href:'./viewer/machines.html',note:false},
  {art:'plan-art',file:'layout-render.webp',href:'./layout/',note:true},

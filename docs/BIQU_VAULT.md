@@ -40,8 +40,8 @@ establish compatibility with a dryer, spool or other equipment. Screen markings
 are original placeholders. BIQU product names identify the references; this
 project does not imply manufacturer endorsement.
 
-The independent geometry and implementation are covered by this repository's
-MIT license. The linked manufacturer photographs remain their owners' material
+The independent geometry and implementation are covered by the
+[3D Print Rig License](../LICENSE). The linked manufacturer photographs remain their owners' material
 and are not redistributed here.
 
 `scripts/test_layout_biqu_vault.mjs` checks both actual generated meshes,
