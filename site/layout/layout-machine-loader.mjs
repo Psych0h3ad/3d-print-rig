@@ -1,4 +1,4 @@
-import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=991bb7f4d478cdf0282e';
+import {getDesktopPrinter,createDesktopPrinter} from './layout-desktop-printers.mjs?v=e2af7643e53147adad78';
 import {createBambuModel,getBambu} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
 import {createDryerModel,getDryer} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {BIQU_POPSTATION_CAD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';

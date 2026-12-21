@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="./layout-opening-blueprint.css?v=3d0edd2a85edf47c654c">
   <link rel="stylesheet" href="./layout-opening-handles.css?v=753fb9b5f31f53e36dad">
   <link rel="stylesheet" href="./layout-panel-layout.css?v=023b0dee5ce85f79cf64">
-  <link rel="stylesheet" href="./layout.css?v=8787684288150b40e89d">
+  <link rel="stylesheet" href="./layout.css?v=77a655a3ed969c440a35">
 <script type="importmap">{"imports":{"three":"../viewer/vendor/three.module.js"},"scopes":{"../viewer/source-assembly-runtime/":{"three":"../viewer/vendor-r180/three.module.js"},"../viewer/vendor-r180/":{"three":"../viewer/vendor-r180/three.module.js"}}}</script>
 
 </head>
@@ -79,6 +79,7 @@
             <button type="button" data-layout-view="front" data-layout-i18n="layout.frontView">Front</button>
             <button type="button" data-layout-view="fit" class="layout-icon-button" aria-label="Fit room" title="Fit room" data-layout-i18n-aria-label="layout.fit" data-layout-i18n-title="layout.fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8Z"/></svg></button>
           </div>
+          <span class="layout-touch-hint" data-layout-i18n="layout.touch.hint">Drag to move or orbit · Pinch to zoom</span>
           <details class="layout-shortcuts">
             <summary title="Keyboard shortcuts" data-layout-i18n-title="layout.shortcuts">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 15h10"/></svg>
@@ -96,6 +97,7 @@
               <span id="layout-placement-name" class="layout-placement-name"></span>
               <span id="layout-placement-status" class="layout-placement-status" role="status" aria-live="polite" aria-atomic="true" hidden></span>
             </div>
+            <span class="layout-touch-hint" data-layout-i18n="layout.touch.place">Tap or drag and release to place</span>
             <span class="layout-placement-hint" data-layout-i18n="layout.place.instructions">Click to place · Shift: place more · R: rotate · Esc: cancel</span>
           </div>
           <div class="layout-placement-actions">
@@ -129,6 +131,6 @@
     </main>
   </div>
   <noscript>This planner needs JavaScript. Full printer models load when you create an image.</noscript>
-  <script type="module" src="./layout-app.mjs?v=ce6823dbcc77893464c7"></script>
+  <script type="module" src="./layout-app.mjs?v=8f7973e4073e404a1c49"></script>
 </body>
 </html>

@@ -1402,6 +1402,23 @@ for(const mode of ['perspective','top']){
  const handlers=x.api.canvas.reviewHandlers;assert.ok((handlers.get('keydown')||[]).length>0);x.api.dispose();assert.equal((handlers.get('keydown')||[]).length,0,'Focus keyboard listener leaked after dispose');
  passed.push('Selected focus toolbar: accessible label, real event handler frames object, live pointer/capture cannot be interrupted and focus keyboard listener disposes.');
 }
+for(const mode of ['perspective','top']){
+ const x=operationSetup(true),canvas=x.api.canvas;
+ x.api.view(mode);await settled();
+ const camera=x.renderer.lastCamera,before=cameraSnapshot(camera),original=S.serializeLayout(x.state(),x.catalog);
+ const at=screen(new THREE.Vector3(.4,.75,0),camera);
+ const finger=(type,id,dx=0,dy=0)=>canvas.emit('pointer'+type,{pointerType:'touch',pointerId:id,isPrimary:id===1,clientX:at.clientX+dx,clientY:at.clientY+dy});
+ finger('down',1);assert(canvas.hasPointerCapture(1));
+ finger('move',1,12);finger('down',2,82);finger('move',2,132,10);finger('up',2,132,10);
+ finger('move',1,55);finger('up',1,55);
+ await settled();
+ assert.notDeepEqual(cameraSnapshot(camera),before);
+ assert.equal(x.commits.length,0);assert.equal(x.rotationCommits.length,0);
+ assert.equal(S.serializeLayout(x.state(),x.catalog),original);
+ finger('down',1,10);finger('cancel',1,10);
+ x.api.dispose();assert.equal((canvas.reviewHandlers.get('touchend')||[]).length,0);
+ passed.push('Pinch from a tentative object move in '+mode+' moves the camera without saving a move or acting on the trailing finger.');
+}
 for(const dimensions of [{width:360,height:900},{width:1200,height:400}]){
  const x=operationSetup(true);size={...dimensions};x.observer.fn();x.api.view('perspective');await settled();x.api.setState(x.state(),'desk');
  const serialized=S.serializeLayout(x.state(),x.catalog);assert.equal(x.api.focusSelected(),true);await settled();const camera=x.renderer.lastCamera,b=new THREE.Box3().setFromObject(x.nodes(false).get('desk')).union(new THREE.Box3().setFromObject(x.nodes(false).get('child')));

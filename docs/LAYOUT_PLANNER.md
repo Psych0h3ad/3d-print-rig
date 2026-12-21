@@ -17,12 +17,17 @@ The [K3 manual](https://wiki.creality.com/en/k3-flagship-series/k3/user-manual)
 shows the two holders per side and the feed paths. The display uses 200 mm
 reels of width 66 mm. Allow extra working room for changing filament.
 
-Use a computer with a mouse or trackpad. Narrow desktop windows are supported.
-Phones and touch-only devices show a popup explaining that the planner supports
-computers only and has not been tested on phones. Closing it leaves the notice
-and a link to the printer viewer. The planner catalog, 3D engine and printer
-models are not loaded on that path. The existing printer viewers retain their
-mobile controls.
+On a phone, tap the handle above the tabs to get more space for the room.
+Swipe the handle up for a taller settings panel. Drag an object to move it,
+or drag empty space to orbit in 3D and pan in plan view. Use two fingers to
+pan and pinch to zoom. Tap a destination or drag and release to place a new
+item. In landscape the settings appear beside the room.
+
+Select a Snapmaker U1 to fit or remove the optional
+[U1 Top Cover](https://shop.snapmaker.com/products/top-cover-for-snapmaker-u1).
+The store lists a 424 × 510 × 307 mm cover and a combined height of 753 mm.
+The planner retains the deeper cable envelope and original support points.
+The hood and filters are visual estimates. Check service space separately.
 
 The planner is an alpha. Full-model PNG rendering uses registered defaults.
 Placement uses the registered static printer envelopes.

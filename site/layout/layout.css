@@ -204,13 +204,6 @@ button[aria-pressed="true"] { background: var(--layout-selected); border-color: 
 #layout-room-apply { margin-top: 12px; width: 100%; }
 .layout-room-appearance { display: grid; gap: 12px; min-width: 0; margin: 20px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
 .layout-room-appearance legend { padding: 0 8px 0 0; font-size: 12px; font-weight: 650; color: var(--ink); }
-.layout-desktop-notice { width: min(620px, calc(100% - 32px)); margin: 40px auto; padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
-.layout-desktop-notice h2 { margin: 0 0 10px; font-size: 20px; }
-.layout-desktop-notice p { line-height: 1.65; color: var(--muted); }
-.layout-desktop-notice a { color: var(--ink); }
-.layout-desktop-popup { margin: auto; max-height: calc(100dvh - 32px); overflow: auto; color: var(--ink); }
-.layout-desktop-popup::backdrop { background: #10202a88; }
-.layout-desktop-popup button { display: block; margin: 24px 0 0 auto; }
 .layout-field input, .layout-field select, .layout-field textarea { width: 100%; min-width: 0; padding: 8px; color: var(--ink); }
 .layout-input-unit { position: relative; }
 .layout-input-unit input { padding-right: 28px; }
@@ -614,3 +607,72 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-perch-options button { font-size:12px; line-height:1.25; min-height:36px; padding:6px 3px; }
 .layout-perch-options button[aria-pressed=true] { background:var(--layout-action); color:var(--layout-on-action); border-color:transparent; font-weight:650; }
 .layout-perch .layout-help { margin:0; }
+
+.layout-cover-link {color:var(--ink);font-size:13px;font-weight:600;text-decoration-color:var(--line);text-underline-offset:3px}
+.layout-cover-link:hover {color:var(--accent)}
+.layout-perch [data-u1-cover] {min-height:42px}
+.layout-perch [data-u1-cover=on] {background:var(--layout-selected);border-color:var(--accent);color:var(--accent)}
+/* On a phone the scene keeps its own viewport above the settings sheet. */
+.layout-touch-hint,.layout-sheet-handle {display:none}
+@media (pointer:coarse), (max-width:680px), (max-height:500px) {
+  .layout-page .layout-shortcuts,.layout-page .layout-placement-hint,.layout-page #layout-scene-hint {display:none}
+  .layout-touch-hint {display:block;color:var(--muted);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+  .layout-page .layout-view-group {flex-shrink:0;white-space:nowrap}
+  .layout-placement-actions kbd {display:none}
+  .layout-scene-toolbar .layout-touch-hint {max-width:12em;align-self:center;text-align:end}
+  .layout-page .layout-stage .layout-build-toolbar {flex-wrap:nowrap;padding:3px;gap:1px;width:min(100%,500px)}
+  .layout-page .layout-stage .layout-build-toolbar button {flex:1 1 0;min-width:0;min-height:40px;padding:4px 0}
+  .layout-build-toolbar button kbd {display:none}
+  .layout-build-toolbar button > span {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .layout-page .layout-build-tools {padding:4px 7px}
+  .layout-page .layout-stage-caption {padding:3px 10px;min-height:30px}
+  .layout-page .layout-view-group button {min-height:38px}
+  .layout-page .layout-scene-toolbar {padding:6px 8px 0;flex-wrap:nowrap;align-items:center}
+  .layout-page .layout-tool-group button > span {display:none}
+  .layout-page .layout-selected-summary {display:none}
+  .layout-page .layout-object-tools {top:6px!important;left:6px!important;transform:none;width:auto;flex-direction:column;flex-wrap:nowrap;gap:1px;padding:3px}
+  .layout-page .layout-object-tools > button {min-height:38px;min-width:40px}
+  .layout-page .layout-object-tools .layout-rotation-handle {min-width:40px;width:46px;flex:0 0 46px;flex-direction:column;gap:0;font-size:10px}
+  .layout-page .layout-object-tools .layout-rotation-handle svg {width:16px;height:16px;flex-basis:16px}
+  .layout-page .layout-sidebar :is(input:not([type=checkbox],[type=radio]),select,textarea) {font-size:16px}
+  .layout-page .layout-plan-actions {padding:3px 8px;gap:2px}
+  .layout-page .layout-plan-actions button,.layout-page .layout-workspace-tabs button {min-height:40px}
+  .layout-page .layout-workspace-tabs {padding:3px 6px}
+  .layout-page .layout-scene-status {bottom:88px;pointer-events:none}
+  .layout-page .layout-header {padding:4px 9px;min-height:46px}
+}
+@media (max-width:680px) and (min-height:501px), (max-width:540px) {
+  .layout-page .layout-workspace {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54%) minmax(0,1fr)}
+  .layout-app {padding-bottom:env(safe-area-inset-bottom,0px)}
+  .layout-page .layout-workspace:has([data-sheet=large]) .layout-object-tools {flex-direction:row}
+  .layout-page .layout-workspace:has([data-sheet=large]) {grid-template-rows:minmax(0,30%) minmax(0,1fr)}
+  .layout-page .layout-workspace:has([data-sheet=compact]) {grid-template-rows:minmax(0,1fr) 74px}
+  .layout-ui[data-sheet=compact] > :not(.layout-sheet-handle,.layout-workspace-tabs) {display:none}
+  .layout-page .layout-sheet-handle {display:grid;place-items:center;touch-action:none;width:100%;flex:0 0 26px;min-height:26px;background:transparent;border:0;padding:0;border-radius:0}
+  .layout-sheet-handle::after {content:"";width:48px;height:5px;border-radius:4px;background:var(--muted);opacity:.6}
+  .layout-page .layout-workspace:has(#layout-placement-bar:not([hidden])) {grid-template-rows:minmax(0,1fr) 0}
+  .layout-page .layout-placement-bar {order:1;margin:4px 8px}
+  .layout-workspace:has(#layout-placement-bar:not([hidden])) :is(.layout-build-tools,.layout-sidebar) {visibility:hidden;height:0;padding:0;border:0}
+  .layout-workspace:has([data-sheet=large]) :is(.layout-build-tools,.layout-stage-caption) {display:none}
+  .layout-page .layout-sidebar {border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -5px 20px #09152212}
+  .layout-page .layout-workspace {background:var(--layout-scene)}
+  .layout-page .layout-stage:has(#layout-placement-bar:not([hidden])) .layout-scene-status {bottom:156px}
+}
+@media (max-width:360px),(max-height:500px) {
+  .layout-scene-toolbar .layout-touch-hint {display:none}
+  .layout-page .layout-view-group button {padding-inline:6px}
+  .layout-page .layout-header h1 {display:none}
+  .layout-page .layout-object-tools {flex-direction:row}
+  .layout-page .layout-object-tools > button {min-width:37px}
+}
+@media (min-width:541px) and (max-height:500px) {
+  .layout-page .layout-workspace {grid-template-columns:minmax(0,1fr) clamp(280px,40vw,330px);grid-template-rows:minmax(0,1fr)}
+  .layout-page .layout-header {min-height:38px;padding-block:1px}
+  .layout-page .layout-stage:has(#layout-placement-bar:not([hidden])) :is(.layout-build-tools,.layout-stage-caption,.layout-scene-toolbar) {display:none}
+  .layout-page .layout-placement-bar {order:1;padding:4px;gap:4px;margin:4px}
+  .layout-page .layout-placement-actions {width:100%;justify-content:space-between}
+  .layout-page .layout-placement-copy {flex:1 1 100%}
+  .layout-page .layout-placement-actions button {padding:4px}
+  .layout-page .layout-navigation {display:none}
+  .layout-page .layout-header-controls {margin-left:auto}
+}

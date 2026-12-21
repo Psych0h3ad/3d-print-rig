@@ -565,8 +565,11 @@ rows.push(
 );
 
 rows.push(
-['layout.desktopOnlyTitle','Supported on computers only','パソコンのみサポートしています','Solo compatible con ordenadores','PC에서만 지원합니다','Поддерживается только на компьютерах',"Nur auf Computern unterstützt","仅支持电脑","僅支援電腦"],
-['layout.desktopOnlyText','This planner has not been tested on phones.','スマホでの動作は確認していません。','Este planificador no se ha probado en móviles.','스마트폰에서의 작동은 확인하지 않았습니다.','Работа планировщика на смартфонах не проверялась.',"Dieser Planer wurde nicht auf Smartphones getestet.","此规划器未在手机上测试过","此規劃器未在手機上測試過"],
+["layout.touch.hint","Drag to move or orbit · Pinch to zoom","1本指で移動・回転、2本指で拡大縮小","Arrastra para mover o girar. Pellizca para acercar.","한 손가락으로 이동·회전, 두 손가락으로 확대·축소","Один палец — движение, два — масштаб","Ziehen zum Bewegen, zwei Finger zum Zoomen","单指移动或旋转，双指缩放","單指移動或旋轉，雙指縮放"],
+["layout.touch.place","Tap or drag and release to place","タップ、またはドラッグして離すと配置","Toca o arrastra y suelta para colocar","탭하거나 끌어서 놓으세요","Коснитесь или перетащите и отпустите","Zum Platzieren tippen oder ziehen und loslassen","轻点或拖动后松开即可放置","點一下或拖曳後放開即可放置"],
+["layout.cover.add","Fit top cover","トップカバーを付ける","Colocar cubierta superior","상단 커버 장착","Установить крышку","Haube aufsetzen","安装顶盖","裝上頂蓋"],
+["layout.cover.remove","Remove top cover","トップカバーを外す","Retirar cubierta superior","상단 커버 분리","Снять крышку","Haube abnehmen","移除顶盖","移除頂蓋"],
+["layout.cover.height","Height with cover ≈ 753 mm","装着時の全高 約753 mm","Altura con cubierta ≈ 753 mm","커버 포함 높이 약 753 mm","Высота с крышкой ≈ 753 мм","Höhe mit Haube ca. 753 mm","含顶盖总高约 753 mm","含頂蓋總高約 753 mm"],
 ['layout.openViewer','Open printer viewer','プリンターを見る','Abrir visor de impresoras','프린터 뷰어 열기','Открыть просмотр принтеров',"Druckeransicht öffnen","打开打印机查看器","開啟印表機檢視器"],
 );
 
@@ -653,6 +656,7 @@ rows.push(
 );
 
 const aliases = {
+  'layout.error.INVALID_TOP_COVER': 'layout.change_rejected',
   'layout.error.INVALID_LID_ANGLE': 'layout.change_rejected',
   'layout.error.ENVELOPE_OVERLAP': 'layout.warning.ENVELOPE_OVERLAP',
   'layout.error.ROOM_HEIGHT_EXCEEDED': 'layout.warning.ROOM_HEIGHT_EXCEEDED',

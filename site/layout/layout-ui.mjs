@@ -1,13 +1,13 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {planGaps, gapDirections, gapMove} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
-import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
+import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=42580aafc20640b30162';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=42580aafc20640b30162';
 import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen,WHALEN_LINER} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=96d43f47f451f6982444';
+import {alignmentTargets} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';
@@ -727,7 +727,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const openingPlacementContainer=el('div','layout-opening-placement');openingPlacementContainer.id='layout-opening-blueprint';openingPlacementContainer.hidden=true;panelHost.append(openingPlacementContainer);
   for(const [name,target]of [['selection',editorSection],['add',addSection],['room',roomSection],['output',outputPanel]]){
     target.id=`layout-nav-${name}`;target.setAttribute('role','tabpanel');target.setAttribute('aria-labelledby',`layout-tab-${name}`);panels.set(name,target);
-    const tab=button(`layout.nav.${name}`,()=>showPanel(name),name);tab.id=`layout-tab-${name}`;tab.dataset.layoutTab=name;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',target.id);
+    const tab=button(`layout.nav.${name}`,()=>{revealSheet();showPanel(name);},name);tab.id=`layout-tab-${name}`;tab.dataset.layoutTab=name;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',target.id);
     listen(tab,'keydown',event=>{
       if(event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
       const names=[...panels.keys()],index=names.indexOf(name);let next;
@@ -742,7 +742,34 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const browserBody=el('div','layout-browser-body');browserBody.id='layout-browser-body';
   browserBody.append(...[...objectSection.children].filter(n=>n!==objectHeading));
   const browserToggle=button('layout.browser.showItems',()=>setBrowserExpanded(!browserExpanded));browserToggle.id='layout-browser-toggle';browserToggle.setAttribute('aria-controls',browserBody.id);objectHeading.append(browserToggle);objectSection.append(browserBody);
-  root.replaceChildren(actions,notices,tabs,panelHost,objectSection,busyArea);
+  const grip=el('button','layout-sheet-handle');
+  grip.type='button';
+  let sheetStart=null,swiped=false;
+  function setSheet(mode){
+    const key=mode==='compact'?'layout.panel.expand':'layout.panel.collapse';
+    root.dataset.sheet=mode;grip.dataset.layoutLabel=key;
+    grip.setAttribute('aria-label',tr(key));grip.setAttribute('aria-expanded',String(mode!=='compact'));
+  }
+  function revealSheet(){if(root.dataset.sheet==='compact')setSheet('normal');}
+  setSheet('normal');
+  listen(grip,'pointerdown',event=>{
+    if(event.isPrimary===false||event.button!==0)return;
+    sheetStart=event.clientY;swiped=false;grip.setPointerCapture?.(event.pointerId);
+  });
+  listen(grip,'pointercancel',()=>{sheetStart=null;});
+  listen(grip,'pointerup',event=>{
+    if(event.isPrimary===false||sheetStart===null)return;
+    const delta=event.clientY-sheetStart;sheetStart=null;
+    if(Math.abs(delta)<25)return;
+    swiped=true;
+    const modes=['compact','normal','large'],index=modes.indexOf(root.dataset.sheet);
+    setSheet(modes[Math.max(0,Math.min(2,index-Math.sign(delta)))]);
+  });
+  listen(grip,'click',event=>{
+    if(!swiped||!event.detail)setSheet(root.dataset.sheet==='compact'?'normal':'compact');
+    swiped=false;
+  });
+  root.replaceChildren(grip,actions,notices,tabs,panelHost,objectSection,busyArea);
   setBrowserExpanded(browserExpanded);
   showPanel('selection');
   container.replaceChildren(root);
@@ -1228,7 +1255,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       ?state.printers.filter(p=>p.id!==e.id&&p.machineId===VAULT_SOLO_MACHINE_ID).map(p=>p.attachment.surfaceId):[];
     const nextKey=batch?JSON.stringify(['batch',roots().map(o=>[o.id,title(o),assignedGroup(o.id)?.id]),groups().map(g=>g.name)]):
       group?JSON.stringify(['group',e.id,roots().length,members(e.memberIds).map(m=>[m.id,title(m)])]):e?
-      JSON.stringify([e.id,e.type||'printer',e.modelId,e.lidAngle,e.attachment?.parentId,e.levels?.map(l=>l.id),
+      JSON.stringify([e.id,e.type||'printer',e.modelId,e.lidAngle,e.topCover,e.attachment?.parentId,e.levels?.map(l=>l.id),
         state.furniture.map(f=>[f.id,f.type,f.levels?.map(l=>l.id)]),
         state.printers.map(p=>[p.id,p.machineId,p.attachment.parentId,
           e.type==='shelf'&&p.attachment.parentId===e.id?p.attachment.surfaceId:null]),otherSoloSlots]):state;
@@ -1264,6 +1291,19 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       for(const rack of targets)vaultSlots(rack,e);
     }
     const printer=byMachine.get(e.machineId);
+    if(printer?.id==='snapmaker_u1_layout_reference'){
+      const panel=el('section','layout-perch'),key=e.topCover?'layout.cover.remove':'layout.cover.add';
+      const pick=button(key,()=>{
+        if(status.busy)return;
+        patchEntity(e,{topCover:!e.topCover});
+        editor.querySelector('[data-u1-cover]')?.focus({preventScroll:true});
+      },'printer');
+      pick.dataset.u1Cover=e.topCover?'on':'off';
+      const link=el('a','layout-cover-link','Snapmaker U1 Top Cover');
+      link.href='https://shop.snapmaker.com/products/top-cover-for-snapmaker-u1';
+      link.target='_blank';link.rel='noopener noreferrer';
+      panel.append(link,pick,copy(el('p','layout-help'),'layout.cover.height'));editor.append(panel);
+    }
     const rack=byMachine.get((printer?.perch?.base||printer?.id)+'-perch');
     if(rack?.perch){
       const panel=el('section','layout-perch'),options=el('div','layout-perch-options');
@@ -1388,7 +1428,10 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       }
       if(m?.id==='creality-k3')editor.append(copy(el('p','layout-help'),'layout.k3Leads'));
       if(m?.id==='creality-k3-4')editor.append(copy(el('p','layout-help'),'layout.k3.space'));
-      if(m?.id==='snapmaker_u1_layout_reference')editor.append(copy(el('p','layout-help'),mounted?'layout.u1Mounted':'layout.u1Standalone'),copy(el('p','layout-help'),'layout.u1OperatingHeight'));
+      if(m?.id==='snapmaker_u1_layout_reference'){
+        editor.append(copy(el('p','layout-help'),mounted?'layout.u1Mounted':'layout.u1Standalone'));
+        if(!e.topCover)editor.append(copy(el('p','layout-help'),'layout.u1OperatingHeight'));
+      }
       if(m?.fullScene?.machineId===e.machineId){
         const inspect=button('layout.detailed_view',()=>emit({type:'printer-detail',id:e.id}),'printer');
         editor.append(inspect,copy(el('p','layout-help'),'layout.detailHint'));
@@ -1664,11 +1707,11 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     releaseDetachedControls();
   }
   function dispose(){if(disposed)return;disposed=true;for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;}
-  function focusObjectSearch(){if(disposed||status.busy)return false;onReveal();setBrowserExpanded(true);objectSearch.focus();objectSearch.select?.();return true;}
+  function focusObjectSearch(){if(disposed||status.busy)return false;revealSheet();onReveal();setBrowserExpanded(true);objectSearch.focus();objectSearch.select?.();return true;}
   function focusGap(side){
     const input=fields.get('gap-'+side);
     if(!gapPanel || gapPanel.box.hidden || !input || input.disabled || !focusSelection())return false;
-    onReveal();setBrowserExpanded(false);
+    revealSheet();onReveal();setBrowserExpanded(false);
     if(gapsOpen===false)gapsOpen=true;
     gapPanel.box.open=true;
     input.focus();input.select?.();
@@ -1678,7 +1721,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   function focusSelection(){if(disposed||status.busy||(!selected()&&!selectedOpening()))return false;showPanel('selection');panelHost.scrollTop=0;return true;}
   function openPrinterCatalog(){
     if(disposed||status.busy)return false;
-    onReveal();
+    revealSheet();onReveal();
     if(!['all','printers'].includes(category)){category='all';populateMachines();}
     showPanel('add');search.scrollIntoView?.({block:'nearest'});search.focus({preventScroll:true});return true;
   }
