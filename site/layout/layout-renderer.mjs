@@ -1,6 +1,6 @@
 import {openLid} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
 import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=991bb7f4d478cdf0282e';
-import {createBambuModel} from './layout-bambu.mjs?v=ee641f9a9fd476551009';
+import {createBambuModel} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
 import {createDryerModel} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -10,16 +10,16 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e996';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
 import {planGaps} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=9d5d3d9eba8d248aa444';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=96d43f47f451f6982444';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
-import {createStationCache,getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {createStationCache,getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=8d0b4b0cea236f382463';
@@ -618,6 +618,18 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const width=lastWidth||container.getBoundingClientRect().width,height=lastHeight||container.getBoundingClientRect().height;
     const half=Math.min(width/2,120);objectTools.style.left=`${Math.max(half,Math.min(width-half,(anchor.x+1)*width/2))}px`;
     let bottom=(1-anchor.y)*height/2-12;
+    // A tall assembly can project behind the controls clamped to the top.
+    // Prefer a free side of the viewport if the entire tool strip fits there.
+    if(!isPlan()&&bottom<115&&width>=560){
+      let left=width,right=0;
+      for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+        const px=(new THREE.Vector3(x,y,z).project(camera).x+1)*width/2;
+        left=Math.min(left,px);right=Math.max(right,px);
+      }
+      const gutter=half*2+20;
+      if(left>=gutter||width-right>=gutter)
+        objectTools.style.left=(left>=width-right?left-half-10:right+half+10)+'px';
+    }
     const polygon=selectionPolygon();
     if(isPlan()&&polygon.length){
       const pixels=polygon.map(([x,z])=>{const p=new THREE.Vector3(x,0,z).project(camera);return (1-p.y)*height/2;});
@@ -877,11 +889,13 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(refit)controls.update();camera.updateMatrixWorld(true);presentView();draw();onViewChange(getView());return getView();
   }
   // Camera-only framing: never changes the selected object's pose or history.
-  function focusSelected(){
+  function focusSelected(includeSupport=false){
     if(disposed||exporting||drag||!current||!(isPlan()?planReady:perspectiveReady))return false;
     const g=objects.get(selectedId);if(!g&&!pickedRoots.length)return false;
     scene.updateMatrixWorld(true);
-    const ids=pickedRoots.length?[...new Set(pickedRoots.flatMap(id=>selectionIds(id)))]:selectionIds(),bounds=new THREE.Box3();
+    const parent=includeSupport===true&&derived.printers.find(p=>p.id===selectedId)?.parentId;
+    const ids=pickedRoots.length?[...new Set(pickedRoots.flatMap(id=>selectionIds(id)))]:selectionIds(parent||selectedId);
+    const bounds=new THREE.Box3();
     for(const id of ids){
       const flat=planObjects.get(id),solid=objects.get(id);
       if(isPlan()&&flat){flat.updateMatrixWorld(true);for(const [x,z]of flat.userData.planPoints)bounds.expandByPoint(new THREE.Vector3(x,0,z).applyMatrix4(flat.matrixWorld));}

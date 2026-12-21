@@ -1,13 +1,13 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {planGaps, gapDirections, gapMove} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
-import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e996';
+import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=76f1333953c55c29e996';
-import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
+import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen,WHALEN_LINER} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
+import {alignmentTargets} from './layout-groups.mjs?v=96d43f47f451f6982444';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';
@@ -82,7 +82,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   let notifiedPickedRoots=new Set();
   const cleanups = new Set(), fields = new Map();
   const entries = Array.isArray(catalog) ? catalog : catalog instanceof Map ? [...catalog.values()] : Array.isArray(catalog.entries) ? catalog.entries : Object.values(catalog);
-  const machines = entries.filter(e => e && typeof e.id === 'string'&&!e.boxBase);
+  const machines = entries.filter(e => e && typeof e.id === 'string'&&!e.boxBase&&!e.perch);
+  const perches=entries.filter(e=>e?.perch?.count===0);
   const byMachine = new Map(entries.filter(e=>e?.id).map(e => [e.id, e]));
   const tr = (key, values = {}) => String(translate(key, values));
   const el = (tag, className, text) => {
@@ -601,12 +602,13 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     gear.hidden=!tools;
     gearHeading.hidden=!tools&&(!!tokens.length||!visible('gear')||!machines.some(m=>isEquipment(m)&&results.has(m.id)));
     machineSelect.replaceChildren();
-    for (const m of machines) {
+    const showKits=tokens.some(t=>'perch'.includes(t)||t==='panda'||t==='biqu');
+    for (const m of [...machines,...perches]) {
       const accessory=isEquipment(m);
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
       const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
-      const text=[label,m.id,alias].join(' '),hit=includes(text)&&visible(accessory?'gear':'printers');
+      const text=[label,m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)&&includes(text)&&visible(accessory?'gear':'printers');
       const item=results.get(m.id);
       if(item){
         item.button.hidden=!hit||(!tokens.length&&!accessory);
@@ -624,7 +626,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   function normalizeSearch(text){return text.normalize('NFKC').toLowerCase().replace(/[-_.·・\s]+/g,' ').trim();}
   printerAdd.append(machineSelect,addMachine);brandList.append(allHeading,printerAdd);
-  for(const m of machines){
+  for(const m of [...machines,...perches]){
     if(gearButtons.has(m.id)||m.category==='filament-dryer')continue;
     const b=el('button','layout-catalog-result'),name=el('span','',machineLabel(m));
     b.type='button';b.dataset.catalogId=m.id;
@@ -1262,9 +1264,38 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       for(const rack of targets)vaultSlots(rack,e);
     }
     const printer=byMachine.get(e.machineId);
+    const rack=byMachine.get((printer?.perch?.base||printer?.id)+'-perch');
+    if(rack?.perch){
+      const panel=el('section','layout-perch'),options=el('div','layout-perch-options');
+      const label='BIQU Panda Perch'+(rack.perch.h2?' H2':'');
+      options.setAttribute('role','group');options.setAttribute('aria-label',label);
+      const choices=[[rack.perch.base,'layout.perch.off'],[rack.id,'layout.perch.bare']];
+      for(const [suffix,model]of [['ams','AMS'],['ams-2-pro','AMS 2 Pro']])
+        for(const n of [1,2])choices.push([rack.id+'-'+n+'-'+suffix,null,n+' × '+model]);
+      for(const [machineId,key,text]of choices){
+        if(!byMachine.has(machineId))continue;
+        const pick=el('button','',text||'');
+        if(key)copy(pick,key);
+        pick.type='button';pick.dataset.perch=machineId;
+        pick.setAttribute('aria-pressed',String(e.machineId===machineId));
+        listen(pick,'click',()=>{
+          if(status.busy||machineId===e.machineId)return;
+          patchEntity(e,{machineId});
+          editor.querySelector('[data-perch="'+machineId+'"]')?.focus({preventScroll:true});
+        });
+        options.append(pick);
+      }
+      panel.append(el('strong','',label),options);
+      if(getStation(host?.modelId)){
+        const height=host.heightMm+printer.heightMm+(lidClearance(printer.id,e.lidAngle??0)?.[0]??0);
+        panel.append(copy(el('strong','layout-perch-total'),'layout.perch.height',{height}));
+      }
+      panel.append(copy(el('p','layout-help'),'layout.perch.note'));
+      editor.append(panel);
+    }
     const angle=e.lidAngle??0,space=lidClearance(e.machineId,angle);
     if(printer&&space){
-      const [rise,r,f]=space,section=el('div'),options=el('div','layout-opening-quick-actions');
+      const [rise,r,f]=space,section=el('div',printer.perch?'layout-perch-lid':''),options=el('div','layout-opening-quick-actions');
       options.setAttribute('role','group');options.setAttribute('aria-label',tr('layout.lid'));
       for(const lidAngle of lidAngles){
         const pick=el('button','',lidAngle?lidAngle+'°':tr('layout.lid.closed'));
@@ -1370,6 +1401,25 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     }
     if(e.type==='desk'&&e.modelId){
       const station=getStation(e.modelId);
+      if(['panda','naked'].includes(station.key)&&perches.length&&!state.printers.some(p=>p.attachment.parentId===e.id)){
+        const panel=el('section','layout-perch'),select=el('select');
+        select.setAttribute('aria-label',tr('layout.choosePrinter'));
+        for(const perch of perches){
+          const kit=byMachine.get(perch.id+'-2-ams-2-pro');
+          if(!kit)continue;
+          const item=el('option','',machineLabel(byMachine.get(perch.perch.base)));
+          item.value=kit.id;item.selected=kit.perch.base==='bambu-h2d';
+          select.append(item);
+        }
+        if(select.children.length){
+          const add=button('layout.perch.stack',()=>emit({type:'station-stack',id:e.id,machineId:select.value}),'plus');
+          const total=el('span','layout-help');
+          const showHeight=()=>copy(total,'layout.perch.height',{height:station.heightMm+byMachine.get(select.value).heightMm});
+          listen(select,'change',showHeight);showHeight();
+          panel.append(el('strong','','Panda Perch + 2 × AMS 2 Pro'),select,total,add);
+          editor.append(panel);
+        }
+      }
       editor.append(el('p','layout-help',tr('layout.machineSize',{width:station.widthMm,depth:station.depthMm,height:station.heightMm})),copy(el('p','layout-help'),'layout.station.note'));
       const link=el('a','layout-printer-source-link');link.href=station.sourceURL;link.target='_blank';link.rel='noopener noreferrer';link.append(icon('source'),copy(el('span'),'layout.equipmentSources'));editor.append(link);
     }
@@ -1404,7 +1454,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     position.append(rotate);
     if(!mountLocked){addGapPanel(e);if(gapPanel)position.append(gapPanel.box);}
     // Keep the primary editing controls ahead of dimensions and source/help text.
-    const primary=[...editor.children].filter(n=>n.className==='layout-editor-subtitle'||n.className?.includes('layout-support-field'));
+    const primary=[...editor.children].filter(n=>n.className==='layout-editor-subtitle'||n.className?.includes('layout-support-field')||n.className?.startsWith('layout-perch'));
     const secondary=[...editor.children].filter(n=>n!==position&&!primary.includes(n));editor.replaceChildren(...primary,position,...secondary);
     if(e.type==='shelf'){
       const rack=getWhalenRack(e.modelId),boards=el('div');

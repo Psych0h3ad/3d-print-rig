@@ -1,27 +1,27 @@
-import {getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=991bb7f4d478cdf0282e';
-import {BAMBU} from './layout-bambu.mjs?v=ee641f9a9fd476551009';
+import {BAMBU,PANDA_PERCH} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
 import {DRYERS} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {getBqDry} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
-import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=76f1333953c55c29e996';
+import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=a5d2f8da715d56c05b67';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=fd0a6fa231671891c2a8';
-import {setupLayoutLanguage} from './layout-language.mjs?v=d8e23ca84a210519a433';
-import {proposePlacement} from './layout-placement.mjs?v=4ec66e9c5c293ad5ae0f';
+import {createLayoutUI} from './layout-ui.mjs?v=84d150fea3fc4271617a';
+import {setupLayoutLanguage} from './layout-language.mjs?v=00bec5c666fb234d8344';
+import {proposePlacement} from './layout-placement.mjs?v=8716750267f8c990deeb';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
-  captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
-import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=b6fa9ea180227260e53b';
-import {placementStatus} from './layout-placement-feedback.mjs?v=d2d50c8d4251d2c9b12b';
+  captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=96d43f47f451f6982444';
+import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=583c849e9bc8a1926fbd';
+import {placementStatus} from './layout-placement-feedback.mjs?v=bbd9deebeb6a45a5992b';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
 import {createOpeningBlueprint} from './layout-opening-blueprint.mjs?v=9f00a849e44af23d5fa3';
 import {setupLayoutPanel} from './layout-panel-layout.mjs?v=c906e5c42cb851e1813e';
 
-const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...DESKTOP_PRINTERS];
+const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...PANDA_PERCH,...DESKTOP_PRINTERS];
 const storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;
 const groupLibraryKey='3d-print-rig-layout-sets-v1';let groupLibrary=[];
 const $=selector=>document.querySelector(selector);
@@ -359,7 +359,7 @@ async function toggleDetail(id){
   let asset;
   try{
     message(()=>t('layout.details_loading',{name:row.label}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=3a036b1961ee00dd2209');
+    const loader=await import('./layout-machine-loader.mjs?v=1a89da9e72ff1138d080');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
@@ -385,7 +385,7 @@ async function render(previewOnly=false){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=3a036b1961ee00dd2209')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=1a89da9e72ff1138d080')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({previewOnly,loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -431,6 +431,16 @@ async function act(action){
         const opening=newRoomOpening(state.room,{id:id(action.kind),type:action.kind,wallIndex:action.wallIndex});
         commit(applyAction(state,{type:'ADD_ROOM_OPENING',opening},catalog),{selection:null});
         selectOpening(opening.id);return;
+      }
+      case 'station-stack':{
+        const rack=state.furniture.find(f=>f.id===action.id&&['station-panda','station-naked'].includes(f.modelId));
+        const kit=PANDA_PERCH.find(r=>r.id===action.machineId);
+        if(!rack||!kit||state.printers.some(p=>p.attachment.parentId===rack.id))return;
+        const printer={id:id('printer'),machineId:kit.id,configurationId:null,
+          attachment:{parentId:rack.id,surfaceId:'top',xMm:0,zMm:0,yawDeg:0}};
+        commit(applyAction(state,{type:'ADD_PRINTER',printer},catalog),{selection:printer.id});
+        if(view.getView().projection==='perspective-3d')view.focusSelected(true);
+        return;
       }
       case 'add':{
         beginPlacement(action);
@@ -516,7 +526,7 @@ async function act(action){
         const original=state;
         roomEditing=true;ui.refreshBuildTools?.();
         try{
-          const {openArrayDialog}=await import('./layout-array.mjs?v=ef5462cc626df3f8bbe2');
+          const {openArrayDialog}=await import('./layout-array.mjs?v=934873337b6a5ec3a407');
           if(disposed||original!==state||selected!==action.id)return;
           const next=await openArrayDialog({state,catalog,id:selected,title:action.title,t});
           if(next&&!disposed&&original===state&&selected===action.id)commit(next);
@@ -545,7 +555,7 @@ async function act(action){
       case 'quick-png':await render(true);return;
       case 'edit-room':case 'import-svg':{
         roomEditing=true;ui?.refreshBuildTools?.();
-        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=76113724e86e98c5b40b'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
+        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=22689473b5cfaeb5cc69'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
           if(nextRoom&&!disposed){commit(applyAction(state,{type:'SET_ROOM',room:nextRoom},catalog));view.view('perspective');view.view('fit');}
         }finally{roomEditing=false;ui?.refreshBuildTools?.();}return;
       }
@@ -662,7 +672,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=cdbb95ddee53de278a5b');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=24b8873c7d6c6848c0b4');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),

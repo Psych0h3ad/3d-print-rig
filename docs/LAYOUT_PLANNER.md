@@ -141,12 +141,35 @@ the cabinet, then choose its top as the printer support. Room plans store
 the station model and keep the top dimensions fixed. Dimensions below are
 in mm, ordered by width, depth and height.
 
-- [BIQU Panda Station](https://biqu.equipment/products/biqu-panda-verse-storage-solution-for-h2d) with enclosure, 490 × 510 × 761
+- [BIQU Panda Station](https://biqu.equipment/products/biqu-panda-verse-storage-solution-for-h2d) and its open Naked variant, both modelled at 490 × 510 × 761
 - [Bambu Station](https://manuals.plus/m/8ee7250fff5e9899e6fb67fe0ca6d42f05461b88dcc792bb084eb6badee5704c), 422 × 477 × 571
 - [Bambu Station L](https://bambu-lab-jp.myshopify.com/en/products/bambu-station-l) Frame and Enclosed, [494 × 600 × 570](https://manuals.plus/m/9a4406b3e9b2e409b912c56c208c88bad537635964e9b6e7c442738249773215)
 
 Drawers and doors stay closed. Check the feet, service space and load
 against the actual products. These exteriors are drawn from public references.
+
+## BIQU Panda Perch
+
+Select a P1P, P1S, X1 Carbon, X1E, H2S, H2D or H2C. In **BIQU Panda Perch**,
+choose the rack alone or one or two identical AMS or AMS 2 Pro units. To
+start from an empty Panda Station, select the cabinet, choose the printer
+and click **Add to station**. This places the printer, rack and two AMS 2 Pro
+units together. The printer and rack move as one item. Switching the preset
+closes both lids. The cabinet stays separate.
+
+The [P1 and X1 guide](https://global.bttwiki.com/Panda-AMS-Holder.html)
+shows the single and paired rails. The [single rack drawing](https://biqu.equipment/cdn/shop/files/1060000793-Panda_Perch_1000_20250807_5.jpg?v=1758938797)
+gives 396 × 360.5 × 135.5 mm. The paired width is estimated at 750 mm.
+The [H2 rack](https://global.bttwiki.com/Panda_Perch_H2D.html) keeps its
+extended rails at [754 × 460 × 145 mm](https://cdn.shopify.com/s/files/1/1619/4791/files/16-BIQU_Panda-Verse_H2D_dimensions_Perch_Den_Station.jpg?v=1776152997).
+The top of the modelled printer frame sets the mounting height.
+
+The room and obstacle checks include the widest part of the preset and
+open lids. The support check uses the printer base. On either Panda Station
+the H2 presets use the four modelled pads, since the outer shell projects
+slightly beyond the top. Confirm the actual support, load rating and access
+before installation. Accessory baskets, cable runs and mixed feeders are
+outside these previews.
 
 ## QIDI accessories
 

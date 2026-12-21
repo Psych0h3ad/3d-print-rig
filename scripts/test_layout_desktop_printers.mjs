@@ -509,7 +509,7 @@ for(const lang of ['ja','en','es','ko','ru','de']){
   container.querySelector('[data-catalog-type="all"]').click();
   query('');assert(item('creality-k3-4').hidden);
 }
-assert.equal(STATIONS.length,4);
+assert.deepEqual(STATIONS.map(s=>s.key),['panda','naked','bambu','enclosed','frame']);
 const cache=createStationCache(THREE);
 for(const row of STATIONS){
   const desk=createStation(row.id);

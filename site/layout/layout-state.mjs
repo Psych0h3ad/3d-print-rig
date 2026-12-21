@@ -1,4 +1,5 @@
-import {getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {getPerch,pandaStationSupport} from './layout-panda.mjs?v=0e6e4ed7ef5c27ee4005';
+import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
@@ -196,12 +197,21 @@ const lidTravel={
   'qidi-q2-box':box,'qidi-q2c-box':box,'qidi-plus5-box':box,'qidi-max4-box':box
 };
 export function lidClearance(id,angle){
+  const p=getPerch(id);
+  if(p?.ams){
+    const motion=lidClearance('bambu-'+p.ams,angle);
+    if(!motion)return;
+    const half=p.ams==='ams'?141.5:140;
+    return [motion[0],Math.ceil(Math.max(0,half+motion[1]-p.feedZ-(p.h2?257:194.5))),0];
+  }
   if(typeof id!=='string'||!Object.hasOwn(lidTravel,id))return;
   return angle===0?[0,0,0]:lidTravel[id][lidAngles.indexOf(angle)-1]?.slice();
 }
 function printerEquipment(state, printer, machines) {
-  const machine=machines.byId[printer.machineId];
+  let machine=machines.byId[printer.machineId];
   if(!machine)fail('UNKNOWN_MACHINE','machineId',{machineId:printer.machineId});
+  const contact=pandaStationSupport(state,printer,machine);
+  if(contact)machine={...machine,supportFootprintMm:contact};
   if(printer.lidAngle){
     const [rise,rear,front]=lidClearance(printer.machineId,printer.lidAngle);
     return {...machine,heightMm:machine.heightMm+rise,
@@ -573,7 +583,8 @@ function restrictPlacementChange(state, next, action, machines) {
       next.room.polygonMm, end.worldEnvelopeMm, roomPath);
     if (end.type !== 'printer') continue;
     const current = next.printers.find(p => p.id === end.id), old = state.printers.find(p => p.id === end.id);
-    if(end.lidAngle&&end.verticalRangeMm[1]>next.room.wallHeightMm)
+    const overhead=end.lidAngle||getPerch(current.machineId);
+    if(overhead&&end.verticalRangeMm[1]>next.room.wallHeightMm)
       reject('ROOM_HEIGHT_EXCEEDED',end.id,'LID_CLEARANCE');
     if (current.attachment.parentId === null) continue;
     const parent = next.furniture.find(f => f.id === current.attachment.parentId);
@@ -584,8 +595,8 @@ function restrictPlacementChange(state, next, action, machines) {
       if(action.type!=='UPDATE_FURNITURE'&&parent.levels.some(l=>l.topMm>base&&l.topMm-whalenLimits(getWhalenRack(parent.modelId)).drop<top))
         fail('WHALEN_CLEARANCE','levels');
     }
-    if(end.lidAngle&&parent.type==='shelf'){
-      const drop=boardDrop(parent,end.lidAngle);
+    if(overhead&&parent.type==='shelf'){
+      const drop=boardDrop(parent,overhead);
       const [bottom,top]=end.verticalRangeMm;
       if(parent.levels.some(l=>l.topMm>bottom&&l.topMm-drop<top))
         reject('SHELF_BOARD_INTERSECTION',end.id,'LID_CLEARANCE');
@@ -1121,7 +1132,7 @@ export function validatePlacement(state, catalog = []) {
     if (!polygonContains(supportPolygon(parent,p.surfaceId), localPrinterSupportPolygon(source, machines, state))) warn('SURFACE_OVERHANG', [p.id, p.parentId], {surfaceId: p.surfaceId});
     const lined=parent.type==='shelf'&&parent.levels.find(l=>l.id===p.surfaceId)?.liner;
     if (parent.type === 'shelf') for (const level of parent.levels) {
-      const bottom = level.topMm - boardDrop(parent,p.lidAngle||lined);
+      const bottom = level.topMm - boardDrop(parent,p.lidAngle||lined||getPerch(p.machineId));
       if (level.topMm > s.heightMm && p.verticalRangeMm[1] > bottom && p.verticalRangeMm[0] < level.topMm
         && polygonsOverlap(p.worldEnvelopeMm, s.worldEnvelopeMm)) warn('SHELF_BOARD_INTERSECTION', [p.id, parent.id], {levelId: level.id, boardBottomMm: bottom, printerTopMm: p.verticalRangeMm[1]});
     }

@@ -606,3 +606,11 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-gap-balance button { font-size:12px; padding:7px 4px; min-width:0; line-height:1.3; gap:5px; overflow-wrap:anywhere }
 .layout-gap-balance svg {width:15px; height:15px; flex:none}
 .layout-gaps .layout-help {font-size:12px; line-height:1.55; margin:10px 0 0}
+
+.layout-perch { display:grid; gap:9px; padding-block:12px; border-block:1px solid var(--line); }
+.layout-perch strong,.layout-perch-lid strong { font-size:14px; }
+.layout-perch select { width:100%; min-width:0; }
+.layout-perch-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.layout-perch-options button { font-size:12px; line-height:1.25; min-height:36px; padding:6px 3px; }
+.layout-perch-options button[aria-pressed=true] { background:var(--layout-action); color:var(--layout-on-action); border-color:transparent; font-weight:650; }
+.layout-perch .layout-help { margin:0; }
