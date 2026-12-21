@@ -8,13 +8,13 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=76f1333953c55c29e996';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=6d9c8c3a1bb3456ee089';
-import {setupLayoutLanguage} from './layout-language.mjs?v=cd659e42fc8bc637050b';
+import {createLayoutUI} from './layout-ui.mjs?v=fd0a6fa231671891c2a8';
+import {setupLayoutLanguage} from './layout-language.mjs?v=d8e23ca84a210519a433';
 import {proposePlacement} from './layout-placement.mjs?v=4ec66e9c5c293ad5ae0f';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=b6fa9ea180227260e53b';
-import {placementStatus} from './layout-placement-feedback.mjs?v=1a330c64f9512e29bcca';
+import {placementStatus} from './layout-placement-feedback.mjs?v=d2d50c8d4251d2c9b12b';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -662,7 +662,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=6b34f616b5b589114977');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=cdbb95ddee53de278a5b');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
@@ -676,7 +676,7 @@ async function start(){
   panelLayout=setupLayoutPanel({document,window,t:language.t});
   refreshGroupLibrary();
   openingBlueprint=createOpeningBlueprint({container:ui.openingPlacementContainer,onAction:act,t:language.t});
-  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,t:language.t,onSelect:select,onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
+  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,t:language.t,onSelect:select,onGapEdit:side=>ui.focusGap(side),onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
   if($('#layout-build-tools'))buildTools=createLayoutBuildToolbar({container:$('#layout-build-tools'),onAction:act,t:language.t});
   sync();if(getPopStationMigrations(state).length)message(()=>t('layout.popStationReplaced'));view.view('perspective');document.addEventListener('keydown',historyKey);document.addEventListener('keydown',placementKey);document.addEventListener('copy',copyEvent);document.addEventListener('paste',pasteEvent);
   for(const button of document.querySelectorAll('[data-layout-placement]'))button.addEventListener('click',()=>{if(button.dataset.layoutPlacement==='rotate')rotatePlacement();else cancelPlacement();view.canvas.focus?.({preventScroll:true});});

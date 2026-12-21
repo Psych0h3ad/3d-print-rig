@@ -53,6 +53,7 @@ export function drawPlanMeasurements(ctx, options) {
   const ui = Number.isFinite(options.pixelScale) ? Math.max(1, Math.min(8, options.pixelScale)) : 1;
   ctx.save();
   ctx.font = `${12 * ui}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const occupied = options.tools ? [options.tools] : [], captions = [];
   for (const m of marks) {
     const color = m.kind === 'selected' ? '#a44628' : '#415760';
     ctx.strokeStyle = color; ctx.lineWidth = (m.kind === 'scale' ? 2 : 1) * ui;
@@ -65,9 +66,82 @@ export function drawPlanMeasurements(ctx, options) {
     const text = format(m.lengthMm), tw = ctx.measureText?.(text)?.width ?? text.length * 7 * ui;
     if (tw + 12 * ui > options.width || options.height < 20 * ui) continue;
     const label = [Math.max(tw / 2 + 6 * ui, Math.min(options.width - tw / 2 - 6 * ui, m.label[0])), Math.max(10 * ui, Math.min(options.height - 10 * ui, m.label[1]))];
+    occupied.push({x:label[0],y:label[1],w:tw+10*ui,h:18*ui});
+    captions.push({label,tw,text,color});
+  }
+  drawGaps(ctx,options,occupied,format,ui);
+  for (const {label,tw,text,color} of captions) {
     ctx.fillStyle = '#f9fbfc'; ctx.fillRect(label[0] - tw / 2 - 5 * ui, label[1] - 9 * ui, tw + 10 * ui, 18 * ui);
     ctx.fillStyle = color; ctx.fillText(text, ...label);
   }
   ctx.restore();
   return marks;
+}
+
+// Keep the measured endpoints fixed. Offset a label on short spans or when
+// another dimension already occupies its midpoint. Never cover a wall label.
+function drawGaps(ctx, options, occupied, format, ui) {
+  if (!options.gaps) return;
+  const {width,height,project}=options;
+  const gaps=Object.entries(options.gaps).sort((a,b)=>a[1].mm-b[1].mm);
+  const labels=[];
+  const ink='#214bd6';
+  for (const [side,gap] of gaps) {
+    const axis=gap.axis, cross=1-axis;
+    const intersects=(x,y,w,h)=>occupied.some(r=>Math.abs(r.x-x)<(w+r.w)/2+3*ui && Math.abs(r.y-y)<(h+r.h)/2+3*ui);
+    let a,b,mid;
+    // Only slide the witness along a constant-distance pair of parallel edges.
+    // A unique corner minimum must keep its original endpoints.
+    const positions=gap.span ? [.5,.28,.72,.1,.9] : [.5];
+    for(const k of positions){
+      const p=gap.from.slice(), q=gap.to.slice();
+      if(gap.span) p[cross]=q[cross]=gap.span[0]+(gap.span[1]-gap.span[0])*k;
+      const start=project(...p), end=project(...q);
+      if(!finitePoint(start)||!finitePoint(end)||start.some((n,i)=>n<0||n>(i?height:width))) continue;
+      const center=start.map((n,i)=>(n+end[i])/2);
+      if(!a){a=start;b=end;mid=center;}
+      if(intersects(...center,Math.abs(start[0]-end[0])+8*ui,Math.abs(start[1]-end[1])+8*ui))continue;
+      a=start;b=end;mid=center;break;
+    }
+    if(!a) continue;
+    const text=format(gap.mm), w=(ctx.measureText?.(text)?.width??text.length*7*ui)+12*ui, h=20*ui;
+    const short=Math.abs(b[axis]-a[axis])<(axis?h:w)+10*ui;
+    const distances=short ? [1,-1,2,-2] : [0,1,-1,2,-2];
+    // Long spans can place the caption closer to either endpoint when
+    // the floating controls cover the middle, even in a narrow viewport.
+    const positionsAlong = [mid[axis]];
+    if(!short){
+      const step = Math.sign(b[axis]-a[axis])*((axis?h:w)/2+4*ui);
+      positionsAlong.push(a[axis]+step,b[axis]-step);
+    }
+    place: for(const coordinate of positionsAlong) for(const k of distances){
+      const center=mid.slice();
+      center[axis]=coordinate;
+      center[cross]+=k*((axis?w:h)/2+7*ui);
+      const [x,y]=center, left=x-w/2, top=y-h/2;
+      if (left<2*ui||left+w>width-2*ui||top<2*ui||top+h>height-2*ui) continue;
+      if(intersects(x,y,w,h)) continue;
+      occupied.push({x,y,w,h});
+      labels.push({left,top,w,h,text,x,y});
+      options.onGapLabel?.({side,left,top,w,h});
+      if(k) {
+        ctx.beginPath();ctx.moveTo(...(axis?[mid[0],y]:[x,mid[1]]));ctx.lineTo(x,y);
+        ctx.lineWidth=ui;ctx.strokeStyle=ink;ctx.stroke();
+      }
+      break place;
+    }
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+    for(const p of [a,b]){
+      const tick=p.slice();tick[cross]-=4*ui;ctx.moveTo(...tick);
+      tick[cross]+=8*ui;ctx.lineTo(...tick);
+    }
+    ctx.strokeStyle='#fff';ctx.lineWidth=3*ui;ctx.stroke();
+    ctx.strokeStyle=ink;ctx.lineWidth=1.4*ui;ctx.stroke();
+  }
+  for(const {left,top,w,h,text,x,y} of labels){
+    ctx.fillStyle=ink;
+    if(ctx.roundRect&&ctx.fill){ctx.beginPath();ctx.roundRect(left,top,w,h,5*ui);ctx.fill();}
+    else ctx.fillRect(left,top,w,h);
+    ctx.fillStyle='#fff';ctx.fillText(text,x,y);
+  }
 }

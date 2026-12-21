@@ -13,6 +13,15 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German, Simplified Chinese, Traditional Chinese].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+["layout.gap.title","Plan gaps","平面図の間隔","Distancias en planta","평면도 간격","Зазоры на плане","Abstände im Grundriss","平面间距","平面間距"],
+["layout.gap.left","Left","左","Izquierda","왼쪽","Слева","Links","左","左"],
+["layout.gap.right","Right","右","Derecha","오른쪽","Справа","Rechts","右","右"],
+["layout.gap.up","Top","上","Arriba","위","Сверху","Oben","上","上"],
+["layout.gap.down","Bottom","下","Abajo","아래","Снизу","Unten","下","下"],
+["layout.gap.wall","Wall","壁","Pared","벽","Стена","Wand","墙","牆"],
+["layout.gap.balanceX","Center horizontally","左右を均等に","Centrar en horizontal","좌우 균등","По центру по горизонтали","Horizontal zentrieren","左右居中","左右置中"],
+["layout.gap.balanceZ","Center vertically","上下を均等に","Centrar en vertical","상하 균등","По центру по вертикали","Vertikal zentrieren","上下居中","上下置中"],
+["layout.gap.help","Click a blue measurement in the plan to edit the gap. Distances run along the plan axes to a wall or an object at the same height. Shelf edges and door swings are excluded.","平面図の青い寸法をクリックして間隔を変更できます。数値は壁や高さが重なる機材の外形までの距離です。棚の端や扉の開閉範囲は含みません。","Haz clic en una medida azul del plano para cambiar la distancia. Se mide por los ejes del plano hasta una pared u otro objeto a la misma altura. No incluye los bordes de estantes ni el giro de puertas.","평면도에서 파란색 치수를 클릭해 간격을 바꿀 수 있습니다. 평면도의 각 방향에서 벽이나 높이가 겹치는 물체까지 측정합니다. 선반 끝과 문이 열리는 범위는 제외합니다.","Нажмите на синий размер на плане, чтобы изменить зазор. Расстояния измеряются вдоль осей плана до стены или предмета на той же высоте. Края полок и ход дверей не учитываются.","Zum Ändern des Abstands auf ein blaues Maß im Grundriss klicken. Gemessen wird entlang der Planachsen bis zur Wand oder zum nächsten Objekt auf gleicher Höhe. Regalkanten und Türschwenkbereiche zählen nicht mit.","点击平面图中的蓝色尺寸即可修改间距。沿平面图各方向测量到墙面或高度范围重叠的物品外缘的距离，不含层板边缘和门的开合范围。","點選平面圖中的藍色尺寸即可修改間距。沿平面圖各方向量到牆面或高度範圍重疊的物品外緣，不含層板邊緣與門的開合範圍。"],
 ["layout.array.title","Grid placement","一括配置","Colocar en cuadrícula","격자 배치","Размещение по сетке","Rasterplatzierung","阵列排布","陣列排布"],
 ["layout.array.columns","Columns","列数","Columnas","열 수","Столбцы","Spalten","列数","列數"],
 ["layout.array.rows","Rows","行数","Filas","행 수","Ряды","Reihen","行数","行數"],

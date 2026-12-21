@@ -168,6 +168,7 @@ await test('renderer-loader-progress-cannot-replace-reserved-outer-identity',()=
   for(const [detail,ratio]of cases){const event=callback(detail,1,[{},{}],{machineId:'fixture-machine'});assert.equal(event.phase,'loading');assert.equal(event.index,1);assert.equal(event.total,2);assert.equal(event.machineId,'fixture-machine');assert.equal(event.ratio,ratio);}
 });
 await test('renderer-live-parent-followers-intermediate-reverse-cancel-and-commit-units',async()=>{
+  const planHits=extract(rendererSource,'  const gapLabels=[];','  function updateMeasurements(){');
   const down=extract(rendererSource,'  function down(event){','\n  function move(event){'),move=extract(rendererSource,'  function move(event){','\n  function up(event){'),up=extract(rendererSource,'  function up(event){','\n  function cancel(event)'),cancel=extract(rendererSource,'  function cancel(event)','\n  // Capture phase chooses object manipulation');
   const entityLookup=extract(rendererSource,'  function entityInfo(id){','\n  function selectionBounds('),poseSnapshots=extract(rendererSource,'  function followers(id){','\n  function updateSelection(){');
   class V{constructor(x,y,z){this.x=x;this.y=y;this.z=z}clone(){return new V(this.x,this.y,this.z)}copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this}}
@@ -181,6 +182,8 @@ await test('renderer-live-parent-followers-intermediate-reverse-cancel-and-commi
     const openingInteraction=null,openingEvent=()=>false,setOpeningSelection=()=>{}; // This fixture has no room openings.
     const canvas={style:{},setPointerCapture(){},hasPointerCapture(){return true},releasePointerCapture(){}},draw=()=>{},hit=()=>deps.hit;
     const rotateHandle={dataset:{}},objectTools={dataset:{}},marquee={hidden:true};
+    const onGapEdit=null;
+    ${planHits}
     const isPlan=()=>false,updateSelection=()=>{},enableControls=()=>{},onError=e=>{throw e};
     const constrainMove=(proposal,context)=>deps.constrain?deps.constrain(proposal,context,objects):proposal;
     const planePoint=event=>new deps.V(event.worldX,0,event.worldZ);

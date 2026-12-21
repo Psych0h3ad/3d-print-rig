@@ -588,3 +588,21 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
   .array-preview svg {height:155px}
   .array-controls {padding:16px}
 }
+
+/* Clearances use the same left/right and top/bottom axes as the floor plan. */
+.layout-gaps { border-top:1px solid var(--line); margin-top:12px; padding-top:10px; min-width:0 }
+.layout-gaps > summary { display:flex; align-items:center; gap:8px; list-style:none; cursor:pointer; font-size:13px; line-height:1.4; color:var(--ink); font-weight:650 }
+.layout-gaps > summary::-webkit-details-marker {display:none}
+.layout-gaps > summary::before { content:""; width:6px; height:6px; flex:none; border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:rotate(-45deg); margin-inline:3px }
+.layout-gaps[open] > summary::before { transform:rotate(45deg) translateY(-2px) }
+.layout-gap-min { color:var(--accent); font-weight:600; margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px }
+.layout-gap-grid,.layout-gap-balance { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.layout-gap-grid { margin:12px 0 }
+.layout-gap-cell { min-width:0 }
+.layout-gap-cell .layout-field {gap:4px; color:var(--ink); font-weight:550}
+.layout-gap-cell .layout-field input {font-size:14px; padding-block:7px}
+.layout-gap-target { display:block; margin-top:4px; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.layout-gap-cell:focus-within .layout-gap-target {color:var(--accent)}
+.layout-gap-balance button { font-size:12px; padding:7px 4px; min-width:0; line-height:1.3; gap:5px; overflow-wrap:anywhere }
+.layout-gap-balance svg {width:15px; height:15px; flex:none}
+.layout-gaps .layout-help {font-size:12px; line-height:1.55; margin:10px 0 0}

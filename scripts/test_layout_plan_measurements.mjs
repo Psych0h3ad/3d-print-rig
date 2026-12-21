@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 assert.ok(args.length === 0 || args.length === 2 && args[0] === '--site' && !args[1].startsWith('--'),
   'Usage: node scripts/test_layout_plan_measurements.mjs [--site <site-root>]');
 const site = args.length ? path.resolve(args[1]) : path.join(root, 'site');
-const inputs = ['layout/layout-plan-measurements.mjs', 'layout/layout-state.mjs',
+const inputs = ['layout/layout-gaps.mjs', 'layout/layout-groups.mjs', 'layout/layout-plan-measurements.mjs', 'layout/layout-state.mjs',
   'layout/layout-geometry.mjs', 'layout/layout-constraints.mjs', 'layout/layout-finishes.mjs',
   'viewer/vendor-r180/three.module.js', 'viewer/vendor-r180/three.core.js'];
 const hashes = () => Object.fromEntries(inputs.map(name => {
@@ -20,6 +20,8 @@ const hashes = () => Object.fromEntries(inputs.map(name => {
   return [name, {bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex')}];
 }));
 const before = hashes();
+const G = await import(pathToFileURL(path.join(site, 'layout/layout-gaps.mjs')));
+const Groups = await import(pathToFileURL(path.join(site, 'layout/layout-groups.mjs')));
 const M = await import(pathToFileURL(path.join(site, 'layout/layout-plan-measurements.mjs')));
 const S = await import(pathToFileURL(path.join(site, 'layout/layout-state.mjs')));
 const {OrthographicCamera, Vector3} = await import(pathToFileURL(path.join(site, 'viewer/vendor-r180/three.module.js')));
@@ -461,6 +463,93 @@ test('frozen-input-and-cached-projection-points-remain-unchanged-and-returned-ma
   marks[0].tick[0] = 3; marks[0].lengthMm = -1;
   assert.deepEqual(M.planMeasurementMarks(options), expected, 'Output edits must not contaminate future measurements');
   assert.equal(JSON.stringify(options), saved); assert.equal(JSON.stringify([...points]), projectedBefore);
+});
+const deskAt = (id, xMm, zMm, widthMm = 400, depthMm = 400, yawDeg = 0) =>
+  S.createDesk({id, widthMm, depthMm, pose: {xMm, zMm, yawDeg}});
+const distances = gaps => G.gapDirections.map(side => gaps[side].mm);
+test('spacing-edit-carries-the-whole-bench-and-respects-motion-guards', () => {
+  const catalog = [{id:'fixture-printer', widthMm:400, depthMm:350, heightMm:450, baseOffsetMm:0}];
+  const state = S.createDefaultLayout({
+    room:S.createRoomRect({widthMm:3000, depthMm:2300}),
+    furniture:[deskAt('desk',-440,-490,1400,680),deskAt('right',960,-490,720,720),deskAt('back',-200,600,1500,650)],
+    printers:[-325,325].map((xMm,i)=>({id:'p'+i,machineId:'fixture-printer',configurationId:null,
+      attachment:{parentId:'desk',surfaceId:'top',xMm,zMm:0,yawDeg:0}}))
+  },catalog);
+  const scene = S.deriveScene(state,catalog), start = S.serializeLayout(state,catalog);
+  const gaps = G.planGaps(state,scene,'desk');
+  assert.deepEqual(distances(gaps),[360,340,320,425]);
+  assert.deepEqual(G.gapDirections.map(k=>gaps[k].targetId),[null,'right',null,'back']);
+  assert.deepEqual(distances(G.planGaps(state,scene,'desk',[],[70,-20])),[430,270,300,445]);
+  const change = mm => G.gapMove(state,scene,'desk',gaps,'right',mm);
+  for(const mm of [-1,Infinity,NaN,null])assert.equal(change(mm),null);
+  const moved=S.applyWorldMove(state,change(100),catalog);
+  assert.deepEqual(distances(G.planGaps(moved,S.deriveScene(moved,catalog),'desk')),[600,100,320,425]);
+  assert.deepEqual(moved.printers,state.printers);
+  assert.throws(()=>S.applyWorldMove(state,change(810),catalog),e=>e.errors[0].code==='ROOM_OUT_OF_BOUNDS');
+  const child=G.planGaps(state,scene,'p0');
+  assert.equal(child.right.targetId,'p1');
+  assert.equal(child.right.mm,250);
+  assert.equal(child.left.targetId,null);
+  assert.throws(()=>S.applyWorldMove(state,G.gapMove(state,scene,'p0',child,'left',0),catalog),
+    e=>e.errors[0].code==='SURFACE_OVERHANG');
+  assert.equal(G.planGaps(state,scene,'desk',[{code:'ENVELOPE_OVERLAP',entityIds:['p0','p1']}]),null);
+  assert.equal(S.serializeLayout(state,catalog),start);
+});
+test('directional-first-contact-rotated-edges-notch-winding-and-vertical-extent', () => {
+  const room = [[-1800,-1300],[1800,-1300],[1800,0],[700,0],[700,1300],[-1800,1300]];
+  const state = S.createDefaultLayout({furniture:[deskAt('diamond',0,-100,400,400,45)]});
+  const scene = S.deriveScene(state);
+  const radius = 200*Math.SQRT2;
+  for(const polygonMm of [room,room.slice().reverse()]){
+    const g=G.planGaps({room:{polygonMm}},scene,'diamond');
+    // The notch at z=0 limits the rightward slide. The rightmost tip passes above it.
+    near(g.right.mm,700-(radius-100),'limiting notch');
+    pointNear(g.right.to,[700,0],'boundary vertex');
+    near(g.left.mm,1800-radius,'wall');
+    near(g.up.mm,1200-radius,'top');
+    near(g.down.mm,1400-radius,'bottom');
+  }
+  const obstacle = deskAt('blocker',600,0);
+  const at = S.createDefaultLayout({furniture:[deskAt('item',0,0),obstacle]});
+  const flat = S.deriveScene(at);
+  const far = {...flat.furniture[1],verticalRangeMm:[750,1000]};
+  const tall = {...flat,furniture:[flat.furniture[0],far]};
+  assert.equal(G.planGaps(at,tall,'item').right.targetId,null);
+  assert.equal(G.planGaps(at,flat,'item').right.mm,200);
+  const gaps=G.planGaps(at,flat,'item');
+  assert.throws(()=>S.applyWorldMove(at,G.gapMove(at,flat,'item',gaps,'left',3000)),
+    e=>e.errors[0].code==='ENVELOPE_OVERLAP');
+});
+test('a-group-preserves-open-space-between-members-and-uses-its-own-world-origin',()=>{
+  const state = S.createDefaultLayout({furniture:[deskAt('one',-500,0),deskAt('two',500,0),deskAt('between',0,0)]});
+  const group = Groups.createGroup(state,{id:'pair',name:'Pair',memberIds:['one','two']});
+  const scene = S.deriveScene(group),gaps = G.planGaps(group,scene,'pair');
+  assert.deepEqual(distances(gaps),[100,100,1300,1300]);
+  const move = G.gapMove(group,scene,'pair',gaps,'right',60);
+  const next = Groups.transformGroup(group,'pair',{xMm:move.xMm,zMm:move.zMm});
+  assert.deepEqual(next.furniture.map(f=>f.pose.xMm),[-460,540,0]);
+  assert.deepEqual(distances(G.planGaps(next,S.deriveScene(next),'pair')),[140,60,1300,1300]);
+});
+test('gap-captions-avoid-inspector-and-existing-text-without-changing-dimensions',()=>{
+  const state=S.createDefaultLayout({furniture:[deskAt('item',0,0,1400,800)]});
+  const scene=S.deriveScene(state),gaps=G.planGaps(state,scene,'item'),rects=[];
+  const options={width:1080,height:840,project:(x,z)=>[540+x/5,420+z/5],
+    polygonMm:state.room.polygonMm,selectedPolygonMm:scene.furniture[0].worldEnvelopeMm,
+    tools:{x:540,y:610,w:410,h:90},gaps,onGapLabel:r=>rects.push(r)};
+  const fixture=recordingContext();
+  const base=M.planMeasurementMarks(options);
+  assert.deepEqual(M.drawPlanMeasurements(fixture.ctx,options),base);
+  fixture.assertRestored();
+  assert.deepEqual(rects.map(r=>r.side).sort(),['down','left','right','up']);
+  const lower=rects.find(r=>r.side==='down');
+  assert.ok(lower.top+lower.h<options.tools.y-options.tools.h/2,'Keep the label above the obstructed midpoint');
+  for(const r of rects){
+    const {tools}=options;
+    assert.ok(Math.abs(r.left+r.w/2-tools.x)>=(r.w+tools.w)/2 || Math.abs(r.top+r.h/2-tools.y)>=(r.h+tools.h)/2);
+    const labels=fixture.records.filter(x=>x.op==='fillText'&&x.args[1]===r.left+r.w/2&&x.args[2]===r.top+r.h/2);
+    assert.equal(labels.length,1);
+    assert.equal(labels[0].args[0],gaps[r.side].mm+' mm');
+  }
 });
 test('tested-module-and-projection-dependencies-retain-their-recorded-hashes', () => assert.deepEqual(hashes(), before));
 

@@ -1,4 +1,5 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
+import {planGaps, gapDirections, gapMove} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
 import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e996';
 // Presentation only. The application owns state, history, files and model loading.
 import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=76f1333953c55c29e996';
@@ -1164,6 +1165,59 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       copy(top,'layout.linerTop',{height:fixedOne(level.topMm+liner.thicknessMm)});
     });
   }
+  let gapPanel = null, gapsOpen = null;
+  function addGapPanel(e) {
+    if (!sceneFor) return;
+    const box = el('details','layout-gaps');
+    const heading = el('summary'), nearest = el('span','layout-gap-min');
+    heading.append(copy(el('span'),'layout.gap.title'),nearest);
+    box.open = gapsOpen ?? floorplan;
+    listen(heading,'click',()=>{gapsOpen = !box.open;});
+    const grid = el('div','layout-gap-grid'), targets = new Map();
+    const edit = (side, requested) => {
+      if (selectedId !== e.id || !state) return;
+      const scene = sceneFor(state), gaps = planGaps(state,scene,e.id,currentIssues);
+      if (!gaps) return;
+      const opposite = side === 'left' ? 'right' : 'down';
+      const mm = requested ?? (gaps[side].mm+gaps[opposite].mm)/2;
+      const move = gapMove(state,scene,e.id,gaps,side,mm);
+      if (move) emit(move);
+    };
+    for (const side of gapDirections) {
+      const key = 'layout.gap.'+side;
+      const cell = el('div','layout-gap-cell'), target = el('span','layout-gap-target');
+      const input = numberField(cell,key,'gap-'+side,{min:0,action:mm=>edit(side,mm)});
+      input.dataset.gapDirection = side;
+      target.id = 'layout-gap-to-'+side;
+      input.setAttribute('aria-describedby',target.id);
+      cell.append(target);grid.append(cell);
+      targets.set(side,target);
+    }
+    const actions=el('div','layout-gap-balance');
+    actions.append(button('layout.gap.balanceX',()=>edit('left'),'spacex'),
+      button('layout.gap.balanceZ',()=>edit('up'),'spacez'));
+    box.append(heading,grid,actions,copy(el('p','layout-help'),'layout.gap.help'));
+    editor.append(box);
+    gapPanel={box,nearest,targets};
+  }
+  function refreshGaps() {
+    if (!gapPanel) return;
+    const {box,nearest,targets} = gapPanel;
+    const gaps=planGaps(state,sceneFor(state),selectedId,currentIssues);
+    box.hidden=!gaps;
+    if (!gaps) return;
+    const objects=new Map(entities().map(item=>[item.id,item]));
+    let shortest=gapDirections[0];
+    for (const side of gapDirections) {
+      const {mm,targetId}=gaps[side], target=targets.get(side);
+      value('gap-'+side,mm);
+      const label=targetId === null ? tr('layout.gap.wall') : title(objects.get(targetId));
+      target.textContent=label;target.title=label;
+      if (mm<gaps[shortest].mm) shortest=side;
+    }
+    nearest.textContent=tr('layout.gap.'+shortest)+' '+Number(fixedOne(gaps[shortest].mm))+' '+tr('common.mm');
+  }
+
   function buildEditor() {
     editor.hidden=!!selectedOpening();
     const e=selectedOpening()?null:selected(), group=e&&isGroup(e);
@@ -1182,7 +1236,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       copy(tab.querySelector('span'),label);
     }
     if(nextKey===editorKey)return;
-    editorKey=nextKey;
+    editorKey=nextKey;gapPanel=null;
     editor.className=group?'layout-editor layout-group-editor':'layout-editor';
     for(const name of [...fields.keys()])if(!name.startsWith('room-')&&!name.startsWith('opening-'))fields.delete(name);
     editor.replaceChildren();linerRows.clear();
@@ -1348,6 +1402,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     const rotate=el('div','layout-row layout-rotate');
     for(const delta of [-90,90]){const control=button(delta<0?'layout.rotateLeft':'layout.rotateRight',()=>{const current=selected();if(current)emit({type:'rotate-world',id:current.id,deltaDeg:delta});});if(mountLocked)control.dataset.mountLocked='true';rotate.append(control);}
     position.append(rotate);
+    if(!mountLocked){addGapPanel(e);if(gapPanel)position.append(gapPanel.box);}
     // Keep the primary editing controls ahead of dimensions and source/help text.
     const primary=[...editor.children].filter(n=>n.className==='layout-editor-subtitle'||n.className?.includes('layout-support-field'));
     const secondary=[...editor.children].filter(n=>n!==position&&!primary.includes(n));editor.replaceChildren(...primary,position,...secondary);
@@ -1416,6 +1471,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     editor.append(copy(el('p','layout-count layout-group-counts'),'layout.group.counts',counts(members(group.memberIds))),copy(el('p','layout-sr-only'),'layout.group.worldPosition'));
     const pose=el('div','layout-fields');pose.setAttribute('role','group');pose.dataset.layoutLabel='layout.group.worldPosition';pose.setAttribute('aria-label',tr('layout.group.worldPosition'));editor.append(pose);
     for(const [key,prop,unit]of [['layout.positionX','xMm','mm'],['layout.positionZ','zMm','mm'],['layout.rotation','yawDeg','°']])numberField(pose,key,prop,{unit,action:v=>emit({type:'group-transform',id:group.id,patch:{[prop]:v}})});
+    addGapPanel(group);
     const bottom=el('div','layout-editor-actions layout-group-actions');
     bottom.append(button('layout.group.save',()=>emit({type:'group-save',id:group.id}),'save'),button('layout.duplicate',()=>emit({type:'duplicate',id:group.id}),'duplicate'),button('layout.group.ungroup',()=>emit({type:'group-ungroup',id:group.id}),'ungroup'));
     const remove=button('layout.delete',()=>emit({type:'delete',id:group.id}),'trash');remove.classList.add('layout-delete');bottom.append(remove);editor.append(bottom);
@@ -1437,6 +1493,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     syncRoom();
     refreshOpeningValues();
     const e=selected();if(!e)return;
+    refreshGaps();
     const p=isGroup(e)?e.pose:e.attachment||e.pose;
     for(const key of ['xMm','zMm','yawDeg'])value(key,p[key]);
     if(isGroup(e)){
@@ -1525,6 +1582,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   function setStatus(next={}){if(disposed)return;status={...status,...next};if(Object.hasOwn(next,'error')&&!next.error){feedback.hidden=true;feedback.dataset.error='false';}refreshStatus();}
   function setProjection(projection){
     if(disposed)return;floorplan=projection==='orthographic-floorplan';
+    if(gapPanel && gapsOpen===null)gapPanel.box.open=floorplan;
     const key=floorplan?'layout.render.plan':'layout.render';
     copy(renderButton.querySelector('[data-layout-i18n]'),key);renderButton.dataset.layoutLabel=key;renderButton.setAttribute('aria-label',tr(key));
     copy(renderHelp,floorplan?'layout.render.planHelp':'layout.renderHelp');refreshStatus();
@@ -1557,6 +1615,16 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
   function dispose(){if(disposed)return;disposed=true;for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;}
   function focusObjectSearch(){if(disposed||status.busy)return false;onReveal();setBrowserExpanded(true);objectSearch.focus();objectSearch.select?.();return true;}
+  function focusGap(side){
+    const input=fields.get('gap-'+side);
+    if(!gapPanel || gapPanel.box.hidden || !input || input.disabled || !focusSelection())return false;
+    onReveal();setBrowserExpanded(false);
+    if(gapsOpen===false)gapsOpen=true;
+    gapPanel.box.open=true;
+    input.focus();input.select?.();
+    input.scrollIntoView?.({block:'nearest'});
+    return true;
+  }
   function focusSelection(){if(disposed||status.busy||(!selected()&&!selectedOpening()))return false;showPanel('selection');panelHost.scrollTop=0;return true;}
   function openPrinterCatalog(){
     if(disposed||status.busy)return false;
@@ -1580,5 +1648,5 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     setOpeningTool,openingPlacementContainer,
     clearOpeningSelection,
     setOpeningSelection(id){if(disposed||status.busy)return;openingId=id;refreshOpenings();refreshOpeningValues();refreshStatus();if(selectedOpening())revealOpening();releaseDetachedControls();},
-    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,openPrinterCatalog,dispose});
+    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,focusGap,openPrinterCatalog,dispose});
 }

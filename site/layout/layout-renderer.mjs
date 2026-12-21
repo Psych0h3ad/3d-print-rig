@@ -14,7 +14,8 @@ import {deriveScene,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e99
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
-import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
+import {planGaps} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
+import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=9d5d3d9eba8d248aa444';
 import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
@@ -299,7 +300,7 @@ function printerPreviewParts(row) {
   return {style,parts,sourceRoles,simplePreview:true};
 }
 
-export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
+export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
   let openingInteraction=null,openingSelection=null;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -421,16 +422,43 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   function updatePlanLabels(){for(const g of planObjects.values()){const layout=planLabelLayout(g);for(const o of g.children)if(o.userData.planLabel){o.scale.set(layout.width,layout.height,1);o.visible=layout.visible;}}}
   function syncContacts(){for(const [id,g]of contacts){const o=objects.get(id);if(o){g.position.copy(o.position);g.rotation.y=o.rotation.y;}}}
+  let gapIssues=[], gapCache=null;
+  function measurementGaps(){
+    if (!measurementsVisible || !selectedId || pickedRoots.length || placing || drag?.kind==='rotate') return null;
+    const delta=drag?.kind==='object' && drag.accepted && drag.id===selectedId
+      ? [drag.accepted.x-drag.originMm.x,drag.accepted.z-drag.originMm.z] : [0,0];
+    if(!gapCache || gapCache.id!==selectedId || delta.some((n,i)=>n!==gapCache.delta[i])){
+      gapCache={id:selectedId,delta,gaps:planGaps(current,derived,selectedId,gapIssues,delta)};
+    }
+    return gapCache.gaps;
+  }
   function measurementOptions(forCamera,width,height){
     const selectedPolygonMm=(pickedRoots.length?[]:selectionPolygon()).map(([x,z])=>[x/MM,z/MM]);
-    return {polygonMm:current.room.polygonMm,selectedPolygonMm,width,height,project:(x,z)=>{const p=new THREE.Vector3(x*MM,0,z*MM).project(forCamera);return [(p.x+1)*width/2,(1-p.y)*height/2];},formatLength:n=>`${Math.round(n*10)/10} ${t('common.mm')}`};
+    return {polygonMm:current.room.polygonMm,selectedPolygonMm,gaps:measurementGaps(),width,height,project:(x,z)=>{const p=new THREE.Vector3(x*MM,0,z*MM).project(forCamera);return [(p.x+1)*width/2,(1-p.y)*height/2];},formatLength:n=>`${Math.round(n*10)/10} ${t('common.mm')}`};
+  }
+  const gapLabels=[];
+  function gapAt(event){
+    if(!onGapEdit || !isPlan() || !measurementsVisible || !gapLabels.length || event.shiftKey || event.altKey) return;
+    const r=canvas.getBoundingClientRect(), x=event.clientX-r.left, y=event.clientY-r.top;
+    return gapLabels.find(b=>b.id===selectedId && x>=b.left && x<=b.left+b.w && y>=b.top && y<=b.top+b.h);
   }
   function updateMeasurements(){
+    gapLabels.length=0;
     measurementsCanvas.hidden=!isPlan()||(!measurementsVisible&&!current?.room.openings?.length)||exporting||!current;if(measurementsCanvas.hidden)return;
     const ratio=Math.min(devicePixelRatio||1,2),width=Math.max(1,Math.round(lastWidth*ratio)),height=Math.max(1,Math.round(lastHeight*ratio));
     if(measurementsCanvas.width!==width)measurementsCanvas.width=width;if(measurementsCanvas.height!==height)measurementsCanvas.height=height;
     const ctx=measurementsCanvas.getContext('2d');ctx.setTransform?.(ratio,0,0,ratio,0,0);ctx.clearRect?.(0,0,lastWidth,lastHeight);camera.updateMatrixWorld(true);
-    const options=measurementOptions(camera,lastWidth,lastHeight);if(current.room.openings?.length)drawOpeningPlan(ctx,{room:current.room,project:options.project,dark:darkTheme});if(measurementsVisible)drawPlanMeasurements(ctx,options);
+    const options=measurementOptions(camera,lastWidth,lastHeight);if(current.room.openings?.length)drawOpeningPlan(ctx,{room:current.room,project:options.project,dark:darkTheme});
+    if(options.gaps && !drag && onGapEdit){
+      const e=entityInfo(selectedId);
+      const fixed=e?.type==='printer' && derived.surfaces.some(s=>s.parentId===e.parentId && s.surfaceId===e.surfaceId && s.fixedMount);
+      if(!fixed) options.onGapLabel=rect=>gapLabels.push({id:selectedId,...rect});
+    }
+    if(options.gaps && !objectTools.hidden){
+      const rect=objectTools.getBoundingClientRect(),origin=canvas.getBoundingClientRect();
+      options.tools={x:rect.left-origin.left+rect.width/2,y:rect.top-origin.top+rect.height/2,w:rect.width,h:rect.height};
+    }
+    if(measurementsVisible)drawPlanMeasurements(ctx,options);
   }
   function draw(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
   const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);draw();};
@@ -809,6 +837,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     // Keep the transient physical transforms and the original rollback snapshot.
     if(drag&&groupEntities.has(drag.id)&&state===current&&id===selectedId){updateSelection();draw();return;}
     if(drag&&(state!==current||id!==selectedId))cancel();
+    gapIssues=issues;gapCache=null;
     current=state;selectedId=id;openingInteraction?.refresh();derived=deriveScene(state,catalog);
     if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId&&detail.angle===e.lidAngle))clearDetail(false);
     clearContacts();resetGroup(furnitureGroup);resetGroup(printersGroup);objects.clear();groupEntities.clear();makeRoom(state.room);
@@ -1095,6 +1124,10 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     setOpeningSelection(null);
     if(drag){event.stopImmediatePropagation();event.preventDefault();return;}
     if(placing){drag={kind:'placement',pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false};canvas.setPointerCapture(event.pointerId);canvas.focus?.({preventScroll:true});event.stopImmediatePropagation();event.preventDefault();updatePlacement(event);return;}
+    const label=gapAt(event);
+    if(label && onGapEdit(label.side)){
+      event.stopImmediatePropagation();event.preventDefault();return;
+    }
     // Finish any inspector draft before hit testing the current scene.
     canvas.focus?.({preventScroll:true});
     if(disposed||exporting||drag)return;
@@ -1115,6 +1148,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function move(event){
     if(openingEvent(event,'move'))return;
     if(placing&&!drag){queuePlacement(event);return;}
+    if(!drag && (gapLabels.length || canvas.style.cursor==='pointer')){
+      canvas.style.cursor=gapAt(event)?'pointer':'grab';
+    }
     if(!drag||drag.pointerId!==event.pointerId)return;if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>4)drag.moved=true;
     if(drag.kind==='placement'){event.stopImmediatePropagation();event.preventDefault();queuePlacement(event);return;}
     if(drag.kind==='pick'){

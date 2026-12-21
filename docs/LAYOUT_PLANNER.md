@@ -43,6 +43,20 @@ compare the head covers, nozzle recesses and the grip along the front of
 each plate. Open reels on Flashforge printers show the winding at close range. The profiles, finish and markings are visual approximations. Use the manufacturer's
 specifications for printable area, servicing and clearances.
 
+In **Floor plan**, turn on dimensions and select a printer, furniture or a
+group. Click a blue distance and enter the gap you want in millimetres.
+Press Enter to move the selection. The side panel names the wall or object
+in each direction. Use the two buttons below the values to balance the
+left and right gaps or the top and bottom gaps. Devices on a desk move with it.
+Undo restores the previous placement. The floor plan PNG includes the blue
+dimensions when visible.
+
+Each distance runs along a plan axis to the nearest room boundary or
+registered envelope with overlapping height. It excludes the supporting
+surface, door swings and maintenance space. An edit still has to pass
+placement checks, including staying on the assigned surface. Resolve
+overlaps or overhangs on the selection first.
+
 Opening tools keep the floor plan visible while dimensions are edited in the
 right settings panel. Select Window, Hinged, Sliding or Ventilation fan, choose
 a size preset or enter exact dimensions, then click a wall. The active preset
