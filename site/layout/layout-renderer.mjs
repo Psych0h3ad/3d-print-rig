@@ -342,12 +342,71 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const precisionLabel=document.createElement('span');precision.append(precisionLabel);
   const step=document.createElement('button');step.type='button';step.className='layout-precision-step';
   const distances=[1,10,100];let spacing=10,fineId=null,returnView=null,cameraOnly=false;
+  const stepPicker=document.createElement('div');stepPicker.className='layout-step-picker';
+  const stepButtons=distances.map(mm=>{
+    const b=document.createElement('button');b.type='button';b.textContent=String(mm);
+    b.setAttribute('data-layout-step',mm);
+    listen(b,'click',()=>{if(!drag&&fineId){spacing=mm;showStep();}});
+    stepPicker.append(b);
+    return b;
+  });
+  const unit=document.createElement('span');unit.textContent='mm';stepPicker.append(unit);objectTools.append(stepPicker);
   function showStep(){
+    for(const [i,b] of stepButtons.entries()){
+      b.setAttribute('aria-label',t('layout.touch.distance')+' '+distances[i]+' mm');
+      b.setAttribute('aria-pressed',String(distances[i]===spacing));
+    }
     if(step.textContent!==spacing+' mm')step.textContent=spacing+' mm';
     step.setAttribute('aria-label',t('layout.touch.distance')+' '+step.textContent);
   }
   showStep();objectTools.append(step);
-  listen(step,'click',()=>{spacing=distances[(distances.indexOf(spacing)+1)%distances.length];showStep();});
+  listen(step,'click',()=>{if(drag)return;spacing=distances[(distances.indexOf(spacing)+1)%distances.length];showStep();});
+  // A press previews a single drag transaction. Only its release writes history.
+  const padHint=document.createElement('span');
+  padHint.className='layout-pad-hint';objectTools.append(padHint);
+  function startPad(event,button,x,z){
+    if(disposed||exporting||placing||drag||!isPlan()||!fineId||selectedId!==fineId||pickedRoots.length||
+      button.disabled||event.isPrimary===false||event.button!==0)return;
+    const e=entityInfo(fineId);if(!e)return;
+    const originMm={x:e.xMm,z:e.zMm};
+    const d={...snapshotPose(e.id),kind:'object',pad:true,pointerId:event.pointerId,captureTarget:button,
+      originMm,accepted:{...originMm},followers:followers(e.id),moved:false,ticks:0,
+      cameraStart:camera.position.clone(),targetStart:controls.target.clone()};
+    drag=d;
+    button.setPointerCapture(event.pointerId);button.dataset.held='true';
+    enableControls();
+    const tick=()=>{
+      if(drag!==d)return;
+      if(disposed||exporting||placing||fineId!==d.id||!isPlan()||button.disabled){cancel();return;}
+      d.ticks++;
+      const next={id:d.id,x:d.accepted.x+x*spacing,z:d.accepted.z+z*spacing};
+      let result;
+      try{result=constrainMove(next,{previous:{...d.accepted},origin:{...originMm},precision:true});}
+      catch(error){cancel();onError(error);return;}
+      if(drag!==d)return;
+      if(!result||result.boundaryLimited||!Number.isFinite(result.x)||!Number.isFinite(result.z)||
+        (result.x===d.accepted.x&&result.z===d.accepted.z)){
+        objectTools.dataset.boundaryLimited='true';draw();
+        return;
+      }
+      d.moved=true;
+      d.accepted={x:result.x,z:result.z};
+      previewObjectMove(objects.get(d.id),d.accepted);
+      followFootprint();
+      d.timer=setTimeout(tick,d.ticks<4?150:90);
+    };
+    d.timer=setTimeout(tick,310);
+  }
+  function stopPad(d,rollback){
+    clearTimeout(d.timer);delete d.captureTarget.dataset.held;
+    delete objectTools.dataset.boundaryLimited;
+    if(rollback){
+      planCamera.position.copy(d.cameraStart);
+      planControls.target.copy(d.targetStart);
+      planControls.update();
+    }
+    if(d.captureTarget.hasPointerCapture(d.pointerId))d.captureTarget.releasePointerCapture(d.pointerId);
+  }
   const nudgeButtons=[];
   for(const [key,x,z,path] of [
     ['left',-1,0,'M20 12H4m7-7-7 7 7 7'],['up',0,-1,'M12 20V4m-7 7 7-7 7 7'],
@@ -355,7 +414,22 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   ]){
     const b=rotateButton(key,path,'data-layout-nudge');
     nudgeButtons.push([b,'layout.touch.'+key]);
-    listen(b,'click',()=>{
+    let held=false;
+    listen(b,'pointerdown',event=>{held=false;startPad(event,b,x,z);});
+    listen(b,'pointerup',event=>{
+      if(drag?.captureTarget!==b||drag.pointerId!==event.pointerId)return;
+      held=drag.ticks>0;
+      up(event);
+    });
+    listen(b,'pointermove',event=>{
+      if(drag?.captureTarget!==b||drag.pointerId!==event.pointerId)return;
+      const r=b.getBoundingClientRect();
+      if(event.clientX<r.left-30||event.clientX>r.right+30||event.clientY<r.top-30||event.clientY>r.bottom+30)cancel(event);
+    });
+    listen(b,'lostpointercapture',cancel);listen(b,'pointercancel',cancel);
+    listen(b,'contextmenu',event=>event.preventDefault());
+    listen(b,'click',event=>{
+      if(held&&event.detail){held=false;return;}
       if(disposed||exporting||placing||drag||!isPlan()||!fineId||selectedId!==fineId||pickedRoots.length||b.disabled)return;
       const e=entityInfo(fineId);
       if(!e)return;
@@ -723,9 +797,14 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     for(const button of [rotateLeft,rotateRight,rotateHandle,precision,...nudgeButtons.map(([b])=>b)])button.disabled=!!mountLocked;
     if(fineId)precision.disabled=false; // Done stays available if a move attached the object to a fixed mount.
     if(fineId&&entity&&readout){
-      const text='X '+Number(entity.xMm.toFixed(1))+'　Z '+Number(entity.zMm.toFixed(1))+' mm';
+      const position=drag?.pad?drag.accepted:{x:entity.xMm,z:entity.zMm};
+      const text='X '+Number(position.x.toFixed(1))+'　Z '+Number(position.z.toFixed(1))+' mm';
       if(readout.textContent!==text)readout.textContent=text;
     }
+    const hint=drag?.pad&&drag.moved
+      ?Math.round(Math.hypot(drag.accepted.x-drag.originMm.x,drag.accepted.z-drag.originMm.z))+' mm'
+      :t('layout.touch.hold');
+    if(padHint.textContent!==hint)padHint.textContent=hint;
     const caption=t(fineId?'layout.touch.done':'layout.touch.precision');
     if(precisionLabel.textContent!==caption)precisionLabel.textContent=caption;
     precision.setAttribute('aria-pressed',String(!!fineId));
@@ -937,6 +1016,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function followAdjustment(previous){
     const next=entityInfo(selectedId);
     if(!next||!isPlan()||!fineId||previous.xMm===next.xMm&&previous.zMm===next.zMm)return;
+    followFootprint();
+  }
+  function followFootprint(){
     const points=selectionPolygon();
     if(!points.length)return;
     function offset(axis,target,half){
@@ -1274,6 +1356,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function touch(event){
     if(event.pointerType!=='touch')return;
     event.stopImmediatePropagation();event.preventDefault();
+    if(drag?.pad)return;
     const id=event.pointerId,prev=fingers.get(id);
     if(event.type==='pointerdown'){
       if(disposed||exporting)return;
@@ -1315,6 +1398,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     controls.update();camera.updateMatrixWorld(true);
   }
   function resetPointers(){fingers.clear();navigating=false;cancel();}
+  if(container.ownerDocument?.addEventListener)listen(container.ownerDocument,'visibilitychange',()=>{
+    if(container.ownerDocument.hidden&&drag?.pad)cancel();
+  });
   function down(event){
     if(openingEvent(event,'down'))return;
     if(disposed||exporting||event.button!==0||event.isPrimary===false)return;
@@ -1374,6 +1460,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(remainder){
       drag.anchorMm={x:accepted.x+remainder.x,z:accepted.z+remainder.z};drag.anchorPoint=p.clone();
     }
+    previewObjectMove(g,accepted);
+  }
+  function previewObjectMove(g,accepted){
     g.position.x=accepted.x*MM;g.position.z=accepted.z*MM;
     const syncPlan=id=>{const a=objects.get(id),b=planObjects.get(id);if(a&&b){b.position.x=a.position.x;b.position.z=a.position.z;}};syncPlan(drag.id);
     for(const follower of drag.followers||[]){const child=objects.get(follower.id);if(child){child.position.x=follower.origin.x+(g.position.x-drag.origin.x);child.position.z=follower.origin.z+(g.position.z-drag.origin.z);syncPlan(follower.id);}}
@@ -1405,6 +1494,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       if(d.captureTarget.hasPointerCapture(event.pointerId))d.captureTarget.releasePointerCapture(event.pointerId);delete rotateHandle.dataset.dragging;delete objectTools.dataset.boundaryLimited;enableControls();
       const before=current;try{if(d.moved&&(d.accepted.yawDeg!==d.originYawDeg||d.accepted.x!==d.originMm.x||d.accepted.z!==d.originMm.z))onRotate({id:d.id,...d.accepted});}catch(error){onError(error);}finally{if(current===before&&!disposed)setState(current,selectedId);}
     }else if(d.kind==='object'){
+      if(d.pad)stopPad(d,false);
       event.stopImmediatePropagation();event.preventDefault();
       if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);enableControls();canvas.style.cursor='grab';
       if(d.moved&&(d.accepted.x!==d.originMm.x||d.accepted.z!==d.originMm.z)){const before=current;try{onMove({id:d.id,...d.accepted});}catch(error){onError(error);}finally{if(current===before&&!disposed)setState(current,selectedId);}}
@@ -1414,6 +1504,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(openingInteraction?.dragging)openingInteraction.cancel();
     if(!drag||event?.pointerId!==undefined&&event.pointerId!==drag.pointerId)return;
     const d=drag;drag=null;
+    if(d.pad)stopPad(d,true);
     marquee.hidden=true;
     if(d.kind==='object'||d.kind==='rotate')for(const item of [d,...(d.followers||[])]){const a=objects.get(item.id),b=planObjects.get(item.id);if(a){a.position.copy(item.origin);a.rotation.y=item.originYawRad;}if(b&&item.planOrigin){b.position.copy(item.planOrigin);b.rotation.y=item.planYawRad;}}
     const target=d.captureTarget||canvas;if(target.hasPointerCapture(d.pointerId))target.releasePointerCapture(d.pointerId);delete rotateHandle.dataset.dragging;delete objectTools.dataset.boundaryLimited;enableControls();canvas.style.cursor='grab';updateSelection();draw();

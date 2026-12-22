@@ -569,6 +569,7 @@ rows.push(
 ["layout.touch.cameraHelp","Drag anywhere to look around without moving objects","機器の上からでも視点だけを操作","Arrastra para cambiar la vista sin mover objetos","물체를 옮기지 않고 시점만 이동","Перетаскивайте для обзора без перемещения объектов","Ansicht ändern, ohne Objekte zu bewegen","拖动视角，不移动物体","拖曳視角，不移動物件"],
 ["layout.touch.precision","Fine move","微調整","Ajustar","미세 조정","Сдвиг","Justieren","微调","微調"],
 ["layout.touch.precisionHelp","Move in plan view","平面図で位置を微調整","Ajustar posición en planta","평면도에서 위치 조정","Сдвиг на плане","Im Grundriss verschieben","在平面图中微调位置","在平面圖中微調位置"],
+["layout.touch.hold","Hold to move","長押しで連続移動","Mantén para mover","길게 눌러 이동","Удерживайте для движения","Zum Bewegen halten","长按连续移动","長按連續移動"],
 ["layout.touch.distance","Step size","移動幅","Distancia","이동 간격","Шаг","Schrittweite","步长","移動距離"],
 ["layout.touch.left","Move left","左に移動","Mover a la izquierda","왼쪽으로 이동","Влево","Nach links","向左移动","向左移動"],
 ["layout.touch.right","Move right","右に移動","Mover a la derecha","오른쪽으로 이동","Вправо","Nach rechts","向右移动","向右移動"],

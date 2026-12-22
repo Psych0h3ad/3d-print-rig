@@ -25,9 +25,10 @@ item. In landscape the settings appear beside the room.
 
 On touch screens, open Add to expand the catalog. After placement, use
 the bar below the scene to rotate, center, duplicate or adjust the selection.
-For precise moves, switch to the plan with the adjustment button. Tap the
-distance to cycle through 10, 100 and 1 mm, then use the arrows. Done
-returns to the previous view. Undo and redo stay above the scene.
+For precise moves, tap Fine move to open the plan. Choose 1, 10 or 100 mm.
+On short screens, tap the distance to cycle through these settings. Tap an
+arrow to move once or hold to keep moving. Release to finish. One undo
+reverses the whole press. Done returns to the previous view.
 
 Use the camera button to navigate over objects without dragging them.
 Tap it again to resume editing. The menu beside the tabs contains file

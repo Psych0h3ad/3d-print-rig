@@ -1133,6 +1133,36 @@ function checkRotationPreview(x,before,id,yaw){
  assert.equal(x.engine.read().past.length,0,'Preview wrote undo');assert.equal(x.engine.read().writes.length,0,'Preview saved state');
 }
 // Reproduce flush-wall manipulation through the product's actual UI handlers.
+{
+ const x=await rotationSetup({selected:'orbit-1',mode:'perspective'});
+ const {engine,toolbar}=x,initial=engine.read().state;
+ const right=toolbar.querySelector('[data-layout-nudge=right]');
+ const step=toolbar.querySelector('[data-layout-step="1"]');
+ toolbar.querySelector('[data-layout-action=precision]').click();
+ step.click();assert.equal(step.getAttribute('aria-pressed'),'true');
+ const schedule=globalThis.setTimeout,unschedule=globalThis.clearTimeout,pending=new Map();
+ // Drive only the hold delays. Frames and the real orbit fixture keep their normal clock.
+ globalThis.setTimeout=(fn,ms,...rest)=>{
+   if(![310,150,90].includes(ms))return schedule(fn,ms,...rest);
+   const id={};pending.set(id,fn);return id;
+ };
+ globalThis.clearTimeout=id=>{if(!pending.delete(id))unschedule(id)};
+ const tick=()=>{assert.equal(pending.size,1);const [id,fn]=pending.entries().next().value;pending.delete(id);fn();};
+ try{
+   right.emit('pointerdown');tick();tick();right.emit('pointercancel');
+   assert.equal(pending.size,0);assert.equal(engine.read().writes.length,0);
+   assert.equal(right.hasPointerCapture(71),false);
+   right.emit('pointerdown');for(let i=0;i<6;i++)tick();
+   assert.equal(engine.read().writes.length,0);
+   right.emit('pointerup');right.emit('click',{detail:1});
+   assert.equal(pending.size,0);assert.equal(engine.read().writes.length,1);
+   const world=state=>S.worldTransform(state,'orbit-1',x.catalog);
+   near(world(engine.read().state).xMm,world(initial).xMm+6,'hold without 10 mm snapping');
+   near(world(engine.read().state).zMm,world(initial).zMm,'world depth preserved');
+   await engine.act({type:'undo'});assert.deepEqual(engine.read().state,initial);
+ }finally{globalThis.setTimeout=schedule;globalThis.clearTimeout=unschedule;x.api.dispose();}
+ passed.push('One-millimeter holds on a rotated host cancel cleanly and commit as one undo.');
+}
 // Mobile actions share the actual move and undo pipeline, even on rotated supports.
 for(const selected of ['rotate-desk','orbit-1']){
  const x=await rotationSetup({selected,mode:'perspective'}),{toolbar,engine,api}=x;
@@ -1261,7 +1291,7 @@ for(const corner of [false,true]){
  passed.push('Flush '+(corner?'corner':'wall')+' group buttons: accepted signed turn and inverse preserve exact source group/member serialization, with one history per operation.');
 }
 {
- const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,12);assert.equal(x.toolbar.querySelectorAll('svg').length,11);
+ const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,15);assert.equal(x.toolbar.querySelectorAll('svg').length,11);
  assert.equal(x.toolbar.querySelectorAll('[data-layout-nudge]').length,4);
  assert.equal(x.toolbar.querySelectorAll('[data-layout-action]').length,4);
  for(const b of x.toolbar.querySelectorAll('button'))assert(b.getAttribute('aria-label'));

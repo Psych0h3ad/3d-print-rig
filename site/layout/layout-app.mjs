@@ -9,12 +9,12 @@ import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopS
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
 import {createLayoutUI} from './layout-ui.mjs?v=01937a17a89964d1a930';
-import {setupLayoutLanguage} from './layout-language.mjs?v=890588750fcaaff49dd8';
+import {setupLayoutLanguage} from './layout-language.mjs?v=cd10d0a3af7dd823cc52';
 import {proposePlacement} from './layout-placement.mjs?v=548090386e2d11fea0d6';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=63fa93048af625afc303';
-import {placementStatus} from './layout-placement-feedback.mjs?v=9db5d5f44817e2f92956';
+import {placementStatus} from './layout-placement-feedback.mjs?v=0f992cc3683e82ff410b';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -270,10 +270,10 @@ function constrainMove({id:entityId,x,z},context){
   const source=state.groups?.find(e=>e.id===entityId)?.pose||state.furniture.find(e=>e.id===entityId)?.pose||state.printers.find(e=>e.id===entityId)?.attachment;
   if(!source)return false;
   const resolve=state.groups?.some(e=>e.id===entityId)?resolveGroupMove:resolveWorldMove;
-  const result=resolve(previousState,{id:entityId,x,z},catalog,{snapOrigin:{xMm:source.xMm,zMm:source.zMm}});
+  const result=resolve(previousState,{id:entityId,x,z},catalog,{...(context?.precision?{snapMm:0}:{}),snapOrigin:{xMm:source.xMm,zMm:source.zMm}});
   // Rejection keeps the last accepted transaction for pointerup; it must not
   // replace the safe dogleg by a new origin-to-end chord.
-  if(!result)return false;
+  if(!result||(context?.precision&&result.boundaryLimited))return false;
   pendingMove={...result,id:entityId,base:state,origin};
   return {x:result.x,z:result.z,...(result.boundaryLimited?{boundaryLimited:true,pointerRemainder:{...result.pointerRemainder}}:{})};
 }
@@ -680,7 +680,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=1c324b9b0631f0e1aa08');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=fa2429884dbae748ee33');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
