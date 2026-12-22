@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="./layout-opening-blueprint.css?v=3d0edd2a85edf47c654c">
   <link rel="stylesheet" href="./layout-opening-handles.css?v=753fb9b5f31f53e36dad">
   <link rel="stylesheet" href="./layout-panel-layout.css?v=023b0dee5ce85f79cf64">
-  <link rel="stylesheet" href="./layout.css?v=77a655a3ed969c440a35">
+  <link rel="stylesheet" href="./layout.css?v=f3674cd2c71bc6742b57">
 <script type="importmap">{"imports":{"three":"../viewer/vendor/three.module.js"},"scopes":{"../viewer/source-assembly-runtime/":{"three":"../viewer/vendor-r180/three.module.js"},"../viewer/vendor-r180/":{"three":"../viewer/vendor-r180/three.module.js"}}}</script>
 
 </head>
@@ -80,6 +80,14 @@
             <button type="button" data-layout-view="fit" class="layout-icon-button" aria-label="Fit room" title="Fit room" data-layout-i18n-aria-label="layout.fit" data-layout-i18n-title="layout.fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8Z"/></svg></button>
           </div>
           <span class="layout-touch-hint" data-layout-i18n="layout.touch.hint">Drag to move or orbit · Pinch to zoom</span>
+          <div class="layout-touch-history">
+            <button type="button" id="layout-touch-undo" data-layout-i18n-aria-label="layout.undo" aria-label="Undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></svg>
+            </button>
+            <button type="button" id="layout-touch-redo" data-layout-i18n-aria-label="layout.redo" aria-label="Redo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12"/></svg>
+            </button>
+          </div>
           <details class="layout-shortcuts">
             <summary title="Keyboard shortcuts" data-layout-i18n-title="layout.shortcuts">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 15h10"/></svg>
@@ -119,6 +127,11 @@
         <div class="layout-stage-caption">
           <span class="layout-preview-badge" data-layout-i18n="layout.previewBadge">Lightweight preview</span>
           <p id="layout-scene-hint" data-layout-i18n="layout.hint.auto">Drag objects to move · Right drag: orbit · Middle drag: pan</p>
+          <output class="layout-position-readout" aria-live="polite"></output>
+          <button type="button" id="layout-camera-only" aria-pressed="false" data-layout-i18n-title="layout.touch.cameraHelp">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span data-layout-i18n="layout.touch.camera">Camera only</span>
+          </button>
           <div class="layout-scene-toggles">
             <label id="layout-measurements-control" hidden><input id="layout-measurements" type="checkbox" checked><span data-layout-i18n="layout.dimensions">Dimensions</span></label>
             <label><input id="layout-grid" type="checkbox"><span data-layout-i18n="layout.grid">Grid</span></label>
@@ -131,6 +144,6 @@
     </main>
   </div>
   <noscript>This planner needs JavaScript. Full printer models load when you create an image.</noscript>
-  <script type="module" src="./layout-app.mjs?v=8f7973e4073e404a1c49"></script>
+  <script type="module" src="./layout-app.mjs?v=eb1c77a056f09f1b9549"></script>
 </body>
 </html>

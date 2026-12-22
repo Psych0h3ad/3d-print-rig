@@ -35,6 +35,7 @@ const PATHS = {
   spacez:'M4 3h16M4 21h16M12 6v12m-3-9 3-3 3 3m-6 6 3 3 3-3',
   selection:'M5 3l15 10-7 1-3 7Z',add:'M12 4v16M4 12h16',room:'M3 3h18v18H3zM12 3v8H3M15 16h6',output:'M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7',
   storage:'M3 21V3h18v18M3 10h18M3 17h18M7 6v4M12 6v4M17 6v4',
+  more:'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M19 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12',
   redo: 'm15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12',
   import: 'M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5',
@@ -136,7 +137,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const root = el('div', 'layout-ui');
   root.append(feedback);
   const boundsNotice=copy(el('p','layout-feedback layout-bounds-notice'),'layout.repairBounds');boundsNotice.id='layout-bounds-notice';boundsNotice.hidden=true;boundsNotice.setAttribute('role','status');root.append(boundsNotice);
+  const touchUndo=doc.querySelector?.('#layout-touch-undo'),touchRedo=doc.querySelector?.('#layout-touch-redo');
   const actions = el('div', 'layout-plan-actions');
+  actions.id='layout-file-actions';
   actions.setAttribute('role', 'toolbar'); actions.setAttribute('aria-label', tr('layout.planActions'));
   const undo = button('layout.undo', 'undo', 'undo', {titleOnly: true});
   const redo = button('layout.redo', 'redo', 'redo', {titleOnly: true});
@@ -500,7 +503,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
 
   const addSection = section('layout.add');
   const search=el('input','layout-catalog-search');
-  search.type='search';search.id='layout-catalog-search';
+  search.type='search';search.id='layout-catalog-search';search.enterKeyHint='search';search.autocomplete='off';
   search.placeholder=tr('layout.catalog.find');search.setAttribute('aria-label',search.placeholder);
   const choices=el('div','layout-catalog-types'),typeButtons=new Map();
   const categoryKeys={all:'layout.browser.all',printers:'layout.browser.printers',furniture:'layout.catalog.furniture',gear:'layout.catalog.gear'};
@@ -519,7 +522,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const furnitureAdd=el('div','layout-add-furniture'),gear=el('div','layout-add-furniture');
   const brands=new Map(),results=new Map(),gearButtons=new Map();
   const capacity=el('p','layout-help');capacity.id='layout-capacity';
-  addSection.append(search,choices,hint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
+  const touchHint=copy(el('p','layout-help layout-touch-add'),'layout.touch.add');
+  addSection.append(search,choices,hint,touchHint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
   function placeButton(key,select){
     const b=button(key,()=>{if(byMachine.has(select.value))emit({type:'add',kind:'printer',machineId:select.value});},'plus');
     b.classList.add('layout-place-button');b.dataset.layoutTooltip=key;b.title=tr(key);
@@ -617,7 +621,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(!hit||(!tokens.length&&accessory))continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
     }
-    matches.hidden=!found;
+    matches.hidden=!found;addSection.dataset.searching=String(!!tokens.length);
     if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
     printerAdd.hidden=allHeading.hidden=!machineSelect.options.length;
     catalogEmpty.hidden=!!(found+tools+tables)||(!brandList.hidden&&!!machineSelect.options.length);
@@ -742,16 +746,35 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const browserBody=el('div','layout-browser-body');browserBody.id='layout-browser-body';
   browserBody.append(...[...objectSection.children].filter(n=>n!==objectHeading));
   const browserToggle=button('layout.browser.showItems',()=>setBrowserExpanded(!browserExpanded));browserToggle.id='layout-browser-toggle';browserToggle.setAttribute('aria-controls',browserBody.id);objectHeading.append(browserToggle);objectSection.append(browserBody);
+  const tabRow=el('div','layout-tab-row'),more=button('layout.planActions',()=>toggleActions(!actionsShown),'more',{titleOnly:true});
+  more.classList.add('layout-more');more.setAttribute('aria-controls',actions.id);
+  tabRow.append(tabs,more);
+  let actionsShown=false,autoRaised=false;
+  const phone=()=>doc.defaultView?.matchMedia?.('(max-width:680px) and (min-height:501px), (max-width:540px)')?.matches;
+  function toggleActions(show){
+    actionsShown=show;root.dataset.actions=String(show);more.setAttribute('aria-expanded',String(show));
+    if(show)revealSheet();
+  }
+  function raiseCatalog(){
+    if(phone()&&root.dataset.sheet!=='large'){autoRaised=true;setSheet('large');}
+  }
+  listen(actions,'click',event=>{if(event.target.closest?.('button'))toggleActions(false);});
+  listen(root,'keydown',event=>{
+    if(actionsShown&&event.key==='Escape'){toggleActions(false);more.focus();event.stopPropagation();event.preventDefault();}
+  });
+  listen(search,'focus',raiseCatalog);
   const grip=el('button','layout-sheet-handle');
   grip.type='button';
   let sheetStart=null,swiped=false;
   function setSheet(mode){
     const key=mode==='compact'?'layout.panel.expand':'layout.panel.collapse';
+    if(mode==='compact')toggleActions(false);
+    if(mode!=='large')autoRaised=false;
     root.dataset.sheet=mode;grip.dataset.layoutLabel=key;
     grip.setAttribute('aria-label',tr(key));grip.setAttribute('aria-expanded',String(mode!=='compact'));
   }
   function revealSheet(){if(root.dataset.sheet==='compact')setSheet('normal');}
-  setSheet('normal');
+  setSheet('normal');toggleActions(false);
   listen(grip,'pointerdown',event=>{
     if(event.isPrimary===false||event.button!==0)return;
     sheetStart=event.clientY;swiped=false;grip.setPointerCapture?.(event.pointerId);
@@ -769,7 +792,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(!swiped||!event.detail)setSheet(root.dataset.sheet==='compact'?'normal':'compact');
     swiped=false;
   });
-  root.replaceChildren(grip,actions,notices,tabs,panelHost,objectSection,busyArea);
+  root.replaceChildren(grip,actions,notices,tabRow,panelHost,objectSection,busyArea);
   setBrowserExpanded(browserExpanded);
   showPanel('selection');
   container.replaceChildren(root);
@@ -777,6 +800,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   function showPanel(name){
     if(disposed||status.busy||!panels.has(name))return;
     if(openingTool&&name!=='room')emit({type:'room-opening-select'});
+    toggleActions(false);
+    if(name==='add')raiseCatalog();
+    else if(autoRaised)setSheet('normal');
     const changed=name!==activePanel;
     if(changed)panelScrolls.set(activePanel,panelHost.scrollTop||0);
     activePanel=name;
@@ -1637,6 +1663,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     for(const [id,check]of memberChecks){check.disabled=!!status.busy;check.checked=pickedRoots.has(id);}
     refreshGroupDraft();
     undo.disabled=status.busy||!status.canUndo;redo.disabled=status.busy||!status.canRedo;
+    if(touchUndo)touchUndo.disabled=undo.disabled;
+    if(touchRedo)touchRedo.disabled=redo.disabled;
     addMachine.disabled=status.busy||!byMachine.has(machineSelect.value);
     const detail=editor.querySelector('[data-layout-command="layout.detailed_view"]');
     if(detail){

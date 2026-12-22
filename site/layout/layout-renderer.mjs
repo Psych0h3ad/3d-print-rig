@@ -300,7 +300,7 @@ function printerPreviewParts(row) {
   return {style,parts,sourceRoles,simplePreview:true};
 }
 
-export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
+export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
   let openingInteraction=null,openingSelection=null;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -328,6 +328,59 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const rotationValue=document.createElement('output');rotationValue.setAttribute('aria-hidden','true');rotateHandle.append(rotationValue);
   const rotateRight=rotateButton('right','M21 10V4m0 0h-6m6 0-4 4a8 8 0 1 0 1 9');
   const focusButton=rotateButton('focus-selected','M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M9 12h6m-3-3v6','data-layout-action');
+  // On phones move in world X/Z in the same orientation as the plan.
+  // Use the editor's normal world move so supports, groups and undo stay intact.
+  const readout=container.ownerDocument?.querySelector?.('.layout-position-readout');
+  const cameraButton=container.ownerDocument?.querySelector?.('#layout-camera-only');
+  const dockedTools=container.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse), (max-width: 680px), (max-height: 500px)');
+  const duplicate=rotateButton('duplicate','M8 8h13v13H8ZM4 16H3V3h13v1','data-layout-action');
+  listen(duplicate,'click',()=>{
+    if(!disposed&&!drag&&!exporting&&!placing&&!pickedRoots.length&&selectedId)onDuplicate(selectedId);
+  });
+  const precision=rotateButton('precision','M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4','data-layout-action');
+  const leave=rotateButton('deselect','M6 6l12 12M6 18 18 6','data-layout-action');
+  const precisionLabel=document.createElement('span');precision.append(precisionLabel);
+  const step=document.createElement('button');step.type='button';step.className='layout-precision-step';
+  const distances=[1,10,100];let spacing=10,fineId=null,returnView=null,cameraOnly=false;
+  function showStep(){
+    if(step.textContent!==spacing+' mm')step.textContent=spacing+' mm';
+    step.setAttribute('aria-label',t('layout.touch.distance')+' '+step.textContent);
+  }
+  showStep();objectTools.append(step);
+  listen(step,'click',()=>{spacing=distances[(distances.indexOf(spacing)+1)%distances.length];showStep();});
+  const nudgeButtons=[];
+  for(const [key,x,z,path] of [
+    ['left',-1,0,'M20 12H4m7-7-7 7 7 7'],['up',0,-1,'M12 20V4m-7 7 7-7 7 7'],
+    ['down',0,1,'M12 4v16m-7-7 7 7 7-7'],['right',1,0,'M4 12h16m-7-7 7 7-7 7']
+  ]){
+    const b=rotateButton(key,path,'data-layout-nudge');
+    nudgeButtons.push([b,'layout.touch.'+key]);
+    listen(b,'click',()=>{
+      if(disposed||exporting||placing||drag||!isPlan()||!fineId||selectedId!==fineId||pickedRoots.length||b.disabled)return;
+      const e=entityInfo(fineId);
+      if(!e)return;
+      onMove({id:e.id,x:e.xMm+x*spacing,z:e.zMm+z*spacing});
+    });
+  }
+  function setCameraOnly(value){
+    cameraOnly=value;cameraButton?.setAttribute('aria-pressed',String(value));
+  }
+  if(cameraButton)listen(cameraButton,'click',()=>{
+    if(disposed||drag||exporting||placing||openingInteraction?.active)return;
+    setCameraOnly(!cameraOnly);
+  });
+  listen(precision,'click',()=>{
+    if(disposed||drag||exporting||placing||pickedRoots.length||!selectedId||precision.disabled)return;
+    if(fineId){
+      fineId=null;
+      if(returnView)view(returnView,true);
+    }else{
+      fineId=selectedId;returnView=isPlan()?null:viewMode;
+      if(returnView){view('top');focusSelected();}
+    }
+    updateObjectTools();
+  });
+  listen(leave,'click',()=>{if(!disposed&&!drag&&!exporting&&!placing)onSelect(null);});
   const scene=new THREE.Scene();scene.background=new THREE.Color('#e6eaf2');
   const planCamera=new THREE.OrthographicCamera(-2,2,2,-2,.01,1000);planCamera.up.set(0,0,-1);
   const planControls=new OrbitControls(planCamera,canvas);planControls.enabled=false;planControls.enableRotate=false;planControls.enableDamping=false;planControls.screenSpacePanning=true;planControls.minZoom=.05;planControls.maxZoom=10000;
@@ -633,12 +686,15 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     updateObjectTools();
   }
   function updateObjectTools(){
+    if(fineId!==selectedId||!isPlan()||placing||pickedRoots.length||dockedTools?.matches===false){fineId=null;returnView=null;}
+    objectTools.dataset.fine=String(!!fineId);
     const g=objects.get(selectedId);objectTools.hidden=exporting||disposed||!!placing||pickedRoots.length>0||!g;if(objectTools.hidden)return;
     camera.updateMatrixWorld(true);g.updateMatrixWorld(true);
     const box=selectionBounds();if(box.isEmpty()){objectTools.hidden=true;return;}
     const center=groupEntities.has(selectedId)?box.getCenter(new THREE.Vector3()):g.position;
     const anchor=new THREE.Vector3(center.x,isPlan()?0:box.max.y+.08,center.z).project(camera);
-    if(!Number.isFinite(anchor.x+anchor.y+anchor.z)||anchor.z< -1||anchor.z>1||Math.abs(anchor.x)>1.4||Math.abs(anchor.y)>1.4){objectTools.hidden=true;return;}
+    // The mobile dock remains usable when the projected anchor leaves the viewport.
+    if(!dockedTools?.matches&&!fineId&&(!Number.isFinite(anchor.x+anchor.y+anchor.z)||anchor.z< -1||anchor.z>1||Math.abs(anchor.x)>1.4||Math.abs(anchor.y)>1.4)){objectTools.hidden=true;return;}
     const width=lastWidth||container.getBoundingClientRect().width,height=lastHeight||container.getBoundingClientRect().height;
     const half=Math.min(width/2,120);objectTools.style.left=`${Math.max(half,Math.min(width-half,(anchor.x+1)*width/2))}px`;
     let bottom=(1-anchor.y)*height/2-12;
@@ -664,10 +720,20 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const entity=entityInfo(selectedId),row=entity?.machineId?catalogMachine(entity.machineId):null,dimensions=row?.dimensionsMm;
     const mountLocked=entity?.type==='printer'&&derived.surfaces.some(surface=>
       surface.parentId===entity.parentId&&surface.surfaceId===entity.surfaceId&&surface.fixedMount);
-    for(const button of [rotateLeft,rotateRight,rotateHandle])button.disabled=!!mountLocked;
+    for(const button of [rotateLeft,rotateRight,rotateHandle,precision,...nudgeButtons.map(([b])=>b)])button.disabled=!!mountLocked;
+    if(fineId)precision.disabled=false; // Done stays available if a move attached the object to a fixed mount.
+    if(fineId&&entity&&readout){
+      const text='X '+Number(entity.xMm.toFixed(1))+'　Z '+Number(entity.zMm.toFixed(1))+' mm';
+      if(readout.textContent!==text)readout.textContent=text;
+    }
+    const caption=t(fineId?'layout.touch.done':'layout.touch.precision');
+    if(precisionLabel.textContent!==caption)precisionLabel.textContent=caption;
+    precision.setAttribute('aria-pressed',String(!!fineId));
+    showStep();
     if(entity){selectedName.textContent=selectedLabel(entity);selectedName.title=selectedName.textContent;selectedSize.textContent=[entity.widthMm??row?.widthMm??dimensions?.width,entity.depthMm??row?.depthMm??dimensions?.depth,entity.heightMm??row?.heightMm??dimensions?.height].map(n=>Math.round(n)).join(' × ')+` ${t('common.mm')}`;selectedSize.title=t('layout.dimensions');}
     objectTools.setAttribute('aria-label',t('layout.rotationControls'));objectTools.title=t('layout.rotationHint');
-    for(const [button,key]of [[rotateLeft,'layout.rotateLeft'],[rotateRight,'layout.rotateRight'],[rotateHandle,'layout.rotateHandle'],[focusButton,'layout.focusSelected']]){button.setAttribute('aria-label',t(key));button.title=t(key);}
+    for(const [button,key]of [[rotateLeft,'layout.rotateLeft'],[rotateRight,'layout.rotateRight'],[rotateHandle,'layout.rotateHandle'],[focusButton,'layout.focusSelected'],
+      [duplicate,'layout.duplicate'],[leave,'layout.touch.clear'],[precision,fineId?'layout.touch.done':'layout.touch.precisionHelp'],...nudgeButtons]){button.setAttribute('aria-label',t(key));button.title=t(key);}
     const yaw=drag?.kind==='rotate'?drag.accepted.yawDeg:g.rotation.y*180/Math.PI;
     const angle=((yaw%360)+360)%360;rotationValue.textContent=`${Math.abs(angle-360)<.05||Math.abs(angle)<.05?0:Math.round(angle*10)/10}°`;
   }
@@ -867,6 +933,22 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       trim.scale.set(1,trimHeight/height,.012/.05);trim.position.set(0,-.5+trimHeight/(2*height),sign*(.5-.006/.05+.0002/.05));trim.receiveShadow=true;trim.userData.baseboard=true;wall.add(trim);
     }
   }
+  // Keep the adjusted footprint visible on moves, undo and redo without changing zoom.
+  function followAdjustment(previous){
+    const next=entityInfo(selectedId);
+    if(!next||!isPlan()||!fineId||previous.xMm===next.xMm&&previous.zMm===next.zMm)return;
+    const points=selectionPolygon();
+    if(!points.length)return;
+    function offset(axis,target,half){
+      let lo=Infinity,hi=-Infinity;
+      for(const p of points){lo=Math.min(lo,p[axis]);hi=Math.max(hi,p[axis]);}
+      const limit=Math.max(0,half*.9/camera.zoom-(hi-lo)/2);
+      const delta=(lo+hi)/2-target;
+      return delta-THREE.MathUtils.clamp(delta,-limit,limit);
+    }
+    const shift=new THREE.Vector3(offset(0,controls.target.x,camera.right),0,offset(1,controls.target.z,camera.top));
+    if(shift.lengthSq()>0){camera.position.add(shift);controls.target.add(shift);controls.update();}
+  }
   function setState(state,id,issues=[]){
     if(exporting)throw Error('Layout is rendering');
     // Selection callbacks can synchronously echo the same state during a gesture.
@@ -874,6 +956,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(drag&&groupEntities.has(drag.id)&&state===current&&id===selectedId){updateSelection();draw();return;}
     if(drag&&(state!==current||id!==selectedId))cancel();
     gapIssues=issues;gapCache=null;
+    const previous=fineId&&fineId===id&&state!==current&&entityInfo(id);
     current=state;selectedId=id;openingInteraction?.refresh();derived=deriveScene(state,catalog);
     if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId&&detail.angle===e.lidAngle))clearDetail(false);
     clearContacts();resetGroup(furnitureGroup);resetGroup(printersGroup);objects.clear();groupEntities.clear();makeRoom(state.room);
@@ -890,13 +973,14 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const labels={byName:new Map(),supports:new Set(derived.printers.map(p=>p.parentId))};
     for(const e of [...derived.furniture,...derived.printers])makePlan(e,warned.has(e.id),labels);
     setPickedRoots(pickedRoots);presentView();
+    if(previous)followAdjustment(previous);
     scene.updateMatrixWorld(true);draw();
   }
-  function view(mode='perspective'){
+  function view(mode='perspective',resume=false){
     if(exporting||disposed||!current)return;
     cancel();const fit=mode==='fit';viewMode=fit?viewMode:mode==='top'?'top':mode==='front'?'front':'perspective';
     camera=isPlan()?planCamera:perspectiveCamera;controls=isPlan()?planControls:perspectiveControls;
-    const refit=fit||(isPlan()?!planReady:!perspectiveReady||mode==='front');
+    const refit=fit||(isPlan()?!planReady:!perspectiveReady||(mode==='front'&&!resume));
     if(isPlan()&&refit){
       const points=[...current.room.polygonMm.map(([x,z])=>[x*MM,z*MM]),...[...planObjects.values()].flatMap(g=>g.userData.planPoints.map(([x,z])=>[x+g.position.x,z+g.position.z]))];
       const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),aspect=lastWidth/Math.max(1,lastHeight);
@@ -928,7 +1012,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite))return false;
     const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
     if(isPlan()){
-      const aspect=lastWidth/Math.max(1,lastHeight);planHalfHeight=Math.max(size.z,size.x/aspect,.1)*.6;
+      const aspect=lastWidth/Math.max(1,lastHeight);
+      const margin=fineId ? .3 : 0; // Room for a 100 mm step on either side.
+      planHalfHeight=Math.max(size.z+margin,(size.x+margin)/aspect,.1)*.6;
       planCamera.zoom=1;controls.target.set(center.x,0,center.z);planCamera.position.set(center.x,10,center.z);resize();
     }else{
       const direction=camera.position.clone().sub(controls.target);if(direction.lengthSq()===0)direction.set(1,.8,1);
@@ -1000,6 +1086,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   function setPlacement(value){
     if(exporting||disposed)return false;
+    if(value)setCameraOnly(false);
     cancel();if(placementFrame){cancelAnimationFrame(placementFrame);placementFrame=0;}placing=value;placementProposal=null;placementBounds=null;placementEquipmentVariant=null;
     for(const child of [...placementBody.children])if(child!==ghostOutline)placementBody.remove(child);
     if(value){
@@ -1146,7 +1233,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   openingInteraction=createOpeningInteraction({room:()=>current.room,locate:locateOpeningWall,pick:pickOpening,pickResize:event=>isPlan()?openingHandles.hit(event):null,
     preview(value,selected){openingFeedbackValue=value;openingSelection=selected;draw();},
     select:onOpeningSelect,commit:onOpeningCommit,changed(){if(!openingInteraction.dragging&&openingPointer!==null){const pointer=openingPointer;openingPointer=null;if(canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);}enableControls();canvas.style.cursor=openingInteraction.active?'crosshair':'grab';onOpeningToolChange(openingInteraction.tool,openingInteraction.settings);}});
-  function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
+  function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setCameraOnly(false);setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
   function setOpeningSelection(id){openingSelection=id;openingInteraction.selection(id);}
   function openingEvent(event,method){
     if(disposed||exporting||placing||drag)return false;
@@ -1191,7 +1278,12 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(event.type==='pointerdown'){
       if(disposed||exporting)return;
       fingers.set(id,event);
-      if(fingers.size===1)down(event);
+      if(fingers.size===1){
+        if(cameraOnly&&!placing&&!openingInteraction?.active&&!drag){
+          drag={kind:'background',navigation:true,pointerId:id,startX:event.clientX,startY:event.clientY,moved:false};
+          canvas.setPointerCapture(id);
+        }else down(event);
+      }
       else if(!navigating){
         navigating=true;cancel();
         for(const finger of fingers.keys())canvas.setPointerCapture(finger);
@@ -1229,6 +1321,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     setOpeningSelection(null);
     if(drag){event.stopImmediatePropagation();event.preventDefault();return;}
     if(placing){drag={kind:'placement',pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false};canvas.setPointerCapture(event.pointerId);canvas.focus?.({preventScroll:true});event.stopImmediatePropagation();event.preventDefault();updatePlacement(event);return;}
+    if(event.pointerType==='mouse'&&cameraButton?.offsetWidth&&cameraOnly)return;
     const label=gapAt(event);
     if(label && onGapEdit(label.side)){
       event.stopImmediatePropagation();event.preventDefault();return;
@@ -1315,7 +1408,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       event.stopImmediatePropagation();event.preventDefault();
       if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);enableControls();canvas.style.cursor='grab';
       if(d.moved&&(d.accepted.x!==d.originMm.x||d.accepted.z!==d.originMm.z)){const before=current;try{onMove({id:d.id,...d.accepted});}catch(error){onError(error);}finally{if(current===before&&!disposed)setState(current,selectedId);}}
-    }else if(!d.moved)onSelect(null);
+    }else if(!d.moved&&!d.navigation)onSelect(null);
   }
   function cancel(event){
     if(openingInteraction?.dragging)openingInteraction.cancel();

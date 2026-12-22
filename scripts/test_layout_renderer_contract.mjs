@@ -18,6 +18,7 @@ const snapshot=path.join(intake,'layout-renderer.snapshot.mjs');fs.writeFileSync
 try {
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const pin=p=>({path:p,bytes:fs.statSync(p).size,sha256:sha(fs.readFileSync(p))});
+// Retain only the current fixture handles. DOM callbacks keep an entire scene alive.
 const imports=[],renderers=[],observers=[],canvases=[],allControls=[];
 let size={width:400,height:300},textureCopyBytes=0,pngRequests=0,deferPNG=false,pendingPNG=[];
 function makeCanvas(){
@@ -36,7 +37,7 @@ function makeCanvas(){
   ownerDocument:{defaultView:{addEventListener(k,f){windowHandlers.set(k,f)},removeEventListener(k,f){if(windowHandlers.get(k)===f)windowHandlers.delete(k)}}},reviewBlur(){windowHandlers.get('blur')?.({type:'blur'})},reviewWindowHandlers:windowHandlers,
   toBlob(f){pngRequests++;const done=()=>f(new Blob(['CPU fixture PNG placeholder'],{type:'image/png'}));if(deferPNG)pendingPNG.push(done);else done()},
   getContext(){return context}};
- canvases.push(c);return c;
+ canvases[0]=c;return c;
 }
 // Contextual controls use normal DOM nodes. Measurements are controlled fixture
 // inputs, never a claim about browser CSS layout, SVG pixels or trusted events.
@@ -78,7 +79,7 @@ function makeDOMNode(tag){
 const fixtureDocument={activeElement:null,createElement:tag=>tag==='canvas'?makeCanvas():makeDOMNode(tag),createElementNS:(namespace,tag)=>makeDOMNode(tag)};
 function makeContainer(){const n=makeDOMNode('div');n.getBoundingClientRect=()=>({...size,left:0,top:0,right:size.width,bottom:size.height});return n;}
 const raf=f=>setTimeout(()=>f(performance.now()),0);
-class ObserverFixture {constructor(fn){this.fn=fn;observers.push(this)}observe(){}disconnect(){this.disconnected=true}}
+class ObserverFixture {constructor(fn){this.fn=fn;observers[0]=this}observe(){}disconnect(){this.disconnected=true}}
 async function realModule(file){imports.push(pin(file));return {namespace:await import(pathToFileURL(file)),evaluate:async()=>{}}}
 const threeMod=await realModule(path.join(A,'viewer/vendor-r180/three.module.js'));
 const THREE=threeMod.namespace;
@@ -102,7 +103,7 @@ class RendererFixture{
   this.supportedExtensions=new Set(['EXT_color_buffer_float']);this.extensionQueries=[];
   this.extensions={has:name=>{this.extensionQueries.push(name);return this.supportedExtensions.has(name)}};
   this.readbacks=0;this.failStage=null;this.shaderFailures=[];
-  this.calls=[];this.disposed=false;this.viewport=[0,0,0,0];this.renderLists={dispose:()=>{}};renderers.push(this)}
+  this.calls=[];this.disposed=false;this.viewport=[0,0,0,0];this.renderLists={dispose:()=>{}};renderers[0]=this}
  setPixelRatio(){}setSize(w,h){this.domElement.width=w;this.domElement.height=h;this.viewport=[0,0,w,h]}
  getRenderTarget(){return this.target}
  setRenderTarget(t){this.target=t;if(t)this.viewport=[0,0,t.width,t.height]}
@@ -140,7 +141,7 @@ class RendererFixture{
 }
 class PMREMFixture {fromScene(){return {texture:new THREE.Texture(),dispose(){this.texture.dispose()}}}dispose(){}}
 class ControlsFixture {
- constructor(camera){this.camera=camera;this.target=new THREE.Vector3();this.enabled=true;this.events=new Map();allControls.push(this)}
+ constructor(camera){this.camera=camera;this.target=new THREE.Vector3();this.enabled=true;this.events=new Map();if(allControls.length===2)allControls.shift();allControls.push(this)}
  addEventListener(k,f){this.events.set(k,f)}update(){}dispose(){}change(){this.events.get('change')?.()}
 }
 class EnvironmentFixture extends THREE.Scene {dispose(){}}
@@ -1132,6 +1133,47 @@ function checkRotationPreview(x,before,id,yaw){
  assert.equal(x.engine.read().past.length,0,'Preview wrote undo');assert.equal(x.engine.read().writes.length,0,'Preview saved state');
 }
 // Reproduce flush-wall manipulation through the product's actual UI handlers.
+// Mobile actions share the actual move and undo pipeline, even on rotated supports.
+for(const selected of ['rotate-desk','orbit-1']){
+ const x=await rotationSetup({selected,mode:'perspective'}),{toolbar,engine,api}=x;
+ const adjust=toolbar.querySelector('[data-layout-action=precision]');
+ const step=toolbar.querySelector('.layout-precision-step');
+ const nudge=side=>toolbar.querySelector('[data-layout-nudge='+side+']').click();
+ const world=id=>S.worldTransform(engine.read().state,id,x.catalog);
+ const before=engine.read(),child=world('orbit-1'),other=world('orbit-2'),camera=cameraSnapshot(x.renderer.lastCamera);
+ adjust.click();await settled();
+ assert.equal(api.getView().mode,'top');assert.equal(adjust.getAttribute('aria-pressed'),'true');
+ assert.equal(step.textContent,'10 mm');
+ nudge('right');near(world('orbit-1').xMm,child.xMm+10,'+10 in world axes');
+ near(world('orbit-1').zMm,child.zMm,'no depth drift');
+ near(world('orbit-2').xMm,other.xMm+(selected==='rotate-desk'?10:0),'unselected sibling');
+ step.click();assert.equal(step.textContent,'100 mm');
+ nudge('up');near(world('orbit-1').zMm,child.zMm-100,'-100 in world axes');
+ step.click();assert.equal(step.textContent,'1 mm');
+ nudge('down');near(world('orbit-1').zMm,child.zMm-99,'1 mm on plan');
+ nudge('left');near(world('orbit-1').xMm,child.xMm+9,'-1 mm on plan');
+ assert.equal(engine.read().writes.length,4);assert.equal(engine.read().past.length,4);
+ const shifted=engine.read().state;
+ adjust.click();await settled();
+ assert.equal(api.getView().mode,'perspective');
+ assert.deepEqual(cameraSnapshot(x.renderer.lastCamera),camera);
+ for(let i=0;i<4;i++)await engine.act({type:'undo'});
+ assert.deepEqual(engine.read().state,before.state);
+ for(let i=0;i<4;i++)await engine.act({type:'redo'});
+ assert.deepEqual(engine.read().state,shifted);
+ adjust.click();engine.select(null);engine.select(selected);
+ assert.equal(toolbar.dataset.fine,'false');
+ api.dispose();passed.push('Touch adjustments for '+selected+' respect world axes, attachments, history and prior view.');
+}
+{
+ const x=await rotationSetup({seed:wallRotationSeed(),mode:'top'});
+ const before=x.engine.read().state;
+ x.toolbar.querySelector('[data-layout-action=precision]').click();
+ x.toolbar.querySelector('[data-layout-nudge=right]').click();
+ assert.equal(x.engine.read().state,before);assert.equal(x.engine.read().writes.length,0);
+ assert.equal(x.engine.read().errors.length,1);
+ x.api.dispose();passed.push('A wall stops a button move without creating an undo entry.');
+}
 function wallRotationSeed(corner=false){
  const base=rotationSeed(0),desk={...base.state.furniture[0],pose:{xMm:1200,zMm:corner?1500:0,yawDeg:0}};
  return {catalog:base.catalog,state:S.createDefaultLayout({room:S.createRoomRect({widthMm:4000,depthMm:4000}),furniture:[desk],printers:base.state.printers.filter(p=>p.attachment.parentId===desk.id)},base.catalog)};
@@ -1219,7 +1261,11 @@ for(const corner of [false,true]){
  passed.push('Flush '+(corner?'corner':'wall')+' group buttons: accepted signed turn and inverse preserve exact source group/member serialization, with one history per operation.');
 }
 {
- const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,4);assert.equal(x.toolbar.querySelectorAll('svg').length,4);assert.equal(x.toolbar.querySelectorAll('[data-layout-rotation]').length,3);assert.equal(x.toolbar.querySelectorAll('output').length,1);
+ const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,12);assert.equal(x.toolbar.querySelectorAll('svg').length,11);
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-nudge]').length,4);
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-action]').length,4);
+ for(const b of x.toolbar.querySelectorAll('button'))assert(b.getAttribute('aria-label'));
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-rotation]').length,3);assert.equal(x.toolbar.querySelectorAll('output').length,1);
  for(const name of ['left','handle','right'])assert(x.button(name).getAttribute('aria-label'));
  for(const mode of ['top','perspective']){x.api.view(mode);await settled();const left=parseFloat(x.toolbar.style.left),top=parseFloat(x.toolbar.style.top);assert(Number.isFinite(left)&&left>=0&&left<=size.width);assert(Number.isFinite(top)&&top>=0&&top<=size.height)}
  x.engine.select(null);assert.equal(x.toolbar.hidden,true);x.engine.select('rotate-desk');assert.equal(x.toolbar.hidden,false);x.api.dispose();assert.equal(x.toolbar.parentNode,null);assert(x.toolbar.querySelectorAll('button').every(b=>[...b.reviewHandlers.values()].every(v=>v.length===0)));

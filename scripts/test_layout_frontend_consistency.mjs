@@ -603,13 +603,30 @@ const ui=null,{placementStatus}=deps;let placement={kind:'desk',name:'Desk',yawD
  const r=factory({nodes,placementStatus,translate:(k,v)=>t(k,v,language)});
  for(const code of supportedLanguages){language=code;r.update({valid:true});assert.equal(name.textContent,t('layout.place.active',{name:t('layout.desk',{},code)},code));assert.equal(status.textContent,t('layout.place.ready',{},code));const before=writes;r.update({valid:true});assert.equal(writes,before,'Identical status must not repeat aria-live writes');r.rotate();assert.equal(status.hidden,false,'Rotation must retain the refreshed placement status');assert.equal(bar.dataset.valid,'true');r.kind('shelf');r.update({valid:false});assert.equal(name.textContent,t('layout.place.active',{name:t('layout.shelf',{},code)},code));assert.equal(status.textContent,t('layout.place.blocked',{},code));r.kind('desk');}
 });
+await test('phone-inputs-fit-visible-viewport-and-release-on-dismiss-or-page-zoom',()=>{
+ const viewport={scale:1,height:844,offsetTop:0},props=new Map();
+ const appNode={dataset:{},style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)}};
+ const win={visualViewport:viewport,innerHeight:844,matchMedia:()=>({matches:true})};
+ const doc={activeElement:{matches:()=>true}};
+ const fit=new Function('window','document','$',unique(app,'function fitKeyboard(){','async function start(){')+';return fitKeyboard;')(win,doc,()=>appNode);
+ fit();assert.equal(props.size,0);
+ viewport.height=497;viewport.offsetTop=14;fit();
+ assert.equal(appNode.dataset.keyboard,'true');
+ assert.equal(props.get('--layout-visible'),'497px');assert.equal(props.get('--layout-offset'),'14px');
+ doc.activeElement=null;fit();assert.equal(props.size,2,'keep tap target steady until keyboard closes');
+ viewport.height=844;fit();assert.equal(props.size,0);assert.equal(appNode.dataset.keyboard,undefined);
+ doc.activeElement={matches:()=>true};viewport.height=497;viewport.scale=2;fit();assert.equal(props.size,0);
+ viewport.scale=1;win.matchMedia=()=>({matches:false});fit();assert.equal(props.size,0);
+});
 await test('back-forward-cache-preserves-live-controls-and-real-unload-disposes',()=>{
  const source=unique(app,'function pageHide(event){',"\nwindow.addEventListener('pagehide'");
- const effects=[],factory=new Function('effects','panelLayout','openingBlueprint',`let disposed=false,renderURL='blob:fixture';const cancelPlacement=()=>effects.push('cancel'),operation={abort:()=>effects.push('abort')},historyKey=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},document={removeEventListener:()=>effects.push('remove')},view={dispose:()=>effects.push('view')},ui={dispose:()=>effects.push('ui')},buildTools={dispose:()=>effects.push('build-tools')},language={disconnect:()=>effects.push('language')},URL={revokeObjectURL:()=>effects.push('url')};${source};return {pageHide,isDisposed:()=>disposed};`);
+ const keyboardSource=unique(app,'function fitKeyboard(){','async function start(){');
+ const effects=[],factory=new Function('effects','panelLayout','openingBlueprint',`const window={visualViewport:{removeEventListener:()=>effects.push('viewport')}};${keyboardSource}
+ let disposed=false,renderURL='blob:fixture';const cancelPlacement=()=>effects.push('cancel'),operation={abort:()=>effects.push('abort')},historyKey=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},document={removeEventListener:()=>effects.push('remove')},view={dispose:()=>effects.push('view')},ui={dispose:()=>effects.push('ui')},buildTools={dispose:()=>effects.push('build-tools')},language={disconnect:()=>effects.push('language')},URL={revokeObjectURL:()=>effects.push('url')};${source};return {pageHide,isDisposed:()=>disposed};`);
  const r=factory(effects,{dispose:()=>effects.push('panel-layout')});r.pageHide({persisted:true});r.pageHide({persisted:true});assert.equal(r.isDisposed(),false);assert.deepEqual(effects,['cancel','abort','cancel','abort']);
- r.pageHide({persisted:false});assert.equal(r.isDisposed(),true);assert.deepEqual(effects.slice(4),['cancel','abort','remove','remove','remove','remove','view','ui','build-tools','panel-layout','language','url']);
+ r.pageHide({persisted:false});assert.equal(r.isDisposed(),true);assert.deepEqual(effects.slice(4),['cancel','abort','viewport','viewport','remove','remove','remove','remove','remove','remove','view','ui','build-tools','panel-layout','language','url']);
  const earlyEffects=[],early=factory(earlyEffects,null);early.pageHide({persisted:false});assert.equal(early.isDisposed(),true);
- assert.deepEqual(earlyEffects,['cancel','abort','remove','remove','remove','remove','view','ui','build-tools','language','url'],'Unload also tolerates a panel not yet initialized');
+ assert.deepEqual(earlyEffects,['cancel','abort','viewport','viewport','remove','remove','remove','remove','remove','remove','view','ui','build-tools','language','url'],'Unload also tolerates a panel not yet initialized');
  assert(app.includes("window.addEventListener('pagehide',pageHide)"));
 });
 for(const [rel,h]of Object.entries(consumed))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(site,rel))).digest('hex'),h,'Source changed: '+rel);

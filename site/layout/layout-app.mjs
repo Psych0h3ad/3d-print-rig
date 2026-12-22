@@ -8,13 +8,13 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=42580aafc20640b30162';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=708bdd1177694f1b8070';
-import {setupLayoutLanguage} from './layout-language.mjs?v=e4557b0d16be0de8e6a1';
+import {createLayoutUI} from './layout-ui.mjs?v=01937a17a89964d1a930';
+import {setupLayoutLanguage} from './layout-language.mjs?v=890588750fcaaff49dd8';
 import {proposePlacement} from './layout-placement.mjs?v=548090386e2d11fea0d6';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=63fa93048af625afc303';
-import {placementStatus} from './layout-placement-feedback.mjs?v=1b258aef88a1fcec9b83';
+import {placementStatus} from './layout-placement-feedback.mjs?v=9db5d5f44817e2f92956';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -636,6 +636,32 @@ function historyKey(event){
   if(!command||!(command==='undo'?past:future).length)return;
   event.preventDefault();act({type:command});
 }
+// A mobile keyboard shrinks the visual viewport while 100dvh can still
+// include the covered area. Leave browser page zoom and desktop sizing alone.
+function fitKeyboard(){
+  const viewport=window.visualViewport,app=$('#layout-app');
+  if(!viewport||!app)return;
+  const editing=document.activeElement?.matches?.('input:not([type=checkbox],[type=radio],[type=file]),textarea');
+  const resize=editing&&viewport.scale===1&&window.innerHeight-viewport.height>95&&
+    window.matchMedia('(pointer: coarse), (max-width: 680px)').matches;
+  // Keep the result list still between blur and the keyboard shrinking.
+  if(!editing&&app.dataset.keyboard&&viewport.scale===1&&window.innerHeight-viewport.height>95)return;
+  if(resize){
+    app.style.setProperty('--layout-visible',viewport.height+'px');
+    app.style.setProperty('--layout-offset',viewport.offsetTop+'px');
+    app.dataset.keyboard='true';
+  }else{
+    delete app.dataset.keyboard;
+    app.style.removeProperty('--layout-visible');app.style.removeProperty('--layout-offset');
+  }
+}
+function trackKeyboard(on){
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  const method=on?'addEventListener':'removeEventListener';
+  for(const type of ['resize','scroll'])viewport[method](type,fitKeyboard);
+  for(const type of ['focusin','focusout'])document[method](type,fitKeyboard);
+}
 async function start(){
   if(!language){
   language=setupLayoutLanguage({document,window,onChange:updateLanguage});
@@ -654,7 +680,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=85567a6c193183c79391');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=1c324b9b0631f0e1aa08');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
@@ -668,10 +694,12 @@ async function start(){
   panelLayout=setupLayoutPanel({document,window,t:language.t});
   refreshGroupLibrary();
   openingBlueprint=createOpeningBlueprint({container:ui.openingPlacementContainer,onAction:act,t:language.t});
-  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,t:language.t,onSelect:select,onGapEdit:side=>ui.focusGap(side),onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
+  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,t:language.t,onSelect:select,onDuplicate:id=>act({type:'duplicate',id}),onGapEdit:side=>ui.focusGap(side),onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
   if($('#layout-build-tools'))buildTools=createLayoutBuildToolbar({container:$('#layout-build-tools'),onAction:act,t:language.t});
   sync();if(getPopStationMigrations(state).length)message(()=>t('layout.popStationReplaced'));view.view('perspective');document.addEventListener('keydown',historyKey);document.addEventListener('keydown',placementKey);document.addEventListener('copy',copyEvent);document.addEventListener('paste',pasteEvent);
   for(const button of document.querySelectorAll('[data-layout-placement]'))button.addEventListener('click',()=>{if(button.dataset.layoutPlacement==='rotate')rotatePlacement();else cancelPlacement();view.canvas.focus?.({preventScroll:true});});
+  trackKeyboard(true);
+  for(const type of ['undo','redo'])$('#layout-touch-'+type)?.addEventListener('click',()=>act({type}));
   $('#layout-repeat')?.addEventListener('change',()=>view?.canvas.focus?.({preventScroll:true}));
   updateViewPresentation(view.getView());
   // Keep the original saved record if preview/renderer startup fails. A retry
@@ -696,7 +724,7 @@ function pageHide(event){
   cancelPlacement();operation?.abort();
   // A back/forward cache entry resumes this same document and its controls.
   if(event.persisted)return;
-  disposed=true;document.removeEventListener('keydown',historyKey);document.removeEventListener('keydown',placementKey);document.removeEventListener('copy',copyEvent);document.removeEventListener('paste',pasteEvent);view?.dispose();ui?.dispose();buildTools?.dispose();panelLayout?.dispose();openingBlueprint?.dispose();language?.disconnect();if(renderURL)URL.revokeObjectURL(renderURL);
+  disposed=true;trackKeyboard(false);document.removeEventListener('keydown',historyKey);document.removeEventListener('keydown',placementKey);document.removeEventListener('copy',copyEvent);document.removeEventListener('paste',pasteEvent);view?.dispose();ui?.dispose();buildTools?.dispose();panelLayout?.dispose();openingBlueprint?.dispose();language?.disconnect();if(renderURL)URL.revokeObjectURL(renderURL);
 }
 window.addEventListener('pagehide',pageHide);
 window.addEventListener('pageshow',event=>{

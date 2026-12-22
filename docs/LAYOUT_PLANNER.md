@@ -23,6 +23,16 @@ or drag empty space to orbit in 3D and pan in plan view. Use two fingers to
 pan and pinch to zoom. Tap a destination or drag and release to place a new
 item. In landscape the settings appear beside the room.
 
+On touch screens, open Add to expand the catalog. After placement, use
+the bar below the scene to rotate, center, duplicate or adjust the selection.
+For precise moves, switch to the plan with the adjustment button. Tap the
+distance to cycle through 10, 100 and 1 mm, then use the arrows. Done
+returns to the previous view. Undo and redo stay above the scene.
+
+Use the camera button to navigate over objects without dragging them.
+Tap it again to resume editing. The menu beside the tabs contains file
+actions and the clipboard.
+
 Select a Snapmaker U1 to fit or remove the optional
 [U1 Top Cover](https://shop.snapmaker.com/products/top-cover-for-snapmaker-u1).
 The store lists a 424 × 510 × 307 mm cover and a combined height of 753 mm.
