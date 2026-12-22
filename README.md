@@ -15,9 +15,9 @@ Compare toolheads, hotends, extruders, probes, gantries and Mods on a printer, o
 
 3D Print Rig is **free to use, with source code available**. You can reuse the original code and data in your own projects, including commercial projects, under the [3D Print Rig License](LICENSE).
 
-**You can use Claude, Claude Code, the Claude API and other AI tools** with our original code and data. Anthropic may process the material to provide the service you request. Its own use, including model training and evaluation, remains restricted.
+**You can use any AI tool, including Claude, Claude Code and the Claude API.** The same terms apply to every organization, including Anthropic.
 
-As of December 22, 2026, you can also choose [version 1.1](LICENSE) for material previously released under the 3D Print Rig License 1.0.
+As of December 22, 2026, you can also choose [version 1.1](LICENSE) for material previously released under the 3D Print Rig License 1.0. This lifts both the Claude and Anthropic restrictions for that material.
 
 **Please clearly credit [3D Print Rig by Psych0h3ad](https://github.com/Psych0h3ad/3d-print-rig)** in your README, About page or project credits. Keep the required copyright and license notices, and preserve the original authors' credits and license terms for any third-party work you reuse.
 

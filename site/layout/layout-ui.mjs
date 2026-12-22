@@ -163,7 +163,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const roomTools=el('div','layout-room-tools');
   const svgFile=el('input');svgFile.type='file';svgFile.accept='.svg,image/svg+xml';svgFile.hidden=true;svgFile.id='layout-svg-file';
   listen(svgFile,'change',()=>{const chosen=svgFile.files?.[0];svgFile.value='';if(chosen)emit({type:'import-svg',file:chosen});});
-  roomTools.append(button('layout.editRoomOutline','edit-room','edit'),button('layout.importFloorplanSVG',()=>{if(!status.busy)svgFile.click();},'import'),svgFile);roomSection.append(roomTools);
+  roomTools.append(button('layout.editRoomOutline','edit-room','edit'),button('layout.importFloorplanSVG',()=>{if(!status.busy)svgFile.click();},'import'),svgFile);
   const shapeLabel=el('label','layout-field layout-room-shape');shapeLabel.append(copy(el('span'),'layout.room_shape'));
   const shapeSelect=el('select');shapeSelect.id='layout-room-shape';
   for(const [value,key]of [['rectangle','layout.rectangle'],['l','layout.l_shape'],['custom','layout.custom_shape']]){const o=copy(el('option'),key);o.value=value;shapeSelect.append(o);}
@@ -351,9 +351,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   // Shape drafts stay in their original nodes inside the collapsed controls.
   const roomHeading=roomSection.firstChild,roomSettings=el('details','layout-room-settings'),roomAppearance=el('details','layout-room-settings');
   roomHeading.classList.add('layout-sr-only');
-  roomSettings.append(copy(el('summary'),'layout.room_shape'),roomTools,shapeLabel,roomFields,roomNote,cutFields,custom,applyRoom);
+  roomSettings.append(copy(el('summary'),'layout.room_shape'),shapeLabel,roomFields,roomNote,cutFields,custom,applyRoom);
   roomAppearance.append(copy(el('summary'),'layout.room_appearance'),appearance);
-  roomSection.replaceChildren(roomHeading,openingSection,roomSettings,roomAppearance);
+  roomSection.replaceChildren(roomHeading,roomTools,openingSection,roomSettings,roomAppearance);
   function roomOpenings(){return state?.room?.openings||[];}
   function selectedOpening(){return roomOpenings().find(o=>o.id===openingId);}
   function openingMotion(o){return o.motion??'hinged';}

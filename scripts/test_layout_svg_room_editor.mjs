@@ -118,6 +118,72 @@ await test('real-editor-drag-draft-Undo-and-pointer-cancel-retain-original',asyn
   e.button(key('undo')).click();assert.deepEqual(e.points(),original);e.press(-2000,-1500,e.svg.children.find(n=>n.tagName==='circle'));e.svg.emit('pointermove',{clientX:-1600,clientY:-1100});e.svg.emit('pointercancel');assert.deepEqual(e.points(),original);
   e.button('common.close').click();await pending;assert.equal(a.getState(),initial);
 });
+await test('touch-pick-offset-drag-and-pinch-are-transactional',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const touch=(type,id,x,y)=>e.svg.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});
+  const start=e.points(),undo=e.button(key('undo')),redo=e.button(key('redo'));
+  touch('pointerdown',1,-1980,-1498);
+  touch('pointerup',1,-1980,-1498);
+  assert.equal(e.field(key('x')).valueAsNumber,-2000);
+  assert.ok(undo.disabled,'selecting a point is not an edit');
+  touch('pointerdown',2,-1980,-1498);
+  touch('pointermove',2,-1890,-1496);
+  touch('pointerup',2,-1890,-1496);
+  assert.deepEqual(e.points()[0],[-1910,-1500]);
+  undo.click();assert.deepEqual(e.points(),start);
+  const before=e.svg.attributes.viewBox;
+  touch('pointerdown',3,-2000,-1500);
+  touch('pointermove',3,-1800,-1400);
+  touch('pointerdown',4,100,100);
+  touch('pointermove',4,300,200);
+  touch('pointerup',3,-1800,-1400);
+  touch('pointerup',4,300,200);
+  assert.notEqual(e.svg.attributes.viewBox,before);
+  assert.deepEqual(e.points(),start);
+  assert.ok(undo.disabled&&!redo.disabled);
+  redo.click();assert.deepEqual(e.points()[0],[-1910,-1500]);undo.click();
+  e.button(key('add')).click();
+  touch('pointerdown',1,0,0);touch('pointerdown',2,10,0);
+  touch('pointerup',1,0,0);touch('pointerup',2,10,0);
+  assert.deepEqual(e.points(),start);
+  touch('pointerdown',1,0,-1490);touch('pointerup',1,0,-1490);
+  assert.deepEqual(e.points()[1],[0,-1500]);
+  e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+});
+await test('touch-corner-step-buttons-and-cancel-preserve-history',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady(),start=e.points();
+  e.svg.emit('pointerdown',{pointerType:'touch',clientX:2000,clientY:1500});
+  e.svg.emit('pointerup');
+  const control=k=>e.all().find(b=>b.dataset.roomTool===k);
+  control('step').click();control('step').click();
+  assert.equal(control('step').textContent,'1 mm');
+  control('up').emit('pointerdown');control('up').emit('pointerup');
+  assert.deepEqual(e.points()[2],[2000,1499]);
+  control('left').emit('pointerdown');control('left').emit('pointercancel');
+  assert.deepEqual(e.points()[2],[2000,1499]);
+  control('undo').click();assert.deepEqual(e.points(),start);
+  assert.ok(control('undo').disabled);
+  control('redo').click();
+  e.button(key('apply')).click();await pending;
+  assert.deepEqual(a.getState().room.polygonMm[2],[2000,1499]);
+  assert.equal(trace.saved.length,1);
+});
+await test('outline-resize-keeps-invalid-coordinate-until-corrected',async()=>{
+  const previous=globalThis.ResizeObserver;
+  let resize;
+  globalThis.ResizeObserver=class{constructor(callback){resize=callback;}observe(){}disconnect(){}};
+  try{
+    const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+    const start=e.points();
+    e.press(2000,-1500);e.svg.emit('pointerup');
+    e.change(key('x'),1000001);resize();
+    assert.equal(e.field(key('x')).valueAsNumber,1000001);
+    e.button(key('apply')).click();
+    assert.equal(e.dialog.open,true);assert.deepEqual(trace.saved,[]);assert.deepEqual(e.points(),start);
+    e.change(key('x'),2100);resize();e.button(key('apply')).click();await pending;
+    assert.equal(a.getState().room.polygonMm[1][0],2100);
+  }finally{if(previous===undefined)delete globalThis.ResizeObserver;else globalThis.ResizeObserver=previous;}
+});
 await test('unsafe-entities-script-image-events-URL-paint-reject-without-state-commit',async()=>{
   for(const text of ['<!DOCTYPE svg><svg/>','<svg>&#65;</svg>','<?xml-stylesheet href="https://example.invalid/x"?><svg/>'])assert.ok(rejectCode(()=>P.parseFloorplanSVG(text)));
   for(const child of [DOM.element('script'),DOM.element('foreignObject'),DOM.element('image'),DOM.element('rect',{onload:'not-run'}),DOM.element('rect',{fill:'url(#x)'}),DOM.element('use',{href:'#x'})]){
@@ -258,7 +324,14 @@ await test('extreme-aspect-import-grid-bounded-before-Apply-zoom-and-cancel-atom
 });
 
 assert.equal(networkCalls,0);
-for(const n of DOM.created.filter(n=>n.namespaceURI)){assert.ok(['svg','g','line','polygon','polyline','circle','text'].includes(n.tagName));assert.ok(!Object.entries(n.attributes).some(([name,value])=>/^on/i.test(name)||/href|src/i.test(name)||/url\(|javascript:|https?:/i.test(value)))}
+for(const n of DOM.created.filter(n=>n.namespaceURI)){
+  if(n.tagName==='path'){
+    assert.equal(n.parent.attributes['aria-hidden'],'true');
+    assert.equal(n.parent.parent.tagName,'button');
+    assert.deepEqual(Object.keys(n.attributes),['d']);
+    assert.match(n.attributes.d,/^[MLHVZmlhvza0-9 .,-]+$/);
+  }else assert.ok(['svg','g','line','polygon','polyline','circle','text'].includes(n.tagName));
+  assert.ok(!Object.entries(n.attributes).some(([name,value])=>/^on/i.test(name)||/href|src/i.test(name)||/url\(|javascript:|https?:/i.test(value)))}
 for(const [relative,hash]of consumed)assert.equal(sha(fs.readFileSync(locate(relative))),hash,'Source changed during regression: '+relative);
 const report={schema:'layout-svg-room-editor-source-regression-v2',status:'PASS',checks,sourceInputs:Object.fromEntries([...consumed].sort()),networkCalls,editorImportSpecifier:editorMatch[2],
   actualEditorSource:true,actualAppActionCommitBodies:true,actualStateAndParserGeometry:true,DOMAndXMLInterfaceFixtures:true,realBrowserXML:false,WebGL:false,nativeCAD:false,

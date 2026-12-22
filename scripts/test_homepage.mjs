@@ -12,11 +12,12 @@ const css=read('home/home.css');
 const terms=read('licenses/3d-print-rig.txt');
 assert.equal(terms,read('../LICENSE'),'Downloadable project terms differ from LICENSE');
 assert.match(terms,/LicenseRef-3D-Print-Rig-1\.1/u);
-assert.match(terms,/You may use the Work with Claude, Claude Code, the Claude API/u);
-assert.match(terms,/does not permit Anthropic[\s\S]+train or evaluate its models/u);
+assert.match(terms,/same permissions apply to all individuals and organizations/u);
+assert.match(terms,/any AI tool or service, including\s+for training and evaluation/u);
+assert.doesNotMatch(terms,/Anthropic|Claude/u);
 assert.match(terms,/Effective 2026-12-22,[\s\S]+License 1\.0 under this version 1\.1/u);
 assert(terms.includes('Third-party'));
-assert.doesNotMatch(terms,/No one may use Claude|Temporary restriction on Anthropic and Claude/u);
+
 assert(!/free and open source|オープンソース|免费开源|免費開放原始碼/iu.test(html));
 const projectCopy=JSON.parse(html.match(/<script type="application\/json" id="projectNoticeCopy">(.+?)<\/script>/u)[1]);
 assert.deepEqual(Object.keys(projectCopy).sort(),Object.keys(homeMessages).sort());
@@ -32,11 +33,12 @@ for(const [lang,copy] of Object.entries(projectCopy)){
  assert(copy.costLabel.replace(/[.,\s]/gu,'').includes(usage[2].replaceAll(',','')),lang+' credit count');
  for(const [,name] of html.matchAll(/data-project-copy="([^"]+)"/gu))assert(copy[name]?.trim(),lang+' missing '+name);
  assert(!('restriction' in copy),lang+' obsolete Claude restriction');
- for(const name of ['Claude Code','API','Anthropic'])assert(copy.aiUse.includes(name),lang+' AI terms');
+ for(const name of ['Claude Code','API'])assert(copy.aiUse.includes(name),lang+' AI terms');
 }
 assert(html.includes('data-project-copy="aiUse">'+projectCopy.en.aiUse+'<'));
 assert(!html.includes('data-project-copy="restriction"'));
-assert(readme.includes('You can use Claude, Claude Code, the Claude API'));
+assert(readme.includes('The same terms apply to every organization, including Anthropic.'));
+assert(!html.includes('Anthropic'));
 assert(!readme.includes('Do not use Claude'));
 assert(html.includes('rel="license" href="./licenses/3d-print-rig.txt" data-project-copy="terms"'));
 

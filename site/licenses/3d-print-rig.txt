@@ -23,38 +23,30 @@ permission from the copyright holder.
 
 2. Permission
 
-Subject to sections 3 and 4, permission is granted free of charge to use,
+Subject to section 4, permission is granted free of charge to use,
 copy, modify, merge, publish, distribute, sublicense, and sell copies of
 the Work, including for commercial purposes, and to allow recipients to
 do the same on these terms.
 
-3. AI tools and use by Anthropic
+3. AI tools
 
-You may use the Work with Claude, Claude Code, the Claude API, third-party
-integrations and other AI tools for personal and commercial projects.
-You may send the Work to Anthropic, PBC for that purpose. Anthropic and
-those acting on its behalf may process the Work as needed to provide
-the service you request.
-
-This license grants Anthropic and those acting on its behalf no other
-rights to the Work. In particular, it does not permit Anthropic to collect
-the Work for its own purposes or use it to train or evaluate its models.
-You may not knowingly supply the Work for those purposes. Publishing the
-Work on a public site or repository does not by itself do so.
+The same permissions apply to all individuals and organizations, including
+AI providers. You may use the Work with any AI tool or service, including
+for training and evaluation, on the same terms as any other use.
 
 4. Notices
 
 Include this license and the copyright notice in all copies or substantial
-portions of the Work. Preserve section 3 in redistributions and sublicenses.
-You may not grant rights to the Work beyond those granted here.
+portions of the Work. You may not grant rights to the Work beyond those
+granted here.
 
 5. Permission for earlier versions (2026-12-22)
 
 Effective 2026-12-22, Psych0h3ad also offers all material previously
 released under the 3D Print Rig License 1.0 under this version 1.1.
 You may choose version 1.1 in full for that material, including the
-permission to use Claude in section 3. This is a separate grant and
-does not depend on any change to Anthropic's policies.
+permissions in section 3. This grant replaces both restrictions in
+section 3 of version 1.0 for those who choose version 1.1.
 
 6. Disclaimer
 

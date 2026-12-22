@@ -5,9 +5,8 @@
 Psych0h3ad が権利を持つ独自のコード、文書、データには [3D Print Rig License 1.1](../LICENSE) を適用します。
 2026年12月22日から、旧版の 3D Print Rig License 1.0 で公開したものにも 1.1 を選べます。
 
-個人利用・商用利用ともに、Claude、Claude Code、Claude API、外部連携を含む AI ツールを使えます。
-Anthropic には、利用者が依頼したサービスの提供に必要な処理を許可します。
-同社が自社の目的でデータを収集したり、モデルの学習や評価に使ったりすることは許可していません。
+Claude、Claude Code、Claude API を含むすべての AI ツールを使えます。
+Anthropic にも他社と同じ利用条件が適用されます。1.1 を選ぶと、旧版のこの2つの制限はどちらも解除されます。
 
 過去の MIT 許諾、下記の第三者素材、[カスタム STEP](CUSTOM_STEP.md) に同梱する既存の再生成ツール3本の MIT 条件は変わりません。
 

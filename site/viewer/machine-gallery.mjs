@@ -1,5 +1,5 @@
 import {setupUsageStatistics} from './usage-statistics.mjs?v=d3dfe31971ea4fe9642d';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=23b0f8aced53cf170bef';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=eb44b698abc0df13c612';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 

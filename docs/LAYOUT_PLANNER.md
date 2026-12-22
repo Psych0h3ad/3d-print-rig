@@ -507,14 +507,23 @@ object replaces it. The enum contract is defined in
 
 ## Draw or import an outline
 
-Use **Edit outline** to draw room corners, drag them, or add and remove points.
-**Import SVG** opens an outline preview. Choose the outline and enter its
-intended width in millimetres before applying it: SVG units are not assumed to
-be millimetres. Both paths replace the room only when you press **Apply**.
-Cancelling keeps the current room.
+Open **Room** and choose **Edit outline**. Drag a numbered corner to move it.
+On a touchscreen, a corner snaps into line with its neighbours as you drag.
+Tap a corner to reveal the arrow buttons. Tap the step size to cycle through
+10, 100 and 1 mm. Hold an arrow to move continuously, then undo that move
+in one step. You can also enter exact X and Z coordinates.
 
-SVG processing stays in your browser; the file is not uploaded. A drawn or
-imported outline is a planning boundary, not a measured survey.
+Pinch to zoom or drag empty space to pan. The fit button shows the entire
+outline. To split a wall, choose **Add corner** and tap the wall. To draw a
+new outline, tap each corner in order and tap corner 1 to close it.
+
+**Import SVG** opens a preview on your device. Select an outline and check
+the real width in millimetres. Changing the width scales both axes together.
+The editor rounds visible wall lengths to the nearest millimetre. The file
+stays in your browser.
+
+Choose **Use outline** to apply your changes, or close to discard them.
+Use the plan as a reference and verify dimensions on site.
 
 ## Save and restore
 
