@@ -17,12 +17,28 @@ The [K3 manual](https://wiki.creality.com/en/k3-flagship-series/k3/user-manual)
 shows the two holders per side and the feed paths. The display uses 200 mm
 reels of width 66 mm. Allow extra working room for changing filament.
 
-Use a computer with a mouse or trackpad. Narrow desktop windows are supported.
-Phones and touch-only devices show a popup explaining that the planner supports
-computers only and has not been tested on phones. Closing it leaves the notice
-and a link to the printer viewer. The planner catalog, 3D engine and printer
-models are not loaded on that path. The existing printer viewers retain their
-mobile controls.
+On a phone, tap the handle above the tabs to get more space for the room.
+Swipe the handle up for a taller settings panel. Drag an object to move it,
+or drag empty space to orbit in 3D and pan in plan view. Use two fingers to
+pan and pinch to zoom. Tap a destination or drag and release to place a new
+item. In landscape the settings appear beside the room.
+
+On touch screens, open Add to expand the catalog. After placement, use
+the bar below the scene to rotate, center, duplicate or adjust the selection.
+For precise moves, tap Fine move to open the plan. Choose 1, 10 or 100 mm.
+On short screens, tap the distance to cycle through these settings. Tap an
+arrow to move once or hold to keep moving. Release to finish. One undo
+reverses the whole press. Done returns to the previous view.
+
+Use the camera button to navigate over objects without dragging them.
+Tap it again to resume editing. The menu beside the tabs contains file
+actions and the clipboard.
+
+Select a Snapmaker U1 to fit or remove the optional
+[U1 Top Cover](https://shop.snapmaker.com/products/top-cover-for-snapmaker-u1).
+The store lists a 424 × 510 × 307 mm cover and a combined height of 753 mm.
+The planner retains the deeper cable envelope and original support points.
+The hood and filters are visual estimates. Check service space separately.
 
 The planner is an alpha. Full-model PNG rendering uses registered defaults.
 Placement uses the registered static printer envelopes.
@@ -42,6 +58,20 @@ The Bambu Lab, Creality, QIDI, Flashforge and ELEGOO printer previews and
 compare the head covers, nozzle recesses and the grip along the front of
 each plate. Open reels on Flashforge printers show the winding at close range. The profiles, finish and markings are visual approximations. Use the manufacturer's
 specifications for printable area, servicing and clearances.
+
+In **Floor plan**, turn on dimensions and select a printer, furniture or a
+group. Click a blue distance and enter the gap you want in millimetres.
+Press Enter to move the selection. The side panel names the wall or object
+in each direction. Use the two buttons below the values to balance the
+left and right gaps or the top and bottom gaps. Devices on a desk move with it.
+Undo restores the previous placement. The floor plan PNG includes the blue
+dimensions when visible.
+
+Each distance runs along a plan axis to the nearest room boundary or
+registered envelope with overlapping height. It excludes the supporting
+surface, door swings and maintenance space. An edit still has to pass
+placement checks, including staying on the assigned surface. Resolve
+overlaps or overhangs on the selection first.
 
 Opening tools keep the floor plan visible while dimensions are edited in the
 right settings panel. Select Window, Hinged, Sliding or Ventilation fan, choose
@@ -127,12 +157,35 @@ the cabinet, then choose its top as the printer support. Room plans store
 the station model and keep the top dimensions fixed. Dimensions below are
 in mm, ordered by width, depth and height.
 
-- [BIQU Panda Station](https://biqu.equipment/products/biqu-panda-verse-storage-solution-for-h2d) with enclosure, 490 × 510 × 761
+- [BIQU Panda Station](https://biqu.equipment/products/biqu-panda-verse-storage-solution-for-h2d) and its open Naked variant, both modelled at 490 × 510 × 761
 - [Bambu Station](https://manuals.plus/m/8ee7250fff5e9899e6fb67fe0ca6d42f05461b88dcc792bb084eb6badee5704c), 422 × 477 × 571
 - [Bambu Station L](https://bambu-lab-jp.myshopify.com/en/products/bambu-station-l) Frame and Enclosed, [494 × 600 × 570](https://manuals.plus/m/9a4406b3e9b2e409b912c56c208c88bad537635964e9b6e7c442738249773215)
 
 Drawers and doors stay closed. Check the feet, service space and load
 against the actual products. These exteriors are drawn from public references.
+
+## BIQU Panda Perch
+
+Select a P1P, P1S, X1 Carbon, X1E, H2S, H2D or H2C. In **BIQU Panda Perch**,
+choose the rack alone or one or two identical AMS or AMS 2 Pro units. To
+start from an empty Panda Station, select the cabinet, choose the printer
+and click **Add to station**. This places the printer, rack and two AMS 2 Pro
+units together. The printer and rack move as one item. Switching the preset
+closes both lids. The cabinet stays separate.
+
+The [P1 and X1 guide](https://global.bttwiki.com/Panda-AMS-Holder.html)
+shows the single and paired rails. The [single rack drawing](https://biqu.equipment/cdn/shop/files/1060000793-Panda_Perch_1000_20250807_5.jpg?v=1758938797)
+gives 396 × 360.5 × 135.5 mm. The paired width is estimated at 750 mm.
+The [H2 rack](https://global.bttwiki.com/Panda_Perch_H2D.html) keeps its
+extended rails at [754 × 460 × 145 mm](https://cdn.shopify.com/s/files/1/1619/4791/files/16-BIQU_Panda-Verse_H2D_dimensions_Perch_Den_Station.jpg?v=1776152997).
+The top of the modelled printer frame sets the mounting height.
+
+The room and obstacle checks include the widest part of the preset and
+open lids. The support check uses the printer base. On either Panda Station
+the H2 presets use the four modelled pads, since the outer shell projects
+slightly beyond the top. Confirm the actual support, load rating and access
+before installation. Accessory baskets, cable runs and mixed feeders are
+outside these previews.
 
 ## QIDI accessories
 

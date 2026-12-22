@@ -79,31 +79,37 @@ await test('automatic-3D-and-flat-plan-hints-follow-current-view-in-all-supporte
  }
  assert.deepEqual(calls,['perspective-3d','orthographic-floorplan','perspective-3d']);assert.ok(!/data-layout-tool=/.test(read('layout/index.html')));lang.disconnect();
 });
-await test('coarse-only-notice-theme-header-live-with-no-renderer-catalog-or-model',async()=>{
+await test('touch-and-mouse-reach-catalog-with-live-theme-header',async()=>{
  const e=environment();let dark=false,fetches=0,rendererCalls=0,saves=0;
  const start=unique(app,'async function start(){','  const response=await fetch(');
- assert.ok(app.indexOf('view=createLayoutRenderer(')>app.indexOf("document.body.dataset.layoutReady='desktop-only';return;"));
- assert.ok(app.indexOf("await import('./layout-renderer.mjs")>app.indexOf("document.body.dataset.layoutReady='desktop-only';return;"));
+ assert.ok(app.indexOf('view=createLayoutRenderer(')>app.indexOf("document.body.dataset.layoutReady='loading';"));
+ assert.ok(app.indexOf("await import('./layout-renderer.mjs")>app.indexOf("document.body.dataset.layoutReady='loading';"));
  const factory=new Function('deps',`
  const needsEquipmentPreview=${needsEquipmentPreview.toString()},isLayoutEquipmentPreviewPrepared=()=>false,prepareLayoutEquipmentPreview=()=>{throw Error('Unexpected equipment request in native-only fixture');};const equipmentRows=[];
 
   let language,view,busy=false;const document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
   const setupLayoutLanguage=deps.setupLayoutLanguage,readDisplay=deps.readDisplay,saveDisplay=deps.saveDisplay,applyDisplay=deps.applyDisplay;
-  const fetch=()=>{deps.onFetch();throw Error('Desktop notice must not request catalog/model')},createLayoutRenderer=()=>deps.onRenderer();
-  ${start}\nthrow Error('Fixture expected coarse-only branch');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
+  const fetch=()=>{deps.onFetch();throw Error('Fetch beyond startup fixture')},createLayoutRenderer=()=>deps.onRenderer();
+  ${start}\nthrow Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
  const replay=factory({doc:e.doc,win:e.win,setupLayoutLanguage,readDisplay:()=>({dark}),saveDisplay:value=>{dark=value.dark;saves++},applyDisplay:value=>{if(typeof value==='boolean')dark=value;e.doc.documentElement.dataset.theme=dark?'dark':'light'},onFetch:()=>fetches++,onRenderer:()=>rendererCalls++});
- await replay.start();assert.equal(e.doc.body.dataset.layoutReady,'desktop-only');assert.equal(e.workspace.hidden,true);assert.equal(e.appRoot.children.length,1);
- const popup=e.doc.body.children.find(n=>n.tagName==='dialog');assert.ok(popup);assert.equal(popup.open,true);assert.equal(popup.modalCalls,1);
- assert.equal(popup.getAttribute('aria-labelledby'),popup.children[0].id);assert.equal(popup.getAttribute('aria-describedby'),popup.children[1].id);
- for(const code of supportedLanguages){replay.language().setLanguage(code);e.theme.emit('click');assert.equal(e.doc.documentElement.dataset.theme,dark?'dark':'light');assert.equal(e.appRoot.children[0].children[0].textContent,t('layout.desktopOnlyTitle',{},code));assert.equal(popup.children[0].textContent,t('layout.desktopOnlyTitle',{},code));assert.equal(popup.children[1].textContent,t('layout.desktopOnlyText',{},code));assert.equal(popup.children[3].textContent,t('common.close',{},code));assert.equal(new URL(popup.children[2].href).searchParams.get('lang'),code);}
- popup.children[3].emit('click');assert.equal(popup.open,false);assert.equal(e.appRoot.children[0].children[2].focused,true);assert.equal(e.workspace.hidden,true);assert.equal(popup.modalCalls,1);
+ await assert.rejects(replay.start(),/Reached catalog/);
+ assert.equal(e.doc.body.dataset.layoutReady,'loading');assert.equal(e.workspace.hidden,undefined);
+ assert.equal(e.appRoot.children.length,0);assert.equal(e.doc.body.children.length,0);
+ for(const code of supportedLanguages){
+   replay.language().setLanguage(code);e.theme.emit('click');
+   assert.equal(e.doc.documentElement.dataset.theme,dark?'dark':'light');
+   for(const key of ['layout.touch.hint','layout.touch.place'])assert(t(key,{},code).trim());
+ }
  assert.equal(saves,supportedLanguages.length);assert.equal(dark,supportedLanguages.length%2===1);replay.busy(true);e.theme.emit('click');assert.equal(saves,supportedLanguages.length);replay.busy(false);e.theme.emit('click');assert.equal(dark,supportedLanguages.length%2===0);assert.equal(saves,supportedLanguages.length+1);
  assert.equal(fetches,0);assert.equal(rendererCalls,0);replay.language().disconnect();
- for(const scenario of [{coarse:false,fine:true,mobile:false,shown:false},{coarse:true,fine:true,mobile:false,shown:false},{coarse:false,fine:true,mobile:true,shown:true}]){
+ for(const scenario of [{coarse:false,fine:true,mobile:false},{coarse:true,fine:true,mobile:false},{coarse:false,fine:true,mobile:true}]){
   const c=environment();c.win.navigator={userAgentData:{mobile:scenario.mobile}};c.win.matchMedia=q=>({matches:q==='(any-pointer: fine)'?scenario.fine:scenario.coarse});
   const attempt=factory({doc:c.doc,win:c.win,setupLayoutLanguage,readDisplay:()=>({dark:false}),saveDisplay(){},applyDisplay(){},onFetch(){throw Error('Unexpected request')},onRenderer(){throw Error('Unexpected renderer')}});
-  if(scenario.shown){await attempt.start();assert.equal(c.doc.body.dataset.layoutReady,'desktop-only');attempt.language().disconnect();}
-  else{await assert.rejects(attempt.start(),/Fixture expected coarse-only branch/);assert.equal(c.appRoot.children.length,0);assert.equal(c.doc.body.children.length,0);assert.equal(c.workspace.hidden,undefined);attempt.language().disconnect();}
+  await assert.rejects(attempt.start(),/Reached catalog/);
+  assert.equal(c.doc.body.dataset.layoutReady,'loading');
+  assert.equal(c.appRoot.children.length,0);assert.equal(c.doc.body.children.length,0);
+  assert.equal(c.workspace.hidden,undefined);attempt.language().disconnect();
+
  }
 });
 await test('deferred-layout-import-never-overwrites-newer-commands-or-disposed-page',async()=>{
@@ -597,13 +603,30 @@ const ui=null,{placementStatus}=deps;let placement={kind:'desk',name:'Desk',yawD
  const r=factory({nodes,placementStatus,translate:(k,v)=>t(k,v,language)});
  for(const code of supportedLanguages){language=code;r.update({valid:true});assert.equal(name.textContent,t('layout.place.active',{name:t('layout.desk',{},code)},code));assert.equal(status.textContent,t('layout.place.ready',{},code));const before=writes;r.update({valid:true});assert.equal(writes,before,'Identical status must not repeat aria-live writes');r.rotate();assert.equal(status.hidden,false,'Rotation must retain the refreshed placement status');assert.equal(bar.dataset.valid,'true');r.kind('shelf');r.update({valid:false});assert.equal(name.textContent,t('layout.place.active',{name:t('layout.shelf',{},code)},code));assert.equal(status.textContent,t('layout.place.blocked',{},code));r.kind('desk');}
 });
+await test('phone-inputs-fit-visible-viewport-and-release-on-dismiss-or-page-zoom',()=>{
+ const viewport={scale:1,height:844,offsetTop:0},props=new Map();
+ const appNode={dataset:{},style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)}};
+ const win={visualViewport:viewport,innerHeight:844,matchMedia:()=>({matches:true})};
+ const doc={activeElement:{matches:()=>true}};
+ const fit=new Function('window','document','$',unique(app,'function fitKeyboard(){','async function start(){')+';return fitKeyboard;')(win,doc,()=>appNode);
+ fit();assert.equal(props.size,0);
+ viewport.height=497;viewport.offsetTop=14;fit();
+ assert.equal(appNode.dataset.keyboard,'true');
+ assert.equal(props.get('--layout-visible'),'497px');assert.equal(props.get('--layout-offset'),'14px');
+ doc.activeElement=null;fit();assert.equal(props.size,2,'keep tap target steady until keyboard closes');
+ viewport.height=844;fit();assert.equal(props.size,0);assert.equal(appNode.dataset.keyboard,undefined);
+ doc.activeElement={matches:()=>true};viewport.height=497;viewport.scale=2;fit();assert.equal(props.size,0);
+ viewport.scale=1;win.matchMedia=()=>({matches:false});fit();assert.equal(props.size,0);
+});
 await test('back-forward-cache-preserves-live-controls-and-real-unload-disposes',()=>{
  const source=unique(app,'function pageHide(event){',"\nwindow.addEventListener('pagehide'");
- const effects=[],factory=new Function('effects','panelLayout','openingBlueprint',`let disposed=false,renderURL='blob:fixture';const cancelPlacement=()=>effects.push('cancel'),operation={abort:()=>effects.push('abort')},historyKey=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},document={removeEventListener:()=>effects.push('remove')},view={dispose:()=>effects.push('view')},ui={dispose:()=>effects.push('ui')},buildTools={dispose:()=>effects.push('build-tools')},language={disconnect:()=>effects.push('language')},URL={revokeObjectURL:()=>effects.push('url')};${source};return {pageHide,isDisposed:()=>disposed};`);
+ const keyboardSource=unique(app,'function fitKeyboard(){','async function start(){');
+ const effects=[],factory=new Function('effects','panelLayout','openingBlueprint',`const window={visualViewport:{removeEventListener:()=>effects.push('viewport')}};${keyboardSource}
+ let disposed=false,renderURL='blob:fixture';const cancelPlacement=()=>effects.push('cancel'),operation={abort:()=>effects.push('abort')},historyKey=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},document={removeEventListener:()=>effects.push('remove')},view={dispose:()=>effects.push('view')},ui={dispose:()=>effects.push('ui')},buildTools={dispose:()=>effects.push('build-tools')},language={disconnect:()=>effects.push('language')},URL={revokeObjectURL:()=>effects.push('url')};${source};return {pageHide,isDisposed:()=>disposed};`);
  const r=factory(effects,{dispose:()=>effects.push('panel-layout')});r.pageHide({persisted:true});r.pageHide({persisted:true});assert.equal(r.isDisposed(),false);assert.deepEqual(effects,['cancel','abort','cancel','abort']);
- r.pageHide({persisted:false});assert.equal(r.isDisposed(),true);assert.deepEqual(effects.slice(4),['cancel','abort','remove','remove','remove','remove','view','ui','build-tools','panel-layout','language','url']);
+ r.pageHide({persisted:false});assert.equal(r.isDisposed(),true);assert.deepEqual(effects.slice(4),['cancel','abort','viewport','viewport','remove','remove','remove','remove','remove','remove','view','ui','build-tools','panel-layout','language','url']);
  const earlyEffects=[],early=factory(earlyEffects,null);early.pageHide({persisted:false});assert.equal(early.isDisposed(),true);
- assert.deepEqual(earlyEffects,['cancel','abort','remove','remove','remove','remove','view','ui','build-tools','language','url'],'Unload also tolerates a panel not yet initialized');
+ assert.deepEqual(earlyEffects,['cancel','abort','viewport','viewport','remove','remove','remove','remove','remove','remove','view','ui','build-tools','language','url'],'Unload also tolerates a panel not yet initialized');
  assert(app.includes("window.addEventListener('pagehide',pageHide)"));
 });
 for(const [rel,h]of Object.entries(consumed))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(site,rel))).digest('hex'),h,'Source changed: '+rel);

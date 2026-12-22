@@ -18,6 +18,7 @@ const snapshot=path.join(intake,'layout-renderer.snapshot.mjs');fs.writeFileSync
 try {
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const pin=p=>({path:p,bytes:fs.statSync(p).size,sha256:sha(fs.readFileSync(p))});
+// Retain only the current fixture handles. DOM callbacks keep an entire scene alive.
 const imports=[],renderers=[],observers=[],canvases=[],allControls=[];
 let size={width:400,height:300},textureCopyBytes=0,pngRequests=0,deferPNG=false,pendingPNG=[];
 function makeCanvas(){
@@ -36,7 +37,7 @@ function makeCanvas(){
   ownerDocument:{defaultView:{addEventListener(k,f){windowHandlers.set(k,f)},removeEventListener(k,f){if(windowHandlers.get(k)===f)windowHandlers.delete(k)}}},reviewBlur(){windowHandlers.get('blur')?.({type:'blur'})},reviewWindowHandlers:windowHandlers,
   toBlob(f){pngRequests++;const done=()=>f(new Blob(['CPU fixture PNG placeholder'],{type:'image/png'}));if(deferPNG)pendingPNG.push(done);else done()},
   getContext(){return context}};
- canvases.push(c);return c;
+ canvases[0]=c;return c;
 }
 // Contextual controls use normal DOM nodes. Measurements are controlled fixture
 // inputs, never a claim about browser CSS layout, SVG pixels or trusted events.
@@ -78,7 +79,7 @@ function makeDOMNode(tag){
 const fixtureDocument={activeElement:null,createElement:tag=>tag==='canvas'?makeCanvas():makeDOMNode(tag),createElementNS:(namespace,tag)=>makeDOMNode(tag)};
 function makeContainer(){const n=makeDOMNode('div');n.getBoundingClientRect=()=>({...size,left:0,top:0,right:size.width,bottom:size.height});return n;}
 const raf=f=>setTimeout(()=>f(performance.now()),0);
-class ObserverFixture {constructor(fn){this.fn=fn;observers.push(this)}observe(){}disconnect(){this.disconnected=true}}
+class ObserverFixture {constructor(fn){this.fn=fn;observers[0]=this}observe(){}disconnect(){this.disconnected=true}}
 async function realModule(file){imports.push(pin(file));return {namespace:await import(pathToFileURL(file)),evaluate:async()=>{}}}
 const threeMod=await realModule(path.join(A,'viewer/vendor-r180/three.module.js'));
 const THREE=threeMod.namespace;
@@ -102,7 +103,7 @@ class RendererFixture{
   this.supportedExtensions=new Set(['EXT_color_buffer_float']);this.extensionQueries=[];
   this.extensions={has:name=>{this.extensionQueries.push(name);return this.supportedExtensions.has(name)}};
   this.readbacks=0;this.failStage=null;this.shaderFailures=[];
-  this.calls=[];this.disposed=false;this.viewport=[0,0,0,0];this.renderLists={dispose:()=>{}};renderers.push(this)}
+  this.calls=[];this.disposed=false;this.viewport=[0,0,0,0];this.renderLists={dispose:()=>{}};renderers[0]=this}
  setPixelRatio(){}setSize(w,h){this.domElement.width=w;this.domElement.height=h;this.viewport=[0,0,w,h]}
  getRenderTarget(){return this.target}
  setRenderTarget(t){this.target=t;if(t)this.viewport=[0,0,t.width,t.height]}
@@ -140,13 +141,14 @@ class RendererFixture{
 }
 class PMREMFixture {fromScene(){return {texture:new THREE.Texture(),dispose(){this.texture.dispose()}}}dispose(){}}
 class ControlsFixture {
- constructor(camera){this.camera=camera;this.target=new THREE.Vector3();this.enabled=true;this.events=new Map();allControls.push(this)}
+ constructor(camera){this.camera=camera;this.target=new THREE.Vector3();this.enabled=true;this.events=new Map();if(allControls.length===2)allControls.shift();allControls.push(this)}
  addEventListener(k,f){this.events.set(k,f)}update(){}dispose(){}change(){this.events.get('change')?.()}
 }
 class EnvironmentFixture extends THREE.Scene {dispose(){}}
 const statePath=path.join(A,'layout/layout-state.mjs'),S=await import(pathToFileURL(statePath));imports.push(pin(statePath));
 const surfacesPath=path.join(A,'layout/layout-surfaces.mjs'),surfaceModule=(await realModule(surfacesPath)).namespace;imports.push(pin(path.join(A,'layout/layout-finishes.mjs')));
 const {createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry}=surfaceModule;
+const {planGaps}=(await realModule(path.join(A,'layout/layout-gaps.mjs'))).namespace;
 const {drawPlanMeasurements}=(await realModule(path.join(A,'layout/layout-plan-measurements.mjs'))).namespace;
 const G=(await realModule(path.join(A,'layout/layout-groups.mjs'))).namespace;
 const {groupInfo,groupingForEntity}=G;imports.push(pin(path.join(A,'layout/layout-group-data.mjs')));
@@ -161,11 +163,12 @@ const {pickPlanOpening}=(await realModule(path.join(A,'layout/layout-opening-pic
 const {createOpeningInteraction}=(await realModule(path.join(A,'layout/layout-opening-interaction.mjs'))).namespace;imports.push(pin(path.join(A,'layout/layout-opening-interaction.mjs')));
 const {wallFrame,openingFrame}=(await realModule(path.join(A,'layout/layout-openings.mjs'))).namespace;
 const {createOpeningHandles}=(await realModule(path.join(A,'layout/layout-opening-handles.mjs'))).namespace;
-const importLines=source.match(/^import [^\n]+;\r?$/gm);assert.equal(importLines?.length,25,'Renderer dependency boundary changed');
+const importLines=source.match(/^import [^\n]+;\r?$/gm);assert.equal(importLines?.length,26,'Renderer dependency boundary changed');
+assert.equal(importLines.filter(line=>/^import \{planGaps\} from ['"]\.\/layout-gaps\.mjs\?v=[a-f0-9]{20}['"];$/u.test(line.trimEnd())).length,1,'Plan gaps binding');
 assert.equal(importLines.filter(line=>/^import \{openLid\} from ['"]\.\/layout-model-parts\.mjs(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd())).length,1,'Exact feeder lid binding');
 assert.equal(importLines.filter(line=>/^import \{createStationCache,getStation\} from ['"]\.\/layout-stations\.mjs(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd())).length,1,'Station renderer binding');
 assert.equal(importLines.filter(line=>line.includes('layout-desktop-printers.mjs')).length,1);
-for(const line of importLines)assert(/(?:three\.module\.js|OrbitControls\.js|RoomEnvironment\.js|layout-state\.mjs|layout-model-parts\.mjs|layout-surfaces\.mjs|layout-plan-measurements\.mjs|layout-groups\.mjs|layout-group-labels\.mjs|layout-equipment\.mjs|layout-equipment-mesh\.mjs|layout-popstation-feet\.mjs|layout-opening-handles\.mjs|layout-opening-interaction\.mjs|layout-opening-picking\.mjs|layout-openings\.mjs|layout-opening-renderer\.mjs|layout-printer-shapes\.mjs|layout-printer-preview-mesh\.mjs|layout-stations\.mjs|layout-whalen-racks\.mjs|layout-biqu-vault\.mjs|layout-bambu\.mjs|layout-desktop-printers\.mjs|layout-dryers\.mjs)(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd()));
+for(const line of importLines)assert(/(?:three\.module\.js|OrbitControls\.js|RoomEnvironment\.js|layout-state\.mjs|layout-model-parts\.mjs|layout-surfaces\.mjs|layout-gaps\.mjs|layout-plan-measurements\.mjs|layout-groups\.mjs|layout-group-labels\.mjs|layout-equipment\.mjs|layout-equipment-mesh\.mjs|layout-popstation-feet\.mjs|layout-opening-handles\.mjs|layout-opening-interaction\.mjs|layout-opening-picking\.mjs|layout-openings\.mjs|layout-opening-renderer\.mjs|layout-printer-shapes\.mjs|layout-printer-preview-mesh\.mjs|layout-stations\.mjs|layout-whalen-racks\.mjs|layout-biqu-vault\.mjs|layout-bambu\.mjs|layout-desktop-printers\.mjs|layout-dryers\.mjs)(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd()));
 assert.equal(importLines.filter(line=>/^import \{POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads\} from ['"]\.\/layout-popstation-feet\.mjs(?:\?v=[a-f0-9]{20})?['"];$/u.test(line.trimEnd())).length,1,'Exact renderer foot producer binding');
 assert.equal(source.split('export function createLayoutRenderer(').length,2);
 // Replace imports with controlled API boundaries; execute every product function body unchanged.
@@ -179,8 +182,8 @@ const {openLid}=await import(pathToFileURL(partsPath));imports.push(pin(partsPat
 const {createDryerModel}=await import(pathToFileURL(path.join(A,'layout/layout-dryers.mjs')));
 const body=source.replace(/^import [^\n]+;\r?\n/gm,'').replace('export function createLayoutRenderer(','function createLayoutRenderer(');
 const replacement={...THREE,WebGLRenderer:RendererFixture,PMREMGenerator:PMREMFixture,InstancedMesh:TrackedInstancedMesh,WebGLRenderTarget:TrackedRenderTarget,ShaderMaterial:TrackedShaderMaterial,PlaneGeometry:TrackedPlaneGeometry};
-const factory=new Function('openLid','lidClearance','createDesktopPrinter','createToolheadLeads','getDesktopPrinter','createBambuModel','createDryerModel','createBiquVaultCache','getBiquVault','createStationCache','getStation','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',body+'\nreturn createLayoutRenderer;')(
- openLid,S.lidClearance,createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,ControlsFixture,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
+const factory=new Function('openLid','lidClearance','createDesktopPrinter','createToolheadLeads','getDesktopPrinter','createBambuModel','createDryerModel','createBiquVaultCache','getBiquVault','createStationCache','getStation','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','planGaps','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives','POPSTATION_STANDARD_FEET','createPopStationFootGeometry','addPopStationFootPads',body+'\nreturn createLayoutRenderer;')(
+ openLid,S.lidClearance,createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,ControlsFixture,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,planGaps,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads);
 function setup(dimensions={width:400,height:300}){
  size={...dimensions};const container=makeContainer();
  const catalog=[{id:'test-machine',dimensionsMm:{width:200,depth:200,height:300}}];
@@ -699,8 +702,8 @@ const orbitToken="from 'three';";assert.equal(orbitRaw.split(orbitToken).length,
 const orbitSnapshot=path.join(intake,'OrbitControls.import-map.snapshot.mjs');
 fs.writeFileSync(orbitSnapshot,orbitRaw.replace(orbitToken,`from '${pathToFileURL(path.join(A,'viewer/vendor-r180/three.module.js')).href}';`),{flag:'wx'});
 const orbitModule=await import(pathToFileURL(orbitSnapshot));
-const factoryRealOrbit=new Function('openLid','lidClearance','createDesktopPrinter','createToolheadLeads','getDesktopPrinter','createBambuModel','createDryerModel','createBiquVaultCache','getBiquVault','createStationCache','getStation','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives',body+'\nreturn createLayoutRenderer;')(
- openLid,S.lidClearance,createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,orbitModule.OrbitControls,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives);
+const factoryRealOrbit=new Function('openLid','lidClearance','createDesktopPrinter','createToolheadLeads','getDesktopPrinter','createBambuModel','createDryerModel','createBiquVaultCache','getBiquVault','createStationCache','getStation','createWhalenRackCache','getWhalenRack','createOpeningHandles','printerSilhouetteParts','printerSilhouetteSourceRoles','createPrinterPreviewMeshCache','groupInfo','groupingForEntity','THREE','OrbitControls','RoomEnvironment','deriveScene','document','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','createLayoutSurfaces','resolveSurfaceAppearance','wallSurfaceGeometry','planGaps','drawPlanMeasurements','getLayoutEquipment','resolveLayoutEquipment','createEquipmentMeshCache','groupLabel','createLayoutOpeningRenderer','drawOpeningPlan','createOpeningInteraction','wallFrame','openingFrame','pickPlanOpening','openingPlanPrimitives',body+'\nreturn createLayoutRenderer;')(
+ openLid,S.lidClearance,createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,groupInfo,groupingForEntity,replacement,orbitModule.OrbitControls,EnvironmentFixture,(state,catalog)=>state.derived??S.deriveScene(state,catalog),fixtureDocument,1,raf,clearTimeout,ObserverFixture,createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,planGaps,drawPlanMeasurements,getLayoutEquipment,resolveLayoutEquipment,createEquipmentMeshCache,groupLabel,createLayoutOpeningRenderer,drawOpeningPlan,createOpeningInteraction,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives);
 const settled=()=>new Promise(resolve=>setTimeout(resolve,5));
 function operationSetup(realOrbit=false,options={}){
  size={width:800,height:600};const catalog=[{id:'test-machine',label:'Test printer',widthMm:200,depthMm:180,heightMm:300,dimensionsMm:{width:200,depth:180,height:300}}];
@@ -1130,6 +1133,77 @@ function checkRotationPreview(x,before,id,yaw){
  assert.equal(x.engine.read().past.length,0,'Preview wrote undo');assert.equal(x.engine.read().writes.length,0,'Preview saved state');
 }
 // Reproduce flush-wall manipulation through the product's actual UI handlers.
+{
+ const x=await rotationSetup({selected:'orbit-1',mode:'perspective'});
+ const {engine,toolbar}=x,initial=engine.read().state;
+ const right=toolbar.querySelector('[data-layout-nudge=right]');
+ const step=toolbar.querySelector('[data-layout-step="1"]');
+ toolbar.querySelector('[data-layout-action=precision]').click();
+ step.click();assert.equal(step.getAttribute('aria-pressed'),'true');
+ const schedule=globalThis.setTimeout,unschedule=globalThis.clearTimeout,pending=new Map();
+ // Drive only the hold delays. Frames and the real orbit fixture keep their normal clock.
+ globalThis.setTimeout=(fn,ms,...rest)=>{
+   if(![310,150,90].includes(ms))return schedule(fn,ms,...rest);
+   const id={};pending.set(id,fn);return id;
+ };
+ globalThis.clearTimeout=id=>{if(!pending.delete(id))unschedule(id)};
+ const tick=()=>{assert.equal(pending.size,1);const [id,fn]=pending.entries().next().value;pending.delete(id);fn();};
+ try{
+   right.emit('pointerdown');tick();tick();right.emit('pointercancel');
+   assert.equal(pending.size,0);assert.equal(engine.read().writes.length,0);
+   assert.equal(right.hasPointerCapture(71),false);
+   right.emit('pointerdown');for(let i=0;i<6;i++)tick();
+   assert.equal(engine.read().writes.length,0);
+   right.emit('pointerup');right.emit('click',{detail:1});
+   assert.equal(pending.size,0);assert.equal(engine.read().writes.length,1);
+   const world=state=>S.worldTransform(state,'orbit-1',x.catalog);
+   near(world(engine.read().state).xMm,world(initial).xMm+6,'hold without 10 mm snapping');
+   near(world(engine.read().state).zMm,world(initial).zMm,'world depth preserved');
+   await engine.act({type:'undo'});assert.deepEqual(engine.read().state,initial);
+ }finally{globalThis.setTimeout=schedule;globalThis.clearTimeout=unschedule;x.api.dispose();}
+ passed.push('One-millimeter holds on a rotated host cancel cleanly and commit as one undo.');
+}
+// Mobile actions share the actual move and undo pipeline, even on rotated supports.
+for(const selected of ['rotate-desk','orbit-1']){
+ const x=await rotationSetup({selected,mode:'perspective'}),{toolbar,engine,api}=x;
+ const adjust=toolbar.querySelector('[data-layout-action=precision]');
+ const step=toolbar.querySelector('.layout-precision-step');
+ const nudge=side=>toolbar.querySelector('[data-layout-nudge='+side+']').click();
+ const world=id=>S.worldTransform(engine.read().state,id,x.catalog);
+ const before=engine.read(),child=world('orbit-1'),other=world('orbit-2'),camera=cameraSnapshot(x.renderer.lastCamera);
+ adjust.click();await settled();
+ assert.equal(api.getView().mode,'top');assert.equal(adjust.getAttribute('aria-pressed'),'true');
+ assert.equal(step.textContent,'10 mm');
+ nudge('right');near(world('orbit-1').xMm,child.xMm+10,'+10 in world axes');
+ near(world('orbit-1').zMm,child.zMm,'no depth drift');
+ near(world('orbit-2').xMm,other.xMm+(selected==='rotate-desk'?10:0),'unselected sibling');
+ step.click();assert.equal(step.textContent,'100 mm');
+ nudge('up');near(world('orbit-1').zMm,child.zMm-100,'-100 in world axes');
+ step.click();assert.equal(step.textContent,'1 mm');
+ nudge('down');near(world('orbit-1').zMm,child.zMm-99,'1 mm on plan');
+ nudge('left');near(world('orbit-1').xMm,child.xMm+9,'-1 mm on plan');
+ assert.equal(engine.read().writes.length,4);assert.equal(engine.read().past.length,4);
+ const shifted=engine.read().state;
+ adjust.click();await settled();
+ assert.equal(api.getView().mode,'perspective');
+ assert.deepEqual(cameraSnapshot(x.renderer.lastCamera),camera);
+ for(let i=0;i<4;i++)await engine.act({type:'undo'});
+ assert.deepEqual(engine.read().state,before.state);
+ for(let i=0;i<4;i++)await engine.act({type:'redo'});
+ assert.deepEqual(engine.read().state,shifted);
+ adjust.click();engine.select(null);engine.select(selected);
+ assert.equal(toolbar.dataset.fine,'false');
+ api.dispose();passed.push('Touch adjustments for '+selected+' respect world axes, attachments, history and prior view.');
+}
+{
+ const x=await rotationSetup({seed:wallRotationSeed(),mode:'top'});
+ const before=x.engine.read().state;
+ x.toolbar.querySelector('[data-layout-action=precision]').click();
+ x.toolbar.querySelector('[data-layout-nudge=right]').click();
+ assert.equal(x.engine.read().state,before);assert.equal(x.engine.read().writes.length,0);
+ assert.equal(x.engine.read().errors.length,1);
+ x.api.dispose();passed.push('A wall stops a button move without creating an undo entry.');
+}
 function wallRotationSeed(corner=false){
  const base=rotationSeed(0),desk={...base.state.furniture[0],pose:{xMm:1200,zMm:corner?1500:0,yawDeg:0}};
  return {catalog:base.catalog,state:S.createDefaultLayout({room:S.createRoomRect({widthMm:4000,depthMm:4000}),furniture:[desk],printers:base.state.printers.filter(p=>p.attachment.parentId===desk.id)},base.catalog)};
@@ -1217,7 +1291,11 @@ for(const corner of [false,true]){
  passed.push('Flush '+(corner?'corner':'wall')+' group buttons: accepted signed turn and inverse preserve exact source group/member serialization, with one history per operation.');
 }
 {
- const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,4);assert.equal(x.toolbar.querySelectorAll('svg').length,4);assert.equal(x.toolbar.querySelectorAll('[data-layout-rotation]').length,3);assert.equal(x.toolbar.querySelectorAll('output').length,1);
+ const x=await rotationSetup();assert.equal(x.toolbar.getAttribute('role'),'group');assert.equal(x.toolbar.hidden,false);assert.equal(x.toolbar.querySelectorAll('button').length,15);assert.equal(x.toolbar.querySelectorAll('svg').length,11);
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-nudge]').length,4);
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-action]').length,4);
+ for(const b of x.toolbar.querySelectorAll('button'))assert(b.getAttribute('aria-label'));
+ assert.equal(x.toolbar.querySelectorAll('[data-layout-rotation]').length,3);assert.equal(x.toolbar.querySelectorAll('output').length,1);
  for(const name of ['left','handle','right'])assert(x.button(name).getAttribute('aria-label'));
  for(const mode of ['top','perspective']){x.api.view(mode);await settled();const left=parseFloat(x.toolbar.style.left),top=parseFloat(x.toolbar.style.top);assert(Number.isFinite(left)&&left>=0&&left<=size.width);assert(Number.isFinite(top)&&top>=0&&top<=size.height)}
  x.engine.select(null);assert.equal(x.toolbar.hidden,true);x.engine.select('rotate-desk');assert.equal(x.toolbar.hidden,false);x.api.dispose();assert.equal(x.toolbar.parentNode,null);assert(x.toolbar.querySelectorAll('button').every(b=>[...b.reviewHandlers.values()].every(v=>v.length===0)));
@@ -1399,6 +1477,23 @@ for(const mode of ['perspective','top']){
  x.api.canvas.emit('pointercancel');assert.equal(x.commits.length,0);assert.equal(x.rotationCommits.length,0);
  const handlers=x.api.canvas.reviewHandlers;assert.ok((handlers.get('keydown')||[]).length>0);x.api.dispose();assert.equal((handlers.get('keydown')||[]).length,0,'Focus keyboard listener leaked after dispose');
  passed.push('Selected focus toolbar: accessible label, real event handler frames object, live pointer/capture cannot be interrupted and focus keyboard listener disposes.');
+}
+for(const mode of ['perspective','top']){
+ const x=operationSetup(true),canvas=x.api.canvas;
+ x.api.view(mode);await settled();
+ const camera=x.renderer.lastCamera,before=cameraSnapshot(camera),original=S.serializeLayout(x.state(),x.catalog);
+ const at=screen(new THREE.Vector3(.4,.75,0),camera);
+ const finger=(type,id,dx=0,dy=0)=>canvas.emit('pointer'+type,{pointerType:'touch',pointerId:id,isPrimary:id===1,clientX:at.clientX+dx,clientY:at.clientY+dy});
+ finger('down',1);assert(canvas.hasPointerCapture(1));
+ finger('move',1,12);finger('down',2,82);finger('move',2,132,10);finger('up',2,132,10);
+ finger('move',1,55);finger('up',1,55);
+ await settled();
+ assert.notDeepEqual(cameraSnapshot(camera),before);
+ assert.equal(x.commits.length,0);assert.equal(x.rotationCommits.length,0);
+ assert.equal(S.serializeLayout(x.state(),x.catalog),original);
+ finger('down',1,10);finger('cancel',1,10);
+ x.api.dispose();assert.equal((canvas.reviewHandlers.get('touchend')||[]).length,0);
+ passed.push('Pinch from a tentative object move in '+mode+' moves the camera without saving a move or acting on the trailing finger.');
 }
 for(const dimensions of [{width:360,height:900},{width:1200,height:400}]){
  const x=operationSetup(true);size={...dimensions};x.observer.fn();x.api.view('perspective');await settled();x.api.setState(x.state(),'desk');

@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const siteOption=process.argv.indexOf('--site'),site=siteOption<0?path.join(root,'site'):path.resolve(process.argv[siteOption+1]);
-const files=['layout/layout-opening-handles.mjs','layout/layout-opening-interaction.mjs','layout/layout-opening-picking.mjs','layout/layout-printer-shapes.mjs','layout/layout-printer-preview-mesh.mjs','layout/layout-renderer.mjs','layout/layout-opening-renderer.mjs','layout/layout-openings.mjs','layout/layout-geometry.mjs','layout/layout-surfaces.mjs','layout/layout-finishes.mjs','layout/layout-plan-measurements.mjs','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'];
+const files=['layout/layout-opening-handles.mjs','layout/layout-opening-interaction.mjs','layout/layout-opening-picking.mjs','layout/layout-printer-shapes.mjs','layout/layout-printer-preview-mesh.mjs','layout/layout-renderer.mjs','layout/layout-opening-renderer.mjs','layout/layout-openings.mjs','layout/layout-geometry.mjs','layout/layout-surfaces.mjs','layout/layout-finishes.mjs','layout/layout-gaps.mjs','layout/layout-plan-measurements.mjs','viewer/vendor-r180/three.module.js','viewer/vendor-r180/three.core.js'];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const inputs=files.map(file=>{const b=fs.readFileSync(path.join(site,file));return {path:file,bytes:b.length,sha256:sha(b)};});
 const load=file=>import(pathToFileURL(path.join(site,file)));
@@ -18,6 +18,7 @@ const {wallFrame,openingFrame,doorPlan,openingProblems}=await load('layout/layou
 const {createLayoutOpeningRenderer,openingPlanPrimitives,drawOpeningPlan}=await load('layout/layout-opening-renderer.mjs');
 const {pickPlanOpening}=await load('layout/layout-opening-picking.mjs');
 const {createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry}=await load('layout/layout-surfaces.mjs');
+const {planGaps}=await load('layout/layout-gaps.mjs');
 const {drawPlanMeasurements}=await load('layout/layout-plan-measurements.mjs');
 const {printerSilhouetteParts,printerSilhouetteSourceRoles}=await load('layout/layout-printer-shapes.mjs');
 const {createPrinterPreviewMeshCache}=await load('layout/layout-printer-preview-mesh.mjs');
@@ -277,7 +278,7 @@ class Environment extends THREE.Scene{dispose(){}}
 const ports={createDesktopPrinter,createToolheadLeads,getDesktopPrinter,createBambuModel,createDryerModel,createBiquVaultCache,getBiquVault,createStationCache,getStation,createWhalenRackCache,getWhalenRack,createOpeningHandles,createOpeningInteraction,defaultOpeningDraft,wallFrame,openingFrame,pickPlanOpening,openingPlanPrimitives,printerSilhouetteParts,printerSilhouetteSourceRoles,createPrinterPreviewMeshCache,THREE:{...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},OrbitControls:Controls,RoomEnvironment:Environment,
   deriveScene:()=>({furniture:[],printers:[],surfaces:[]}),document:{createElement:node,createElementNS:(_,tag)=>node(tag)},devicePixelRatio:1,
   requestAnimationFrame:f=>{frames.set(++rafId,f);return rafId;},cancelAnimationFrame:id=>frames.delete(id),ResizeObserver:class{observe(){}disconnect(){}},
-  createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,drawPlanMeasurements,groupInfo(){},groupingForEntity(){},groupLabel(){},getLayoutEquipment(){},resolveLayoutEquipment(){},createEquipmentMeshCache:()=>({dispose(){}}),createLayoutOpeningRenderer,
+  createLayoutSurfaces,resolveSurfaceAppearance,wallSurfaceGeometry,planGaps,drawPlanMeasurements,groupInfo(){},groupingForEntity(){},groupLabel(){},getLayoutEquipment(){},resolveLayoutEquipment(){},createEquipmentMeshCache:()=>({dispose(){}}),createLayoutOpeningRenderer,
   drawOpeningPlan(ctx,options){const paths=drawOpeningPlan(ctx,options);planCalls.push({ctx,room:options.room,paths,options});return paths;}};
 const body=source.replace(/^import [^\n]+;\r?\n/gm,'').replace('export function createLayoutRenderer(','function createLayoutRenderer(');
 const createRenderer=new Function(...Object.keys(ports),body+'\nreturn createLayoutRenderer;')(...Object.values(ports));

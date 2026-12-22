@@ -35,20 +35,20 @@ for(const language of supportedLanguages){
   assert.equal(link.textContent,t('nav.layout',{},language));assert.equal(new URL(link.href).searchParams.get('lang'),language);
   window.location.href=languageURL('https://example.test/3d-print-rig/layout/',language);service.refresh();assert.equal(link.attrs['aria-current'],'page');
   assert.deepEqual(events.map(e=>e.type),['rig-language-change','pageshow']);
-  for(const key of ['layout.desktopOnlyTitle','layout.desktopOnlyText','layout.openViewer'])assert(t(key,{},language).trim());
+  for(const key of ['layout.touch.hint','layout.touch.place','layout.cover.add','layout.cover.remove','layout.cover.height','layout.openViewer'])assert(t(key,{},language).trim());
   languageCases++;
 }
 const app=read('layout/layout-app.mjs'),start=app.indexOf('async function start()');
 // The desktop shell must not become a programmatic scroll container when a
 // sidebar control or scene canvas receives focus. overflow:hidden alone failed
-// the browser header-position regression; the mobile notice retains page scroll.
+// the browser header-position regression on narrow screens.
 const shellCSS=read('layout/layout.css');
 const desktopShell=shellCSS.match(/body\[data-layout-ready=["']true["']\]\s+\.layout-app\s*\{([^}]+)\}/u);
-assert(desktopShell,'Clip the desktop-ready shell without clipping the mobile notice');
+assert(desktopShell,'Clip the ready shell on all devices');
 assert(/\bposition\s*:\s*fixed\b/u.test(desktopShell[1]));
 assert(/\binset\s*:\s*0\s*(?:;|$)/u.test(desktopShell[1]));
 assert(/\boverflow\s*:\s*clip\b/u.test(desktopShell[1]),'Hidden overflow still permits focus-induced shell scroll');
-const desktopReturn=app.indexOf("document.body.dataset.layoutReady='desktop-only';return;",start);
+const loading=app.indexOf("document.body.dataset.layoutReady='loading';",start);
 function catalogFetchOffset(source){
   const matches=[...source.matchAll(/fetch\(new URL\('\.\/layout-catalog\.json(?:\?v=[a-f0-9]{20})?',/gu)];
   assert.equal(matches.length,1,'Expected exactly one genuine layout catalog fetch');
@@ -60,8 +60,8 @@ assert.equal(catalogFetchOffset("fetch(new URL('./layout-catalog.json?v=01234567
 for(const wrong of ["fetch(new URL('../layout-catalog.json',import.meta.url))","fetch(new URL('./layout-catalog.json?v=stale',import.meta.url))","fetch(new URL('https://example.test/layout-catalog.json',import.meta.url))"])
   assert.throws(()=>catalogFetchOffset(wrong),assert.AssertionError);
 assert.throws(()=>catalogFetchOffset(app+'\n'+"fetch(new URL('./layout-catalog.json',import.meta.url))"),assert.AssertionError);
-assert(start>=0&&desktopReturn>start&&catalogFetch>desktopReturn,'Desktop-only return precedes catalog fetch');
-assert(app.slice(start,desktopReturn).includes("(any-pointer: fine)"));
+assert(start>=0&&loading>start&&catalogFetch>loading,'Loading state precedes catalog fetch');
+assert(!app.slice(start,catalogFetch).includes("desktop-only"));
 assert(read('layout/layout-language.mjs').includes('#layout-language'));
 const watched=new Set(['viewer/layout-nav.mjs','viewer/workspace-ui.mjs','viewer/workspace-router.mjs','viewer/machine-gallery.mjs']);
 const sources=[];

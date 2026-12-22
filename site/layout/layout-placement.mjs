@@ -1,6 +1,6 @@
 // Pure placement transactions for static planning envelopes, never CAD fit proofs.
 import {LIMITS, createCatalog, createDesk, createShelf, createPopStation, createBiquPopStation, resolvePrinterEquipment, applyAction, validateState,
-  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=76f1333953c55c29e996';
+  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=42580aafc20640b30162';
 import {rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 
 const MAGNET_MM = 14;
@@ -74,7 +74,7 @@ export function proposePlacement(state, input, catalog) {
     // versioned module URL with a different private catalog WeakSet identity.
     machines = createCatalog(Array.isArray(catalog) ? catalog : catalog?.entries ?? catalog ?? []);
     if (kind === 'printer'&&Object.hasOwn(machines.byId,machineId)) {
-      equipment=resolvePrinterEquipment(state,{machineId,lidAngle:template?.lidAngle,attachment:{parentId}},machines);
+      equipment=resolvePrinterEquipment(state,{machineId,topCover:template?.topCover,lidAngle:template?.lidAngle,attachment:{parentId}},machines);
       sizeMm=sizeOf(equipment);
     }
   } catch (e) { issues.push(...errorsOf(e)); }
@@ -105,6 +105,7 @@ export function proposePlacement(state, input, catalog) {
       if (kind === 'printer') {
         const local = rotateXZ([pose.xMm - surface.xMm, pose.zMm - surface.zMm], -surface.yawDeg);
         action = {type: 'ADD_PRINTER', printer: {id, machineId, configurationId: template?.configurationId ?? null,
+          ...(template?.topCover?{topCover:true}:{}),
           ...(template?.lidAngle?{lidAngle:template.lidAngle}:{}),
           attachment: {parentId, surfaceId, xMm: fixedMount?mount.xMm:local[0], zMm: fixedMount?mount.zMm:local[1], yawDeg: fixedMount?0:pose.yawDeg - surface.yawDeg}}};
       } else action = {type: 'ADD_FURNITURE', furniture: {...furniture, pose: {xMm: pose.xMm, zMm: pose.zMm, yawDeg: pose.yawDeg}}};

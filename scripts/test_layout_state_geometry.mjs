@@ -224,7 +224,7 @@ await test('actual-app-worldMove-uses-authoritative-rejection-noop-history-and-p
  assert.equal(a.move({id:'p1',x:100,z:0}),true);const valid=a.get();
  assert.equal(a.move({id:'p1',x:5000,z:0}),false);assert.equal(a.get(),valid);assert.equal(a.counts().history,1);
  const counts=a.counts();assert.equal(a.move({id:'p1',x:100,z:0}),true);assert.deepEqual(a.counts(),counts);
- assert.ok(app.includes('userAgentData?.mobile===true'),'Parent mobile notice must remain intact');
+ assert.ok(!app.includes('userAgentData?.mobile===true'),'Phone and desktop use the same planner');
 });
 await test('repair-mode-boundary-helper-retains-import-and-nonboundary-warnings',()=>{
  const legacy=S.createDefaultLayout({printers:[p('outside','fixture200',{parentId:null,surfaceId:'floor',xMm:3000,zMm:0,yawDeg:0})]},fixture);

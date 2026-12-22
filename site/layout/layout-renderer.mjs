@@ -1,6 +1,6 @@
 import {openLid} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
-import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=991bb7f4d478cdf0282e';
-import {createBambuModel} from './layout-bambu.mjs?v=ee641f9a9fd476551009';
+import {getDesktopPrinter,createDesktopPrinter,createToolheadLeads} from './layout-desktop-printers.mjs?v=e2af7643e53147adad78';
+import {createBambuModel} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
 import {createDryerModel} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {createBiquVaultCache,getBiquVault} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {POPSTATION_STANDARD_FEET,createPopStationFootGeometry,addPopStationFootPads} from './layout-popstation-feet.mjs?v=1aa06f6a006f30cac556';
@@ -10,15 +10,16 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=76f1333953c55c29e996';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=42580aafc20640b30162';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
-import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=ccb8d47a212b4279e38a';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=c372ba07758eeeaf00b5';
+import {planGaps} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
+import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=9d5d3d9eba8d248aa444';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
-import {createStationCache,getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {createStationCache,getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {createWhalenRackCache,getWhalenRack} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {createEquipmentMeshCache} from './layout-equipment-mesh.mjs?v=c63f25577f494294ee53';
 import {createLayoutOpeningRenderer,drawOpeningPlan,openingPlanPrimitives} from './layout-opening-renderer.mjs?v=8d0b4b0cea236f382463';
@@ -299,7 +300,7 @@ function printerPreviewParts(row) {
   return {style,parts,sourceRoles,simplePreview:true};
 }
 
-export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
+export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
   let openingInteraction=null,openingSelection=null;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -327,6 +328,133 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   const rotationValue=document.createElement('output');rotationValue.setAttribute('aria-hidden','true');rotateHandle.append(rotationValue);
   const rotateRight=rotateButton('right','M21 10V4m0 0h-6m6 0-4 4a8 8 0 1 0 1 9');
   const focusButton=rotateButton('focus-selected','M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M9 12h6m-3-3v6','data-layout-action');
+  // On phones move in world X/Z in the same orientation as the plan.
+  // Use the editor's normal world move so supports, groups and undo stay intact.
+  const readout=container.ownerDocument?.querySelector?.('.layout-position-readout');
+  const cameraButton=container.ownerDocument?.querySelector?.('#layout-camera-only');
+  const dockedTools=container.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse), (max-width: 680px), (max-height: 500px)');
+  const duplicate=rotateButton('duplicate','M8 8h13v13H8ZM4 16H3V3h13v1','data-layout-action');
+  listen(duplicate,'click',()=>{
+    if(!disposed&&!drag&&!exporting&&!placing&&!pickedRoots.length&&selectedId)onDuplicate(selectedId);
+  });
+  const precision=rotateButton('precision','M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4','data-layout-action');
+  const leave=rotateButton('deselect','M6 6l12 12M6 18 18 6','data-layout-action');
+  const precisionLabel=document.createElement('span');precision.append(precisionLabel);
+  const step=document.createElement('button');step.type='button';step.className='layout-precision-step';
+  const distances=[1,10,100];let spacing=10,fineId=null,returnView=null,cameraOnly=false;
+  const stepPicker=document.createElement('div');stepPicker.className='layout-step-picker';
+  const stepButtons=distances.map(mm=>{
+    const b=document.createElement('button');b.type='button';b.textContent=String(mm);
+    b.setAttribute('data-layout-step',mm);
+    listen(b,'click',()=>{if(!drag&&fineId){spacing=mm;showStep();}});
+    stepPicker.append(b);
+    return b;
+  });
+  const unit=document.createElement('span');unit.textContent='mm';stepPicker.append(unit);objectTools.append(stepPicker);
+  function showStep(){
+    for(const [i,b] of stepButtons.entries()){
+      b.setAttribute('aria-label',t('layout.touch.distance')+' '+distances[i]+' mm');
+      b.setAttribute('aria-pressed',String(distances[i]===spacing));
+    }
+    if(step.textContent!==spacing+' mm')step.textContent=spacing+' mm';
+    step.setAttribute('aria-label',t('layout.touch.distance')+' '+step.textContent);
+  }
+  showStep();objectTools.append(step);
+  listen(step,'click',()=>{if(drag)return;spacing=distances[(distances.indexOf(spacing)+1)%distances.length];showStep();});
+  // A press previews a single drag transaction. Only its release writes history.
+  const padHint=document.createElement('span');
+  padHint.className='layout-pad-hint';objectTools.append(padHint);
+  function startPad(event,button,x,z){
+    if(disposed||exporting||placing||drag||!isPlan()||!fineId||selectedId!==fineId||pickedRoots.length||
+      button.disabled||event.isPrimary===false||event.button!==0)return;
+    const e=entityInfo(fineId);if(!e)return;
+    const originMm={x:e.xMm,z:e.zMm};
+    const d={...snapshotPose(e.id),kind:'object',pad:true,pointerId:event.pointerId,captureTarget:button,
+      originMm,accepted:{...originMm},followers:followers(e.id),moved:false,ticks:0,
+      cameraStart:camera.position.clone(),targetStart:controls.target.clone()};
+    drag=d;
+    button.setPointerCapture(event.pointerId);button.dataset.held='true';
+    enableControls();
+    const tick=()=>{
+      if(drag!==d)return;
+      if(disposed||exporting||placing||fineId!==d.id||!isPlan()||button.disabled){cancel();return;}
+      d.ticks++;
+      const next={id:d.id,x:d.accepted.x+x*spacing,z:d.accepted.z+z*spacing};
+      let result;
+      try{result=constrainMove(next,{previous:{...d.accepted},origin:{...originMm},precision:true});}
+      catch(error){cancel();onError(error);return;}
+      if(drag!==d)return;
+      if(!result||result.boundaryLimited||!Number.isFinite(result.x)||!Number.isFinite(result.z)||
+        (result.x===d.accepted.x&&result.z===d.accepted.z)){
+        objectTools.dataset.boundaryLimited='true';draw();
+        return;
+      }
+      d.moved=true;
+      d.accepted={x:result.x,z:result.z};
+      previewObjectMove(objects.get(d.id),d.accepted);
+      followFootprint();
+      d.timer=setTimeout(tick,d.ticks<4?150:90);
+    };
+    d.timer=setTimeout(tick,310);
+  }
+  function stopPad(d,rollback){
+    clearTimeout(d.timer);delete d.captureTarget.dataset.held;
+    delete objectTools.dataset.boundaryLimited;
+    if(rollback){
+      planCamera.position.copy(d.cameraStart);
+      planControls.target.copy(d.targetStart);
+      planControls.update();
+    }
+    if(d.captureTarget.hasPointerCapture(d.pointerId))d.captureTarget.releasePointerCapture(d.pointerId);
+  }
+  const nudgeButtons=[];
+  for(const [key,x,z,path] of [
+    ['left',-1,0,'M20 12H4m7-7-7 7 7 7'],['up',0,-1,'M12 20V4m-7 7 7-7 7 7'],
+    ['down',0,1,'M12 4v16m-7-7 7 7 7-7'],['right',1,0,'M4 12h16m-7-7 7 7-7 7']
+  ]){
+    const b=rotateButton(key,path,'data-layout-nudge');
+    nudgeButtons.push([b,'layout.touch.'+key]);
+    let held=false;
+    listen(b,'pointerdown',event=>{held=false;startPad(event,b,x,z);});
+    listen(b,'pointerup',event=>{
+      if(drag?.captureTarget!==b||drag.pointerId!==event.pointerId)return;
+      held=drag.ticks>0;
+      up(event);
+    });
+    listen(b,'pointermove',event=>{
+      if(drag?.captureTarget!==b||drag.pointerId!==event.pointerId)return;
+      const r=b.getBoundingClientRect();
+      if(event.clientX<r.left-30||event.clientX>r.right+30||event.clientY<r.top-30||event.clientY>r.bottom+30)cancel(event);
+    });
+    listen(b,'lostpointercapture',cancel);listen(b,'pointercancel',cancel);
+    listen(b,'contextmenu',event=>event.preventDefault());
+    listen(b,'click',event=>{
+      if(held&&event.detail){held=false;return;}
+      if(disposed||exporting||placing||drag||!isPlan()||!fineId||selectedId!==fineId||pickedRoots.length||b.disabled)return;
+      const e=entityInfo(fineId);
+      if(!e)return;
+      onMove({id:e.id,x:e.xMm+x*spacing,z:e.zMm+z*spacing});
+    });
+  }
+  function setCameraOnly(value){
+    cameraOnly=value;cameraButton?.setAttribute('aria-pressed',String(value));
+  }
+  if(cameraButton)listen(cameraButton,'click',()=>{
+    if(disposed||drag||exporting||placing||openingInteraction?.active)return;
+    setCameraOnly(!cameraOnly);
+  });
+  listen(precision,'click',()=>{
+    if(disposed||drag||exporting||placing||pickedRoots.length||!selectedId||precision.disabled)return;
+    if(fineId){
+      fineId=null;
+      if(returnView)view(returnView,true);
+    }else{
+      fineId=selectedId;returnView=isPlan()?null:viewMode;
+      if(returnView){view('top');focusSelected();}
+    }
+    updateObjectTools();
+  });
+  listen(leave,'click',()=>{if(!disposed&&!drag&&!exporting&&!placing)onSelect(null);});
   const scene=new THREE.Scene();scene.background=new THREE.Color('#e6eaf2');
   const planCamera=new THREE.OrthographicCamera(-2,2,2,-2,.01,1000);planCamera.up.set(0,0,-1);
   const planControls=new OrbitControls(planCamera,canvas);planControls.enabled=false;planControls.enableRotate=false;planControls.enableDamping=false;planControls.screenSpacePanning=true;planControls.minZoom=.05;planControls.maxZoom=10000;
@@ -421,21 +549,72 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   function updatePlanLabels(){for(const g of planObjects.values()){const layout=planLabelLayout(g);for(const o of g.children)if(o.userData.planLabel){o.scale.set(layout.width,layout.height,1);o.visible=layout.visible;}}}
   function syncContacts(){for(const [id,g]of contacts){const o=objects.get(id);if(o){g.position.copy(o.position);g.rotation.y=o.rotation.y;}}}
+  let gapIssues=[], gapCache=null;
+  function measurementGaps(){
+    if (!measurementsVisible || !selectedId || pickedRoots.length || placing || drag?.kind==='rotate') return null;
+    const delta=drag?.kind==='object' && drag.accepted && drag.id===selectedId
+      ? [drag.accepted.x-drag.originMm.x,drag.accepted.z-drag.originMm.z] : [0,0];
+    if(!gapCache || gapCache.id!==selectedId || delta.some((n,i)=>n!==gapCache.delta[i])){
+      gapCache={id:selectedId,delta,gaps:planGaps(current,derived,selectedId,gapIssues,delta)};
+    }
+    return gapCache.gaps;
+  }
   function measurementOptions(forCamera,width,height){
     const selectedPolygonMm=(pickedRoots.length?[]:selectionPolygon()).map(([x,z])=>[x/MM,z/MM]);
-    return {polygonMm:current.room.polygonMm,selectedPolygonMm,width,height,project:(x,z)=>{const p=new THREE.Vector3(x*MM,0,z*MM).project(forCamera);return [(p.x+1)*width/2,(1-p.y)*height/2];},formatLength:n=>`${Math.round(n*10)/10} ${t('common.mm')}`};
+    return {polygonMm:current.room.polygonMm,selectedPolygonMm,gaps:measurementGaps(),width,height,project:(x,z)=>{const p=new THREE.Vector3(x*MM,0,z*MM).project(forCamera);return [(p.x+1)*width/2,(1-p.y)*height/2];},formatLength:n=>`${Math.round(n*10)/10} ${t('common.mm')}`};
+  }
+  const gapLabels=[];
+  function gapAt(event){
+    if(!onGapEdit || !isPlan() || !measurementsVisible || !gapLabels.length || event.shiftKey || event.altKey) return;
+    const r=canvas.getBoundingClientRect(), x=event.clientX-r.left, y=event.clientY-r.top;
+    return gapLabels.find(b=>b.id===selectedId && x>=b.left && x<=b.left+b.w && y>=b.top && y<=b.top+b.h);
   }
   function updateMeasurements(){
+    gapLabels.length=0;
     measurementsCanvas.hidden=!isPlan()||(!measurementsVisible&&!current?.room.openings?.length)||exporting||!current;if(measurementsCanvas.hidden)return;
     const ratio=Math.min(devicePixelRatio||1,2),width=Math.max(1,Math.round(lastWidth*ratio)),height=Math.max(1,Math.round(lastHeight*ratio));
     if(measurementsCanvas.width!==width)measurementsCanvas.width=width;if(measurementsCanvas.height!==height)measurementsCanvas.height=height;
     const ctx=measurementsCanvas.getContext('2d');ctx.setTransform?.(ratio,0,0,ratio,0,0);ctx.clearRect?.(0,0,lastWidth,lastHeight);camera.updateMatrixWorld(true);
-    const options=measurementOptions(camera,lastWidth,lastHeight);if(current.room.openings?.length)drawOpeningPlan(ctx,{room:current.room,project:options.project,dark:darkTheme});if(measurementsVisible)drawPlanMeasurements(ctx,options);
+    const options=measurementOptions(camera,lastWidth,lastHeight);if(current.room.openings?.length)drawOpeningPlan(ctx,{room:current.room,project:options.project,dark:darkTheme});
+    if(options.gaps && !drag && onGapEdit){
+      const e=entityInfo(selectedId);
+      const fixed=e?.type==='printer' && derived.surfaces.some(s=>s.parentId===e.parentId && s.surfaceId===e.surfaceId && s.fixedMount);
+      if(!fixed) options.onGapLabel=rect=>gapLabels.push({id:selectedId,...rect});
+    }
+    if(options.gaps && !objectTools.hidden){
+      const rect=objectTools.getBoundingClientRect(),origin=canvas.getBoundingClientRect();
+      options.tools={x:rect.left-origin.left+rect.width/2,y:rect.top-origin.top+rect.height/2,w:rect.width,h:rect.height};
+    }
+    if(measurementsVisible)drawPlanMeasurements(ctx,options);
   }
   function draw(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
   const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);draw();};
   perspectiveControls.addEventListener('change',cameraChange);planControls.addEventListener('change',cameraChange);
-  function resize(){if(disposed||exporting)return;const r=container.getBoundingClientRect();if(!r.width||!r.height)return;if((r.width!==lastWidth||r.height!==lastHeight)&&openingInteraction?.dragging)openingInteraction.cancel();lastWidth=r.width;lastHeight=r.height;renderer.setSize(r.width,r.height,false);perspectiveCamera.aspect=r.width/r.height;perspectiveCamera.updateProjectionMatrix();planCamera.left=-planHalfHeight*r.width/r.height;planCamera.right=-planCamera.left;planCamera.top=planHalfHeight;planCamera.bottom=-planHalfHeight;planCamera.updateProjectionMatrix();draw();}
+  function resize(){
+    if(disposed||exporting)return;
+    const r=container.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const aspect=r.width/r.height;
+    if(r.width!==lastWidth||r.height!==lastHeight){
+      if(openingInteraction?.dragging)openingInteraction.cancel();
+      // Opening a tall canvas must not crop the sides of a fitted room.
+      if(lastHeight&&lastWidth&&(r.width<=680||lastWidth<=680)){
+        const old=lastWidth/lastHeight;
+        if(planReady)planHalfHeight*=Math.min(4/3,old)/Math.min(4/3,aspect);
+        if(perspectiveReady&&!isPlan()){
+          const delta=perspectiveCamera.position.clone().sub(perspectiveControls.target);
+          delta.multiplyScalar(Math.min(1,old)/Math.min(1,aspect));
+          delta.clampLength(perspectiveControls.minDistance,perspectiveControls.maxDistance);
+          perspectiveCamera.position.copy(perspectiveControls.target).add(delta);
+          perspectiveCamera.updateMatrixWorld(true);
+        }
+      }
+    }
+    lastWidth=r.width;lastHeight=r.height;renderer.setSize(r.width,r.height,false);
+    perspectiveCamera.aspect=aspect;perspectiveCamera.updateProjectionMatrix();
+    planCamera.left=-planHalfHeight*aspect;planCamera.right=-planCamera.left;
+    planCamera.top=planHalfHeight;planCamera.bottom=-planHalfHeight;planCamera.updateProjectionMatrix();draw();
+  }
   const observer=new ResizeObserver(resize);observer.observe(container);
   function resetGroup(g){for(const o of [...g.children])g.remove(o);}
   function record(e,g){g.userData.entityId=e.id;g.position.set(e.positionM.x,e.positionM.y,e.positionM.z);g.rotation.y=e.yawRad;objects.set(e.id,g);}
@@ -581,15 +760,30 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     updateObjectTools();
   }
   function updateObjectTools(){
+    if(fineId!==selectedId||!isPlan()||placing||pickedRoots.length||dockedTools?.matches===false){fineId=null;returnView=null;}
+    objectTools.dataset.fine=String(!!fineId);
     const g=objects.get(selectedId);objectTools.hidden=exporting||disposed||!!placing||pickedRoots.length>0||!g;if(objectTools.hidden)return;
     camera.updateMatrixWorld(true);g.updateMatrixWorld(true);
     const box=selectionBounds();if(box.isEmpty()){objectTools.hidden=true;return;}
     const center=groupEntities.has(selectedId)?box.getCenter(new THREE.Vector3()):g.position;
     const anchor=new THREE.Vector3(center.x,isPlan()?0:box.max.y+.08,center.z).project(camera);
-    if(!Number.isFinite(anchor.x+anchor.y+anchor.z)||anchor.z< -1||anchor.z>1||Math.abs(anchor.x)>1.4||Math.abs(anchor.y)>1.4){objectTools.hidden=true;return;}
+    // The mobile dock remains usable when the projected anchor leaves the viewport.
+    if(!dockedTools?.matches&&!fineId&&(!Number.isFinite(anchor.x+anchor.y+anchor.z)||anchor.z< -1||anchor.z>1||Math.abs(anchor.x)>1.4||Math.abs(anchor.y)>1.4)){objectTools.hidden=true;return;}
     const width=lastWidth||container.getBoundingClientRect().width,height=lastHeight||container.getBoundingClientRect().height;
     const half=Math.min(width/2,120);objectTools.style.left=`${Math.max(half,Math.min(width-half,(anchor.x+1)*width/2))}px`;
     let bottom=(1-anchor.y)*height/2-12;
+    // A tall assembly can project behind the controls clamped to the top.
+    // Prefer a free side of the viewport if the entire tool strip fits there.
+    if(!isPlan()&&bottom<115&&width>=560){
+      let left=width,right=0;
+      for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+        const px=(new THREE.Vector3(x,y,z).project(camera).x+1)*width/2;
+        left=Math.min(left,px);right=Math.max(right,px);
+      }
+      const gutter=half*2+20;
+      if(left>=gutter||width-right>=gutter)
+        objectTools.style.left=(left>=width-right?left-half-10:right+half+10)+'px';
+    }
     const polygon=selectionPolygon();
     if(isPlan()&&polygon.length){
       const pixels=polygon.map(([x,z])=>{const p=new THREE.Vector3(x,0,z).project(camera);return (1-p.y)*height/2;});
@@ -600,10 +794,25 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const entity=entityInfo(selectedId),row=entity?.machineId?catalogMachine(entity.machineId):null,dimensions=row?.dimensionsMm;
     const mountLocked=entity?.type==='printer'&&derived.surfaces.some(surface=>
       surface.parentId===entity.parentId&&surface.surfaceId===entity.surfaceId&&surface.fixedMount);
-    for(const button of [rotateLeft,rotateRight,rotateHandle])button.disabled=!!mountLocked;
+    for(const button of [rotateLeft,rotateRight,rotateHandle,precision,...nudgeButtons.map(([b])=>b)])button.disabled=!!mountLocked;
+    if(fineId)precision.disabled=false; // Done stays available if a move attached the object to a fixed mount.
+    if(fineId&&entity&&readout){
+      const position=drag?.pad?drag.accepted:{x:entity.xMm,z:entity.zMm};
+      const text='X '+Number(position.x.toFixed(1))+'　Z '+Number(position.z.toFixed(1))+' mm';
+      if(readout.textContent!==text)readout.textContent=text;
+    }
+    const hint=drag?.pad&&drag.moved
+      ?Math.round(Math.hypot(drag.accepted.x-drag.originMm.x,drag.accepted.z-drag.originMm.z))+' mm'
+      :t('layout.touch.hold');
+    if(padHint.textContent!==hint)padHint.textContent=hint;
+    const caption=t(fineId?'layout.touch.done':'layout.touch.precision');
+    if(precisionLabel.textContent!==caption)precisionLabel.textContent=caption;
+    precision.setAttribute('aria-pressed',String(!!fineId));
+    showStep();
     if(entity){selectedName.textContent=selectedLabel(entity);selectedName.title=selectedName.textContent;selectedSize.textContent=[entity.widthMm??row?.widthMm??dimensions?.width,entity.depthMm??row?.depthMm??dimensions?.depth,entity.heightMm??row?.heightMm??dimensions?.height].map(n=>Math.round(n)).join(' × ')+` ${t('common.mm')}`;selectedSize.title=t('layout.dimensions');}
     objectTools.setAttribute('aria-label',t('layout.rotationControls'));objectTools.title=t('layout.rotationHint');
-    for(const [button,key]of [[rotateLeft,'layout.rotateLeft'],[rotateRight,'layout.rotateRight'],[rotateHandle,'layout.rotateHandle'],[focusButton,'layout.focusSelected']]){button.setAttribute('aria-label',t(key));button.title=t(key);}
+    for(const [button,key]of [[rotateLeft,'layout.rotateLeft'],[rotateRight,'layout.rotateRight'],[rotateHandle,'layout.rotateHandle'],[focusButton,'layout.focusSelected'],
+      [duplicate,'layout.duplicate'],[leave,'layout.touch.clear'],[precision,fineId?'layout.touch.done':'layout.touch.precisionHelp'],...nudgeButtons]){button.setAttribute('aria-label',t(key));button.title=t(key);}
     const yaw=drag?.kind==='rotate'?drag.accepted.yawDeg:g.rotation.y*180/Math.PI;
     const angle=((yaw%360)+360)%360;rotationValue.textContent=`${Math.abs(angle-360)<.05||Math.abs(angle)<.05?0:Math.round(angle*10)/10}°`;
   }
@@ -623,17 +832,17 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     return printerPreviews.get(row.id);
   }
   const equipmentPreviews=new Map();
-  function attachLeads(parent,id,variant,ghost=false){
+  function attachLeads(parent,id,variant,ghost=false,cover=false){
     if(id!=='creality-k3'&&id!=='creality-k3-4'&&id!=='snapmaker_u1_layout_reference')return;
-    const key=id+':leads:'+(variant==='docked'?'docked':'standalone');
-    if(!equipmentPreviews.has(key))equipmentPreviews.set(key,createToolheadLeads(THREE,id,variant));
+    const key=id+':leads:'+(cover?'cover:':'')+(variant==='docked'?'docked':'standalone');
+    if(!equipmentPreviews.has(key))equipmentPreviews.set(key,createToolheadLeads(THREE,id,variant,cover));
     const copy=equipmentPreviews.get(key).clone();
-    if(ghost){copy.material=ghostMaterial;copy.castShadow=copy.receiveShadow=false;}
-    parent.add(copy);
+    if(ghost)copy.traverse(o=>{if(o.isMesh){o.material=ghostMaterial;o.castShadow=o.receiveShadow=false;}});
+    parent.add(copy);copy.updateWorldMatrix(true,true);
     return copy;
   }
-  function addPrinterPreview(parent,row,ghost=false,angle=0){
-    attachLeads(parent,row.id,row.equipmentVariant,ghost);
+  function addPrinterPreview(parent,row,ghost=false,angle=0,cover=false){
+    attachLeads(parent,row.id,row.equipmentVariant,ghost,cover);
     if(row.category==='filament-dryer'||row.family==='bambu'||getDesktopPrinter(row.id)){
       const key=angle?row.id+'@'+angle:row.id;
       if(!equipmentPreviews.has(key)){
@@ -668,7 +877,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       throw Error('Stale printer detail');
     cancel();
     openLid(asset.root,e.lidAngle);
-    g.clear();g.add(asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;
+    g.clear();g.add(asset.root);attachLeads(g,e.machineId,e.equipmentVariant,false,e.topCover);g.userData.simplePreview=false;
     detail={id,machineId:e.machineId,angle:e.lidAngle,asset};
     updateSelection();draw();
   }
@@ -679,7 +888,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const g=objects.get(id);
     if(g&&refresh){
       const item=derived.printers.find(p=>p.id===id);
-      g.clear();addPrinterPreview(g,resolveLayoutEquipment(catalogMachine(machineId),item?.equipmentVariant),false,item?.lidAngle);g.userData.simplePreview=true;
+      g.clear();addPrinterPreview(g,resolveLayoutEquipment(catalogMachine(machineId),item?.equipmentVariant),false,item?.lidAngle,item?.topCover);g.userData.simplePreview=true;
       updateSelection();draw();
     }
     asset.dispose();
@@ -689,8 +898,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const row=resolveLayoutEquipment(catalogMachine(e.machineId),e.equipmentVariant);if(!row)throw Error('Unknown layout printer');
     // Proxies use the catalog contact plane, independent of full-CAD offsets.
     g.position.y=Number.isFinite(e.supportYM)?e.supportYM:e.positionM.y-(row.baseOffsetMm||0)*MM;
-    if(detail?.id===e.id){g.add(detail.asset.root);attachLeads(g,e.machineId,e.equipmentVariant);g.userData.simplePreview=false;return g;}
-    const preview=addPrinterPreview(g,row,false,e.lidAngle);g.userData.simplePreview=true;g.userData.previewStyle=preview.style;g.userData.previewPartCount=preview.parts.filter(p=>!p.wireframe).length;
+    if(detail?.id===e.id){g.add(detail.asset.root);attachLeads(g,e.machineId,e.equipmentVariant,false,e.topCover);g.userData.simplePreview=false;return g;}
+    const preview=addPrinterPreview(g,row,false,e.lidAngle,e.topCover);g.userData.simplePreview=true;g.userData.previewStyle=preview.style;g.userData.previewPartCount=preview.parts.filter(p=>!p.wireframe).length;
     return g;
   }
   // Soft envelope occlusion only: no native-footprint or CAD shadow claim. It
@@ -803,12 +1012,33 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       trim.scale.set(1,trimHeight/height,.012/.05);trim.position.set(0,-.5+trimHeight/(2*height),sign*(.5-.006/.05+.0002/.05));trim.receiveShadow=true;trim.userData.baseboard=true;wall.add(trim);
     }
   }
+  // Keep the adjusted footprint visible on moves, undo and redo without changing zoom.
+  function followAdjustment(previous){
+    const next=entityInfo(selectedId);
+    if(!next||!isPlan()||!fineId||previous.xMm===next.xMm&&previous.zMm===next.zMm)return;
+    followFootprint();
+  }
+  function followFootprint(){
+    const points=selectionPolygon();
+    if(!points.length)return;
+    function offset(axis,target,half){
+      let lo=Infinity,hi=-Infinity;
+      for(const p of points){lo=Math.min(lo,p[axis]);hi=Math.max(hi,p[axis]);}
+      const limit=Math.max(0,half*.9/camera.zoom-(hi-lo)/2);
+      const delta=(lo+hi)/2-target;
+      return delta-THREE.MathUtils.clamp(delta,-limit,limit);
+    }
+    const shift=new THREE.Vector3(offset(0,controls.target.x,camera.right),0,offset(1,controls.target.z,camera.top));
+    if(shift.lengthSq()>0){camera.position.add(shift);controls.target.add(shift);controls.update();}
+  }
   function setState(state,id,issues=[]){
     if(exporting)throw Error('Layout is rendering');
     // Selection callbacks can synchronously echo the same state during a gesture.
     // Keep the transient physical transforms and the original rollback snapshot.
     if(drag&&groupEntities.has(drag.id)&&state===current&&id===selectedId){updateSelection();draw();return;}
     if(drag&&(state!==current||id!==selectedId))cancel();
+    gapIssues=issues;gapCache=null;
+    const previous=fineId&&fineId===id&&state!==current&&entityInfo(id);
     current=state;selectedId=id;openingInteraction?.refresh();derived=deriveScene(state,catalog);
     if(detail&&!derived.printers.some(e=>detail.id===e.id&&detail.machineId===e.machineId&&detail.angle===e.lidAngle))clearDetail(false);
     clearContacts();resetGroup(furnitureGroup);resetGroup(printersGroup);objects.clear();groupEntities.clear();makeRoom(state.room);
@@ -825,13 +1055,14 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const labels={byName:new Map(),supports:new Set(derived.printers.map(p=>p.parentId))};
     for(const e of [...derived.furniture,...derived.printers])makePlan(e,warned.has(e.id),labels);
     setPickedRoots(pickedRoots);presentView();
+    if(previous)followAdjustment(previous);
     scene.updateMatrixWorld(true);draw();
   }
-  function view(mode='perspective'){
+  function view(mode='perspective',resume=false){
     if(exporting||disposed||!current)return;
     cancel();const fit=mode==='fit';viewMode=fit?viewMode:mode==='top'?'top':mode==='front'?'front':'perspective';
     camera=isPlan()?planCamera:perspectiveCamera;controls=isPlan()?planControls:perspectiveControls;
-    const refit=fit||(isPlan()?!planReady:!perspectiveReady||mode==='front');
+    const refit=fit||(isPlan()?!planReady:!perspectiveReady||(mode==='front'&&!resume));
     if(isPlan()&&refit){
       const points=[...current.room.polygonMm.map(([x,z])=>[x*MM,z*MM]),...[...planObjects.values()].flatMap(g=>g.userData.planPoints.map(([x,z])=>[x+g.position.x,z+g.position.z]))];
       const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),aspect=lastWidth/Math.max(1,lastHeight);
@@ -839,7 +1070,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }else if(!isPlan()&&refit){
     const bounds=new THREE.Box3().setFromObject(content),center=bounds.getCenter(new THREE.Vector3());
     if(bounds.isEmpty())center.set(0,0,0);
-    const size=bounds.getSize(new THREE.Vector3()),span=Math.max(size.x,size.z,size.y,1),distance=span*1.45;
+    const size=bounds.getSize(new THREE.Vector3()),span=Math.max(size.x,size.z,size.y,1),distance=span*1.45/Math.min(1,camera.aspect);
     controls.target.copy(center);controls.target.y=Math.min(center.y,.8);
     if(viewMode==='front')camera.position.copy(controls.target).add(new THREE.Vector3(0,distance*.25,distance*1.1));
     else camera.position.copy(controls.target).add(new THREE.Vector3(distance*.72,distance*.72,distance));
@@ -848,11 +1079,13 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(refit)controls.update();camera.updateMatrixWorld(true);presentView();draw();onViewChange(getView());return getView();
   }
   // Camera-only framing: never changes the selected object's pose or history.
-  function focusSelected(){
+  function focusSelected(includeSupport=false){
     if(disposed||exporting||drag||!current||!(isPlan()?planReady:perspectiveReady))return false;
     const g=objects.get(selectedId);if(!g&&!pickedRoots.length)return false;
     scene.updateMatrixWorld(true);
-    const ids=pickedRoots.length?[...new Set(pickedRoots.flatMap(id=>selectionIds(id)))]:selectionIds(),bounds=new THREE.Box3();
+    const parent=includeSupport===true&&derived.printers.find(p=>p.id===selectedId)?.parentId;
+    const ids=pickedRoots.length?[...new Set(pickedRoots.flatMap(id=>selectionIds(id)))]:selectionIds(parent||selectedId);
+    const bounds=new THREE.Box3();
     for(const id of ids){
       const flat=planObjects.get(id),solid=objects.get(id);
       if(isPlan()&&flat){flat.updateMatrixWorld(true);for(const [x,z]of flat.userData.planPoints)bounds.expandByPoint(new THREE.Vector3(x,0,z).applyMatrix4(flat.matrixWorld));}
@@ -861,7 +1094,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(bounds.isEmpty()||![...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite))return false;
     const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
     if(isPlan()){
-      const aspect=lastWidth/Math.max(1,lastHeight);planHalfHeight=Math.max(size.z,size.x/aspect,.1)*.6;
+      const aspect=lastWidth/Math.max(1,lastHeight);
+      const margin=fineId ? .3 : 0; // Room for a 100 mm step on either side.
+      planHalfHeight=Math.max(size.z+margin,(size.x+margin)/aspect,.1)*.6;
       planCamera.zoom=1;controls.target.set(center.x,0,center.z);planCamera.position.set(center.x,10,center.z);resize();
     }else{
       const direction=camera.position.clone().sub(controls.target);if(direction.lengthSq()===0)direction.set(1,.8,1);
@@ -908,6 +1143,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       if(placementEquipmentVariant!==variant){
         for(const child of [...placementBody.children])if(child!==ghostOutline)placementBody.remove(child);
         for(const part of getLayoutEquipment(placing.machineId,variant).proxy.parts)previewPart(placementBody,part,ghostMaterial);
+        attachLeads(placementBody,placing.machineId,variant,true,placing.copy?.topCover);
         placementEquipmentVariant=variant;
       }
     }
@@ -932,6 +1168,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   }
   function setPlacement(value){
     if(exporting||disposed)return false;
+    if(value)setCameraOnly(false);
     cancel();if(placementFrame){cancelAnimationFrame(placementFrame);placementFrame=0;}placing=value;placementProposal=null;placementBounds=null;placementEquipmentVariant=null;
     for(const child of [...placementBody.children])if(child!==ghostOutline)placementBody.remove(child);
     if(value){
@@ -951,7 +1188,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
             const node=new THREE.Group();node.position.set(e.positionM.x,e.supportYM??e.positionM.y,e.positionM.z);node.rotation.y=e.yawRad;placementBody.add(node);
             if(e.type==='printer'){
               const row=resolveLayoutEquipment(catalogMachine(e.machineId),e.equipmentVariant);if(!row)throw Error('Unknown group placement printer');
-              addPrinterPreview(node,row,true,e.lidAngle);
+              addPrinterPreview(node,row,true,e.lidAngle,e.topCover);
             }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)){
               addPopStationPreview(node,ghostMaterial);
             }else if(getWhalenRack(e.modelId)){
@@ -964,7 +1201,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
           }
         }catch(error){for(const child of [...placementBody.children])if(child!==ghostOutline)placementBody.remove(child);placing=null;placementBounds=null;value=null;onError(error);}
       }else if(value.kind==='printer'){
-        const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true,value.copy?.lidAngle);
+        const row=catalogMachine(value.machineId);if(row)addPrinterPreview(placementBody,row,true,value.copy?.lidAngle,value.copy?.topCover);
       }else if(['popstation_mini','popstation_mini_biqu_v1'].includes(value.kind)){
         addPopStationPreview(placementBody,ghostMaterial);
       }else if(value.kind==='desk'&&value.copy?.modelId){
@@ -976,7 +1213,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
           const row=catalogMachine(p.machineId),a=p.attachment,node=new THREE.Group();
           node.position.set(a.xMm*MM,rack.levels.find(l=>l.id===a.surfaceId).topMm*MM,a.zMm*MM);
           node.rotation.y=a.yawDeg*Math.PI/180;
-          placementBody.add(node);addPrinterPreview(node,row,true,p.lidAngle);
+          placementBody.add(node);addPrinterPreview(node,row,true,p.lidAngle,p.topCover);
         }
       }else{
         const w=dims.width*MM,h=dims.height*MM,d=dims.depth*MM;
@@ -1078,7 +1315,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   openingInteraction=createOpeningInteraction({room:()=>current.room,locate:locateOpeningWall,pick:pickOpening,pickResize:event=>isPlan()?openingHandles.hit(event):null,
     preview(value,selected){openingFeedbackValue=value;openingSelection=selected;draw();},
     select:onOpeningSelect,commit:onOpeningCommit,changed(){if(!openingInteraction.dragging&&openingPointer!==null){const pointer=openingPointer;openingPointer=null;if(canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);}enableControls();canvas.style.cursor=openingInteraction.active?'crosshair':'grab';onOpeningToolChange(openingInteraction.tool,openingInteraction.settings);}});
-  function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
+  function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setCameraOnly(false);setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
   function setOpeningSelection(id){openingSelection=id;openingInteraction.selection(id);}
   function openingEvent(event,method){
     if(disposed||exporting||placing||drag)return false;
@@ -1089,12 +1326,92 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(method==='up'&&canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
     return true;
   }
+  // A second finger takes ownership of the whole gesture, including a
+  // tentative move that began on a printer. Never place on the last lift.
+  const fingers=new Map(),touchTypes=['pointerdown','pointermove','pointerup','pointercancel'];
+  let navigating=false;
+  function panZoom(from,to,ratio){
+    const r=canvas.getBoundingClientRect(),offset=camera.position.clone().sub(controls.target);
+    const units=()=>isPlan()?(camera.top-camera.bottom)/camera.zoom/r.height:
+      2*offset.length()*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/r.height;
+    const before=units(),clamp=THREE.MathUtils.clamp;
+    if(isPlan()){
+      camera.zoom=clamp(camera.zoom*ratio,controls.minZoom,controls.maxZoom);
+      camera.updateProjectionMatrix();
+    }else{
+      offset.setLength(clamp(offset.length()/ratio,controls.minDistance,controls.maxDistance));
+    }
+    // Keep the point on the target plane under the moving pinch midpoint.
+    const after=units(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const shift=new THREE.Vector3((from.clientX-cx)*before-(to.clientX-cx)*after,
+      (cy-from.clientY)*before-(cy-to.clientY)*after,0).applyQuaternion(camera.quaternion);
+    controls.target.add(shift);camera.position.copy(controls.target).add(offset);
+    controls.update();camera.updateMatrixWorld(true);cameraChange();
+  }
+  function pair(){
+    const [a,b]=fingers.values();
+    return {clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2,
+      span:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+  }
+  function touch(event){
+    if(event.pointerType!=='touch')return;
+    event.stopImmediatePropagation();event.preventDefault();
+    if(drag?.pad)return;
+    const id=event.pointerId,prev=fingers.get(id);
+    if(event.type==='pointerdown'){
+      if(disposed||exporting)return;
+      fingers.set(id,event);
+      if(fingers.size===1){
+        if(cameraOnly&&!placing&&!openingInteraction?.active&&!drag){
+          drag={kind:'background',navigation:true,pointerId:id,startX:event.clientX,startY:event.clientY,moved:false};
+          canvas.setPointerCapture(id);
+        }else down(event);
+      }
+      else if(!navigating){
+        navigating=true;cancel();
+        for(const finger of fingers.keys())canvas.setPointerCapture(finger);
+      }
+      return;
+    }
+    if(!prev)return;
+    if(event.type!=='pointermove'){
+      fingers.delete(id);
+      if(!navigating){if(event.type==='pointerup')up(event);else cancel(event);}
+      if(!fingers.size)navigating=false;
+      return;
+    }
+    const before=navigating&&fingers.size===2?pair():null;
+    fingers.set(id,event);
+    if(exporting||disposed)return;
+    if(navigating){
+      if(before){const next=pair();panZoom(before,next,next.span/before.span);}
+      return;
+    }
+    move(event);
+    if(drag?.kind!=='background'||!drag.moved)return;
+    if(isPlan()){panZoom(prev,event,1);return;}
+    const orbit=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    const scale=Math.PI*2/Math.max(1,lastHeight);
+    orbit.theta-=(event.clientX-prev.clientX)*scale;
+    orbit.phi=THREE.MathUtils.clamp(orbit.phi-(event.clientY-prev.clientY)*scale,.01,controls.maxPolarAngle);
+    camera.position.setFromSpherical(orbit).add(controls.target);
+    controls.update();camera.updateMatrixWorld(true);
+  }
+  function resetPointers(){fingers.clear();navigating=false;cancel();}
+  if(container.ownerDocument?.addEventListener)listen(container.ownerDocument,'visibilitychange',()=>{
+    if(container.ownerDocument.hidden&&drag?.pad)cancel();
+  });
   function down(event){
     if(openingEvent(event,'down'))return;
     if(disposed||exporting||event.button!==0||event.isPrimary===false)return;
     setOpeningSelection(null);
     if(drag){event.stopImmediatePropagation();event.preventDefault();return;}
     if(placing){drag={kind:'placement',pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false};canvas.setPointerCapture(event.pointerId);canvas.focus?.({preventScroll:true});event.stopImmediatePropagation();event.preventDefault();updatePlacement(event);return;}
+    if(event.pointerType==='mouse'&&cameraButton?.offsetWidth&&cameraOnly)return;
+    const label=gapAt(event);
+    if(label && onGapEdit(label.side)){
+      event.stopImmediatePropagation();event.preventDefault();return;
+    }
     // Finish any inspector draft before hit testing the current scene.
     canvas.focus?.({preventScroll:true});
     if(disposed||exporting||drag)return;
@@ -1115,6 +1432,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function move(event){
     if(openingEvent(event,'move'))return;
     if(placing&&!drag){queuePlacement(event);return;}
+    if(!drag && (gapLabels.length || canvas.style.cursor==='pointer')){
+      canvas.style.cursor=gapAt(event)?'pointer':'grab';
+    }
     if(!drag||drag.pointerId!==event.pointerId)return;if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>4)drag.moved=true;
     if(drag.kind==='placement'){event.stopImmediatePropagation();event.preventDefault();queuePlacement(event);return;}
     if(drag.kind==='pick'){
@@ -1140,6 +1460,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     if(remainder){
       drag.anchorMm={x:accepted.x+remainder.x,z:accepted.z+remainder.z};drag.anchorPoint=p.clone();
     }
+    previewObjectMove(g,accepted);
+  }
+  function previewObjectMove(g,accepted){
     g.position.x=accepted.x*MM;g.position.z=accepted.z*MM;
     const syncPlan=id=>{const a=objects.get(id),b=planObjects.get(id);if(a&&b){b.position.x=a.position.x;b.position.z=a.position.z;}};syncPlan(drag.id);
     for(const follower of drag.followers||[]){const child=objects.get(follower.id);if(child){child.position.x=follower.origin.x+(g.position.x-drag.origin.x);child.position.z=follower.origin.z+(g.position.z-drag.origin.z);syncPlan(follower.id);}}
@@ -1165,28 +1488,35 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       return;
     }else if(d.kind==='placement'){
       event.stopImmediatePropagation();event.preventDefault();if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
-      const proposal=updatePlacement(event);if(!d.moved&&proposal?.valid){onPlacementCommit(proposal,{repeat:!!event.shiftKey});if(placing)queuePlacement(event);}return;
+      const proposal=updatePlacement(event);if((!d.moved||event.pointerType==='touch')&&proposal?.valid){onPlacementCommit(proposal,{repeat:!!event.shiftKey});if(placing)queuePlacement(event);}return;
     }else if(d.kind==='rotate'){
       event.stopImmediatePropagation();event.preventDefault();
       if(d.captureTarget.hasPointerCapture(event.pointerId))d.captureTarget.releasePointerCapture(event.pointerId);delete rotateHandle.dataset.dragging;delete objectTools.dataset.boundaryLimited;enableControls();
       const before=current;try{if(d.moved&&(d.accepted.yawDeg!==d.originYawDeg||d.accepted.x!==d.originMm.x||d.accepted.z!==d.originMm.z))onRotate({id:d.id,...d.accepted});}catch(error){onError(error);}finally{if(current===before&&!disposed)setState(current,selectedId);}
     }else if(d.kind==='object'){
+      if(d.pad)stopPad(d,false);
       event.stopImmediatePropagation();event.preventDefault();
       if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);enableControls();canvas.style.cursor='grab';
       if(d.moved&&(d.accepted.x!==d.originMm.x||d.accepted.z!==d.originMm.z)){const before=current;try{onMove({id:d.id,...d.accepted});}catch(error){onError(error);}finally{if(current===before&&!disposed)setState(current,selectedId);}}
-    }else if(!d.moved)onSelect(null);
+    }else if(!d.moved&&!d.navigation)onSelect(null);
   }
   function cancel(event){
     if(openingInteraction?.dragging)openingInteraction.cancel();
     if(!drag||event?.pointerId!==undefined&&event.pointerId!==drag.pointerId)return;
     const d=drag;drag=null;
+    if(d.pad)stopPad(d,true);
     marquee.hidden=true;
     if(d.kind==='object'||d.kind==='rotate')for(const item of [d,...(d.followers||[])]){const a=objects.get(item.id),b=planObjects.get(item.id);if(a){a.position.copy(item.origin);a.rotation.y=item.originYawRad;}if(b&&item.planOrigin){b.position.copy(item.planOrigin);b.rotation.y=item.planYawRad;}}
     const target=d.captureTarget||canvas;if(target.hasPointerCapture(d.pointerId))target.releasePointerCapture(d.pointerId);delete rotateHandle.dataset.dragging;delete objectTools.dataset.boundaryLimited;enableControls();canvas.style.cursor='grab';updateSelection();draw();
   }
   // Capture phase chooses object manipulation before either OrbitControls listener.
+  // Committing a placement can put an unrelated button beneath the finger
+  // before the browser synthesizes its compatibility click.
+  const preventTap=event=>{if(event.cancelable)event.preventDefault();};
+  canvas.addEventListener('touchend',preventTap,{passive:false});
+  for(const type of touchTypes)canvas.addEventListener(type,touch,true);
   for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.addEventListener(type,handler,true);
-  const eventWindow=canvas.ownerDocument?.defaultView;eventWindow?.addEventListener('blur',cancel);
+  const eventWindow=canvas.ownerDocument?.defaultView;eventWindow?.addEventListener('blur',resetPointers);
   const keyCancel=event=>{if(event.key==='Escape'&&openingInteraction?.cancel()){event.preventDefault();event.stopPropagation();}if(event.key==='Escape'&&drag){event.preventDefault();cancel();}};eventWindow?.addEventListener('keydown',keyCancel);
   listen(focusButton,'click',()=>focusSelected());
   listen(canvas,'keydown',event=>{if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.toLowerCase()!=='f')return;if(focusSelected())event.preventDefault();});
@@ -1255,7 +1585,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});
         active=await loadMachine(p.machineId,{...(p.equipmentVariant?{equipmentVariant:p.equipmentVariant}:{}),signal,onProgress:detail=>onProgress({...detail,phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:Number.isFinite(detail?.ratio)?detail.ratio:Number.isFinite(detail?.percent)?detail.percent/100:Number.isFinite(detail?.total)&&detail.total>0&&Number.isFinite(detail?.loaded)?detail.loaded/detail.total:0})});
         aborted(signal);const root=active.root;openLid(root,p.lidAngle);root.position.set(p.positionM.x,p.supportYM??p.positionM.y,p.positionM.z);root.rotation.y=p.yawRad;root.updateMatrixWorld(true);
-        const saved=[],leads=attachLeads(root,p.machineId,p.equipmentVariant);
+        const saved=[],leads=attachLeads(root,p.machineId,p.equipmentVariant,false,p.topCover);
         try{root.traverseVisible(o=>{
           if(!o.isMesh)return;const original=o.material,source=materials(o),transparent=source.some(m=>visibleMaterial(m)&&(m.transparent||m.transmission>0));
           if(!transparent)return;
@@ -1305,6 +1635,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }
   }
   function releaseResources(){if(resourcesDisposed)return;stationCache.dispose();whalenRackCache.dispose();biquVaultCache.dispose();for(const root of equipmentPreviews.values())disposeTree(root);equipmentPreviews.clear();for(const child of openingFeedback.children)child.geometry.dispose();openingLineMaterial.dispose();resourcesDisposed=true;clearDetail(false);ghostMaterial.dispose();ghostLineMaterial.dispose();ghostFootprint.geometry.dispose();ghostFootprint.material.dispose();placementGuides.geometry.dispose();disposeTree(planGroup);planSelection.geometry.dispose();planSelection.material.dispose();pickedSolid.geometry.dispose();pickedPlan.geometry.dispose();pickedMaterial.dispose();clearRoom();openingRenderer.dispose();clearContacts();surfaces.dispose();matShadow.dispose();matMap.dispose();planFloorMaterial.dispose();contactPlaneGeometry.dispose();boxGeometry.dispose();cylinderGeometry.dispose();for(const g of equipmentTubeGeometries.values())g.dispose();equipmentTubeGeometries.clear();equipmentMeshCache.dispose();popStationFootGeometry?.dispose();popStationFootMaterial?.dispose();printerMeshCache.dispose();printerPreviews.clear();printerMaterial.dispose();printerGlassMaterial.dispose();wireGeometry.dispose();wireMaterial.dispose();for(const m of palette.values())m.dispose();grid.geometry.dispose();grid.material.dispose();selectionBox.geometry.dispose();selectionBox.material.dispose();keyLight.shadow.dispose();environment.dispose();renderer.dispose();canvas.remove();}
-  function dispose(){if(disposed)return;cancel();disposed=true;exportAbort?.abort();if(frame)cancelAnimationFrame(frame);if(placementFrame)cancelAnimationFrame(placementFrame);observer.disconnect();perspectiveControls.dispose();planControls.dispose();eventWindow?.removeEventListener('blur',cancel);eventWindow?.removeEventListener('keydown',keyCancel);for(const [element,type,handler]of toolListeners)element.removeEventListener(type,handler);clearUnitMarkers();unitLabels.remove();marquee.remove();objectTools.remove();openingHandles.dispose();measurementsCanvas.remove();for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.removeEventListener(type,handler,true);if(!exporting)releaseResources();}
+  function dispose(){if(disposed)return;resetPointers();disposed=true;
+    canvas.removeEventListener('touchend',preventTap);
+    for(const type of touchTypes)canvas.removeEventListener(type,touch,true);
+    exportAbort?.abort();if(frame)cancelAnimationFrame(frame);if(placementFrame)cancelAnimationFrame(placementFrame);observer.disconnect();perspectiveControls.dispose();planControls.dispose();eventWindow?.removeEventListener('blur',resetPointers);eventWindow?.removeEventListener('keydown',keyCancel);for(const [element,type,handler]of toolListeners)element.removeEventListener(type,handler);clearUnitMarkers();unitLabels.remove();marquee.remove();objectTools.remove();openingHandles.dispose();measurementsCanvas.remove();for(const [type,handler]of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancel],['lostpointercapture',cancel]])canvas.removeEventListener(type,handler,true);if(!exporting)releaseResources();}
   resize();setTool();return {showDetail,clearDetail,detailId:()=>detail?.id??null,beginOpening,configureOpening:options=>openingInteraction.configure(options),setOpeningSelection,cancelOpening:()=>openingInteraction.cancel(),setState,setPickedRoots,cancelGesture:()=>{if(openingInteraction.cancel())return true;if(!drag)return false;cancel();return true;},setTool,setOptions,setPlacement,refreshPlacement:()=>updatePlacement(),view,getView,focusSelected,exportImage,dispose,canvas,getPreviewMetrics:()=>({cache:printerMeshCache.stats(),render:{...renderer.info?.render},memory:{...renderer.info?.memory}})};
 }

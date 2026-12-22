@@ -522,6 +522,7 @@ function startupIngressFixture(savedText) {
     const updateViewPresentation=()=>{deps.events.push('presentation');if(mode==='presentation-error')throw Error('fixture presentation failure');};
     async function ensureEquipmentPreview(){deps.events.push('preview');if(mode==='preview-error')throw Error('fixture preview failure');if(mode==='disposed')disposed=true;return mode!=='preview-false';}
     ${section('function store(){','function message(')}
+    ${section('function fitKeyboard(){','async function start(){')}
     async function start(){${controlled}return {ready:true};}
     deps.createLayoutRenderer=()=>{deps.events.push('renderer');if(mode==='renderer-error')throw Error('fixture renderer failure');return {view:value=>deps.events.push('view:'+value),getView:()=>({mode:'perspective'})};};
     return {run:async fault=>{mode=fault;disposed=false;ui=view=null;return start();},state:()=>state};`);

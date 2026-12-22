@@ -1,3 +1,4 @@
+import {perchCatalog,buildPerch} from './layout-panda.mjs?v=0e6e4ed7ef5c27ee4005';
 import {createModelParts,lidSections} from './layout-model-parts.mjs?v=74993db94ac412264eb6';
 // Original static layout references in mm, Y up, +Z front. No vendor geometry.
 // The catalog follows Bambu Studio's BBL machine_model_list. Sizes refer to the
@@ -36,7 +37,8 @@ export const BAMBU=Object.freeze([
   category:variant==='e1'?'air-purifier':variant.startsWith('ams')?'filament-system':'printer',sourceURL,
   dimensionsMm:Object.freeze({width,depth,height}),
 })));
-export const getBambu=id=>BAMBU.find(row=>row.id===id);
+export const PANDA_PERCH=perchCatalog(BAMBU);
+export const getBambu=id=>BAMBU.find(row=>row.id===id)??PANDA_PERCH.find(row=>row.id===id);
 
 const ink=0x171b20,black=0x090c11,graphite=0x33383e,grey=0x606469,pearl=0xe2e4e5,
   white=0xf7f8fa,steel=0xadb5ba,alloy=0xc7cbd0,green=0x45d184,gold=0xd9a952,
@@ -45,6 +47,19 @@ const ink=0x171b20,black=0x090c11,graphite=0x33383e,grey=0x606469,pearl=0xe2e4e5
 // including the display backlight and the clear covers, even on dual-bank AMS.
 export function createBambuModel(T,row){
   if(getBambu(row.id)?.variant!==row.variant)throw new RangeError('Unknown Bambu Lab model');
+  const kit=getBambu(row.id).perch;
+  if(kit){
+    const host=getBambu(kit.base),root=createBambuModel(T,host),rack=buildPerch(T,kit);
+    root.name=row.label;
+    rack.position.y=Math.fround((host.dimensionsMm.height-kit.inset)*.001);
+    root.add(rack);
+    for(let i=0;i<kit.count;i++){
+      const feeder=createBambuModel(T,getBambu('bambu-'+kit.ams));
+      feeder.position.set((i-(kit.count-1)/2)*(kit.h2?.378:.376),rack.position.y+Math.fround(kit.height*.001),kit.feedZ*.001);
+      root.add(feeder);
+    }
+    return root;
+  }
   const root=new T.Group(),batches=new Map();
   root.name=row.label;
   const {width:W,height:H,depth:D}=row.dimensionsMm;

@@ -1,5 +1,5 @@
 // A grid is one edit. Persist ordinary objects and support links, never a second plan format.
-import {createCatalog,resolvePrinterEquipment,deriveScene, parseLayout, serializeLayout, validatePlacement, LIMITS} from './layout-state.mjs?v=76f1333953c55c29e996';
+import {createCatalog,resolvePrinterEquipment,deriveScene, parseLayout, serializeLayout, validatePlacement, LIMITS} from './layout-state.mjs?v=42580aafc20640b30162';
 import {bounds,transformPolygon} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 import {materializeGroupLabels,nextGroupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {rootPose} from './layout-group-data.mjs?v=402a86c4c0754fb6e10f';

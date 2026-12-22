@@ -1,4 +1,5 @@
-import {getStation} from './layout-stations.mjs?v=1811061d53732e4c78e7';
+import {getPerch,pandaStationSupport} from './layout-panda.mjs?v=0e6e4ed7ef5c27ee4005';
+import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {BIQU_POPSTATION_CAD,BIQU_POPSTATION_STANDARD} from './layout-biqu-popstation.mjs?v=49c41d6d1cb8cb8f58d0';
 import {polygonProblems, polygonContains, polygonsOverlap, rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
@@ -196,12 +197,21 @@ const lidTravel={
   'qidi-q2-box':box,'qidi-q2c-box':box,'qidi-plus5-box':box,'qidi-max4-box':box
 };
 export function lidClearance(id,angle){
+  const p=getPerch(id);
+  if(p?.ams){
+    const motion=lidClearance('bambu-'+p.ams,angle);
+    if(!motion)return;
+    const half=p.ams==='ams'?141.5:140;
+    return [motion[0],Math.ceil(Math.max(0,half+motion[1]-p.feedZ-(p.h2?257:194.5))),0];
+  }
   if(typeof id!=='string'||!Object.hasOwn(lidTravel,id))return;
   return angle===0?[0,0,0]:lidTravel[id][lidAngles.indexOf(angle)-1]?.slice();
 }
 function printerEquipment(state, printer, machines) {
-  const machine=machines.byId[printer.machineId];
+  let machine=machines.byId[printer.machineId];
   if(!machine)fail('UNKNOWN_MACHINE','machineId',{machineId:printer.machineId});
+  const contact=pandaStationSupport(state,printer,machine);
+  if(contact)machine={...machine,supportFootprintMm:contact};
   if(printer.lidAngle){
     const [rise,rear,front]=lidClearance(printer.machineId,printer.lidAngle);
     return {...machine,heightMm:machine.heightMm+rise,
@@ -217,9 +227,11 @@ function printerEquipment(state, printer, machines) {
   if(printer.machineId!==U1_LAYOUT_MACHINE_ID)return machine;
   const docked=state.furniture.some(f=>f.id===printer.attachment.parentId&&f.type==='popstation_mini');
   const variant=docked?'docked':'standalone',profile=getLayoutEquipment(U1_LAYOUT_MACHINE_ID,variant);
-  return {...machine,widthMm:profile.dimensionsMm.width,depthMm:profile.dimensionsMm.depth,heightMm:profile.dimensionsMm.height,
+  // Top Cover for U1. Keep the source model's deeper footprint including the rear lines.
+  const half=printer.topCover?(docked?212:292):0;
+  return {...machine,widthMm:half?2*half:profile.dimensionsMm.width,depthMm:profile.dimensionsMm.depth,heightMm:half?753:profile.dimensionsMm.height,
     // Standalone feed tubes emerge from the rear sockets above the feet.
-    footprintMm:profile.footprintMm.map(([x,z])=>[x,!docked&&z<0?Math.min(z,-285):z]),
+    footprintMm:profile.footprintMm.map(([x,z])=>[half?Math.sign(x)*half:x,!docked&&z<0?Math.min(z,-285):z]),
     supportFootprintMm:copy(profile.supportFootprintMm),equipmentVariant:variant};
 }
 // The parent attachment is the only saved choice. Variant switches cannot go stale.
@@ -246,9 +258,11 @@ export function validateState(state, catalog = []) {
   furniture.forEach((f, i) => furnitureCheck(f, `furniture[${i}]`, errors));
   printers.forEach((p, i) => {
     const loc = `printers[${i}]`;
-    if (!keys(p, ['id', 'machineId', 'configurationId', 'attachment', 'lidAngle'], loc, errors)) return;
+    if (!keys(p, ['id', 'machineId', 'configurationId', 'attachment', 'lidAngle', 'topCover'], loc, errors)) return;
     identifier(p.id, `${loc}.id`, errors); identifier(p.machineId, `${loc}.machineId`, errors);
     if (!Object.hasOwn(machines.byId, p.machineId)) issue(errors, 'UNKNOWN_MACHINE', `${loc}.machineId`, {machineId: p.machineId});
+    if(Object.hasOwn(p,'topCover')&&(p.topCover!==true||p.machineId!==U1_LAYOUT_MACHINE_ID))
+      issue(errors,'INVALID_TOP_COVER',loc+'.topCover');
     if(Object.hasOwn(p,'lidAngle')&&(!p.lidAngle||!lidClearance(p.machineId,p.lidAngle)))
       issue(errors,'INVALID_LID_ANGLE',loc+'.lidAngle');
     if (p.configurationId !== null && (typeof p.configurationId !== 'string' || p.configurationId.length < 1 || p.configurationId.length > 512)) issue(errors, 'INVALID_CONFIGURATION_ID', `${loc}.configurationId`);
@@ -468,9 +482,10 @@ export function applyAction(state, action, catalog = []) {
       next.furniture = next.furniture.filter(f => f.id !== action.id); break;
     }
     case 'UPDATE_PRINTER': {
-      const p = requireEntity(next.printers, action.id, 'action.id'); patchCheck(action.patch, ['machineId', 'configurationId', 'attachment', 'lidAngle']);
-      if(Object.hasOwn(action.patch,'machineId')&&p.machineId!==action.patch.machineId)delete p.lidAngle;
+      const p = requireEntity(next.printers, action.id, 'action.id'); patchCheck(action.patch, ['machineId', 'configurationId', 'attachment', 'lidAngle', 'topCover']);
+      if(Object.hasOwn(action.patch,'machineId')&&p.machineId!==action.patch.machineId){delete p.lidAngle;delete p.topCover;}
       const previous = p.attachment; Object.assign(p, copy(action.patch));
+      if(p.topCover===false&&p.machineId===U1_LAYOUT_MACHINE_ID)delete p.topCover;
       if(p.lidAngle===0&&lidClearance(p.machineId,0))delete p.lidAngle;
       if (Object.hasOwn(action.patch, 'attachment')) { patchCheck(action.patch.attachment, ['parentId', 'surfaceId', 'xMm', 'zMm', 'yawDeg']); p.attachment = {...previous, ...action.patch.attachment}; }
       break;
@@ -573,7 +588,8 @@ function restrictPlacementChange(state, next, action, machines) {
       next.room.polygonMm, end.worldEnvelopeMm, roomPath);
     if (end.type !== 'printer') continue;
     const current = next.printers.find(p => p.id === end.id), old = state.printers.find(p => p.id === end.id);
-    if(end.lidAngle&&end.verticalRangeMm[1]>next.room.wallHeightMm)
+    const overhead=end.lidAngle||end.topCover||getPerch(current.machineId);
+    if(overhead&&end.verticalRangeMm[1]>next.room.wallHeightMm)
       reject('ROOM_HEIGHT_EXCEEDED',end.id,'LID_CLEARANCE');
     if (current.attachment.parentId === null) continue;
     const parent = next.furniture.find(f => f.id === current.attachment.parentId);
@@ -584,8 +600,8 @@ function restrictPlacementChange(state, next, action, machines) {
       if(action.type!=='UPDATE_FURNITURE'&&parent.levels.some(l=>l.topMm>base&&l.topMm-whalenLimits(getWhalenRack(parent.modelId)).drop<top))
         fail('WHALEN_CLEARANCE','levels');
     }
-    if(end.lidAngle&&parent.type==='shelf'){
-      const drop=boardDrop(parent,end.lidAngle);
+    if(overhead&&parent.type==='shelf'){
+      const drop=boardDrop(parent,overhead);
       const [bottom,top]=end.verticalRangeMm;
       if(parent.levels.some(l=>l.topMm>bottom&&l.topMm-drop<top))
         reject('SHELF_BOARD_INTERSECTION',end.id,'LID_CLEARANCE');
@@ -1089,6 +1105,7 @@ export function deriveScene(state, catalog = []) {
     const local = rotateXZ([a.xMm, a.zMm], s.yawDeg), pose = {xMm: s.xMm + local[0], zMm: s.zMm + local[1], yawDeg: s.yawDeg + a.yawDeg};
     const cableHeight=p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:(p.machineId==='creality-k3'||p.machineId==='creality-k3-4')?735:0;
     return {id: p.id, type: 'printer', machineId: p.machineId, configurationId: p.configurationId, ...pose,
+      ...(p.topCover?{topCover:true}:{}),
       ...(p.lidAngle?{lidAngle:p.lidAngle}:{}),
       ...(m.equipmentVariant?{equipmentVariant:m.equipmentVariant}:{}),
       parentId: a.parentId, surfaceId: a.surfaceId, supportYM: s.heightMm / 1000,
@@ -1121,7 +1138,7 @@ export function validatePlacement(state, catalog = []) {
     if (!polygonContains(supportPolygon(parent,p.surfaceId), localPrinterSupportPolygon(source, machines, state))) warn('SURFACE_OVERHANG', [p.id, p.parentId], {surfaceId: p.surfaceId});
     const lined=parent.type==='shelf'&&parent.levels.find(l=>l.id===p.surfaceId)?.liner;
     if (parent.type === 'shelf') for (const level of parent.levels) {
-      const bottom = level.topMm - boardDrop(parent,p.lidAngle||lined);
+      const bottom = level.topMm - boardDrop(parent,p.lidAngle||p.topCover||lined||getPerch(p.machineId));
       if (level.topMm > s.heightMm && p.verticalRangeMm[1] > bottom && p.verticalRangeMm[0] < level.topMm
         && polygonsOverlap(p.worldEnvelopeMm, s.worldEnvelopeMm)) warn('SHELF_BOARD_INTERSECTION', [p.id, parent.id], {levelId: level.id, boardBottomMm: bottom, printerTopMm: p.verticalRangeMm[1]});
     }

@@ -2355,10 +2355,86 @@ export function createDesktopPrinter(T,row){
 // cable guide. Keep detachable leads separate from the measured body meshes.
 // https://wiki.creality.com/en/k3-flagship-series/k3/user-manual
 // https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/toolhead_replacement_guide
-export function createToolheadLeads(T,id,variant){
+// Original, millimetre-scale planning geometry. The shell, hatch and filter
+// details follow the store views, with the 307 mm hood seated at 446 mm.
+// https://shop.snapmaker.com/products/top-cover-for-snapmaker-u1
+function topCoverParts(T,{block,polymer,hose,emit}){
+  const seal=0x30343a,edge=0x747c85,clear=0xb8c3cb,filter=0x22252b;
+  const bar=(w,h,d,x,y,z,c=seal,r=0,tilt=0)=>block(w,h,d,x,y,z,c,polymer,r,'z',tilt);
+  const gasket=(y,w,d,h,r)=>{
+    const ring=(path,a,b,k)=>path.moveTo(-a+k,-b).lineTo(a-k,-b).quadraticCurveTo(a,-b,a,-b+k)
+      .lineTo(a,b-k).quadraticCurveTo(a,b,a-k,b).lineTo(-a+k,b).quadraticCurveTo(-a,b,-a,b-k)
+      .lineTo(-a,-b+k).quadraticCurveTo(-a,-b,-a+k,-b);
+    const frame=ring(new T.Shape(),w,d,r);
+    frame.holes.push(ring(new T.Path(),w-5,d-5,r-5));
+    const g=new T.ExtrudeGeometry(frame,{depth:h,bevelEnabled:false,curveSegments:5});
+    emit(g.rotateX(-Math.PI/2).translate(0,y,-14),seal,polymer);
+  };
+  gasket(441.3,208,251,5,16);
+  gasket(446,212,255,4,17);
+  bar(380,2.5,2,0,625,-260,edge);
+  // Replaceable cartridges sit beside the four parked feed loops.
+  for(const s of [-1,1]){
+    const x=151*s;
+    bar(64,109,79,x,687,-212,filter,6);
+    bar(59,94,8,x,687,-169,seal,4);
+    bar(53,60,10,x,689,-254,seal,8);
+    for(let k=-4;k<=4;k++)bar(41,3,2,x,689+5.5*k,-259,0x101319,1);
+    for(let k=-5;k<=5;k++)bar(45,3,3,x,688+6*k,-164,0x101319,1);
+    bar(2,2.5,351,s*204,625,-74,edge);
+    bar(16,2.5,2,s*183,625,113,edge);
+    for(const z of [-240,-138,-36,68])bar(13,5,14,s*198,625,z,seal,2);
+    for(const z of [-225,-148,-74])bar(10,8,11,s*193,749,z,edge,2);
+    for(const z of [-244,94])bar(2,176,4,s*204,537,z,clear);
+    // Edge of the folded side panel follows the sloping face into the roof.
+    hose([[s*202,451,234],[s*201,509,230],[s*195,623,110],[s*192,719,5],
+      [s*189,743,-31],[s*187,750,-64],[s*187,750,-156],[s*187,750,-239]],1.45,edge);
+    bar(2,105,4,s*198,679,-241,edge);
+  }
+  bar(31,40,6,0,704,-259,seal,5);
+  hose([[0,699,-263],[0,630,-265],[0,516,-266],[0,452,-267]],2,seal);
+  bar(9,13,6,0,452,-266,filter,2);
+  // A separate fine lip, pulls and magnet catches trace the front hatch.
+  const tilt=Math.atan(1.1),c=Math.cos(tilt),s=Math.sin(tilt);
+  const hatch=(w,h,d,x,v,q,color)=>bar(w,h,d,x,623+c*v+s*q,116.2-s*v+c*q,color,1,tilt);
+  for(const sign of [-1,1]){
+    hatch(4,248,4,sign*168,0,2,edge);
+    hatch(336,4,4,0,sign*124,2,edge);
+    hatch(3,242,2,sign*164,0,4,clear);
+    hatch(328,3,2,0,sign*120,4,clear);
+    hatch(9,49,8,sign*173,9,7,clear);
+    for(const v of [-13,31])hatch(10,7,8,sign*173,v,4,edge);
+    for(const x of [-89,0,89])hatch(9,6,4,x,sign*124,3,seal);
+  }
+  const p=[],index=[],steps=5,stride=4*(steps+1);
+  // The upper front rolls back to a flat roof. Keep the underside open.
+  for(const [y,w,front,rear,r] of [[446,211,240,-268,16],[515,209,235,-265,16],
+    [625,205,114,-261,15],[726,201,2.9,-257,14],[739,200,-14,-256,13],
+    [748,199,-32,-255,12],[752,198,-50,-254,11],[753,196,-61,-252,10]]){
+    const start=p.length/3;
+    for(let corner=0;corner<4;corner++)for(let k=0;k<=steps;k++){
+      const angle=(corner+k/steps)*Math.PI/2;
+      p.push(((corner===0||corner===3?w-r:r-w)+r*Math.sin(angle))/1000,y/1000,
+        ((corner<2?front-r:rear+r)+r*Math.cos(angle))/1000);
+    }
+    if(start)for(let i=0;i<stride;i++){
+      const a=start+i,b=start+(i+1)%stride;
+      index.push(a-stride,b-stride,a,b-stride,b,a);
+    }
+  }
+  const top=p.length/3;p.push(0,.753,-.1565);
+  for(let i=0;i<stride;i++)index.push(top,top-stride+i,top-stride+(i+1)%stride);
+  const shell=new T.BufferGeometry();
+  shell.setAttribute('position',new T.Float32BufferAttribute(p,3));shell.setIndex(index);shell.computeVertexNormals();
+  const hood=new T.Mesh(shell,new T.MeshStandardMaterial({color:0x98a7b4,transparent:true,opacity:.23,
+    depthWrite:false,side:T.DoubleSide,roughness:.19,metalness:.12}));
+  hood.name='Snapmaker U1 Top Cover';return hood;
+}
+
+export function createToolheadLeads(T,id,variant,topCover=false){
   const k3=id==='creality-k3'||id==='creality-k3-4';
   if(!k3&&id!=='snapmaker_u1_layout_reference')return null;
-  const batches=new Map(),{polymer,block,rod,hose}=createModelParts(T,batches,64);
+  const batches=new Map(),parts=createModelParts(T,batches,64),{polymer,block,rod,hose}=parts;
   const cable=0x23242a,boot=0x41444d,collar=0x656975,white=0xe0e1e4;
   const cap=(x,y,z,r,h,color)=>rod(r,h,x,y+h/2,z,color,'y',polymer,12);
   const sleeves=[0xd3999a,0xd0b987,0x87aec8,0x91bbaa];
@@ -2422,11 +2498,13 @@ export function createToolheadLeads(T,id,variant){
       }
     }
   }
+  const hood=!k3&&topCover?topCoverParts(T,parts):null;
   const {p,n,c,i}=batches.get(polymer),g=new T.BufferGeometry();
   for(const [attr,data] of [['position',p],['normal',n],['color',c]])g.setAttribute(attr,new T.Float32BufferAttribute(data,3));
   g.setIndex(i);
   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52}));
   mesh.name='Toolhead leads';
+  if(hood)mesh.add(hood);
   mesh.castShadow=mesh.receiveShadow=true;
   return mesh;
 }
