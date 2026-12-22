@@ -1,5 +1,5 @@
-3D Print Rig License 1.0
-SPDX-License-Identifier: LicenseRef-3D-Print-Rig-1.0
+3D Print Rig License 1.1
+SPDX-License-Identifier: LicenseRef-3D-Print-Rig-1.1
 
 Copyright (c) 2026 Psych0h3ad
 
@@ -28,31 +28,19 @@ copy, modify, merge, publish, distribute, sublicense, and sell copies of
 the Work, including for commercial purposes, and to allow recipients to
 do the same on these terms.
 
-3. Temporary restriction on Anthropic and Claude
+3. AI tools and use by Anthropic
 
-Anthropic, PBC has no permission to use the Work. This also applies to
-anyone acting on its behalf, solely in that capacity. You may not knowingly
-provide the Work to Anthropic for its use, including crawling, training,
-or evaluation. Merely publishing the Work on a public site or repository
-does not constitute such provision.
+You may use the Work with Claude, Claude Code, the Claude API, third-party
+integrations and other AI tools for personal and commercial projects.
+You may send the Work to Anthropic, PBC for that purpose. Anthropic and
+those acting on its behalf may process the Work as needed to provide
+the service you request.
 
-No one may use Claude to access, read, process, analyze, transform, or
-otherwise use the Work, in whole or in part. This includes uploading,
-pasting, or connecting the Work to Claude, giving Claude Code access to
-the Work, or routing it to a Claude model through an API, a third-party
-service, an agent, or an automated workflow. The restriction applies to
-personal and commercial use, even when training and retention are disabled.
-It covers the Work as incorporated in modified versions and redistributions.
-
-Using other AI tools is permitted under this license if the use does not
-involve Claude or provide the Work to Anthropic. The restriction does not
-bar independent users from using Claude for unrelated material.
-
-This section remains in effect until Psych0h3ad confirms a revision of
-Anthropic's Claude policy and publishes a dated notice lifting this
-section at https://github.com/Psych0h3ad/3d-print-rig. The notice specifies
-the effective date and the versions it covers. No unrelated policy update
-automatically lifts this restriction.
+This license grants Anthropic and those acting on its behalf no other
+rights to the Work. In particular, it does not permit Anthropic to collect
+the Work for its own purposes or use it to train or evaluate its models.
+You may not knowingly supply the Work for those purposes. Publishing the
+Work on a public site or repository does not by itself do so.
 
 4. Notices
 
@@ -60,7 +48,15 @@ Include this license and the copyright notice in all copies or substantial
 portions of the Work. Preserve section 3 in redistributions and sublicenses.
 You may not grant rights to the Work beyond those granted here.
 
-5. Disclaimer
+5. Permission for earlier versions (2026-12-22)
+
+Effective 2026-12-22, Psych0h3ad also offers all material previously
+released under the 3D Print Rig License 1.0 under this version 1.1.
+You may choose version 1.1 in full for that material, including the
+permission to use Claude in section 3. This is a separate grant and
+does not depend on any change to Anthropic's policies.
+
+6. Disclaimer
 
 THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

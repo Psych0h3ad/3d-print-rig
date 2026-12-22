@@ -35,13 +35,13 @@
     },
     {
       "path": "LICENSE",
-      "bytes": 3436,
-      "sha256": "3b07f5aaee3afa809209dd49c2d4fbfad4eecbdebdcb0d4be458a1faed5bbd7a"
+      "bytes": 3083,
+      "sha256": "d7887f98f47ae079d08e13b9fa1ce6540df125c1abb5ec16e75fe56a91b032ed"
     },
     {
       "path": "README.md",
-      "bytes": 5738,
-      "sha256": "6f6be1d3a7bd71faea5d8acd331ae81b12dc075ac5263c6dc9693b9c9d519980"
+      "bytes": 5685,
+      "sha256": "05a6582734be2850af484b3e113049be79355f224e764f61440e2066c605eb66"
     },
     {
       "path": "docs/ANALYTICS.md",
@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1418157,
-      "sha256": "322d42bccc35762677de522e6c5c460728dd63823d387a7ec8dbd570324a63aa"
+      "sha256": "f6e37f6c88e5cd4022309d00d3b51d9281f57a8ec8eae1896d364449a5e36427"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -500,8 +500,8 @@
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
-      "bytes": 71671,
-      "sha256": "4822e7867c1c7f6b392290c38c5ed7a17e5b98713cd06e007fbebb21df181866"
+      "bytes": 71736,
+      "sha256": "8db495fe89cdf9914e7b48986d9f1b47f45426fa19c7de5ea27fd5889054777f"
     },
     {
       "path": "docs/TRANSLATING.md",
@@ -2215,8 +2215,8 @@
     },
     {
       "path": "scripts/test_homepage.mjs",
-      "bytes": 17407,
-      "sha256": "bf2232bd31dcef7964464d10e55893ca1028c579439a0084cd3837986ee0c1a8"
+      "bytes": 17941,
+      "sha256": "debecaddecae94d9f92d486dc9ab098b395beb1d617a28f9b781e45123b3f15e"
     },
     {
       "path": "scripts/test_i18n.mjs",
@@ -6275,8 +6275,8 @@
     },
     {
       "path": "site/index.html",
-      "bytes": 21127,
-      "sha256": "20e471be952087f1592bde54de6e81ad75e5b8949adc7303e5a1828c189c5dbd"
+      "bytes": 20256,
+      "sha256": "e1c1543ce6ae1600310b1207485ae84c79a4e27cdab64749b320eb90a6ead3c6"
     },
     {
       "path": "site/layout/assets/equipment/u1-exterior/MOUNT_SPEC.json",
@@ -6650,8 +6650,8 @@
     },
     {
       "path": "site/licenses/3d-print-rig.txt",
-      "bytes": 3436,
-      "sha256": "3b07f5aaee3afa809209dd49c2d4fbfad4eecbdebdcb0d4be458a1faed5bbd7a"
+      "bytes": 3083,
+      "sha256": "d7887f98f47ae079d08e13b9fa1ce6540df125c1abb5ec16e75fe56a91b032ed"
     },
     {
       "path": "site/licenses/a4t_machine/LICENSE",
