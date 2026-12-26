@@ -24,13 +24,13 @@ import {createV0Adapter} from './v0_adapter.mjs?v=d0de1de3b303ba8e0256';
 import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=9dac17dde85c6ffe826e';
+import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=66041e969f9190a81416';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {createAssemblyIndex} from './assembly-workbench-model.mjs?v=818f5a0b4bebe7ba6256';
 import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=1620946afff79264eb3a';
 import {createAssemblyPicker} from './assembly-picking.mjs?v=32b91919c45312facdd1';
-import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=75477a56376da6c095ff';
+import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 const translate=(text,language=document.documentElement.lang||'en')=>translateV0ManualCopy(text,language,sourceTranslate);
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=['voron_v02r1_120','voron_v02_120'];
@@ -213,13 +213,14 @@ function setupAssemblyControls(receipts){
   // them in view when crossing that boundary, without reframing other stages.
   if(previous&&previous.presentation_id!==state.presentation_id)focusAdded();
  }
+ const guideMode=active=>window.dispatchEvent(new CustomEvent('rig-v0-assembly',{detail:active}));
  async function finish(){
   if(assemblyLocked||!assemblyView)return;assemblyLocked=true;
   const saved=assemblySnapshot;
   try{assemblyEmphasis.clear();assemblyView.leave();assemblyView=null;assemblyWorkbench?.deactivate();$('#assemblySteps').hidden=true;delete document.body.dataset.assemblyStage;
    if(!await restoreV0State(saved.configuration))throw Error('元の構成を復元できません');
    camera.position.copy(saved.camera);camera.up.copy(saved.up);orbit.target.copy(saved.target);orbit.update();render();status.textContent='元の構成を復元しました';
-  }catch(e){fail(e)}finally{if(!assemblyView){unlockControls();assemblySnapshot=null}assemblyLocked=false}
+  }catch(e){fail(e)}finally{if(!assemblyView){unlockControls();assemblySnapshot=null;guideMode(false)}assemblyLocked=false}
  }
  start.onclick=()=>workspaceTask(async()=>{
   if(assemblyLocked||assemblyView)return;assemblyLocked=true;let assemblyStateTouched=false;
@@ -247,13 +248,13 @@ function setupAssemblyControls(receipts){
     });
     $('#assemblyPartCount').hidden=true;
    }
-   lockControls();$('#assemblySteps').hidden=false;assemblyWorkbench.activate();present(assemblyWorkbench.resumeIndex());focusAdded();
+   lockControls();$('#assemblySteps').hidden=false;assemblyWorkbench.activate();present(assemblyWorkbench.resumeIndex());focusAdded();guideMode(true);
   }catch(e){
    try{assemblyEmphasis.clear();assemblyView?.leave();assemblyView=null;
     if(assemblySnapshot&&assemblyStateTouched){if(!await restoreV0State(assemblySnapshot.configuration))throw Error('元の構成を復元できません');
      camera.position.copy(assemblySnapshot.camera);camera.up.copy(assemblySnapshot.up);orbit.target.copy(assemblySnapshot.target);orbit.update();render()}
    }catch(rollbackError){e=new Error(e.message+' / '+rollbackError.message)}
-   assemblyWorkbench?.deactivate();assemblySnapshot=null;$('#assemblySteps').hidden=true;delete document.body.dataset.assemblyStage;fail(e);
+   assemblyWorkbench?.deactivate();assemblySnapshot=null;$('#assemblySteps').hidden=true;delete document.body.dataset.assemblyStage;guideMode(false);fail(e);
   }finally{if(!assemblyView)unlockControls();assemblyLocked=false;start.disabled=Boolean(assemblyView)}
  });
  step.onchange=()=>{if(assemblyView)present(Number(step.value))};

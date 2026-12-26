@@ -24,3 +24,9 @@
 .home-consent:modal { max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .home-consent .usage-statistics-actions button { min-height: 44px; }
 .home-consent :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+#layout-nav-output .usage-statistics-open, #mapStatistics .usage-statistics-open {
+  min-height: 44px; text-decoration: underline; text-underline-offset: .2em;
+}
+#mapStatistics { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; }
+#layout-nav-output .usage-statistics-open { margin-inline: 16px; }

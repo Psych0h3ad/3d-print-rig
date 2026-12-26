@@ -13841,8 +13841,8 @@
     },
     "statistics.description": {
       "kind": "message",
-      "ja": "Google Analytics（Google LLC、米国）はCookieを使って閲覧数とおおよそのアクセス元の国を集計します。拒否してもビューアーは使えます。公開レポートには集計データを表示します。",
-      "en": "Google Analytics (Google LLC, United States) uses cookies to measure page views and approximate visitor countries. You can decline and keep using the viewer. Public reports show aggregate data."
+      "ja": "Google Analytics（米国Google LLC）がCookieでレイアウトを含むページ別・機種別の閲覧数と訪問国の概算を集計します。拒否しても全機能を使えます。公開は集計結果のみです。",
+      "en": "Google Analytics (Google LLC, US) uses cookies to count views by page and printer, including Layout, and estimate visitor countries. Declining keeps all features. We share totals only."
     },
     "statistics.public_report": {
       "kind": "message",
@@ -13896,8 +13896,8 @@
     },
     "privacy.updated": {
       "kind": "message",
-      "ja": "更新日：2026年10月23日",
-      "en": "Updated: 23 October 2026"
+      "ja": "2026年12月26日更新",
+      "en": "Updated 26 December 2026"
     },
     "privacy.operator": {
       "kind": "message",
@@ -13911,8 +13911,8 @@
     },
     "privacy.choice": {
       "kind": "message",
-      "ja": "アクセス解析は任意で、利用者の同意に基づきます。「統計の計測を許可」を選ぶまでGoogleタグは読み込まず、解析リクエストも送信しません。拒否してもビューアーの機能は制限されません。「アクセス統計」からいつでも選択を変更・撤回できます。撤回すると以降の計測を止め、このプロジェクトの解析Cookieを削除します。撤回前の処理を取り消すものではありません。",
-      "en": "Analytics is optional and based on your consent. The Google tag is not loaded and no analytics request is sent before you choose Allow statistics. Declining does not limit the viewer. Open Usage statistics to change or withdraw your choice at any time; withdrawal stops future measurement and removes this project's analytics cookies. It does not undo processing that took place before withdrawal."
+      "ja": "アクセス解析は任意で、利用者の同意に基づきます。「統計の計測を許可」を選ぶまでGoogleタグは読み込まず、解析リクエストも送信しません。拒否してもサイトの機能は制限されません。「アクセス統計」からいつでも選択を変更・撤回できます。撤回すると以降の計測を止め、このプロジェクトの解析Cookieを削除します。撤回前の処理を取り消すものではありません。",
+      "en": "Analytics is optional and based on your consent. The Google tag is not loaded and no analytics request is sent before you choose Allow statistics. Declining does not limit the site. Open Usage statistics to change or withdraw your choice at any time. Withdrawal stops future measurement and removes this project's analytics cookies. It does not undo processing that took place before withdrawal."
     },
     "privacy.signals": {
       "kind": "message",
@@ -13926,13 +13926,13 @@
     },
     "privacy.data": {
       "kind": "message",
-      "ja": "同意後、Google Analytics 4にはトップページまたはビューアーのページパス、固定のページタイトル、Cookieによる識別子、ブラウザー・端末・言語などの技術情報が送信されます。通信時にはGoogleにIPアドレスも伝わり、おおよその位置情報の推定に利用されることがあります。URLのクエリ文字列・フラグメント、参照元の詳細、保存した構成、取り込んだモデルファイルは当サイトの解析イベントに含めません。",
-      "en": "After opt-in, Google Analytics 4 receives the home or viewer page path, a fixed page title, cookie-based identifiers and technical information such as browser, device and language. Network requests also disclose an IP address to Google, which can derive approximate location. Query strings, fragments, referrer details, saved configurations and imported model files are not included in our analytics events."
+      "ja": "同意後、Google Analytics 4にはトップ、機種一覧、レイアウト、ビューアー、組立ガイド、部品マップのページパスと固定タイトル（公開機種IDを含む場合があります）、Cookieによる識別子、ブラウザー・端末・言語などの技術情報が送信されます。通信時にはGoogleにIPアドレスも伝わり、おおよその位置情報の推定に利用されることがあります。検索語、部屋の内容、URLのクエリ文字列・フラグメント、参照元の詳細、保存した構成、取り込んだモデルファイルは当サイトの解析イベントに含めません。",
+      "en": "After opt-in, Google Analytics 4 receives the page path and a fixed title for the home page, printer list, Layout, viewers, assembly guides and parts maps. The title may include a public printer model ID. Google also receives cookie-based identifiers and technical information such as browser, device and language. Network requests also disclose an IP address to Google, which can derive approximate location. Search terms, room contents, query strings, fragments, referrer details, saved configurations and imported model files are not included in our analytics events."
     },
     "privacy.purpose": {
       "kind": "message",
-      "ja": "利用状況の把握とビューアーの改善に使用します。この連携ではGoogle Signalsと広告のパーソナライズを無効にしています。解析結果を個人情報の販売、ターゲティング広告、法的または同程度に重大な影響のある判断に使用しません。",
-      "en": "We use these measurements to understand usage and improve the viewer. Our integration disables Google Signals and advertising personalization. We do not use these measurements to sell personal information, target advertisements or make decisions with legal or similarly significant effects."
+      "ja": "利用状況の把握とサイトの改善に使用します。この連携ではGoogle Signalsと広告のパーソナライズを無効にしています。解析結果を個人情報の販売、ターゲティング広告、法的または同程度に重大な影響のある判断に使用しません。",
+      "en": "We use these measurements to understand usage and improve the site. Our integration disables Google Signals and advertising personalization. We do not use these measurements to sell personal information, target advertisements or make decisions with legal or similarly significant effects."
     },
     "privacy.public_heading": {
       "kind": "message",

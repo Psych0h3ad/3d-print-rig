@@ -1,3 +1,5 @@
+import {setupLayoutStatistics} from './layout-statistics.mjs?v=922090bd851c97a75ef4';
+let statistics;
 import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=e2af7643e53147adad78';
 import {BAMBU,PANDA_PERCH} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
@@ -359,7 +361,7 @@ async function toggleDetail(id){
   let asset;
   try{
     message(()=>t('layout.details_loading',{name:row.label}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=972084ff9653541ca9ae');
+    const loader=await import('./layout-machine-loader.mjs?v=a06214f22491b01f5725');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
@@ -385,7 +387,7 @@ async function render(previewOnly=false){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=972084ff9653541ca9ae')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=a06214f22491b01f5725')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({previewOnly,loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -664,7 +666,7 @@ function trackKeyboard(on){
 }
 async function start(){
   if(!language){
-  language=setupLayoutLanguage({document,window,onChange:updateLanguage});
+  language=setupLayoutLanguage({document,window,onChange:()=>{updateLanguage();statistics?.render()}});
   applyDisplay(readDisplay().dark);
   const dark=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='night';
   $('#layout-theme')?.addEventListener('click',()=>{if(busy)return;saveDisplay({dark:!dark()});applyDisplay();view?.setOptions({dark:dark(),walls:$('#layout-walls')?.checked??true,grid:$('#layout-grid')?.checked??true});});
@@ -722,6 +724,7 @@ async function start(){
   const requested=new URLSearchParams(window.location?.search).getAll('catalog');
   if(requested.length===1&&raw.machines.some(row=>row.id===requested[0]))ui.openPrinterCatalog(requested[0]);
   document.body.dataset.layoutReady='true';
+  statistics=setupLayoutStatistics({window,document});
   if(Number.isFinite(navigator.deviceMemory)&&navigator.deviceMemory<=4)message(()=>t('layout.memoryHint'));
 }
 function pageHide(event){

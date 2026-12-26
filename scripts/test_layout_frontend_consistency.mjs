@@ -87,16 +87,18 @@ await test('touch-and-mouse-reach-catalog-with-live-theme-header',async()=>{
  const factory=new Function('deps',`
  const needsEquipmentPreview=${needsEquipmentPreview.toString()},isLayoutEquipmentPreviewPrepared=()=>false,prepareLayoutEquipmentPreview=()=>{throw Error('Unexpected equipment request in native-only fixture');};const equipmentRows=[];
 
-  let language,view,busy=false;const document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
+  let language,view,busy=false;const statistics=deps.statistics,document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
   const setupLayoutLanguage=deps.setupLayoutLanguage,readDisplay=deps.readDisplay,saveDisplay=deps.saveDisplay,applyDisplay=deps.applyDisplay;
   const fetch=()=>{deps.onFetch();throw Error('Fetch beyond startup fixture')},createLayoutRenderer=()=>deps.onRenderer();
   ${start}\nthrow Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
- const replay=factory({doc:e.doc,win:e.win,setupLayoutLanguage,readDisplay:()=>({dark}),saveDisplay:value=>{dark=value.dark;saves++},applyDisplay:value=>{if(typeof value==='boolean')dark=value;e.doc.documentElement.dataset.theme=dark?'dark':'light'},onFetch:()=>fetches++,onRenderer:()=>rendererCalls++});
+ const refreshed=[];
+ const replay=factory({doc:e.doc,win:e.win,statistics:{render(){refreshed.push(e.doc.documentElement.lang)}},setupLayoutLanguage,readDisplay:()=>({dark}),saveDisplay:value=>{dark=value.dark;saves++},applyDisplay:value=>{if(typeof value==='boolean')dark=value;e.doc.documentElement.dataset.theme=dark?'dark':'light'},onFetch:()=>fetches++,onRenderer:()=>rendererCalls++});
  await assert.rejects(replay.start(),/Reached catalog/);
  assert.equal(e.doc.body.dataset.layoutReady,'loading');assert.equal(e.workspace.hidden,undefined);
  assert.equal(e.appRoot.children.length,0);assert.equal(e.doc.body.children.length,0);
  for(const code of supportedLanguages){
    replay.language().setLanguage(code);e.theme.emit('click');
+   assert.equal(refreshed.at(-1),code,'Statistics controls must follow the displayed language');
    assert.equal(e.doc.documentElement.dataset.theme,dark?'dark':'light');
    for(const key of ['layout.touch.hint','layout.touch.place'])assert(t(key,{},code).trim());
  }
@@ -188,6 +190,8 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
   const {createDefaultLayout,createDesk,createCatalog,applyAction,parseLayout,getPopStationMigrations}=deps;
   const {groupTemplateInfo,parseGroupLibrary}=deps.G;
   const document=deps.doc,window=deps.win,$=q=>document.querySelector(q),navigator={deviceMemory:8},localStorage={getItem:()=>null};
+  let statistics;
+  const setupLayoutStatistics=options=>{calls.statistics=options;return {render(){}}};
   const setupLayoutPanel=deps.setupLayoutPanel;
   const createOpeningBlueprint=options=>({setState(){},setLocale(){},dispose(){}});
   const storageKey='test',legacyStorageKey='legacy-test',groupLibraryKey='sets-test',maxFileBytes=2097152,fetch=async()=>({ok:true,json:async()=>deps.catalogData});let groupLibrary=[];
@@ -214,6 +218,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
   setupLayoutPanel:options=>{panelSetups.push(options);return panel;}});
  assert.equal(result.ready,'true');assert.equal(result.state.furniture.length,1);assert.equal(result.state.printers.length,1);assert.equal(result.calls.sync,1);assert.equal(result.calls.language,1);
  assert.deepEqual(result.calls.presentations,[{mode:'perspective',projection:'perspective-3d'}]);
+ assert.equal(result.calls.statistics.window,e.win);assert.equal(result.calls.statistics.document,e.doc);
  assert.deepEqual(result.calls.libraries,[[]],'Actual startup initializes saved-set controls without fetching printer models');
  assert.equal(result.calls.status.canPaste,true,'Fresh tabs can request the system clipboard');
  assert.equal(panelSetups.length,1,'Desktop startup creates one panel controller');assert.strictEqual(result.panelLayout,panel);

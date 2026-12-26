@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {setupLayoutStatistics} from '../site/layout/layout-statistics.mjs';
 import {setupHomeConsent} from '../site/home/consent.mjs';
 import {startHomeAnalytics} from '../site/home/usage.mjs';
 import {homeMessages} from '../site/home/locale-data.mjs';
@@ -22,21 +23,21 @@ class Element extends EventTarget{
  click(){if(!this.disabled)this.dispatchEvent(new Event('click'));}
  remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
 }
-function fixture({choice=null,query='',privacy={},iframe=false,local=false,blockedStorage=false,readOnly=false,sharedStorage=null,sharedSession=null,language='en'}={}){
+function fixture({choice=null,query='',layout=false,privacy={},iframe=false,local=false,blockedStorage=false,readOnly=false,sharedStorage=null,sharedSession=null,language='en'}={}){
  const values=sharedStorage??new Map(),session=sharedSession??new Map(),cookies=[],timers=new Map();let nextTimer=0;
  const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>{if(readOnly)throw Error('Read-only storage');values.set(k,v);}};
  if(choice)storeStatisticsConsent({setItem:(k,v)=>values.set(k,v)},choice);
  const document={requests:[],documentElement:{lang:language}};
  document.createElement=tag=>new Element(tag,document);document.head=document.createElement('head');document.body=document.createElement('body');document.footer=document.createElement('div');document.body.append(document.footer);
- document.querySelector=selector=>selector==='.footer-links'?document.footer:selector.startsWith('script[')?document.head.children.find(n=>n.tagName==='SCRIPT')??null:null;
+ document.querySelector=selector=>selector===(layout?'#layout-nav-output':'.footer-links')?document.footer:selector.startsWith('script[')?document.head.children.find(n=>n.tagName==='SCRIPT')??null:null;
  Object.defineProperty(document,'cookie',{set:value=>cookies.push(value)});
  const window=new EventTarget();window.self=window;window.top=iframe?{}:window;
  window.location={href:(local?'http://127.0.0.1:8080':origin)+base+query};window.navigator={...privacy};
  Object.defineProperty(window,'localStorage',{get(){if(blockedStorage)throw Error('Storage blocked');return storage;}});
  window.sessionStorage={getItem:k=>session.get(k)??null,setItem:(k,v)=>session.set(k,v)};
  window.setTimeout=(fn,delay)=>{const key=++nextTimer;timers.set(key,{fn,delay});return key;};window.clearTimeout=key=>timers.delete(key);
- const analytics=startHomeAnalytics({window,document});
- let lang=language;const ui=setupHomeConsent({window,document,analytics,copy:()=>homeMessages[lang]});
+ const analytics=layout?null:startHomeAnalytics({window,document});
+ let lang=language;const ui=layout?setupLayoutStatistics({window,document}):setupHomeConsent({window,document,analytics,copy:()=>homeMessages[lang]});
  const buttons=ui?.dialog.children.find(n=>n.className==='usage-statistics-actions').children;
  return {window,document,analytics,ui,values,storage,session,cookies,timers,buttons,
   setLanguage(value){lang=value;document.documentElement.lang=value;ui.render();},
@@ -47,6 +48,30 @@ function fixture({choice=null,query='',privacy={},iframe=false,local=false,block
  };
 }
 try{
+test('Layout shares the new choice, strips the room URL and respects review and opt-out',()=>{
+ const room=fixture({layout:true,query:'layout/?catalog=secret#secret'});
+ assert(room.document.footer.children.includes(room.ui.open));
+ room.setLanguage('zh-Hant');assert.equal(room.ui.open.textContent,homeMessages['zh-Hant'].statisticsTitle);
+ assert(room.ui.dialog.open);assert.deepEqual(room.document.requests,[]);
+ room.buttons[1].click();room.load();
+ assert.deepEqual(room.commands().filter(c=>c[0]==='event').map(c=>c[2]),[
+  {send_to:id,page_location:origin+base+'layout/',page_title:'3D Print Rig · Layout',page_referrer:''}]);
+ assert(!JSON.stringify(room.commands()).includes('secret'));
+ const home=fixture({sharedStorage:room.values});assert(!home.ui.dialog.open);assert.equal(home.document.requests.length,1);
+ room.ui.open.click();room.buttons[0].click();home.storageChanged();assert.equal(home.window['ga-disable-'+id],true);
+ room.hide();home.hide();
+ for(const extra of [{query:'layout/?analytics=off'},{privacy:{doNotTrack:'1'}},{privacy:{globalPrivacyControl:true}},{iframe:true},{local:true}]){
+  const f=fixture({layout:true,query:'layout/',choice:'granted',...extra});assert.deepEqual(f.document.requests,[]);assert(!f.ui?.dialog.open);f.hide();
+ }
+});
+test('extending coverage never silently extends an old grant or repeats a valid refusal',()=>{
+ for(const choice of ['granted','denied']){
+  const createdAt=Date.now()-1000;
+  const sharedStorage=new Map([[statisticsConsentKey,JSON.stringify({version:'2026-10-23',choice,createdAt,expiresAt:createdAt+statisticsConsentLifetime})]]);
+  const f=fixture({query:'layout/',sharedStorage});assert.deepEqual(f.document.requests,[]);
+  assert.equal(f.ui.dialog.open,choice==='granted');assert.equal(f.analytics.choice,choice==='granted'?null:'denied');f.hide();
+ }
+});
 test('first visit opens a named modal before any Google request',()=>{
  const f=fixture({query:'?lang=en&configuration=secret#private'});assert(f.ui.dialog.open&&f.ui.dialog.modal);assert.equal(f.analytics.choice,null);assert.deepEqual(f.document.requests,[]);assert.equal(f.window.gtag,undefined);assert.equal(f.window.dataLayer,undefined);
  const [heading,description]=f.ui.dialog.children;assert.equal(f.ui.dialog.getAttribute('aria-labelledby'),heading.id);assert.equal(f.ui.dialog.getAttribute('aria-describedby'),description.id);assert.equal(f.document.activeElement,heading);

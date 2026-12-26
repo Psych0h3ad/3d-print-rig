@@ -31,7 +31,7 @@ function fixture({href=ORIGIN+ROOT+'community.html?private=secret#assembly',priv
 }
 const ready=()=>{const f=fixture();f.core=f.create();assert.equal(f.core.allow(),true);f.load();assert.equal(f.core.status,'ready');return f};
 const path=(file='community')=>ROOT+file+'.html';
-const safe=(p=path())=>({page_location:ORIGIN+p,page_referrer:'',page_title:'3D Print Rig viewer'});
+const safe=(p=path())=>({page_location:ORIGIN+p,page_referrer:'',page_title:'3D Print Rig · '+(p===ROOT?'SIBOOR Trident':p===path('v0')?'VORON V0':'Community')});
 
 test('import and denied methods cause no tag/global/network/storage work',()=>{
  const f=fixture(),a=f.create();assert.equal(a.status,'denied');
@@ -153,9 +153,11 @@ test('viewer root and index aliases share a single canonical path',()=>{
  assert.deepEqual(f.events(),[['event','page_view',{send_to:ID,...safe(ROOT)}]]);a.dispose();
 });
 test('every admitted top-level viewer route uses an explicit known name',()=>{
- const expected=['annex','cleaning','community','components','crossant','custom-voron','e3ng','gantries','kit-reference','machines','micron','positron','ratrig','remorph','stealthburner-cutaway','toolchangers','toolheads','trident','v0','v24','v24-reference'];
+ const expected=['annex','cleaning','community','components','crossant','custom-voron','e3ng','gantries','kit-reference','machines','micron','positron','ratrig','remorph','stealthburner-cutaway','toolchangers','toolheads','trident','v0','v24','v24-reference','source-map'];
  const f=ready();for(const route of expected)assert.equal(f.core.page(ORIGIN+path(route)),true);
- assert.deepEqual(f.events().slice(1).map(x=>x[2].page_location),expected.map(n=>ORIGIN+path(n)));f.core.dispose();
+ assert.deepEqual(f.events().slice(1).map(x=>x[2].page_location),expected.map(n=>ORIGIN+path(n)));
+ assert.equal(new Set(f.events().slice(1).map(x=>x[2].page_title)).size,expected.length);
+ f.core.dispose();
 });
 test('outside viewer root, static assets, credentials and unknown pages are ignored',()=>{
  const f=ready();for(const url of [ORIGIN+BASE+'support/',ORIGIN+ROOT+'file.glb',ORIGIN+ROOT+'profile.json',ORIGIN+ROOT+'community.mjs',ORIGIN+ROOT+'unknown.html',ORIGIN+ROOT+'art/credits.html',ORIGIN+ROOT+'community.html/secret','https://other.invalid'+path(),'https://name:password@psych0h3ad.github.io'+path(),'javascript:alert(1)',null,{},'/3d-print-rig/viewer/%63ommunity.html'])assert.equal(f.core.page(url),false);
@@ -236,6 +238,24 @@ test('later replacement of public tag globals fails closed without deleting repl
  const f=ready(),other=()=>{};f.win.gtag=other;assert.equal(f.core.page(ORIGIN+path('v0')),false);assert.equal(f.core.status,'disabled-existing-tag');assert.equal(f.win[DISABLE],true);f.core.dispose();assert.equal(f.win.gtag,other);
 });
 
+test('layout aliases and edits share one view without room, query or referrer details',()=>{
+ const f=ready();
+ for(const suffix of ['layout','layout/','layout/index.html','layout/?room=secret#secret'])assert(f.core.page(ORIGIN+BASE+suffix));
+ assert.equal(f.core.page(ORIGIN+BASE+'layout/draft.html'),false);
+ assert.deepEqual(f.events().slice(1),[['event','page_view',{send_to:ID,page_location:ORIGIN+BASE+'layout/',page_referrer:'',page_title:'3D Print Rig · Layout'}]]);
+ assert(!JSON.stringify(f.commands()).includes('secret'));f.core.dispose();
+});
+test('one normalized map path separates assembly from parts and only admits known machine IDs',()=>{
+ const url=ORIGIN+path('source-map'),f=fixture({href:url+'?machine=voron_trident_350&search=secret'});
+ const a=f.create({machines:[{page:'./source-map.html',id:'voron_trident_350'},{page:'./v0.html',id:'other_secret'},
+  {page:'./source-map.html',id:'future_secret',available:false}]});
+ a.allow();f.load();
+ for(const suffix of ['&view=assembly','&view=assembly&lang=ko#secret','&view=assembly&step=secret','&view=parts'])a.page(f.win.location.href+suffix);
+ for(const id of ['secret','other_secret','future_secret','secret&machine=voron_trident_350','voron_trident_350&machine=secret'])a.page(url+'?machine='+id);
+ assert.deepEqual(f.events().map(c=>c[2].page_title),['Parts map · voron_trident_350','Assembly guide · voron_trident_350','Parts map · voron_trident_350','Parts map'].map(s=>'3D Print Rig · '+s));
+ assert(f.events().every(c=>c[2].page_location===url));
+ assert(!JSON.stringify(f.commands()).includes('secret'));a.dispose();
+});
 test('home aliases send a fixed root title/path without language, query or fragment',()=>{
  const f=fixture({href:ORIGIN+BASE+'?lang=ja&configuration=private#room'}),a=f.create();
  assert.equal(a.allow(),true);f.load();

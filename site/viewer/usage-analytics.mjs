@@ -1,19 +1,19 @@
 // Optional, consent-gated Google tag. The caller owns consent UI/persistence.
 const ORIGIN='https://psych0h3ad.github.io';
 const BASE='/3d-print-rig/';
-const VIEWERS=new Set([
- 'annex','cleaning','community','components','crossant','custom-voron','e3ng',
- 'gantries','kit-reference','machines','micron','positron','ratrig','remorph',
- 'stealthburner-cutaway','toolchangers','toolheads','trident','v0','v24','v24-reference',
-]);
-const TITLE='3D Print Rig viewer';
+const VIEWERS=new Map(Object.entries({
+ '':'SIBOOR Trident',annex:'Annex',cleaning:'Cleaning',community:'Community',components:'Components',
+ crossant:'Crossant','custom-voron':'Custom VORON',e3ng:'E3NG',gantries:'Gantries','kit-reference':'Kit reference',
+ machines:'Printers',micron:'Micron',positron:'Positron',ratrig:'Rat Rig',remorph:'ReMorph',
+ 'stealthburner-cutaway':'Stealthburner cutaway',toolchangers:'Toolchangers',toolheads:'Toolheads',
+ trident:'VORON Trident',v0:'VORON V0',v24:'VORON V2.4','v24-reference':'VORON V2.4 reference',
+ 'source-map':'Parts map',
+}));
 const localHost=name=>/^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(name.replace(/\.$/,''))||name.toLowerCase().endsWith('.localhost');
 const DENIED=Object.freeze({analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 const GRANTED=Object.freeze({...DENIED,analytics_storage:'granted'});
 
-// The optional second argument is a browser-shaped {window,document,navigator}
-// fixture. No global browser objects are touched at module import time.
-export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,basePath=BASE,excluded=false}={},env=globalThis){
+export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,basePath=BASE,excluded=false,machines=[]}={},env=globalThis){
  let win,doc,nav,origin,viewerRoot,validConfig=false;
  let reviewExcluded=excluded===true;
  let state='denied',allowed=false,disposed=false,loaded=false,configured=false;
@@ -29,9 +29,7 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
  }catch{ /* Disabled below; optional analytics must not break viewer startup. */ }
 
  function contextReason(){
-  // Review/automation exclusion overrides a remembered consent grant. Latch it
-  // for this controller, including an actual query marker later stripped by
-  // same-document navigation. Only the caller persists it across documents.
+  // Keep review exclusion even after navigation strips its query marker.
   if(reviewExcluded)return 'disabled-excluded';
   let actual;
   try{
@@ -49,16 +47,26 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
    return null;
   }catch{return 'disabled-browser'}
  }
- function normalize(value){
+ // Only fixed labels and public IDs from the catalog for this exact page.
+ // The URL, document title, saved configuration and filter text are never labels.
+ function normalize(value,assembly){
   try{
    if(typeof value!=='string'&&!(value instanceof URL))return null;
-   const u=new URL(value,win.location.href);
+   const u=new URL(value,win.location.href),path=u.pathname;
    if(u.origin!==origin||u.username||u.password)return null;
-   if(u.pathname===viewerRoot.slice(0,-1)||u.pathname===viewerRoot||u.pathname===viewerRoot+'index.html')return viewerRoot;
-   if(u.pathname===basePath||u.pathname===basePath+'index.html')return basePath;
-   if(!u.pathname.startsWith(viewerRoot))return null;
-   const leaf=u.pathname.slice(viewerRoot.length);
-   return leaf.endsWith('.html')&&VIEWERS.has(leaf.slice(0,-5))?viewerRoot+leaf:null;
+   if(path===basePath||path===basePath+'index.html')return {path:basePath,title:'3D Print Rig'};
+   if([basePath+'layout',basePath+'layout/',basePath+'layout/index.html'].includes(path))
+    return {path:basePath+'layout/',title:'3D Print Rig · Layout'};
+   const root=path===viewerRoot.slice(0,-1)||path===viewerRoot||path===viewerRoot+'index.html';
+   if(!root&&(!path.startsWith(viewerRoot)||!path.endsWith('.html')))return null;
+   const key=root?'':path.slice(viewerRoot.length,-5);
+   if(!VIEWERS.has(key)||(!root&&!key))return null;
+   const params=u.searchParams,ids=params.getAll('machine');
+   const page=root?'./':'./'+key+'.html';
+   const row=ids.length===1&&machines.find(m=>m.available!==false&&m.page===page&&m.id===ids[0]&&/^[a-z0-9_]{1,64}$/.test(m.id));
+   const guide=key==='source-map'?params.get('view')==='assembly':key==='v0'&&(assembly??(params.get('assembly')==='1'));
+   const label=guide?(key==='v0'?'VORON V0 assembly guide':'Assembly guide'):VIEWERS.get(key);
+   return {path:root?viewerRoot:path,title:'3D Print Rig · '+label+(row?' · '+row.id:'')};
   }catch{return null}
  }
  function disable(){try{if(id&&win)win['ga-disable-'+id]=true}catch{ /* fail closed */ }}
@@ -83,13 +91,13 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
   if(!ownsGlobals()){revoke('disabled-existing-tag');return false}
   return true;
  }
- function fields(path){return {page_location:origin+path,page_referrer:'',page_title:path===basePath?'3D Print Rig':TITLE}}
+ function fields({path,title}){return {page_location:origin+path,page_referrer:'',page_title:title}}
  function flush(){
   if(disposed||!allowed||!loaded||!check()||!pending)return;
-  const path=pending;pending=null;
-  if(path===lastSent)return;
+  const view=pending;pending=null;
+  if(view.path===lastSent?.path&&view.title===lastSent.title)return;
   try{
-   const safe=fields(path);
+   const safe=fields(view);
    // Also protect SDK-generated event context; never let defaults read URL,
    // document.title or document.referrer. Property Enhanced Measurement must
    // separately be OFF; send_page_view alone cannot suppress history events.
@@ -100,7 +108,7 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
     configured=true;
    }
    tag('event','page_view',{send_to:id,...safe});
-   lastSent=path;
+   lastSent=view;
   }catch{fail()}
  }
  function start(){
@@ -135,12 +143,12 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
  return Object.freeze({
   // Last observed state only; never an assertion of live GA ingestion.
   get status(){return state},
-  allow(){
+  allow(assembly){
    if(disposed||!check())return false;
    if(allowed)return state==='loading'||state==='ready';
-   const path=normalize(win.location.href);
-   if(!path){revoke('disabled-path');return false}
-   allowed=true;pending=path;
+   const view=normalize(win.location.href,assembly);
+   if(!view){revoke('disabled-path');return false}
+   allowed=true;pending=view;
    try{win['ga-disable-'+id]=false}catch{fail();return false}
    if(loaded){
     // Consent may be restored without creating another script/config target.
@@ -150,11 +158,11 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
    return allowed&&(state==='loading'||state==='ready');
   },
   deny(){if(!disposed)revoke(contextReason()==='disabled-excluded'?'disabled-excluded':'denied')},
-  page(url){
+  page(url,assembly){
    if(disposed||!check()||!allowed)return false;
-   const path=normalize(url);
-   pending=path; // Invalid/outside routes also discard a stale loading view.
-   if(!path)return false;
+   const view=normalize(url,assembly);
+   pending=view; // Invalid/outside routes also discard a stale loading view.
+   if(!view)return false;
    flush();return allowed&&state!=='error';
   },
   dispose(){

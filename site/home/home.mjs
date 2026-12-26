@@ -1,8 +1,8 @@
-import {homeMessages} from './locale-data.mjs?v=7f0d66af918c7dde2b46';
+import {homeMessages} from './locale-data.mjs?v=a524e1d1dbefa56f0cb1';
 import {chooseLanguage,languageNames} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
 import {setupHeaderThemeToggle} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
-import {startHomeAnalytics} from './usage.mjs?v=63f5f545fe478ffdf215';
-import {setupHomeConsent} from './consent.mjs?v=4f56d70d37bc6f307faf';
+import {startHomeAnalytics} from './usage.mjs?v=4a22e02d39a61d599a53';
+import {setupHomeConsent} from './consent.mjs?v=588137acfda3572a9d87';
 
 // The root used to be a viewer entry. Keep explicit model/configuration links
 // on the same-origin viewer, while ordinary visits now stay on the home page.
