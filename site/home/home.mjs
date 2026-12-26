@@ -1,4 +1,4 @@
-import {homeMessages} from './locale-data.mjs?v=70c77c17ee2bca7282e6';
+import {homeMessages} from './locale-data.mjs?v=7f0d66af918c7dde2b46';
 import {chooseLanguage,languageNames} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
 import {setupHeaderThemeToggle} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {startHomeAnalytics} from './usage.mjs?v=63f5f545fe478ffdf215';

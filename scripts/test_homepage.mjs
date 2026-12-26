@@ -70,7 +70,7 @@ for(const [i,{art,file,href,note}]of destinations.entries()){
  assert.equal(links.length,1);assert.equal(attributes(links[0]).href,href);
  const notes=[...footers[0].matchAll(/<span\b[^>]*>[\s\S]*?<\/span>/giu)].map(m=>m[0]).filter(span=>hasClass(span.match(/^<span\b[^>]*>/iu)[0],'platform'));
  assert.equal(notes.length,1,file+' reserved note space');
- if(note)assert.equal(attributes(notes[0])['data-home-copy'],'desktop');
+ if(note)assert.equal(attributes(notes[0])['data-home-copy'],'touch');
  else {assert.equal(attributes(notes[0])['aria-hidden'],'true');assert(!attributes(notes[0])['data-home-copy']);assert(/^(?:\s|&nbsp;|&#160;|\u00a0)*$/u.test(notes[0].replace(/<[^>]*>/gu,'')),file+' empty note placeholder');}
 }
 const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map(([,selector,body])=>({selectors:selector.trim().split(',').map(s=>s.trim()),body}));
@@ -109,7 +109,9 @@ const search=html.match(/<form\b[^>]*role="search"[^>]*>[\s\S]*?<\/form>/u)?.[0]
 assert(search && attributes(search).action===destinations[0].href);
 assert.match(search,/<input type="search" name="q"/u);
 assert.match(search,/<input type="hidden" name="lang"/u);
-for(const locale of Object.values(homeMessages))assert(locale.search.trim());
+for(const locale of Object.values(homeMessages))assert(locale.search.trim() && locale.guides.trim() && locale.touch.trim());
+assert(html.includes('href="./viewer/machines.html?tool=assembly"><span data-home-copy="guides"'));
+assert(!html.includes('Desktop recommended'));
 const hero=[...html.matchAll(/<a\b[^>]*>/gu)].map(m=>m[0]);
 for(const [name,page,view] of [['model',thumb.page,null],['assembly','./source-map.html','assembly'],['map','./source-map.html',null]]){
  const anchor=hero.find(a=>hasClass(a,name));

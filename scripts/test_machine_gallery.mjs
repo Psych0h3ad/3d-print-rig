@@ -158,7 +158,7 @@ function environment(search = '') {
   window.history = {replaceState(_state, _title, url) { window.location.href = new URL(url, window.location.href).href; }};
   window.sessionStorage = {getItem() { return null; }};
   const ids = Object.fromEntries(['machineSearch', 'machineFamily', 'galleryReset', 'galleryStatus', 'galleryError', 'galleryEmpty', 'machineGrid',
-    'galleryRetry', 'galleryEmptyReset', 'galleryFilters', 'workspacePrinterLink'].map(id => [id, new Element(id === 'machineGrid' ? 'ul' : 'div')]));
+    'galleryRetry', 'galleryEmptyReset', 'galleryFilters', 'galleryAll', 'galleryAssembly', 'galleryMap', 'workspacePrinterLink'].map(id => [id, new Element(id === 'machineGrid' ? 'ul' : 'div')]));
   const header = new Element('div'), nav = new Element('nav');
   const links = ['./machines.html', './toolheads.html', './gantries.html', '../fun/', '../support/', './art/credits.html'].map(href => {const link = new Element('a'); link.href = new URL(href, window.location.href).href; return link;});
   nav.append(...links);
@@ -207,6 +207,63 @@ for (const language of supportedLanguages) {
     for (const card of env.ids.machineGrid.children) assert.equal(new URL(card.children[0].href).searchParams.get('lang'), next);
     assert.equal(env.theme.getAttribute('aria-label'), translator.formatMessage('ui.dark_mode', {}, next));
   }
+}
+// All registered gallery entries have a corresponding room-planning entry.
+const planner = await read('site/layout/layout-catalog.json');
+assert.deepEqual(planner.machines.map(m => m.id).sort(), rows.map(m => m.id).sort());
+const printed = ['250','300','350'].flatMap(size => ['voron_trident_' + size, 'voron_v24_' + size + '_printed']);
+const guideIds = [...printed, 'voron_v02_120', 'voron_v02r1_120'].sort();
+const mapIds = [...printed, ...['250','300','350'].map(size => 'voron_v24_' + size + '_ldo_cnc')].sort();
+for (const language of supportedLanguages) {
+  const env = environment('?tool=assembly&analytics=off&lang=' + language);
+  await mountGallery({...env, fetcher: async () => ({ok:true, json:async () => fixture})});
+  const {galleryAssembly, galleryAll, galleryMap, galleryReset, machineGrid, machineSearch} = env.ids;
+  const found = () => machineGrid.children.map(li => li.children[0].dataset.machine).sort();
+  const click = button => button.dispatchEvent(new Event('click'));
+  assert.deepEqual(found(), guideIds);
+  assert.equal(galleryAssembly.getAttribute('aria-pressed'), 'true');
+  assert.equal(galleryAssembly.textContent, translator.formatMessage('assembly.workbench.title', {}, language) + '8');
+  const initial = machineGrid.children[0];
+  click(galleryMap);
+  assert.deepEqual(found(), mapIds);
+  assert.equal(new URL(env.window.location.href).searchParams.get('tool'), 'map');
+  assert.equal(galleryMap.textContent, translator.formatMessage('source.map.1', {}, language) + '9');
+  click(galleryAll);
+  assert(machineGrid.children.includes(initial), 'Filtering reuses cards and images in the same language');
+  for (const li of machineGrid.children) {
+    const id = li.children[0].dataset.machine;
+    assert.equal(new URL(li.children[0].href).searchParams.get('analytics'), 'off');
+    if (printed.includes(id)) {
+      const title = descendants(li).find(node => node.tagName === 'H3').textContent;
+      assert(!title.includes('R2standard'));
+      if (language === 'ja') assert(title.includes('標準プリント構造'));
+    }
+    const actions = li.children.slice(1).map(a => a.dataset.tool);
+    assert.deepEqual(actions, [...(guideIds.includes(id) ? ['assembly'] : []), ...(mapIds.includes(id) ? ['map'] : []), 'layout']);
+    for (const a of li.children.slice(1)) {
+      const url = new URL(a.href);
+      assert.equal(url.origin, new URL(current).origin);
+      assert.equal(url.searchParams.get('lang'),language);
+      assert.equal(url.searchParams.get('analytics'),'off');
+      const layout = a.dataset.tool === 'layout', v0 = id.startsWith('voron_v02');
+      assert.equal(url.pathname, '/3d-print-rig/' + (layout ? 'layout/' : v0 ? 'viewer/v0.html' : 'viewer/source-map.html'));
+      assert.equal(url.searchParams.get(layout ? 'catalog' : 'machine'), id);
+      assert.equal(url.searchParams.get('view'), a.dataset.tool === 'assembly' && !v0 ? 'assembly' : null);
+      assert.equal(url.searchParams.get('assembly'), v0 && !layout ? '1' : null);
+    }
+  }
+  click(galleryAssembly);
+  for (const q of ['Ｖ２．４ ３５０ｍｍ', 'v24 350mm', 'v2-4 350 mm']) {
+    machineSearch.value=q; machineSearch.dispatchEvent(new Event('input'));
+    assert.deepEqual(found(), ['voron_v24_350_printed']);
+  }
+  machineSearch.value='CNC'; machineSearch.dispatchEvent(new Event('input'));
+  assert.equal(env.ids.galleryEmpty.hidden,false);
+  click(galleryMap);assert.equal(found().length,3);
+  click(galleryReset);
+  assert.equal(found().length,available.length);
+  assert.equal(galleryAll.getAttribute('aria-pressed'),'true');
+  assert.equal(new URL(env.window.location.href).search,'?analytics=off&lang='+language);
 }
 const failed = environment(); let failures = 0;
 const originalWarn = console.warn; console.warn = () => {};

@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1418157,
-      "sha256": "2498ee0a5cfaae8d59d82db030ca455be9b1bd06ca36ef46ce7001d688befffe"
+      "sha256": "5bb93c267267a12b3253784a0de6085ca4bc80622cfb62e1b1cdacc542dc5a95"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2215,8 +2215,8 @@
     },
     {
       "path": "scripts/test_homepage.mjs",
-      "bytes": 17934,
-      "sha256": "50bdc19aa822294fafc52b4fd714df7d754b7d5b19e7d05513e3c1c55dc1d7d1"
+      "bytes": 18126,
+      "sha256": "64666ab2f5a9efcdc567eed0fd5e1e54bf916febbeeea3e9b08b4ccb499722dc"
     },
     {
       "path": "scripts/test_i18n.mjs",
@@ -2635,8 +2635,8 @@
     },
     {
       "path": "scripts/test_layout_workflow_ui.mjs",
-      "bytes": 15412,
-      "sha256": "6457dc844fdc2dc8077c6099e4ef1ef0606fe56618a533140a48584f57491465"
+      "bytes": 17028,
+      "sha256": "38b4dfbe2a9f1c125c54a5a7e5e777a4e37ba1fff2750e09f82cb367a1bc96fa"
     },
     {
       "path": "scripts/test_led_brightness.mjs",
@@ -2655,8 +2655,8 @@
     },
     {
       "path": "scripts/test_machine_gallery.mjs",
-      "bytes": 26188,
-      "sha256": "b0a66e5b4d851fdc2bd696a53260d4faaf482213c2953e0365b9772907861399"
+      "bytes": 29895,
+      "sha256": "aa371cb11b0ee7701a2271937fad0659da8c299117478f452b40af37e9b1d780"
     },
     {
       "path": "scripts/test_machine_head_global_inputs.mjs",
@@ -6231,7 +6231,7 @@
     {
       "path": "site/home/home.mjs",
       "bytes": 4588,
-      "sha256": "31fa7ab257cd675a9b56381f7ae56a8c870195d37f43f204047a938599ae44e7"
+      "sha256": "dfa91311f6f7056c5c346bbda363d44514bba710a2c2f31ed5a912d1ad4a7756"
     },
     {
       "path": "site/home/layout-render.webp",
@@ -6240,8 +6240,8 @@
     },
     {
       "path": "site/home/locale-data.mjs",
-      "bytes": 17654,
-      "sha256": "70c77c17ee2bca7282e6dbd057b0ed57c7b9a4ff5681f8b282703d86c54f0e26"
+      "bytes": 17875,
+      "sha256": "7f0d66af918c7dde2b461ab4117bfc7b22e3a71693d8594acffcac5e1443eb21"
     },
     {
       "path": "site/home/machine-render.webp",
@@ -6275,8 +6275,8 @@
     },
     {
       "path": "site/index.html",
-      "bytes": 19708,
-      "sha256": "70877fda6cb2d94a2279e1773c35be645e37ea3b1fd9b9caf5b655a31cacdae4"
+      "bytes": 19861,
+      "sha256": "bda226266409142240e79ce85ef512a607a26f9b18cf8d4343098cf2fec5b9c7"
     },
     {
       "path": "site/layout/assets/equipment/u1-exterior/MOUNT_SPEC.json",
@@ -6321,12 +6321,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 12215,
-      "sha256": "66d69e43e289ccb08070f83509f2e9c2e07f6437606a67c6d2b543965f434813"
+      "sha256": "98ee8155fd3a75bb0afe984fa396c492056a6ca6889a542c62b94ac4e1189c0c"
     },
     {
       "path": "site/layout/layout-app.mjs",
-      "bytes": 57814,
-      "sha256": "cbf13ce1a8d4177a33e2140c756c6e98da8bf52071ce37a6be13e5abf279e33a"
+      "bytes": 58099,
+      "sha256": "5152b8ab8dcd34ced049c21f94b94d68e05502ed26c422571fb3b0d5ce7570ed"
     },
     {
       "path": "site/layout/layout-array.mjs",
@@ -6600,8 +6600,8 @@
     },
     {
       "path": "site/layout/layout-ui.mjs",
-      "bytes": 127943,
-      "sha256": "2561064383c5f7714408feba7b97567e9c374a80194daccf8a365997f7a7ef06"
+      "bytes": 128466,
+      "sha256": "5460f7a9110a1d5ad13380d140122d6ad0c8e42b2286760d06d192bd0bb3b994"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",
@@ -8460,13 +8460,13 @@
     },
     {
       "path": "site/viewer/machine-gallery.css",
-      "bytes": 9165,
-      "sha256": "669bc23f74d1898bb0d1c9840be7bdf25999b42002d26be2e490851cd9d35535"
+      "bytes": 11147,
+      "sha256": "61c336999faebd79377db1248837ac71a8636eb23a97fb9e9ad076b13f25b24d"
     },
     {
       "path": "site/viewer/machine-gallery.mjs",
-      "bytes": 12493,
-      "sha256": "995b741a15f351efb6749945e8ecf5e5300d4dad0a188d8910eeb86661d16790"
+      "bytes": 15404,
+      "sha256": "0db6fad3058f5054eba196c47169b49d5783bb4c648a08214482977209a3a426"
     },
     {
       "path": "site/viewer/machine-head-model.mjs",
@@ -8480,8 +8480,8 @@
     },
     {
       "path": "site/viewer/machines.html",
-      "bytes": 7666,
-      "sha256": "b038e20c9d3e4835b71724bbe8e126f7850924ecd98085fcb4847f7ac291818b"
+      "bytes": 8102,
+      "sha256": "c8d2af0d310906c4d6ff9c142f1864621712748529cc007540a4e807a1b36b7c"
     },
     {
       "path": "site/viewer/machines.js",
