@@ -1,7 +1,7 @@
 // Custom V2.4 and the FYSETC kit have their own pose and save controllers.
 // Load the same verified head lazily and keep the source model as the default.
 import {isReferenceHost,referenceCatalog,referenceParts,showAfterburnerReference} from './afterburner-cw1.mjs?v=f4d46af5bba0eb0da9f3';
-import {formatMessage} from './i18n.mjs?v=75477a56376da6c095ff';
+import {formatMessage} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 
 export async function setupReferenceHead({machine,profile,records,nodes,files,scene,scope,render,onChange,anchor}) {
@@ -37,7 +37,7 @@ export async function setupReferenceHead({machine,profile,records,nodes,files,sc
   validate(id);
   if(!head(id)||rig)return;
   if(!loading)loading=workspaceTask(async()=>{
-   const {createMachineHeads}=await import('./machine-heads.js?v=1d8ceaff359714ac02a3');
+   const {createMachineHeads}=await import('./machine-heads.js?v=3c997c8c3b5be16397c1');
    if(scope.disposed)throw Error('Viewer closed');
    const next=createMachineHeads(scene,catalog,{render});
    next.setVisible(false);

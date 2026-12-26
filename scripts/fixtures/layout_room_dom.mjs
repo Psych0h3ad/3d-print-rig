@@ -38,7 +38,7 @@ export function fixtureDOM(){
     const dialog=doc.body.children.find(x=>x.tagName==='dialog');assert.ok(dialog,'Expected room editor dialog');
     const all=()=>descendants(dialog),button=key=>{const b=all().find(x=>x.tagName==='button'&&x.textContent===key);assert.ok(b,key);return b};
     const field=key=>{const l=all().find(x=>x.tagName==='label'&&x.children.some(c=>c.tagName==='span'&&c.textContent===key));assert.ok(l,key);return l.children.find(c=>c.tagName==='input')};
-    const svg=all().find(x=>x.namespaceURI===NS&&x.tagName==='svg');
+    const svg=all().find(x=>x.namespaceURI===NS&&x.tagName==='svg'&&x.attributes.role==='application');
     const points=()=>{const n=svg.children.find(x=>x.tagName==='polygon'||x.tagName==='polyline');return (n?.attributes.points||'').split(' ').filter(Boolean).map(s=>s.split(',').map(Number))};
     const change=(key,value)=>{const f=field(key);f.focus();f.value=String(value);f.emit('change');doc.activeElement=null};
     const press=(x,z,target=svg)=>svg.emit('pointerdown',{clientX:x,clientY:z,target});

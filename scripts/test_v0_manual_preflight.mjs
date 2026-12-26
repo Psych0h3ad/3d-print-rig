@@ -75,11 +75,12 @@ const factory=vm.runInNewContext(`(dependencies=>{
   assemblyControlStates=new Map(),assemblyData=null,assemblyStageHash=null,assemblyWorkbench=null;
  ${functions}
  ${Object.entries(handlers).map(([id,code])=>`$('#${id}').${['reset'].includes(id)?'onclick':['belts','enclosure'].includes(id)?'onchange':'oninput'}=${code};`).join('\n')}
+ const window=document.defaultView;
  ${setup}
  setupAssemblyControls(dependencies.receipts);
  return {applyPose,setV0Mods,captureV0State,restoreV0State,
   state:()=>({assemblyView,assemblySnapshot,assemblyLocked,assemblyData,lockedControls:assemblyControlStates.size})};
-})`,{Map,URL,Error,console},{filename:'v0-assembly-production-fixture.js',timeout:1000});
+})`,{Map,URL,Error,console,CustomEvent},{filename:'v0-assembly-production-fixture.js',timeout:1000});
 
 class Element{
  constructor(id,{assembly=false,mobile=false,role=null,disabled=false}={}){
@@ -118,7 +119,7 @@ function mount({machine_id='voron_v02r1_120',nonstock=false,stale=false,fetchFai
  const asideControls=new Set(['assemblyStart','assemblyStage','assemblyPrevious','assemblyNext','assemblyFocus','assemblyFinish',
   'x','y','z','reset','enclosure','belts','gridVisible','doorAngle','tophatAngle','saveConfiguration','loadConfiguration','configurationFile',
   'resetMods','mod-toolhead','preDisabled','viewerLanguage','configTab','mobileConfig']);
- const document={documentElement:{lang:'en'},body:{dataset:{}},querySelectorAll:selector=>{assert.equal(selector,'aside input,aside select,aside button');return [...elements.values()].filter(node=>asideControls.has(node.id))},createElement:tag=>new Element('',{assembly:tag==='option'})};
+ const document={defaultView:new EventTarget(),documentElement:{lang:'en'},body:{dataset:{}},querySelectorAll:selector=>{assert.equal(selector,'aside input,aside select,aside button');return [...elements.values()].filter(node=>asideControls.has(node.id))},createElement:tag=>new Element('',{assembly:tag==='option'})};
  $('#assemblySteps').hidden=true;
  let pose=[25,75,60],door=35,tophat=40,flexible=false,enclosure=false;
  const adapter={nodes,getPose:()=>[...pose],door:{getAngle:()=>door},tophat:{getAngle:()=>tophat},
@@ -210,8 +211,10 @@ function mount({machine_id='voron_v02r1_120',nonstock=false,stale=false,fetchFai
 
 const rows=[];for(const id of machineIds){
  const f=mount({id});try{
+  const modes=[];f.document.defaultView.addEventListener('rig-v0-assembly',event=>modes.push(event.detail));
   f.tasks.manualFailure=true;const events=f.events.length;await f.start();assert.equal(f.tasks.fetchCount,1);assert.equal(f.events.length,events,'Data failure must not reset/install/restore the untouched old assembly');assert.deepEqual(plain(f.api.captureV0State()),f.config);assert.deepEqual(f.original(),f.native);assert.deepEqual(f.cameraState(),f.originalCamera);assert.equal(f.api.state().assemblyView,null);assert.equal(f.api.state().assemblyLocked,false);assert.equal(f.api.state().assemblySnapshot,null);assert.deepEqual(f.disabled(),f.initialDisabled);
-  f.tasks.manualFailure=false;await f.start();assert(f.api.state().assemblyView);await f.finish();assert.deepEqual(plain(f.api.captureV0State()),f.config);assert.deepEqual(f.original(),f.native);rows.push({machine:id,dataFailureUntouched:true,retryAndLeave:true});
+  assert.deepEqual(modes,[false],'A failed activation must not signal an active guide');
+  f.tasks.manualFailure=false;await f.start();assert(f.api.state().assemblyView);await f.finish();assert.deepEqual(plain(f.api.captureV0State()),f.config);assert.deepEqual(f.original(),f.native);assert.deepEqual(modes,[false,true,false]);rows.push({machine:id,dataFailureUntouched:true,retryAndLeave:true});
  }finally{f.dispose();f.release()}
  const g=mount({id});try{let release;g.tasks.fetchGate={promise:new Promise(resolve=>release=resolve)};const start=g.start();await Promise.resolve();assert.equal(g.tasks.fetchCount,1);assert.equal(g.api.state().assemblyView,null);assert.deepEqual(g.original(),g.native);assert.deepEqual(plain(g.api.captureV0State()),g.config);await g.start();assert.equal(g.tasks.fetchCount,1,'No duplicate start while preparing');release();await start;assert(g.api.state().assemblyView);await g.finish();assert.deepEqual(g.original(),g.native);rows.push({machine:id,delayedAcquisitionUntouched:true,duplicateStartRejected:true});}finally{g.dispose();g.release()}
 }

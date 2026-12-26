@@ -10983,8 +10983,8 @@
       "text": "이용 통계"
     },
     "statistics.description": {
-      "source_revision": "7505666a56d0e80703c9",
-      "text": "Google Analytics(Google LLC, 미국)는 쿠키를 사용하여 조회수와 대략적인 방문 국가를 집계합니다. 거부해도 뷰어를 사용할 수 있습니다. 공개 보고서에는 집계 데이터가 표시됩니다."
+      "source_revision": "ac5b2f661fcbd0bfd684",
+      "text": "Google Analytics(미국 Google LLC)는 쿠키로 레이아웃을 포함한 페이지별·기종별 조회수를 집계하고 방문 국가를 추정합니다. 거부해도 모든 기능을 쓸 수 있습니다. 집계만 공개합니다."
     },
     "statistics.public_report": {
       "source_revision": "5825a0088dacb174871f",
@@ -11027,8 +11027,8 @@
       "text": "개인정보 및 쿠키"
     },
     "privacy.updated": {
-      "source_revision": "b9c27bbd748aba29af66",
-      "text": "업데이트: 2026년 10월 23일"
+      "source_revision": "e23fb73534b7b9ed85d9",
+      "text": "2026년 12월 26일 업데이트"
     },
     "privacy.operator": {
       "source_revision": "0a96e4beb1dc9d7bc7e7",
@@ -11039,8 +11039,8 @@
       "text": "이용자의 선택"
     },
     "privacy.choice": {
-      "source_revision": "99272fb03436ea2fcb27",
-      "text": "분석은 선택 사항이며 이용자의 동의를 바탕으로 합니다. 통계 측정 허용을 선택하기 전에는 Google 태그를 로드하거나 분석 요청을 보내지 않습니다. 거부해도 뷰어 기능은 제한되지 않습니다. 이용 통계에서 언제든 선택을 변경하거나 철회할 수 있습니다. 철회하면 이후 측정이 중단되고 이 프로젝트의 분석 쿠키가 삭제됩니다. 철회 이전의 처리가 취소되는 것은 아닙니다."
+      "source_revision": "3a236b196186a25ba1ae",
+      "text": "분석은 선택 사항이며 이용자의 동의를 바탕으로 합니다. 통계 측정 허용을 선택하기 전에는 Google 태그를 로드하거나 분석 요청을 보내지 않습니다. 거부해도 사이트 기능은 제한되지 않습니다. 이용 통계에서 언제든 선택을 변경하거나 철회할 수 있습니다. 철회하면 이후 측정이 중단되고 이 프로젝트의 분석 쿠키가 삭제됩니다. 철회 이전의 처리가 취소되는 것은 아닙니다."
     },
     "privacy.signals": {
       "source_revision": "f506a5fdd56c21cca24a",
@@ -11051,12 +11051,12 @@
       "text": "분석으로 전송되는 정보"
     },
     "privacy.data": {
-      "source_revision": "3d036b9206ec3c2e1309",
-      "text": "동의 후 Google Analytics 4로 홈 또는 뷰어 페이지 경로, 고정된 페이지 제목, 쿠키 식별자, 브라우저·기기·언어 등의 기술 정보가 전송됩니다. 통신 시 IP 주소도 Google에 전달되며 대략적인 위치 추정에 사용될 수 있습니다. URL 쿼리 문자열·프래그먼트, 유입 경로의 상세 정보, 저장된 구성 및 가져온 모델 파일은 당사 분석 이벤트에 포함하지 않습니다."
+      "source_revision": "6b63b5db1f4f7a3a4f4e",
+      "text": "동의 후 Google Analytics 4로 홈, 프린터 목록, 레이아웃, 뷰어, 조립 가이드 및 부품 지도의 페이지 경로와 고정 제목(공개 모델 ID가 포함될 수 있음), 쿠키 식별자, 브라우저·기기·언어 등의 기술 정보가 전송됩니다. 통신 시 IP 주소도 Google에 전달되며 대략적인 위치 추정에 사용될 수 있습니다. 검색어, 방 내용, URL 쿼리 문자열·프래그먼트, 유입 경로의 상세 정보, 저장된 구성 및 가져온 모델 파일은 당사 분석 이벤트에 포함하지 않습니다."
     },
     "privacy.purpose": {
-      "source_revision": "06c1b5e11d92a60b6d2a",
-      "text": "이 측정 정보는 이용 현황 파악 및 뷰어 개선에 사용합니다. 이 연동에서는 Google Signals 및 광고 개인 최적화를 비활성화합니다. 개인정보 판매, 타겟 광고 또는 법적·이에 준하는 중대한 영향을 미치는 결정에는 사용하지 않습니다."
+      "source_revision": "e40adab5827264f08a7f",
+      "text": "이 측정 정보는 이용 현황 파악 및 사이트 개선에 사용합니다. 이 연동에서는 Google Signals 및 광고 개인 최적화를 비활성화합니다. 개인정보 판매, 타겟 광고 또는 법적·이에 준하는 중대한 영향을 미치는 결정에는 사용하지 않습니다."
     },
     "privacy.public_heading": {
       "source_revision": "3d6bc5b8dae9d56c412d",

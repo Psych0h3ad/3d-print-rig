@@ -163,7 +163,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const roomTools=el('div','layout-room-tools');
   const svgFile=el('input');svgFile.type='file';svgFile.accept='.svg,image/svg+xml';svgFile.hidden=true;svgFile.id='layout-svg-file';
   listen(svgFile,'change',()=>{const chosen=svgFile.files?.[0];svgFile.value='';if(chosen)emit({type:'import-svg',file:chosen});});
-  roomTools.append(button('layout.editRoomOutline','edit-room','edit'),button('layout.importFloorplanSVG',()=>{if(!status.busy)svgFile.click();},'import'),svgFile);roomSection.append(roomTools);
+  roomTools.append(button('layout.editRoomOutline','edit-room','edit'),button('layout.importFloorplanSVG',()=>{if(!status.busy)svgFile.click();},'import'),svgFile);
   const shapeLabel=el('label','layout-field layout-room-shape');shapeLabel.append(copy(el('span'),'layout.room_shape'));
   const shapeSelect=el('select');shapeSelect.id='layout-room-shape';
   for(const [value,key]of [['rectangle','layout.rectangle'],['l','layout.l_shape'],['custom','layout.custom_shape']]){const o=copy(el('option'),key);o.value=value;shapeSelect.append(o);}
@@ -351,9 +351,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   // Shape drafts stay in their original nodes inside the collapsed controls.
   const roomHeading=roomSection.firstChild,roomSettings=el('details','layout-room-settings'),roomAppearance=el('details','layout-room-settings');
   roomHeading.classList.add('layout-sr-only');
-  roomSettings.append(copy(el('summary'),'layout.room_shape'),roomTools,shapeLabel,roomFields,roomNote,cutFields,custom,applyRoom);
+  roomSettings.append(copy(el('summary'),'layout.room_shape'),shapeLabel,roomFields,roomNote,cutFields,custom,applyRoom);
   roomAppearance.append(copy(el('summary'),'layout.room_appearance'),appearance);
-  roomSection.replaceChildren(roomHeading,openingSection,roomSettings,roomAppearance);
+  roomSection.replaceChildren(roomHeading,roomTools,openingSection,roomSettings,roomAppearance);
   function roomOpenings(){return state?.room?.openings||[];}
   function selectedOpening(){return roomOpenings().find(o=>o.id===openingId);}
   function openingMotion(o){return o.motion??'hinged';}
@@ -507,7 +507,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   search.placeholder=tr('layout.catalog.find');search.setAttribute('aria-label',search.placeholder);
   const choices=el('div','layout-catalog-types'),typeButtons=new Map();
   const categoryKeys={all:'layout.browser.all',printers:'layout.browser.printers',furniture:'layout.catalog.furniture',gear:'layout.catalog.gear'};
-  let category='all';
+  let category='all', galleryMachine=null;
   choices.setAttribute('role','group');choices.dataset.layoutLabel='layout.browser.filters';
   choices.setAttribute('aria-label',tr('layout.browser.filters'));
   for(const [type,key]of Object.entries(categoryKeys)){
@@ -612,7 +612,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
       const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
-      const text=[label,m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)&&includes(text)&&visible(accessory?'gear':'printers');
+      const text=[label,m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)
+        &&(galleryMachine ? m.id===galleryMachine : includes(text))&&visible(accessory?'gear':'printers');
       const item=results.get(m.id);
       if(item){
         item.button.hidden=!hit||(!tokens.length&&!accessory);
@@ -640,7 +641,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     listen(b,'click',()=>emit({type:'add',kind:'printer',machineId:m.id}));
     results.set(m.id,{button:b,name});matches.append(b);
   }
-  listen(search,'input',populateMachines);
+  listen(search,'input',()=>{galleryMachine=null;populateMachines();});
   listen(search,'keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||!search.value.trim()||status.busy)return;
     const targets=[...matches.children,...furnitureAdd.children,...gear.children].filter(b=>!b.hidden);
@@ -1747,11 +1748,24 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     return true;
   }
   function focusSelection(){if(disposed||status.busy||(!selected()&&!selectedOpening()))return false;showPanel('selection');panelHost.scrollTop=0;return true;}
-  function openPrinterCatalog(){
+  function openPrinterCatalog(machineId){
     if(disposed||status.busy)return false;
-    revealSheet();onReveal();
-    if(!['all','printers'].includes(category)){category='all';populateMachines();}
-    showPanel('add');search.scrollIntoView?.({block:'nearest'});search.focus({preventScroll:true});return true;
+    if(machineId!==undefined){
+      const m=byMachine.get(machineId);
+      if(!m||!results.has(machineId)||isEquipment(m))return false;
+      galleryMachine=machineId;category='printers';search.value=machineLabel(m);
+      populateMachines();
+    }else if(!['all','printers'].includes(category)){
+      category='all';populateMachines();
+    }
+    revealSheet();onReveal();showPanel('add');
+    if(machineId!==undefined){
+      panelHost.scrollTop=0;
+      results.get(machineId).button.focus({preventScroll:true});
+    }else{
+      search.scrollIntoView?.({block:'nearest'});search.focus({preventScroll:true});
+    }
+    return true;
   }
   populateMachines();refreshStatus();
   function setPickedRootIds(ids){

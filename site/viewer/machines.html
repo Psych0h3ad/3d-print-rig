@@ -28,7 +28,7 @@
 <!-- End generated SEO -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
       <script src="./display-start.js?v=2ccf9c125fa0c4f73dc1"></script>
-  <link rel="stylesheet" href="./machine-gallery.css?v=669bc23f74d1898bb0d1">
+  <link rel="stylesheet" href="./machine-gallery.css?v=61c336999faebd79377d">
 <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2">
 <link rel="stylesheet" href="../assets/brand/brand.css?v=010496cf88fb14936823">
 </head>
@@ -61,9 +61,14 @@
     <section class="collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle" class="sr-only" data-i18n-id="gallery.collection">Registered printers</h2>
       <form class="gallery-filters" id="galleryFilters" role="search">
-        <label class="search-field" for="machineSearch"><span data-i18n-id="gallery.search">Find a machine</span><span class="search-input"><input id="machineSearch" name="q" type="search" placeholder="Search printer, vendor or size" autocomplete="off" disabled></span></label>
+        <label class="search-field" for="machineSearch"><span data-i18n-id="gallery.search">Find a machine</span><span class="search-input"><input id="machineSearch" name="q" type="search" enterkeyhint="search" placeholder="Search printer, vendor or size" autocomplete="off" disabled></span></label>
         <label for="machineFamily"><span data-i18n-id="gallery.family">Family</span><select id="machineFamily" name="family" disabled><option value="" data-i18n-id="gallery.all_families">All families</option></select></label>
         <button id="galleryReset" type="button" data-i18n-id="gallery.reset" disabled>Clear filters</button>
+        <div class="gallery-tools" role="group" aria-labelledby="collectionTitle" data-i18n="off">
+          <button type="button" id="galleryAll" aria-pressed="true" disabled>All</button>
+          <button type="button" id="galleryAssembly" aria-pressed="false" disabled>Assembly guide</button>
+          <button type="button" id="galleryMap" aria-pressed="false" disabled>Source part map</button>
+        </div>
       </form>
       <div class="collection-meta"><p id="galleryStatus" role="status" aria-live="polite" aria-atomic="true" data-i18n="off">Loading machines…</p><p class="meta-note" data-i18n-id="gallery.meta_note">Family · Vendor · Registered size</p></div>
       <div id="galleryError" class="gallery-message" role="alert" hidden><h2 data-i18n-id="gallery.error_title">The collection could not load</h2><p data-i18n-id="gallery.error">Check your connection and try again.</p><button id="galleryRetry" type="button" data-i18n-id="gallery.retry">Try again</button></div>
@@ -76,6 +81,6 @@
     <p data-i18n-id="gallery.footer">Explore the original CAD, authors and licenses in each machine viewer.</p>
     <div><a href="./art/credits.html" data-gallery-link data-i18n-id="gallery.credits">CAD & credits</a><a href="https://github.com/sponsors/Psych0h3ad" target="_blank" rel="noopener noreferrer" data-i18n-id="ui.support_development">Support development</a><a href="https://github.com/Psych0h3ad/3d-print-rig" target="_blank" rel="noopener noreferrer" data-i18n="off">GitHub <span class="external-icon" aria-hidden="true"></span></a><a href="https://www.x.com/YuTR0N" target="_blank" rel="noopener noreferrer" data-i18n="off">X <span class="external-icon" aria-hidden="true"></span></a></div>
   </footer>
-  <script type="module" src="./machine-gallery.mjs?v=054cefd323dee4d99ef2"></script>
+  <script type="module" src="./machine-gallery.mjs?v=5afb758706d523be8b4c"></script>
 </body>
 </html>

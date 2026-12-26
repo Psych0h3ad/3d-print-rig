@@ -30,7 +30,7 @@ function storageBus(){
  const shared=store(),tabs=[];
  return {shared,attach(win){const local={getItem:shared.getItem,setItem(key,value){const old=shared.getItem(key);shared.setItem(key,value);for(const peer of tabs)if(peer!==win)queueMicrotask(()=>{const event=new Event('storage');Object.assign(event,{key,oldValue:old,newValue:String(value),storageArea:peer.localStorage});peer.dispatchEvent(event)})}};tabs.push(win);return local}};
 }
-async function documentFixture({tail='community.html',local=store(),session=store(),bus}={}){
+async function documentFixture({tail='community.html',local=store(),session=store(),bus,machines=[]}={}){
  const nonce=String(serial++),requests=[],scripts=[],cookies=[];
  const doc={documentElement:{dataset:{}},body:new Element('body'),head:new Element('head',n=>{if(n.tagName==='SCRIPT'){requests.push(n.src);scripts.push(n)}}),title:'Fixture only',referrer:''};
  doc.createElement=tag=>new Element(tag);doc.querySelector=selector=>selector.startsWith('script')?scripts.find(n=>!n.removed):doc.head.children.find(n=>n.getAttribute('data-usage-statistics')!==null)??null;
@@ -47,7 +47,7 @@ async function documentFixture({tail='community.html',local=store(),session=stor
  // including its current record version/expiry, rather than inventing a schema.
  if(win.localStorage.getItem(CONSENT)===null)ui.storeStatisticsConsent(win.localStorage,'granted');
  const f={win,doc,requests,scripts,cookies,session,ui,
-  mount(){scope=new life.WorkspaceScope();life.activateScope(scope);f.controls=ui.setupUsageStatistics(new Element('div'),{document:doc,window:win,config,create:(options,env)=>(f.tracker=createUsageAnalytics(options,env))});return f.controls},
+  mount(){scope=new life.WorkspaceScope();life.activateScope(scope);f.controls=ui.setupUsageStatistics(new Element('div'),{document:doc,window:win,config,machines,create:(options,env)=>(f.tracker=createUsageAnalytics(options,env))});return f.controls},
   disposeWorkspace(){scope?.dispose()},load(){const callback=scripts.at(-1)?.onload;assert(callback,'Expected pending fixture tag; actual tracker status '+f.tracker?.status);callback()},
   commands(){return Array.from(win.dataLayer??[],args=>Array.from(args))},
   events(){return f.commands().filter(v=>v[0]==='event')},configs(){return f.commands().filter(v=>v[0]==='config')},
@@ -82,12 +82,38 @@ try{
   for(const tail of ['community.html?configuration=one','community.html?configuration=two&lang=en#details']){f.disposeWorkspace();f.win.location.href=ORIGIN+VIEW+tail;f.mount();assert.equal(f.events().length,1);assert.equal(f.configs().length,1)}
   f.disposeWorkspace();f.win.location.href=ORIGIN+VIEW+'trident.html?machine=fixture';f.mount();assert.equal(f.events().length,2);assert.equal(f.configs().length,1);f.disposeWorkspace();
  });
+ await test('V0-in-place-entry-exit-late-grant-and-workspace-cleanup',async()=>{
+  const f=await documentFixture({tail:'v0.html?assembly=1&search=secret'});f.load();
+  const mode=detail=>f.win.dispatchEvent(Object.assign(new Event('rig-v0-assembly'),{detail}));
+  const labels=()=>f.events().map(row=>row[2].page_title);
+  const guide='3D Print Rig · VORON V0 assembly guide',printer='3D Print Rig · VORON V0';
+  mode(true);mode('secret');mode(false);mode(false);mode(true);
+  assert.deepEqual(labels(),[guide,printer,guide]);
+  f.deny();mode(false);assert.deepEqual(labels(),[]);
+  f.controls.dialog.children.find(n=>n.className==='usage-statistics-actions').children[0].click();
+  assert.deepEqual(labels(),[printer]);assert(!JSON.stringify(f.commands()).includes('secret'));
+  f.disposeWorkspace();mode(true);assert.deepEqual(labels(),[printer]);
+  const app=read('site/viewer/v0-app.js');
+  assert(app.includes("new CustomEvent('rig-v0-assembly'")&&app.includes('guideMode(true)')&&app.includes('guideMode(false)'));
+ });
  await test('all-available-machine-routes-have-common-or-explicit-statistics-hook',async()=>{
   const machinesFile=path.join(project,'site/viewer/machines.js'),visited=new Set();
   function pinCatalogImports(file){file=path.resolve(file);if(visited.has(file))return;visited.add(file);const text=source(file);for(const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*)['"](\.[^'"]+)['"]/g)){const p=path.resolve(path.dirname(file),m[1].split('?')[0]);if(/\.(?:mjs|js)$/.test(p))pinCatalogImports(p)}}
   pinCatalogImports(machinesFile);const {machineChoices}=await import(pathToFileURL(machinesFile).href);
+  const registered=machineChoices.filter(m=>m.available!==false);
+  const machineView=await documentFixture({machines:machineChoices,tail:'machines.html'});machineView.load();
+  for(const row of registered){
+   const url=new URL(row.page,ORIGIN+VIEW);url.searchParams.set('machine',row.id);url.searchParams.set('q','secret');
+   machineView.win.location.href=url.href;machineView.disposeWorkspace();machineView.mount();
+   assert(machineView.events().at(-1)[2].page_title.endsWith(' · '+row.id),row.id);
+  }
+  assert.equal(new Set(machineView.events().map(row=>row[2].page_title)).size,registered.length+1);
+  assert.equal(machineView.events().length,registered.length+1);assert(!JSON.stringify(machineView.commands()).includes('secret'));
+  machineView.disposeWorkspace();
+  const map=read('site/viewer/source-map-app.mjs');
+  assert(map.includes("setupUsageStatistics($('#mapStatistics')")&&map.includes('supportsVoronAssembly(key)'));
   const router=read('site/viewer/workspace-router.mjs'),shared=read('site/viewer/workspace-ui.mjs');
-  const common=/import\s*\{\s*setupUsageStatistics\s*\}\s*from\s*['"]\.\/usage-statistics\.mjs(?:\?[^'"]*)?['"]/.test(shared)&&/setupUsageStatistics\(menu\)/.test(shared)&&/setupWorkspace\(\)/.test(router)&&router.includes("from './workspace-ui.mjs");
+  const common=/import\s*\{\s*setupUsageStatistics\s*\}\s*from\s*['"]\.\/usage-statistics\.mjs(?:\?[^'"]*)?['"]/.test(shared)&&/setupUsageStatistics\(menu, \{machines: machineChoices\}\)/.test(shared)&&/setupWorkspace\(\)/.test(router)&&router.includes("from './workspace-ui.mjs");
   const controllerList=router.match(/const controllers = new Set\(\[([^\]]+)\]\)/)?.[1];assert(controllerList,'Actual router controller list is required');const controllers=new Set(Array.from(controllerList.matchAll(/['"]([^'"]+)['"]/g),m=>m[1]));
   const pages=new Map();
   for(const machine of machineChoices.filter(m=>m.available!==false)){

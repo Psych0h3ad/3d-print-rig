@@ -11,8 +11,13 @@ const css=read('home/home.css');
 // The landing page must carry the same scope as the repository, even without JS.
 const terms=read('licenses/3d-print-rig.txt');
 assert.equal(terms,read('../LICENSE'),'Downloadable project terms differ from LICENSE');
-assert.match(terms,/LicenseRef-3D-Print-Rig-1\.0/u);
-for(const term of ['Anthropic','Claude Code','API','dated notice','Third-party']) assert(terms.includes(term));
+assert.match(terms,/LicenseRef-3D-Print-Rig-1\.1/u);
+assert.match(terms,/same permissions apply to all individuals and organizations/u);
+assert.match(terms,/any AI tool or service, including\s+for training and evaluation/u);
+assert.doesNotMatch(terms,/Anthropic|Claude/u);
+assert.match(terms,/Effective 2026-12-22,[\s\S]+License 1\.0 under this version 1\.1/u);
+assert(terms.includes('Third-party'));
+
 assert(!/free and open source|オープンソース|免费开源|免費開放原始碼/iu.test(html));
 const projectCopy=JSON.parse(html.match(/<script type="application\/json" id="projectNoticeCopy">(.+?)<\/script>/u)[1]);
 assert.deepEqual(Object.keys(projectCopy).sort(),Object.keys(homeMessages).sort());
@@ -27,9 +32,14 @@ for(const key of ['costLabel','costBasis'])assert(html.includes('data-project-co
 for(const [lang,copy] of Object.entries(projectCopy)){
  assert(copy.costLabel.replace(/[.,\s]/gu,'').includes(usage[2].replaceAll(',','')),lang+' credit count');
  for(const [,name] of html.matchAll(/data-project-copy="([^"]+)"/gu))assert(copy[name]?.trim(),lang+' missing '+name);
- assert(copy.restriction.includes('Anthropic') && copy.restriction.includes('Claude Code'),lang);
+ assert(!('restriction' in copy),lang+' obsolete Claude restriction');
+ for(const name of ['Claude Code','API'])assert(copy.aiUse.includes(name),lang+' AI terms');
 }
-assert(html.includes('data-project-copy="restriction">'+projectCopy.en.restriction+'<'));
+assert(html.includes('data-project-copy="aiUse">'+projectCopy.en.aiUse+'<'));
+assert(!html.includes('data-project-copy="restriction"'));
+assert(readme.includes('The same terms apply to every organization, including Anthropic.'));
+assert(!html.includes('Anthropic'));
+assert(!readme.includes('Do not use Claude'));
 assert(html.includes('rel="license" href="./licenses/3d-print-rig.txt" data-project-copy="terms"'));
 
 const destinations=[
@@ -60,7 +70,7 @@ for(const [i,{art,file,href,note}]of destinations.entries()){
  assert.equal(links.length,1);assert.equal(attributes(links[0]).href,href);
  const notes=[...footers[0].matchAll(/<span\b[^>]*>[\s\S]*?<\/span>/giu)].map(m=>m[0]).filter(span=>hasClass(span.match(/^<span\b[^>]*>/iu)[0],'platform'));
  assert.equal(notes.length,1,file+' reserved note space');
- if(note)assert.equal(attributes(notes[0])['data-home-copy'],'desktop');
+ if(note)assert.equal(attributes(notes[0])['data-home-copy'],'touch');
  else {assert.equal(attributes(notes[0])['aria-hidden'],'true');assert(!attributes(notes[0])['data-home-copy']);assert(/^(?:\s|&nbsp;|&#160;|\u00a0)*$/u.test(notes[0].replace(/<[^>]*>/gu,'')),file+' empty note placeholder');}
 }
 const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map(([,selector,body])=>({selectors:selector.trim().split(',').map(s=>s.trim()),body}));
@@ -99,7 +109,9 @@ const search=html.match(/<form\b[^>]*role="search"[^>]*>[\s\S]*?<\/form>/u)?.[0]
 assert(search && attributes(search).action===destinations[0].href);
 assert.match(search,/<input type="search" name="q"/u);
 assert.match(search,/<input type="hidden" name="lang"/u);
-for(const locale of Object.values(homeMessages))assert(locale.search.trim());
+for(const locale of Object.values(homeMessages))assert(locale.search.trim() && locale.guides.trim() && locale.touch.trim());
+assert(html.includes('href="./viewer/machines.html?tool=assembly"><span data-home-copy="guides"'));
+assert(!html.includes('Desktop recommended'));
 const hero=[...html.matchAll(/<a\b[^>]*>/gu)].map(m=>m[0]);
 for(const [name,page,view] of [['model',thumb.page,null],['assembly','./source-map.html','assembly'],['map','./source-map.html',null]]){
  const anchor=hero.find(a=>hasClass(a,name));

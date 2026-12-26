@@ -1,6 +1,7 @@
 // DOM contracts for the inspector/drawer workflow. No app startup, renderer,
 // browser, model assets, geometry audit or native jobs are executed here.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {dirname,resolve} from 'node:path';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
@@ -13,13 +14,13 @@ const {createLayoutTranslator,supportedLanguages}=await import(pathToFileURL(res
 const catalog=[{id:'source-printer',label:'Source printer',widthMm:200,depthMm:200,heightMm:300}];
 const windowOpening={id:'window',type:'window',wallIndex:0,offsetMm:200.125,widthMm:800.375,heightMm:900.625,sillMm:1000.125};
 const slidingOpening={id:'sliding',type:'door',wallIndex:1,offsetMm:600.125,widthMm:900.375,heightMm:2100.625,sillMm:0,motion:'sliding',slideDirection:'left',openPercent:37.125};
-function fixture(language='en',selection='desk'){
+function fixture(language='en',selection='desk',machines=catalog){
   const document=new TestDocument(),container=document.createElement('aside'),actions=[],openingPicks=[],pickedChanges=[];
   document.body.append(container);document.documentElement={lang:language};
   const state={...createDefaultLayout(),furniture:[createDesk({id:'desk'}),createDesk({id:'other-desk'})],printers:[],groups:[],
     room:{polygonMm:[[-3000,-2000],[3000,-2000],[3000,2000],[-3000,2000]],wallHeightMm:2800,openings:[windowOpening,slidingOpening]}};
   const saved=JSON.stringify(state);let primary=selection,ui;
-  ui=createLayoutUI({container,catalog,t:createLayoutTranslator(language),
+  ui=createLayoutUI({container,catalog:machines,t:createLayoutTranslator(language),
     onAction:action=>{
       actions.push(action);
       if(action.type==='select'){primary=action.id;ui.update(state,primary);ui.focusSelection();}
@@ -73,6 +74,35 @@ test('drawer search, explicit checks and group-name draft survive collapse and w
   assert.strictEqual(f.find('#layout-group-name'),name);assert.equal(name.value,'My bench');assert.equal(search.value,'desk');
   assert.deepEqual(f.pickedChanges,[['desk']]);f.command('layout.selection.group').click();
   assert.deepEqual(f.actions,[{type:'group-create',name:'My bench',memberIds:['desk']}]);f.unchanged();return f;
+});
+
+test('Each gallery machine exposes exactly one matching Layout result, including shared family names',()=>{
+  const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
+  const f=fixture('ja',null,rows), search=f.find('#layout-catalog-search');
+  const buttons=rows.map(row=>f.find('[data-catalog-id="'+row.id+'"]'));
+  for(const row of rows){
+    assert.equal(f.ui.openPrinterCatalog(row.id),true);
+    assert.equal(search.value,row.label);
+    assert.deepEqual(buttons.filter(button=>!button.hidden).map(button=>button.dataset.catalogId),[row.id]);
+  }
+  search.value='VORON';search.dispatch('input');
+  assert(buttons.filter(button=>!button.hidden).length>1);
+  assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Gallery opens the registered printer choice without placing or changing the room',()=>{
+  const f=fixture(), search=f.find('#layout-catalog-search');
+  assert.equal(f.ui.openPrinterCatalog('unknown'),false);
+  assert.equal(f.ui.openPrinterCatalog('source-printer'),true);
+  assert.equal(f.find('#layout-nav-add').hidden,false);
+  assert.equal(search.value,'Source printer');
+  assert.equal(f.find('[data-catalog-id="source-printer"]').hidden,false);
+  assert.deepEqual(f.actions,[]); f.unchanged();
+  search.value='no matches';search.dispatch('input');
+  assert.equal(f.find('[data-catalog-id="source-printer"]').hidden,true);
+  search.value='source';search.dispatch('input');
+  assert.equal(f.find('[data-catalog-id="source-printer"]').hidden,false);
+  f.unchanged();return f;
 });
 
 test('openPrinterCatalog opens Add, scrolls and focuses its search without losing catalog or room drafts',()=>{

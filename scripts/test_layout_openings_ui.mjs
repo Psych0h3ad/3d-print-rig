@@ -206,7 +206,14 @@ for(const language of supportedLanguages)await test(`${language}: app placement 
 for(const language of supportedLanguages)await test(`${language}: Room retains opening tools and inventory; opening properties use Selected`,()=>{
  const x=fixture(language);try{
   const panel=x.find('#layout-nav-room'),section=x.find('#layout-openings'),card=x.find('#layout-opening-editor'),manual=x.find('#layout-opening-add-wall').parentNode.parentNode;
-  assert.equal(panel.children[1],section);assert.equal(panel.children[2].tagName,'DETAILS');assert(!panel.children[2].open);assert.equal(panel.children[3].tagName,'DETAILS');assert(!panel.children[3].open);assert.equal(manual.tagName,'DETAILS');assert(!manual.open);
+  // Compare references as booleans so a failure cannot expand a cyclic DOM.
+  const tools=panel.children[1];
+  assert(tools.contains(x.find('[data-layout-command=edit-room]')),'Edit outline is directly accessible in Room');
+  assert(tools.contains(x.find('#layout-svg-file')),'SVG import stays beside the outline editor');
+  assert(panel.children[2]===section,'Opening tools follow the outline shortcuts');
+  for(const settings of [panel.children[3],panel.children[4],manual]){
+    assert.equal(settings.tagName,'DETAILS');assert(!settings.open);
+  }
   assert.equal(card.parentNode,x.find('#layout-nav-selection'));assert.equal(section.contains(card),false);assert.equal(section.contains(x.find('#layout-opening-list')),true);assert.equal(card.querySelectorAll('fieldset').length,2);assert(card.contains(x.find('#layout-window-type')));
   const host=panel.parentNode;host.scrollTop=900;x.ui.setOpeningSelection('door-seed');assert.equal(host.scrollTop,0);assert.equal(card.querySelectorAll('fieldset').length,2);assert.equal(x.find('#layout-browser-body').hidden,true);assert.equal(x.find('#layout-nav-selection').hidden,false);assert.equal(panel.hidden,true);
  }finally{x.dispose();}

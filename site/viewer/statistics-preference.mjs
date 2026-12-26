@@ -1,13 +1,16 @@
 // Shared consent record; importing this module performs no browser or network work.
 export const statisticsConsentKey = '3d-print-rig-analytics-consent-v1';
 export const statisticsReviewKey = '3d-print-rig-analytics-review';
-export const statisticsConsentVersion = '2026-10-23';
+export const statisticsConsentVersion = '2026-12-26';
 export const statisticsConsentLifetime = 180 * 86400000;
 
 export function statisticsPreference(storage, now = Date.now()) {
   try {
     const record = JSON.parse(storage.getItem(statisticsConsentKey));
-    return record?.version === statisticsConsentVersion && ['granted', 'denied'].includes(record.choice)
+    // A previous refusal still applies. A previous grant did not cover Layout.
+    const applies = record?.version === statisticsConsentVersion
+      || (record?.version === '2026-10-23' && record.choice === 'denied');
+    return applies && ['granted', 'denied'].includes(record.choice)
       && Number.isFinite(record.createdAt) && record.createdAt <= now
       && record.expiresAt === record.createdAt + statisticsConsentLifetime && record.expiresAt > now ? record : null;
   } catch { return null; }

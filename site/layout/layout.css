@@ -198,7 +198,8 @@ button[aria-pressed="true"] { background: var(--layout-selected); border-color: 
 .layout-field > span { line-height: 1.35; }
 .layout-room-shape { margin-bottom: 12px; }
 .layout-room-tools { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin-bottom: 12px; }
-.layout-room-tools button { font-size: 12px; }
+.layout-room-tools button { min-height: 44px; font-size: 13px; }
+.layout-room-tools [data-layout-command="edit-room"] { color: var(--accent); background: var(--layout-selected); }
 .layout-room-cuts, .layout-room-custom { margin: 12px 0; }
 .layout-room-custom textarea { resize: vertical; min-height: 112px; max-height: 270px; font-family: ui-monospace, Consolas, monospace; line-height: 1.5; }
 #layout-room-apply { margin-top: 12px; width: 100%; }

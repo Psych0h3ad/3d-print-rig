@@ -1,4 +1,4 @@
-import {formatMessage} from './i18n.mjs?v=75477a56376da6c095ff';
+import {formatMessage} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {e3ngModModel} from './source-assembly-runtime/e3ng-mod-data.mjs?v=6c0d243d5a84b25d0ea1';
 const machineId='rh3d_e3ng_v12_235',schema='e3ng-mods-v1';
 const copy=language=>Object.fromEntries(['base','stock','reinforced','cable','hole','panels','hex'].map(key=>[key,formatMessage(key==='stock'?'text.0258':'e3ng.mods.'+key,{},typeof language==='function'?language():language)]));

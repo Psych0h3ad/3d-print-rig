@@ -1,12 +1,12 @@
-import {createUsageAnalytics} from './usage-analytics.mjs?v=a686f7c8e70e907ce276';
+import {createUsageAnalytics} from './usage-analytics.mjs?v=6b794eedf305a8550680';
 import {usageAnalyticsConfig} from './usage-analytics-config.mjs?v=54e6c921795b1e6b18ff';
-import {messageSource} from './i18n.mjs?v=75477a56376da6c095ff';
+import {messageSource} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {onWorkspaceDispose, workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 
-import {statisticsConsentKey,statisticsReviewKey,statisticsPreference,storeStatisticsConsent} from './statistics-preference.mjs?v=bee995128ef463ee128f';
-export {statisticsConsentKey,statisticsReviewKey,statisticsConsentVersion,statisticsConsentLifetime,statisticsPreference,statisticsConsent,storeStatisticsConsent} from './statistics-preference.mjs?v=bee995128ef463ee128f';
+import {statisticsConsentKey,statisticsReviewKey,statisticsPreference,storeStatisticsConsent} from './statistics-preference.mjs?v=1b1834ea1af087078b93';
+export {statisticsConsentKey,statisticsReviewKey,statisticsConsentVersion,statisticsConsentLifetime,statisticsPreference,statisticsConsent,storeStatisticsConsent} from './statistics-preference.mjs?v=1b1834ea1af087078b93';
 let tracker;
-let sessionRecord = null, prompted = false;
+let sessionRecord = null, storageSnapshot = null, prompted = false;
 
 export function publicStatisticsURL(value) {
   try {
@@ -27,7 +27,7 @@ function element(document, tag, id) {
 
 export function setupUsageStatistics(container, {
   document = globalThis.document, window = globalThis.window,
-  config = usageAnalyticsConfig, create = createUsageAnalytics, prompt = true,
+  config = usageAnalyticsConfig, create = createUsageAnalytics, prompt = true, machines = [],
 } = {}) {
   if (!container || !document?.documentElement?.dataset || !window?.navigator || window.self !== window) return null;
   if (document.documentElement.dataset.embedded === 'true' || window.self !== window.top) return null;
@@ -40,7 +40,11 @@ export function setupUsageStatistics(container, {
   if (!configured && !publicURL) return null;
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
-  const preference = () => statisticsPreference(storage) ?? (sessionRecord?.expiresAt > Date.now() ? sessionRecord : null);
+  const preference = () => {
+    const saved = statisticsPreference(storage);
+    if (sessionRecord && JSON.stringify(saved) !== storageSnapshot) sessionRecord = null;
+    return sessionRecord?.expiresAt > Date.now() ? sessionRecord : saved;
+  };
   const choice = () => preference()?.choice ?? null;
   let excluded = window.navigator.webdriver === true;
   try {
@@ -54,17 +58,29 @@ export function setupUsageStatistics(container, {
     || window.doNotTrack === '1' || window.navigator.msDoNotTrack === '1';
   const blocked = excluded || privacySignal;
   if (!tracker && configured) {
-    tracker = create({...config, excluded}, {window, document});
+    tracker = create({...config, excluded, machines}, {window, document});
     window.addEventListener('pagehide', event => { if (!event.persisted) tracker?.dispose(); });
   }
-  if (configured) {
-    if (choice() === 'granted' && !blocked) tracker.allow();
-    else tracker.deny();
-    tracker.page(window.location.href);
+  let assembly;
+  function sync(clear = false) {
+    if (!configured) return;
+    if (choice() === 'granted' && !blocked) {
+      tracker.allow(assembly);
+      tracker.page(window.location.href, assembly);
+    } else {
+      tracker.deny();
+      if (clear && choice() !== 'granted') expireCookies();
+    }
   }
+  sync();
+  workspaceListen(window, 'rig-v0-assembly', event => {
+    if (typeof event.detail !== 'boolean') return;
+    assembly = event.detail;
+    sync();
+  });
   if (!document.querySelector('link[data-usage-statistics]')) {
     const style = document.createElement('link');
-    style.rel = 'stylesheet'; style.href = new URL('./usage-statistics.css?v=f74963b7a58dbe282ec7', import.meta.url).href;
+    style.rel = 'stylesheet'; style.href = new URL('./usage-statistics.css?v=b011c06fb2056c08d819', import.meta.url).href;
     style.setAttribute('data-usage-statistics', ''); document.head.append(style);
   }
 
@@ -101,12 +117,10 @@ export function setupUsageStatistics(container, {
       document.cookie = `${name}=; Max-Age=0; Path=${config.basePath}; Secure; SameSite=Lax`;
   }
   function choose(value) {
-    sessionRecord = storeStatisticsConsent(storage, value);
-    if (value === 'granted' && !blocked) { tracker.allow(); tracker.page(window.location.href); }
-    else {
-      tracker.deny();
-      expireCookies();
-    }
+    const record = storeStatisticsConsent(storage, value);
+    storageSnapshot = JSON.stringify(statisticsPreference(storage));
+    sessionRecord = storageSnapshot === JSON.stringify(record) ? null : record;
+    sync(true);
     refresh(); armExpiry(); dialog.close();
   }
   let expiryTimer;
@@ -126,9 +140,11 @@ export function setupUsageStatistics(container, {
   workspaceListen(window, 'storage', event => {
     if (!configured || (event.key !== statisticsConsentKey && event.key !== null)) return;
     sessionRecord = null;
-    if (choice() === 'granted' && !blocked) { tracker.allow(); tracker.page(window.location.href); }
-    else { tracker.deny(); expireCookies(); }
-    refresh(); armExpiry();
+    sync(true); refresh(); armExpiry();
+    if (choice() !== null) dialog.close();
+  });
+  workspaceListen(window, 'pageshow', event => {
+    if (event.persisted) { sync(true); refresh(); armExpiry(); }
   });
   refresh(); armExpiry();
   // A non-modal choice leaves the model and controls available.

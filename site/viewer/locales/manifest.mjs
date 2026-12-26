@@ -1,3 +1,3 @@
 // Generated locale revisions; no online translation at runtime.
-export {definitions} from './catalog.mjs?v=7ef134f616b43462ab12';
-export const localeLoaders={"es":()=>import('./es.mjs?v=ff17844f04b8609a8fb7'),"ko":()=>import('./ko.mjs?v=52ee25dcd37dcbeb94b1'),"ru":()=>import('./ru.mjs?v=97c2ed6b97938c3463fe'),"de":()=>import('./de.mjs?v=3e267200c878cceb040a'),"zh-Hans":()=>import('./zh-Hans.mjs?v=c4f146710a7e320a387e'),"zh-Hant":()=>import('./zh-Hant.mjs?v=132cc7a0738a17c518cd')};
+export {definitions} from './catalog.mjs?v=96c7b9bb49b0f68a5342';
+export const localeLoaders={"es":()=>import('./es.mjs?v=fc07e1ac7706e716caaa'),"ko":()=>import('./ko.mjs?v=570092c51ec0500edb02'),"ru":()=>import('./ru.mjs?v=14a6ebf1f3d3a45449c1'),"de":()=>import('./de.mjs?v=cc5f6a39af4194fccab5'),"zh-Hans":()=>import('./zh-Hans.mjs?v=eaa824956bd8e53bc869'),"zh-Hant":()=>import('./zh-Hant.mjs?v=d0f8d3063b6fd702f822')};

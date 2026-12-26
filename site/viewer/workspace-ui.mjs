@@ -1,18 +1,19 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=d3dfe31971ea4fe9642d';
+import {machineChoices} from './machines.js?v=eb44b698abc0df13c612';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=23b0f8aced53cf170bef';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
 ensureWorkspaceEntry(import.meta.url);
 import {setupDisplayPreferences,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {WorkspaceMutationObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 // Shared presentation layer. Existing controls, IDs and CAD controllers stay intact.
-import {setupLanguage,originalText,messageSource} from './i18n.mjs?v=75477a56376da6c095ff';
+import {setupLanguage,originalText,messageSource} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {normalizeLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 import {printerWorkspaceURL,workspaceReturnKey,workspaceKindFor} from './workspace-return.mjs?v=722086b44a0c62b3965c';
 import {setupWorkspaceSharing} from './workspace-share.mjs?v=36f449afd7a9a7773743';
 import {lockInspectorHorizontalScroll} from './workspace-scroll.mjs?v=workspace-belts-1';
-import {setupChoiceSearch} from './workspace-choices.mjs?v=c81232a7683ece59f5fb';
+import {setupChoiceSearch} from './workspace-choices.mjs?v=4b40af67b845e20fef60';
 import {setupMobileLayout} from './workspace-layout.mjs?v=738c040595ec99155ce2';
-import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=3155267c4817b017537b';
+import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=1919fab0186b4480609a';
 const $ = selector => document.querySelector(selector);
 const node = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -174,7 +175,7 @@ export function setupWorkspace() {
   developmentSupport.target = '_blank';
   developmentSupport.rel = 'noopener noreferrer';
   menu.append(developmentSupport);
-  setupUsageStatistics(menu);
+  setupUsageStatistics(menu, {machines: machineChoices});
   menu.append(node('hr'));
   const moveActions = () => {
     for (const button of actions.querySelectorAll(':scope > button:not(#openRender):not(#openShare):not(#themeToggle):not(#openDownloads)')) menu.append(button);

@@ -10983,8 +10983,8 @@
       "text": "Nutzungsstatistik"
     },
     "statistics.description": {
-      "source_revision": "7505666a56d0e80703c9",
-      "text": "Google Analytics (Google LLC, USA) verwendet Cookies, um Seitenaufrufe und ungefähre Besucherländer zu erfassen. Eine Ablehnung ist möglich; der Viewer bleibt nutzbar. Öffentliche Berichte zeigen zusammengefasste Daten."
+      "source_revision": "ac5b2f661fcbd0bfd684",
+      "text": "Google Analytics (Google LLC, USA) erfasst mit Cookies Aufrufe je Seite und Modell, auch im Layout, und schätzt Herkunftsländer. Alle Funktionen bleiben bei Ablehnung verfügbar. Nur Summen sind öffentlich."
     },
     "statistics.public_report": {
       "source_revision": "5825a0088dacb174871f",
@@ -11027,8 +11027,8 @@
       "text": "Datenschutz & Cookies"
     },
     "privacy.updated": {
-      "source_revision": "b9c27bbd748aba29af66",
-      "text": "Aktualisiert: 23. Oktober 2026"
+      "source_revision": "e23fb73534b7b9ed85d9",
+      "text": "Aktualisiert am 26. Dezember 2026"
     },
     "privacy.operator": {
       "source_revision": "0a96e4beb1dc9d7bc7e7",
@@ -11039,8 +11039,8 @@
       "text": "Ihre Auswahl"
     },
     "privacy.choice": {
-      "source_revision": "99272fb03436ea2fcb27",
-      "text": "Die Nutzungsanalyse ist freiwillig und erfolgt mit Ihrer Einwilligung. Das Google-Tag wird erst geladen und eine Analyseanfrage erst gesendet, wenn Sie „Statistiken erlauben“ wählen. Eine Ablehnung schränkt den Viewer nicht ein. Unter „Nutzungsstatistiken“ können Sie Ihre Auswahl jederzeit ändern oder widerrufen. Ein Widerruf beendet künftige Messungen und entfernt die Analyse-Cookies dieses Projekts. Bereits vor dem Widerruf erfolgte Verarbeitungen werden dadurch nicht rückgängig gemacht."
+      "source_revision": "3a236b196186a25ba1ae",
+      "text": "Die Nutzungsanalyse ist freiwillig und erfolgt mit Ihrer Einwilligung. Das Google-Tag wird erst geladen und eine Analyseanfrage erst gesendet, wenn Sie „Statistiken erlauben“ wählen. Eine Ablehnung schränkt die Website nicht ein. Unter „Nutzungsstatistiken“ können Sie Ihre Auswahl jederzeit ändern oder widerrufen. Ein Widerruf beendet künftige Messungen und entfernt die Analyse-Cookies dieses Projekts. Bereits vor dem Widerruf erfolgte Verarbeitungen werden dadurch nicht rückgängig gemacht."
     },
     "privacy.signals": {
       "source_revision": "f506a5fdd56c21cca24a",
@@ -11051,12 +11051,12 @@
       "text": "Welche Daten die Nutzungsanalyse erhält"
     },
     "privacy.data": {
-      "source_revision": "3d036b9206ec3c2e1309",
-      "text": "Nach der Einwilligung erhält Google Analytics 4 den Pfad der Startseite oder einer Viewer-Seite, einen festen Seitentitel, cookiebasierte Kennungen und technische Angaben wie Browser, Gerät und Sprache. Netzwerkanfragen übermitteln Google außerdem eine IP-Adresse, aus der sich ein ungefährer Standort ableiten lässt. Abfrageparameter, URL-Fragmente, Verweisinformationen, gespeicherte Konfigurationen und importierte Modelldateien sind nicht in unseren Analyseereignissen enthalten."
+      "source_revision": "6b63b5db1f4f7a3a4f4e",
+      "text": "Nach der Einwilligung erhält Google Analytics 4 den Pfad und einen festen Titel für Startseite, Druckerliste, Layout, Viewer, Montageanleitungen und Teileübersichten. Der Titel kann eine öffentliche Modellkennung enthalten. Google erhält außerdem cookiebasierte Kennungen und technische Angaben wie Browser, Gerät und Sprache. Netzwerkanfragen übermitteln Google außerdem eine IP-Adresse, aus der sich ein ungefährer Standort ableiten lässt. Suchbegriffe, Rauminhalte, Abfrageparameter, URL-Fragmente, Verweisinformationen, gespeicherte Konfigurationen und importierte Modelldateien sind nicht in unseren Analyseereignissen enthalten."
     },
     "privacy.purpose": {
-      "source_revision": "06c1b5e11d92a60b6d2a",
-      "text": "Wir verwenden diese Messungen, um die Nutzung zu verstehen und den Viewer zu verbessern. Unsere Integration deaktiviert Google Signals und personalisierte Werbung. Wir nutzen diese Messungen nicht zum Verkauf personenbezogener Daten, für gezielte Werbung oder für Entscheidungen mit rechtlichen oder ähnlich erheblichen Auswirkungen."
+      "source_revision": "e40adab5827264f08a7f",
+      "text": "Wir verwenden diese Messungen, um die Nutzung zu verstehen und die Website zu verbessern. Unsere Integration deaktiviert Google Signals und personalisierte Werbung. Wir nutzen diese Messungen nicht zum Verkauf personenbezogener Daten, für gezielte Werbung oder für Entscheidungen mit rechtlichen oder ähnlich erheblichen Auswirkungen."
     },
     "privacy.public_heading": {
       "source_revision": "3d6bc5b8dae9d56c412d",

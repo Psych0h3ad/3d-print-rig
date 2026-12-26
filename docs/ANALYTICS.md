@@ -1,10 +1,35 @@
-# Viewer usage statistics
+# Site usage statistics
 
-The optional Google Analytics 4 integration counts viewer page openings and
-approximate visitor countries after a visitor allows measurement. Declining
-leaves all CAD controls available. A browser's Global Privacy Control or Do Not
-Track preference disables measurement. Development servers and embedded viewers
-are excluded.
+Google Analytics 4 counts page views and approximate visitor countries only
+after opt-in. Global Privacy Control, Do Not Track, local previews, automated
+reviews and embedded pages disable measurement. All features work without it.
+
+## Reading the report
+
+In GA4, open **Pages and screens** and select **Page title and screen class**.
+Use **Views** for visits to a screen and **Active users** for its audience.
+Do not sum users across titles. The same person can visit multiple screens.
+Use **Device category** to compare mobile with desktop.
+
+| Screen | Title |
+| --- | --- |
+| Home | 3D Print Rig |
+| Printer list | 3D Print Rig · Printers |
+| Room planner | 3D Print Rig · Layout |
+| Viewer with a registered printer | 3D Print Rig · VORON Trident · voron_trident_350 |
+| V0 in assembly mode | 3D Print Rig · VORON V0 assembly guide · voron_v02r1_120 |
+| Assembly overview | 3D Print Rig · Assembly guide · voron_trident_350 |
+| Source parts | 3D Print Rig · Parts map · voron_trident_350 |
+
+A model suffix comes only from the public catalog for the specific route.
+Missing, duplicated or unrecognized machine selectors leave the screen title
+unsuffixed. Titles use stable labels across languages. The canonical path
+remains the same for both modes of the parts map, so grouping by path alone
+merges those modes. A mode switch on V0 changes the title. Moving through
+steps, moving furniture, filtering a list and changing language do not add
+views. An opening measures navigation, not a successful model load, a
+completed assembly or a saved layout. These splits begin at deployment and
+cannot be reconstructed for the previous generic viewer title.
 
 `site/viewer/usage-analytics-config.mjs` holds the public measurement ID and
 optional public report URL. A null ID disables measurement, including loading
@@ -26,22 +51,22 @@ the Google tag. No API credential belongs in this file or the browser.
    measurement. Verify changing axes, colors, language or configuration on the
    same viewer route does not create extra page views.
 
-The home page asks first-time visitors to allow or decline analytics in a modal
+Home and Layout ask first-time visitors to allow or decline analytics in a modal
 dialog. No Google tag is requested before an explicit grant. Closing the dialog
 or pressing Escape leaves analytics off without recording a choice. **Usage
-statistics** in the footer reopens the dialog to change or withdraw a choice.
-The home page and viewer share the same versioned, expiring preference, including
+statistics** in the home footer or the Layout **Output** panel reopens the dialog to change
+or withdraw a choice. The home page, Layout and viewers share the same versioned, expiring preference, including
 previous refusals. Other tabs observe changes. If local storage is unavailable,
 the current visit still respects the choice. Review exclusions and browser
 privacy signals suppress the initial prompt and measurement. The home route is
 reduced to the canonical project root and a fixed title.
 
-The tag receives approved viewer paths without query strings or fragments and
-a fixed title. Referrer details and advertising features are disabled. The
+The tag receives approved paths and fixed titles. Events omit query strings,
+fragments, room contents, search terms, files and configuration values. Referrer details and advertising features are disabled. The
 preference is stored locally, and the statistics dialog lets visitors change
-it. Consent is versioned and expires after 180 days; the project-scoped cookies
-also have a fixed 180-day expiry. A policy version change invalidates older
-consent. Measurement begins after setup; prior traffic is not reconstructed.
+it. Consent and the project-scoped cookies expire after 180 days. The December
+2026 change asks again before extending an October grant to new screens.
+An unexpired October refusal still applies until its original expiry.
 
 ## Publish aggregate reports
 

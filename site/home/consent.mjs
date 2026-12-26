@@ -1,7 +1,6 @@
 // Lightweight first-visit choice; the viewer uses the same versioned record.
-export function setupHomeConsent({window,document,analytics,copy}){
- const footer=document.querySelector('.footer-links');
- if(!footer||!analytics.configured||window.self!==window||window.top!==window)return null;
+export function setupHomeConsent({window,document,analytics,copy,container=document.querySelector('.footer-links')}){
+ if(!container||!analytics.configured||window.self!==window||window.top!==window)return null;
  const labels=new Map();
  function element(tag,key){const node=document.createElement(tag);if(key)labels.set(node,key);return node;}
  const open=element('button','statisticsTitle');open.type='button';open.className='usage-statistics-open';open.setAttribute('aria-haspopup','dialog');
@@ -13,7 +12,7 @@ export function setupHomeConsent({window,document,analytics,copy}){
  const actions=element('div');actions.className='usage-statistics-actions';
  const deny=element('button','statisticsDeny'),allow=element('button','statisticsAllow'),close=element('button','statisticsClose');
  for(const node of [deny,allow,close])node.type='button';
- actions.append(deny,allow,close);dialog.append(heading,description,status,policy,actions);footer.append(open);document.body.append(dialog);
+ actions.append(deny,allow,close);dialog.append(heading,description,status,policy,actions);container.append(open);document.body.append(dialog);
  let disposed=false;
  const render=()=>{
   const messages=copy();for(const [node,key]of labels)node.textContent=messages[key];

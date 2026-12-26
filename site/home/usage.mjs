@@ -1,6 +1,6 @@
-import {createUsageAnalytics} from '../viewer/usage-analytics.mjs?v=a686f7c8e70e907ce276';
+import {createUsageAnalytics} from '../viewer/usage-analytics.mjs?v=6b794eedf305a8550680';
 import {usageAnalyticsConfig} from '../viewer/usage-analytics-config.mjs?v=54e6c921795b1e6b18ff';
-import {statisticsPreference,statisticsConsentKey,statisticsReviewKey,storeStatisticsConsent} from '../viewer/statistics-preference.mjs?v=bee995128ef463ee128f';
+import {statisticsPreference,statisticsConsentKey,statisticsReviewKey,storeStatisticsConsent} from '../viewer/statistics-preference.mjs?v=1b1834ea1af087078b93';
 
 // Share the viewer's consent record without loading its model or locale graph.
 export function startHomeAnalytics({window,document},create=createUsageAnalytics){
@@ -11,7 +11,7 @@ export function startHomeAnalytics({window,document},create=createUsageAnalytics
  const tracker=create({...usageAnalyticsConfig,excluded},{window,document});
  const configured=/^G-[A-Z0-9]{10}$/u.test(usageAnalyticsConfig.measurementId||'');
  const eligible=url.origin===usageAnalyticsConfig.productionOrigin
-  && [usageAnalyticsConfig.basePath,usageAnalyticsConfig.basePath+'index.html'].includes(url.pathname)
+  && ['', 'index.html', 'layout', 'layout/', 'layout/index.html'].some(path=>usageAnalyticsConfig.basePath+path===url.pathname)
   && window.self===window&&window.top===window;
  const blocked=()=>excluded||!eligible||window.navigator.globalPrivacyControl===true
   ||window.navigator.doNotTrack==='1'||window.doNotTrack==='1'||window.navigator.msDoNotTrack==='1';

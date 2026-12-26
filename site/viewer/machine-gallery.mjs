@@ -1,5 +1,6 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=d3dfe31971ea4fe9642d';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=23b0f8aced53cf170bef';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=dac1de9e86704f954052';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=eb44b698abc0df13c612';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
@@ -15,6 +16,7 @@ export function galleryMachineURL(row, current, language = 'en') {
   if (!native || row.page !== native.page || !/^\.\/(?:[a-z0-9-]+\.html)?$/u.test(row.page)) throw Error('Unregistered machine route');
   const url = new URL(row.page, current);
   url.search = ''; url.hash = '';
+  if (new URL(current).searchParams.getAll('analytics').includes('off')) url.searchParams.set('analytics', 'off');
   url.searchParams.set('machine', row.id);
   url.searchParams.set('lang', normalizeLanguage(language) || 'en');
   return url.href;
@@ -44,12 +46,38 @@ export function validateGallery(index) {
   });
 }
 
-const searchText = text => String(text ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
+// Availability and destinations use the same registration rules. CNC models
+// have part maps, but never inherit the printed assembly sequence.
+function machineTools(id) {
+  const printed = /^voron_(?:trident_(?:250|300|350)|v24_(?:250|300|350)_printed)$/u.test(id);
+  return {
+    assembly: printed || /^voron_v02(?:r1)?_120$/u.test(id),
+    map: printed || /^voron_v24_(?:250|300|350)_ldo_cnc$/u.test(id),
+  };
+}
+
+// Use the translated print-structure names for the six standard builds.
+// Keep the original index labels searchable, including older compact spellings.
+function galleryLabel(row, translate, language) {
+  if (/^voron_v24_(250|300|350)_printed$/u.test(row.id))
+    return 'VORON V2.4 ' + row.size + ' · ' + translate('Standard R2 printed structure', language);
+  if (/^voron_trident_(250|300|350)$/u.test(row.id))
+    return translate(registered.get(row.id).label, language);
+  return translate(row.label, language);
+}
+
+const searchText = text => String(text ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const compact = text => text.replace(/[._\s-]+/gu, '');
 export function filterMachines(rows, {query = '', family = '', language = 'en', translate = text => text} = {}) {
   const terms = searchText(query).split(/\s+/u).filter(Boolean);
-  return rows.filter(row => (!family || row.family === family) && terms.every(term =>
-    searchText([row.id, row.label, translate(row.label, language), row.family, row.familyLabel, row.vendor, row.vendorLabel,
-      translate(row.vendorLabel, language), row.size, row.size + ' mm'].join(' ')).includes(term)));
+  return rows.filter(row => {
+    if (family && row.family !== family) return false;
+    if (!terms.length) return true;
+    const fields = [row.id, row.label, galleryLabel(row, translate, language), row.family, row.familyLabel,
+      row.vendor, row.vendorLabel, translate(row.vendorLabel, language), row.size + ' mm'].map(searchText);
+    const raw = fields.join(' '), joined = fields.map(compact).join(' ');
+    return terms.every(term => raw.includes(term) || (compact(term) && joined.includes(compact(term))));
+  });
 }
 
 // Keep the user's exact valid remembered selection; no fabricated configuration.
@@ -78,7 +106,8 @@ export function createMachineCard(row, {document, current, language, translate, 
   card.dataset.i18n = 'off';
   const preview = make('div', undefined, 'machine-preview'), image = make('img');
   image.loading = 'lazy'; image.decoding = 'async'; image.width = row.width; image.height = row.height;
-  image.alt = message('gallery.thumbnail_alt', {0: translate(row.label, language)});
+  const title = galleryLabel(row, translate, language);
+  image.alt = message('gallery.thumbnail_alt', {0: title});
   image.src = galleryThumbnailURL(row, current);
   image.addEventListener('error', () => {
     image.hidden = true;
@@ -88,20 +117,34 @@ export function createMachineCard(row, {document, current, language, translate, 
   }, {once: true});
   preview.append(image);
   const info = make('div', undefined, 'machine-info');
-  info.append(make('span', row.familyLabel, 'machine-family'), make('h3', translate(row.label, language)));
+  info.append(make('span', row.familyLabel, 'machine-family'), make('h3', title));
   const details = make('p', undefined, 'machine-details');
   details.append(make('span', translate(row.vendorLabel, language)), make('span', row.size + ' mm', 'machine-size'));
   const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon');
   arrow.setAttribute('aria-hidden', 'true'); open.append(make('span', message('gallery.open')), arrow);
   info.append(details, open); card.append(preview, info); item.append(card);
-  if(/^voron_trident_(250|300|350)$|^voron_v24_(250|300|350)_printed$|^voron_v02(r1)?_120$/.test(row.id)){const link=make('a',translate('Start interactive assembly',language),'source-map-link');link.href=languageURL(new URL((row.id.startsWith('voron_v02')?'./v0.html?assembly=1&machine=':'./source-map.html?view=assembly&machine=')+encodeURIComponent(row.id),current).href,language);item.append(link)}
-  if(/^voron_trident_(250|300|350)$|^voron_v24_(250|300|350)_(printed|ldo_cnc)$/.test(row.id)){const link=make('a',translate('Source part map',language),'source-map-link');link.href=languageURL(new URL('./source-map.html?machine='+encodeURIComponent(row.id),current).href,language);item.append(link)}
+  const tools = machineTools(row.id);
+  const action = (label, target, kind) => {
+    const link = make('a', label, 'source-map-link');
+    const url = new URL(target, current);
+    if (new URL(current).searchParams.getAll('analytics').includes('off')) url.searchParams.set('analytics', 'off');
+    link.href = languageURL(url.href, language);
+    link.dataset.i18n = 'off';
+    link.dataset.tool = kind;
+    link.setAttribute('aria-label', label + ' · ' + title);
+    item.append(link);
+  };
+  const id = encodeURIComponent(row.id);
+  if (tools.assembly) action(translate('Start interactive assembly', language),
+    (row.id.startsWith('voron_v02') ? './v0.html?assembly=1&machine=' : './source-map.html?view=assembly&machine=') + id, 'assembly');
+  if (tools.map) action(translate('Source part map', language), './source-map.html?machine=' + id, 'map');
+  action(layoutText('nav.layout', {}, language), '../layout/?catalog=' + id, 'layout');
   return item;
 }
 
 export async function mountGallery({document = globalThis.document, window = globalThis.window, fetcher = globalThis.fetch, services} = {}) {
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=75477a56376da6c095ff'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=9e74d1b06271f3bd03c6'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
   const $ = id => document.getElementById(id), lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});
@@ -111,7 +154,21 @@ export async function mountGallery({document = globalThis.document, window = glo
   const query = new URL(window.location.href).searchParams;
   $('machineSearch').value = query.get('q') || ''; let requestedFamily = query.get('family') || '';
   let rows = [], state = 'loading', sequence = 0;
-  const controls = ['machineSearch', 'machineFamily', 'galleryReset'];
+  const tools = [
+    ['', 'galleryAll', 'support.all'],
+    ['assembly', 'galleryAssembly', 'assembly.workbench.title'],
+    ['map', 'galleryMap', 'source.map.1'],
+  ];
+  let tool = tools.find(([key]) => key === query.get('tool'))?.[0] || '';
+  const controls = ['machineSearch', 'machineFamily', 'galleryReset', ...tools.map(([, id]) => id)];
+  const cards = new Map();
+  for (const [key, id] of tools) {
+    $(id).addEventListener('click', () => {
+      if (state !== 'ready' || key === tool) return;
+      tool = key;
+      render();
+    });
+  }
   function links() {
     for (const link of document.querySelectorAll('[data-gallery-link]')) link.href = languageURL(link.href, lang.language);
     let remembered; try { remembered = window.sessionStorage.getItem('3d-print-rig-workspace-return'); } catch {}
@@ -119,11 +176,12 @@ export async function mountGallery({document = globalThis.document, window = glo
     theme.setAttribute('aria-label', message('ui.dark_mode')); theme.title = message('ui.dark_mode');
     document.querySelector('[data-gallery-nav]').setAttribute('aria-label', message('text.1085'));
     $('machineSearch').placeholder = message('gallery.search_placeholder');
+    if (state !== 'ready') for (const [, id, label] of tools) $(id).textContent = message(label);
     document.title = message('ui.machines') + ' · 3D Print Rig';
   }
   function setURL() {
     const url = new URL(window.location.href);
-    for (const [key, value] of [['q', $('machineSearch').value.trim()], ['family', $('machineFamily').value]]) {
+    for (const [key, value] of [['q', $('machineSearch').value.trim()], ['family', $('machineFamily').value], ['tool', tool]]) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);
@@ -131,12 +189,25 @@ export async function mountGallery({document = globalThis.document, window = glo
   function render({updateURL = true} = {}) {
     links();
     if (state !== 'ready') { $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error'); return; }
-    const filtered = filterMachines(rows, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
+    const candidates = filterMachines(rows, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
+    let filtered = candidates;
+    for (const [key, id, label] of tools) {
+      const group = key ? candidates.filter(row => machineTools(row.id)[key]) : candidates;
+      if (key === tool) filtered = group;
+      const count = document.createElement('span');
+      count.textContent = String(group.length);
+      $(id).textContent = message(label);
+      $(id).append(count);
+      $(id).setAttribute('aria-pressed', String(key === tool));
+    }
     const fragment = document.createDocumentFragment();
-    for (const row of filtered) fragment.append(createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message}));
+    for (const row of filtered) {
+      if (!cards.has(row.id)) cards.set(row.id, createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message}));
+      fragment.append(cards.get(row.id));
+    }
     $('machineGrid').replaceChildren(fragment); $('galleryEmpty').hidden = filtered.length !== 0;
     $('galleryStatus').textContent = message('gallery.count', {0: filtered.length, 1: rows.length});
-    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value;
+    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value && !tool;
     if (updateURL) setURL();
   }
   function families() {
@@ -159,7 +230,7 @@ export async function mountGallery({document = globalThis.document, window = glo
       if (!response.ok) throw Error('Machine index unavailable');
       const next = validateGallery(await response.json());
       if (request !== sequence) return;
-      rows = next; state = 'ready'; families(); controls.forEach(id => { $(id).disabled = false; }); render();
+      cards.clear(); rows = next; state = 'ready'; families(); controls.forEach(id => { $(id).disabled = false; }); render();
     } catch (error) {
       if (request !== sequence) return;
       state = 'error'; $('machineGrid').replaceChildren(); $('galleryError').hidden = false; render({updateURL: false});
@@ -168,11 +239,14 @@ export async function mountGallery({document = globalThis.document, window = glo
       if (request === sequence) { $('machineGrid').setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
     }
   }
-  function reset() { $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
-  $('galleryFilters').addEventListener('submit', event => event.preventDefault());
+  function reset() { tool = ''; $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
+  $('galleryFilters').addEventListener('submit', event => {
+    event.preventDefault();
+    if (document.activeElement === $('machineSearch')) $('machineSearch').blur();
+  });
   $('machineSearch').addEventListener('input', () => render()); $('machineFamily').addEventListener('change', () => render());
   $('galleryReset').addEventListener('click', reset); $('galleryEmptyReset').addEventListener('click', reset); $('galleryRetry').addEventListener('click', load);
-  window.addEventListener('rig-language-change', () => { if (state === 'ready') families(); render({updateURL: false}); });
+  window.addEventListener('rig-language-change', () => { cards.clear(); if (state === 'ready') families(); render({updateURL: false}); });
   window.addEventListener('storage', event => { if (event.key === displayKey) applyDisplay(); });
   window.addEventListener('pageshow', links);
   links(); await lang.ready; await load();

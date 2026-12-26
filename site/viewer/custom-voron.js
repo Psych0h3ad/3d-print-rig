@@ -1,4 +1,4 @@
-import {setupReferenceHead} from './afterburner-reference.mjs?v=3216e1a0f12e37ee08fe';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=06db12665392bd808c68';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import * as THREE from 'three';
@@ -16,10 +16,10 @@ import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {setupGrid} from './grid-control.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=9dac17dde85c6ffe826e';
+import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
 import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
-import {formatMessage,translate} from './i18n.mjs?v=75477a56376da6c095ff';
+import {formatMessage,translate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 export async function mount(scope){
  const $=id=>document.getElementById(id),id=new URL(location.href).searchParams.get('machine')||'voron_v24_500_custom';setupMachineNavigation(id);
  const assemblyMachineId=['voron_v24_500_custom','voron_trident_500_custom'].includes(id)?id:null;
