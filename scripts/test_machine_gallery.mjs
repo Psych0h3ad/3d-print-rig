@@ -1,3 +1,4 @@
+import {favoriteText, searchLabels, moveLabels} from '../site/viewer/locales/printer-actions.mjs';
 import {setupMachineFinder} from '../site/viewer/machine-finder.mjs';
 import {hasJapaneseSourceText} from './build_locales.mjs';
 import assert from 'node:assert/strict';
@@ -37,7 +38,16 @@ const definitions = Object.fromEntries(Object.entries(source.entries).map(([id, 
 const translator = createTranslator(definitions, {dictionaries: new Map(Object.entries(dictionaries).map(([language, locale]) => [language,
   Object.fromEntries(Object.entries(locale.messages).map(([id, record]) => [id, [record.source_revision, record.text]]))]))});
 const galleryIDs = Object.keys(source.entries).filter(id => id.startsWith('gallery.') || id === 'ui.machines');
-assert.equal(galleryIDs.length, 24);
+assert.equal(galleryIDs.length, 32);
+for (const language of supportedLanguages) {
+  const label = id => translator.formatMessage(id, {}, language);
+  assert.equal(searchLabels[language], label('gallery.find_printer'));
+  for (const key of ['saved', 'save', 'remove', 'empty', 'hint', 'none', 'temporary'])
+    assert.equal(favoriteText[language][key], label('gallery.favorite_' + key));
+  assert.deepEqual(moveLabels[language], [label('ui.gcode_previous_move'), label('ui.gcode_next_move')]);
+  if (language === 'zh-Hans' || language === 'zh-Hant')
+    assert.equal(translator.translate('Lift-Off Tophat Hinges', language), label('ui.lift_off_tophat_hinges'));
+}
 assert.deepEqual(validateTranslations({schema_version: 1, source_language: 'en', entries: Object.fromEntries(galleryIDs.map(id => [id, source.entries[id]]))},
   Object.fromEntries(Object.entries(dictionaries).map(([language, locale]) => [language, {...locale, messages: Object.fromEntries(galleryIDs.map(id => [id, locale.messages[id]]))}]))), [], 'All gallery translations have current revisions and preserved arguments');
 for (const id of [...galleryIDs, 'ui.printer', 'ui.toolhead', 'ui.gantry', 'ui.just_for_fun', 'ui.support_index', 'ui.dark_mode', 'text.1085']) {

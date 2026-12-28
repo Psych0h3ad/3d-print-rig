@@ -1,5 +1,5 @@
 import {contentSHA256} from './mount-validation.mjs';
-import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=4a8e0a9205fd0b355e9e';
+import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=84f49bc1149c7b19e249';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -14,9 +14,9 @@ import {createV24Adapter} from './v24_matrix_adapter.mjs?v=4505d42f4dbfffc94454'
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
-import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=0783aa217d2423c20a65';
-import {setupV24MachineHeads} from './machine-heads.js?v=07d887b66bcd0efe361c';
+import {setupPublicInfo} from './public-info.js?v=a63d5f46af025d7195c3';
+import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupV24MachineHeads} from './machine-heads.js?v=baa273a8cf73315704a2';
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=[250,300,350].flatMap(size=>['printed','ldo_cnc'].map(structure=>`voron_v24_${size}_${structure}`));
 const wanted=new URLSearchParams(location.search).get('machine'),id=ids.includes(wanted)?wanted:ids[0];

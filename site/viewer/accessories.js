@@ -1,5 +1,5 @@
 import {workspaceTask,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {formatMessage} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
+import {formatMessage} from './i18n.mjs?v=927258f2551d8dd0c3de';
 import {importedVariant} from './configuration-model.js?v=0027ef1a336cef33a31b';
 export function accessoryIds(catalog,data={}){
  const ids=data.accessories??[];

@@ -1,3 +1,4 @@
+import {moveLabels} from '../site/viewer/locales/printer-actions.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -27,7 +28,7 @@ class Element {
 const frames=new Map(),cleanups=[];let request=0,clock=1000,pose=[0,0,10];
 const document={createElement:()=>new Element(),documentElement:{lang:'en'},body:{dataset:{}},hidden:false};
 let languageChanged;
-const context={THREE,compileVirtualPrinter,createVirtualPlayback,virtualSettingsFromAdapter,document,window:{},structuredClone,performance:{now:()=>clock},
+const context={moveLabels,THREE,compileVirtualPrinter,createVirtualPlayback,virtualSettingsFromAdapter,document,window:{},structuredClone,performance:{now:()=>clock},
  workspaceFrame:callback=>{frames.set(++request,callback);return request},cancelAnimationFrame:id=>frames.delete(id),
  workspaceTask:run=>run(),workspaceListen(target,type,callback){if(type==='rig-language-change')languageChanged=callback},onWorkspaceDispose:callback=>cleanups.push(callback)};
 const code=(await readFile(new URL('../site/viewer/gcode-panel.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');

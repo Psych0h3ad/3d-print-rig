@@ -1,6 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
-import {setupGcodePanel} from './gcode-panel.js?v=0783aa217d2423c20a65';
-import {setupReferenceHead} from './afterburner-reference.mjs?v=cf7427a908c5766ab1a6';
+import {setupGcodePanel} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=ef3b4f01aaf32d6b97bb';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -13,9 +13,9 @@ import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b4
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
+import {setupPublicInfo} from './public-info.js?v=a63d5f46af025d7195c3';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=254b12df71d0eebb8fca';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=05962d113fd3a21097f1';
 export async function mount(scope){
 const $=s=>document.querySelector(s),id='fysetc_v24_250_pro',stage=$('#stage');
 setupMachineNavigation(id);setupPublicInfo({includeDownloads:false});

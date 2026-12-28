@@ -13185,6 +13185,50 @@
     "ui.afterburner_routes": {
       "source_revision": "9ae6cc4610ef120ab658",
       "text": "기본 케이블 및 PTFE 경로 표시"
+    },
+    "gallery.favorite_saved": {
+      "source_revision": "cfe199278e60bd1e5940",
+      "text": "즐겨찾기"
+    },
+    "gallery.favorite_save": {
+      "source_revision": "8ba905b3d35e0c4412c7",
+      "text": "즐겨찾기에 추가"
+    },
+    "gallery.favorite_remove": {
+      "source_revision": "f88670cd79a22002d135",
+      "text": "즐겨찾기에서 삭제"
+    },
+    "gallery.favorite_empty": {
+      "source_revision": "4682835dd11a94940f2a",
+      "text": "즐겨찾기에 추가한 프린터가 없습니다"
+    },
+    "gallery.favorite_hint": {
+      "source_revision": "db4289094febc818fd44",
+      "text": "프린터의 북마크를 누르면 즐겨찾기에 추가됩니다."
+    },
+    "gallery.favorite_none": {
+      "source_revision": "f0a5ca9276b1daa9bf0d",
+      "text": "조건에 맞는 즐겨찾기 프린터가 없습니다"
+    },
+    "gallery.favorite_temporary": {
+      "source_revision": "72ae237f07b8df918f35",
+      "text": "이 페이지를 벗어나면 즐겨찾기 변경 사항이 사라집니다."
+    },
+    "gallery.find_printer": {
+      "source_revision": "3b428f1719ca3456141b",
+      "text": "프린터 검색"
+    },
+    "ui.gcode_previous_move": {
+      "source_revision": "9d48d9fd594a8899b5df",
+      "text": "이전 이동"
+    },
+    "ui.gcode_next_move": {
+      "source_revision": "e88b4e68f7ece4ace58e",
+      "text": "다음 이동"
+    },
+    "ui.lift_off_tophat_hinges": {
+      "source_revision": "877f673ba6466b5ba0d3",
+      "text": "Lift-Off 탈착식 상단 커버 힌지"
     }
   }
 }

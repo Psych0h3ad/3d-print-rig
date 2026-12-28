@@ -13185,6 +13185,50 @@
     "ui.afterburner_routes": {
       "source_revision": "9ae6cc4610ef120ab658",
       "text": "Originalkabel und PTFE-Schlauch einblenden"
+    },
+    "gallery.favorite_saved": {
+      "source_revision": "cfe199278e60bd1e5940",
+      "text": "Gespeichert"
+    },
+    "gallery.favorite_save": {
+      "source_revision": "8ba905b3d35e0c4412c7",
+      "text": "Drucker speichern"
+    },
+    "gallery.favorite_remove": {
+      "source_revision": "f88670cd79a22002d135",
+      "text": "Aus gespeicherten Druckern entfernen"
+    },
+    "gallery.favorite_empty": {
+      "source_revision": "4682835dd11a94940f2a",
+      "text": "Noch keine Drucker gespeichert"
+    },
+    "gallery.favorite_hint": {
+      "source_revision": "db4289094febc818fd44",
+      "text": "Wähle das Lesezeichen am Drucker aus, um ihn zu speichern."
+    },
+    "gallery.favorite_none": {
+      "source_revision": "f0a5ca9276b1daa9bf0d",
+      "text": "Kein gespeicherter Drucker passt zu diesen Filtern"
+    },
+    "gallery.favorite_temporary": {
+      "source_revision": "72ae237f07b8df918f35",
+      "text": "Änderungen an gespeicherten Druckern gehen beim Verlassen dieser Seite verloren."
+    },
+    "gallery.find_printer": {
+      "source_revision": "3b428f1719ca3456141b",
+      "text": "Drucker suchen"
+    },
+    "ui.gcode_previous_move": {
+      "source_revision": "9d48d9fd594a8899b5df",
+      "text": "Vorige Bewegung"
+    },
+    "ui.gcode_next_move": {
+      "source_revision": "e88b4e68f7ece4ace58e",
+      "text": "Nächste Bewegung"
+    },
+    "ui.lift_off_tophat_hinges": {
+      "source_revision": "877f673ba6466b5ba0d3",
+      "text": "Abnehmbare Lift-Off-Scharniere für die obere Haube"
     }
   }
 }

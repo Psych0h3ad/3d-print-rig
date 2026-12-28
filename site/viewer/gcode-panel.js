@@ -3,12 +3,7 @@ import * as THREE from 'three';
 import {nozzlePoint} from './gcode-preview.mjs?v=b286fb69d375531c6e91';
 import {compileVirtualPrinter,createVirtualPlayback,virtualSettingsFromAdapter} from './virtual-printer-emulator.mjs?v=82f4d419283bf6313caf';
 
-const moveLabels={
- en:['Previous move','Next move'],ja:['前の移動','次の移動'],
- es:['Movimiento anterior','Movimiento siguiente'],ko:['이전 이동','다음 이동'],
- ru:['Предыдущее перемещение','Следующее перемещение'],de:['Vorige Bewegung','Nächste Bewegung'],
- 'zh-Hans':['上一次移动','下一次移动'],'zh-Hant':['上一次移動','下一次移動']
-};
+import {moveLabels} from './locales/printer-actions.mjs?v=9b6a55439a16ee7c50ef';
 const displaySeconds=value=>value.toFixed(6).replace(/(\.\d{2}\d*?)0+$/,'$1');
 
 export function displayedMachineLimits(){

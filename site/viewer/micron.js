@@ -10,9 +10,9 @@ import {createMicronAdapter} from './micron-adapter.mjs?v=c8d1c557b6589c52d28a';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
+import {setupPublicInfo} from './public-info.js?v=a63d5f46af025d7195c3';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
-import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=0783aa217d2423c20a65';
+import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
 export async function mount(scope){
 const $=s=>document.querySelector(s),wanted=new URLSearchParams(location.search).get('machine'),id=['micron_r1_120','micron_plus_r1_180'].includes(wanted)?wanted:'micron_r1_120';
 setupMachineNavigation(id);setupPublicInfo({machineId:id});

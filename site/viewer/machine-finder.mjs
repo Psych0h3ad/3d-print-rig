@@ -1,9 +1,6 @@
-import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=2ebe689bd4846b3fc5d0';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=d1ebf11110139c2475e8';
 
-const searchLabels = {
-  en:'Find a printer',ja:'機種名で検索',es:'Buscar impresora',ko:'프린터 검색',
-  ru:'Поиск принтера',de:'Drucker suchen','zh-Hans':'搜索打印机','zh-Hant':'搜尋印表機',
-};
+import {searchLabels} from './locales/printer-actions.mjs?v=9b6a55439a16ee7c50ef';
 const compact = s => String(s).normalize('NFKC').toLowerCase().replace(/[\s_·.-]/gu,'');
 
 export function setupMachineFinder({document,window,content,select,machines,pick,listen,translate}){
