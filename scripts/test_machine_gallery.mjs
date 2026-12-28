@@ -1,3 +1,4 @@
+import {setupMachineFinder} from '../site/viewer/machine-finder.mjs';
 import {hasJapaneseSourceText} from './build_locales.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -53,10 +54,14 @@ assert.match(html, /href="\.\/machines\.html" aria-current="page"[^>]*data-i18n-
 const nav = html.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/u)[1];
 assert.deepEqual([...nav.matchAll(/data-i18n-id="([^"]+)"/gu)].map(match => match[1]), ['ui.machines', 'ui.printer', 'ui.toolhead', 'ui.gantry', 'ui.just_for_fun', 'ui.support_index']);
 for (const contract of [/id="galleryStatus" role="status" aria-live="polite" aria-atomic="true"/u,
+  /<button type="button" id="gallerySaved" aria-pressed="false" aria-controls="machineGrid"[^>]*disabled/u,
+  /id="gallerySaveNotice" role="status"/u,
   /id="galleryError"[^>]*role="alert" hidden/u, /id="galleryEmpty"[^>]*hidden/u,
   /id="machineGrid"[^>]*aria-busy="true"/u, /<label[^>]*for="machineSearch"/u, /<label[^>]*for="machineFamily"/u]) assert.match(html, contract);
 assert.match(css, /:root\[data-theme=dark\]/u); assert.match(css, /prefers-reduced-motion/u); assert.match(css, /:focus-visible/u);
 assert.match(css, /@media\(max-width:480px\)/u); assert.match(css, /grid-template-columns:minmax\(0,1fr\)/u);
+assert.match(css, /\.machine-save\s*\{[^}]*width:44px/u);
+assert.match(css, /\.machine-save\s*\{[^}]*min-height:44px/u);
 assert(!/\p{Extended_Pictographic}/u.test(html + css + moduleSource), 'No emoji UI icons');
 assert(!/rel=["'](?:preload|modulepreload)["']/u.test(html), 'The gallery never preloads CAD or thumbnails');
 assert(!/innerHTML|insertAdjacentHTML/u.test(moduleSource), 'Catalog strings use text nodes');
@@ -142,6 +147,7 @@ class Element extends EventTarget {
   setAttribute(key, value) { this.attrs.set(key, String(value)); }
   getAttribute(key) { return this.attrs.get(key) ?? null; }
   removeAttribute(key) { this.attrs.delete(key); }
+  contains(node) { return !!node && descendants(this).includes(node); }
   querySelector(selector) {
     const match = /^\[([\w-]+)\]$/u.exec(selector); assert(match, 'Fixture selector contract: ' + selector);
     return descendants(this).slice(1).find(child => child.attrs.has(match[1])) ?? null;
@@ -153,16 +159,21 @@ class Element extends EventTarget {
   focus() { this.focused = true; }
 }
 const descendants = node => [node, ...node.children.flatMap(descendants)];
+const click = button => button.dispatchEvent(new Event('click'));
 function environment(search = '') {
   const window = new EventTarget(); window.location = {href: current.split('?')[0] + search};
   window.history = {replaceState(_state, _title, url) { window.location.href = new URL(url, window.location.href).href; }};
   window.sessionStorage = {getItem() { return null; }};
+  const storage = new Map();
+  window.localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value))};
   const ids = Object.fromEntries(['machineSearch', 'machineFamily', 'galleryReset', 'galleryStatus', 'galleryError', 'galleryEmpty', 'machineGrid',
+    'gallerySaved', 'gallerySaveNotice', 'galleryEmptyTitle', 'galleryEmptyHint',
     'galleryRetry', 'galleryEmptyReset', 'galleryFilters', 'galleryAll', 'galleryAssembly', 'galleryMap', 'workspacePrinterLink'].map(id => [id, new Element(id === 'machineGrid' ? 'ul' : 'div')]));
   const header = new Element('div'), nav = new Element('nav');
   const links = ['./machines.html', './toolheads.html', './gantries.html', '../fun/', '../support/', './art/credits.html'].map(href => {const link = new Element('a'); link.href = new URL(href, window.location.href).href; return link;});
   nav.append(...links);
   const document = {documentElement: {lang: 'en'}, getElementById: id => ids[id], createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'),
+    createElementNS: (namespace, tag) => { assert.equal(namespace, 'http://www.w3.org/2000/svg'); return new Element(tag); },
     querySelector: selector => selector === '.header-actions' ? header : nav, querySelectorAll: () => links, title: ''};
   let language = chooseLanguage({query: new URL(window.location.href).searchParams.get('lang')});
   const lang = {get language() { return language; }, ready: Promise.resolve(),
@@ -170,7 +181,7 @@ function environment(search = '') {
   const theme = new Element('button');
   const services = [{setupLanguage: () => lang, translate: translator.translate, formatMessage: translator.formatMessage},
     {setupHeaderThemeToggle: () => theme, applyDisplay: () => {}, displayKey: '3d-print-rig-display-v1'}];
-  return {window, document, ids, links, lang, theme, services};
+  return {window, document, ids, links, lang, theme, services, storage};
 }
 
 for (const language of supportedLanguages) {
@@ -180,10 +191,12 @@ for (const language of supportedLanguages) {
   const mounted = mountGallery({...env, fetcher: async url => {requests++; assert.equal(url, '../assets/machines/index.json'); return response; }});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(env.ids.machineGrid.getAttribute('aria-busy'), 'true'); assert.equal(env.ids.machineSearch.disabled, true);
+  assert.equal(env.ids.gallerySaved.disabled, true);
   assert.equal(env.ids.galleryStatus.textContent, translator.formatMessage('gallery.loading', {}, language));
   release({ok: true, json: async () => structuredClone(fixture)}); await mounted;
   assert.equal(requests, 1, 'Only the static index is fetched'); assert.equal(env.ids.machineGrid.getAttribute('aria-busy'), 'false');
   assert.equal(env.ids.machineSearch.disabled, false); assert.equal(env.ids.galleryEmpty.hidden, true);
+  assert.equal(env.ids.gallerySaved.disabled, false);
   assert(env.ids.machineGrid.children.length > 0 && env.ids.machineGrid.children.length < available.length);
   for (const card of env.ids.machineGrid.children) {
     const image = descendants(card).find(node => node.tagName === 'IMG');
@@ -219,7 +232,6 @@ for (const language of supportedLanguages) {
   await mountGallery({...env, fetcher: async () => ({ok:true, json:async () => fixture})});
   const {galleryAssembly, galleryAll, galleryMap, galleryReset, machineGrid, machineSearch} = env.ids;
   const found = () => machineGrid.children.map(li => li.children[0].dataset.machine).sort();
-  const click = button => button.dispatchEvent(new Event('click'));
   assert.deepEqual(found(), guideIds);
   assert.equal(galleryAssembly.getAttribute('aria-pressed'), 'true');
   assert.equal(galleryAssembly.textContent, translator.formatMessage('assembly.workbench.title', {}, language) + '8');
@@ -238,9 +250,21 @@ for (const language of supportedLanguages) {
       assert(!title.includes('R2standard'));
       if (language === 'ja') assert(title.includes('標準プリント構造'));
     }
-    const actions = li.children.slice(1).map(a => a.dataset.tool);
+    const [card, pin, ...links] = li.children;
+    assert.equal(card.tagName, 'A');
+    assert.equal(pin.tagName, 'BUTTON'); assert.equal(pin.type, 'button');
+    assert.equal(pin.getAttribute('data-favorite'), id);
+    assert.equal(pin.getAttribute('aria-pressed'), 'false');
+    assert(pin.getAttribute('aria-label').includes(descendants(card).find(node => node.tagName === 'H3').textContent));
+    assert.equal(pin.children[0].getAttribute('aria-hidden'), 'true');
+    assert.equal(descendants(li).filter(node => node.tagName === 'BUTTON').length, 1);
+    for (const link of [card, ...links]) {
+      assert.equal(link.tagName, 'A');
+      assert(!descendants(link).some(node => node.tagName === 'BUTTON'), 'A bookmark must never be nested in a link');
+    }
+    const actions = links.map(a => a.dataset.tool);
     assert.deepEqual(actions, [...(guideIds.includes(id) ? ['assembly'] : []), ...(mapIds.includes(id) ? ['map'] : []), 'layout']);
-    for (const a of li.children.slice(1)) {
+    for (const a of links) {
       const url = new URL(a.href);
       assert.equal(url.origin, new URL(current).origin);
       assert.equal(url.searchParams.get('lang'),language);
@@ -265,11 +289,128 @@ for (const language of supportedLanguages) {
   assert.equal(galleryAll.getAttribute('aria-pressed'),'true');
   assert.equal(new URL(env.window.location.href).search,'?analytics=off&lang='+language);
 }
+const favoriteKey = '3d-print-rig:favorite-machines:v1', cnc = 'voron_v24_350_ldo_cnc';
+const mountFixture = env => mountGallery({...env, fetcher: async () => ({ok: true, json: async () => fixture})});
+const pinFor = (env, id) => env.ids.machineGrid.children.find(item => item.children[0].dataset.machine === id).querySelector('[data-favorite]');
+const savedLabels = {en: 'Saved', ja: 'お気に入り', es: 'Guardadas', ko: '즐겨찾기', ru: 'Избранное', de: 'Gespeichert', 'zh-Hans': '已收藏', 'zh-Hant': '已收藏'};
+for(const lang of Object.keys(savedLabels)){
+  const {document,window,storage}=environment(),content=new Element('div'),select=new Element('select');
+  document.documentElement.lang=lang;
+  let root,pin,selection=[];
+  content.prepend=node=>root=node;select.after=node=>pin=node;
+  select.value=trident.id;
+  const finder=setupMachineFinder({document,window,content,select,machines:machineChoices,
+    listen:(target,type,cb)=>target.addEventListener(type,cb),translate:name=>name,
+    pick:(el,id)=>{selection.push(id);el.value=id;return true;}});
+  const [bar,results,notice]=root.children,[input,saved]=bar.children;
+  assert(input.getAttribute('aria-label'));assert.equal(saved.title,savedLabels[lang]);
+  click(pin);assert.equal(storage.get(favoriteKey),JSON.stringify([trident.id]));
+  click(saved);assert.equal(results.children.length,1);
+  input.value='Trident 350';input.dispatchEvent(new Event('input'));
+  assert.equal(results.children.length,1);click(results.children[0]);
+  assert.deepEqual(selection,[trident.id]);assert.equal(input.value,'');assert(results.hidden);
+  input.value='V24 350 LDO';input.dispatchEvent(new Event('input'));
+  assert.equal(results.children.length,1);click(results.children[0]);assert.equal(selection.at(-1),cnc);
+  click(pin);assert.deepEqual(JSON.parse(storage.get(favoriteKey)),[trident.id,cnc]);
+  storage.set(favoriteKey,JSON.stringify([cnc,'unknown',cnc]));finder.refresh();click(saved);
+  assert.equal(results.children.length,1);click(pin);assert.equal(storage.get(favoriteKey),'[]');assert(!notice.hidden);
+  window.localStorage.setItem=()=>{throw Error('Storage unavailable');};
+  click(pin);assert(!notice.hidden);assert.equal(results.children.length,1);assert.equal(storage.get(favoriteKey),'[]');
+}
+
+{
+  const env = environment('?analytics=off&lang=en'), {storage, ids, window, document} = env;
+  const {gallerySaved, galleryAll, galleryAssembly, galleryMap, galleryEmpty, galleryReset, machineGrid, machineSearch, machineFamily} = ids;
+  const raw = JSON.stringify([trident.id, unavailable[0].id, 'unknown', trident.id, null, {}, [cnc], 17, printed[0]]);
+  storage.set(favoriteKey, raw);
+  await mountFixture(env);
+  assert.equal(storage.get(favoriteKey), raw, 'Loading never rewrites stored data');
+  assert.equal(gallerySaved.textContent, 'Saved2');
+  const pin = pinFor(env, cnc), before = window.location.href, name = pin.getAttribute('aria-label');
+  assert(name.startsWith('Saved · '));
+  click(pin);
+  assert.equal(pinFor(env, cnc), pin); assert.equal(pin.getAttribute('aria-label'), name);
+  assert.equal(pin.getAttribute('aria-pressed'), 'true');
+  assert.equal(storage.get(favoriteKey), JSON.stringify([trident.id, printed[0], cnc]));
+  click(pinFor(env, trident.id)); click(pinFor(env, trident.id));
+  const saved = JSON.stringify([printed[0], cnc, trident.id]);
+  assert.deepEqual([...storage], [[favoriteKey, saved]], 'Re-adding appends the ID and only the shared key is written');
+  click(gallerySaved);
+  assert.equal(window.location.href, before); assert.equal(galleryReset.disabled, false);
+  assert.equal(machineGrid.children.length, 3);
+  assert.deepEqual([galleryAll, galleryAssembly, galleryMap].map(button => button.children[0].textContent), ['3', '1', '2']);
+  click(galleryMap);
+  machineFamily.value = 'trident'; machineFamily.dispatchEvent(new Event('change'));
+  assert.deepEqual(machineGrid.children.map(item => item.children[0].dataset.machine), [printed[0]]);
+  machineSearch.value = 'SIBOOR'; machineSearch.dispatchEvent(new Event('input'));
+  assert.equal(galleryEmpty.hidden, false); assert.equal(ids.galleryEmptyHint.hidden, true);
+  assert.match(ids.galleryEmptyTitle.textContent, /match these filters/u);
+  assert.equal(gallerySaved.textContent, 'Saved3');
+  click(galleryAll);
+  assert.deepEqual(machineGrid.children.map(item => item.children[0].dataset.machine), [trident.id]);
+  click(gallerySaved); assert.equal(machineGrid.children.length, filterMachines(rows, {family: 'trident', query: 'SIBOOR'}).length);
+  click(gallerySaved); click(galleryReset);
+  assert.equal(window.location.href, before); assert.equal(machineGrid.children.length, rows.length);
+  assert.equal(gallerySaved.getAttribute('aria-pressed'), 'false'); assert.equal(storage.get(favoriteKey), saved);
+  click(gallerySaved);
+  for (const language of [...supportedLanguages, 'en']) {
+    env.lang.setLanguage(language);
+    assert.equal(gallerySaved.textContent, savedLabels[language] + '3');
+    assert.equal(gallerySaved.getAttribute('aria-pressed'), 'true');
+    assert.equal(pinFor(env, cnc).getAttribute('aria-pressed'), 'true');
+    assert.notEqual(pinFor(env, cnc).title, pinFor(env, cnc).getAttribute('aria-label').split(' · ')[0]);
+    assert.equal(ids.galleryStatus.textContent, translator.formatMessage('gallery.count', {0: 3, 1: rows.length}, language));
+  }
+  for (let remaining = 3; remaining > 0; remaining--) {
+    assert.equal(machineGrid.children.length, remaining);
+    document.activeElement = machineGrid.children[0].children[1];
+    click(document.activeElement);
+    assert.equal((machineGrid.children[0]?.children[1] ?? ids.galleryEmptyReset).focused, true, 'Unpinning keeps keyboard focus in the results');
+  }
+  assert.equal(storage.get(favoriteKey), '[]'); assert.equal(ids.galleryEmptyHint.hidden, false);
+  assert.equal(ids.galleryEmptyTitle.textContent, 'No saved printers yet'); assert.equal(galleryEmpty.hidden, false);
+  click(ids.galleryEmptyReset); assert.equal(machineGrid.children.length, rows.length);
+  assert.equal(pinFor(env, cnc).getAttribute('aria-pressed'), 'false'); assert.equal(machineSearch.focused, true);
+}
+{
+  const env = environment(), {storage, window, ids} = env;
+  storage.set(favoriteKey, '{bad');
+  await mountFixture(env);
+  assert.equal(ids.gallerySaved.textContent, 'Saved0');
+  storage.set(favoriteKey, JSON.stringify([cnc]));
+  click(pinFor(env, trident.id));
+  assert.equal(storage.get(favoriteKey), JSON.stringify([cnc, trident.id]), 'Keep additions made by another tab before its storage event');
+  click(ids.gallerySaved);
+  storage.set(favoriteKey, JSON.stringify({id: cnc}));
+  window.dispatchEvent(Object.assign(new Event('storage'), {key: favoriteKey}));
+  assert.equal(ids.machineGrid.children.length, 0);
+  storage.set(favoriteKey, JSON.stringify([cnc]));
+  window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+  assert.equal(ids.machineGrid.children.length, 1); assert.equal(pinFor(env, cnc).getAttribute('aria-pressed'), 'true');
+  storage.clear(); window.dispatchEvent(Object.assign(new Event('storage'), {key: null}));
+  assert.equal(ids.gallerySaved.textContent, 'Saved0');
+}
+for (const failure of ['blocked', 'quota']) {
+  const env = environment(), {ids, window, storage} = env;
+  const fail = () => { throw Error(failure); };
+  if (failure === 'blocked') Object.defineProperty(window, 'localStorage', {get: fail});
+  else { storage.set(favoriteKey, JSON.stringify([cnc])); window.localStorage.setItem = fail; }
+  await mountFixture(env);
+  click(pinFor(env, trident.id)); click(ids.gallerySaved);
+  assert.equal(ids.machineGrid.children.length, failure === 'blocked' ? 1 : 2);
+  assert(ids.gallerySaveNotice.textContent.length > 0);
+  window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+  env.lang.setLanguage('ja'); assert.match(ids.gallerySaveNotice.textContent, /お気に入り/u);
+  click(pinFor(env, trident.id));
+  assert.equal(ids.machineGrid.children.length, failure === 'blocked' ? 0 : 1);
+  assert.equal(storage.get(favoriteKey), failure === 'blocked' ? undefined : JSON.stringify([cnc]));
+}
 const failed = environment(); let failures = 0;
 const originalWarn = console.warn; console.warn = () => {};
 try {
   await mountGallery({...failed, fetcher: async () => {failures++; return failures === 1 ? {ok: false} : {ok: true, json: async () => fixture}; }});
   assert.equal(failed.ids.galleryError.hidden, false); assert.equal(failed.ids.machineGrid.getAttribute('aria-busy'), 'false');
+  assert.equal(failed.ids.gallerySaved.disabled, true);
   assert.equal(failed.ids.galleryRetry.disabled, false); assert.equal(failed.ids.machineGrid.children.length, 0);
   failed.ids.galleryRetry.dispatchEvent(new Event('click')); await new Promise(resolve => setImmediate(resolve));
   assert.equal(failures, 2); assert.equal(failed.ids.galleryError.hidden, true); assert.equal(failed.ids.machineGrid.children.length, available.length);
@@ -277,7 +418,7 @@ try {
 const hostile = createMachineCard({...trident, label: '<img src=x onerror=alert(1)>'}, {document: failed.document, current, language: 'en', translate: text => text, message: id => id});
 assert.equal(descendants(hostile).filter(node => node.tagName === 'IMG').length, 1, 'Hostile catalog text cannot create markup');
 assert(descendants(hostile).some(node => node.tagName === 'H3' && node.textContent === '<img src=x onerror=alert(1)>'));
-console.log('Gallery source checks passed: exact' + available.length + ' registrations, ' + supportedLanguages.length + ' languages, all card routes, filters, lazy images, safe URLs, loading/error/retry/empty states and A-to-B-to-A language changes.');
+console.log('Gallery source checks passed: exact ' + available.length + ' registrations, ' + supportedLanguages.length + ' languages, saved printers, storage fallback, all card routes, filters, lazy images, safe URLs, loading/error/retry/empty states and A-to-B-to-A language changes.');
 if (sourceOnly) { console.log('SOURCE ONLY: actual thumbnail/index/support delivery is not audited by this mode.'); process.exit(0); }
 
 // Current actual image/model evidence is mandatory for the asset phase. The

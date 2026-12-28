@@ -1,6 +1,6 @@
 import {alphaProductNotice} from './trinity-alpha-installation.mjs?v=7553aad2d12df555758f';
 import {createConfigurationDraft,configurationLabels,configurationLabel} from './configuration-draft.mjs?v=23c8bce89058be78582d';
-import {setupConfigurationEditor} from './configuration-editor.mjs?v=11661287d40e37c2ca7b';
+import {setupConfigurationEditor} from './configuration-editor.mjs?v=1c899adc0795fb4e587c';
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {workspaceTask,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {translate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';

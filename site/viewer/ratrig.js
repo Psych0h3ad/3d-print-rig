@@ -1,4 +1,4 @@
-import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
+import {setupGcodePanel} from './gcode-panel.js?v=0783aa217d2423c20a65';
 import {ratRigGcodeSettings,ratRigCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
@@ -12,7 +12,7 @@ import {RoomEnvironment} from './vendor-r180/RoomEnvironment.js';
 import {loadRatRigMachine,disposeRatRig} from './ratrig-loader.mjs?v=cb2508ebf98d2b8e2bde';
 import {createRatRigGcodePreview} from './ratrig_gcode_preview.mjs';
 import {ratRigSchema,validateRatRigConfiguration,ratRigAxisRanges} from './ratrig-ui-state.mjs?v=workspace-belts-1';
-import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {setResponsiveAspect,frameResponsiveView,settleCameraPose} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';

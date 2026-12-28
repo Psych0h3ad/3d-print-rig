@@ -85,6 +85,11 @@ export function resolveMachine(selection,changed){
  })[0];
 }
 export function machinePage(id){return machineChoices.find(row=>row.id===id&&row.available!==false)?.page}
+// Search chooses a draft in the same four menus. Only Show may navigate.
+const machinePickers=new WeakMap();
+export function selectMachineCandidate(select,id){
+ return machinePickers.get(select)?.(id)===true;
+}
 export function setupMachineNavigation(machine){
  const select=document.querySelector('#machineConfig');
  if(!select)throw Error('マシン選択欄がありません');if(select.dataset.initialized==='true')return;select.dataset.initialized='true';
@@ -107,10 +112,16 @@ export function setupMachineNavigation(machine){
   renderProductLinks(products,{machine:choice.id});
  }
  function choose(next){if(!next)return;choice=next;menus()}
+ machinePickers.set(select,id=>{
+  const candidate=machineChoices.find(row=>row.id===id&&row.available!==false);
+  if(!candidate||navigating||select.disabled)return false;
+  choose(candidate);return true;
+ });
  async function navigate(){
   const page=machinePage(choice.id);if(navigating||!page||choice.id===machine)return;navigating=true;show.disabled=true;for(const element of Object.values({...controls,id:select}))element.disabled=true;show.textContent='読み込み中…';status.textContent=choice.label+'を読み込み中…';
   try{localStorage.setItem('3d-print-rig-last-configuration-'+machine,new URL(location.href).searchParams.get('configuration')||'')}catch{}
   const target=new URL(page,location.href);target.searchParams.set('machine',choice.id);
+  if(new URL(location.href).searchParams.getAll('analytics').includes('off'))target.searchParams.set('analytics','off');
   const language=new URL(location.href).searchParams.get('lang');if(normalizeLanguage(language))target.searchParams.set('lang',normalizeLanguage(language));
   try{const previous=localStorage.getItem('3d-print-rig-last-configuration-'+choice.id);if(previous&&previous.length<1024)target.searchParams.set('configuration',previous)}catch{}
   try{if(choice.id!==machine)await navigateWorkspace(target)}finally{navigating=false;for(const element of Object.values({...controls,id:select}))element.disabled=false;show.textContent='このマシンを表示';menus()}

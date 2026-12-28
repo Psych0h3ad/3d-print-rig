@@ -4,7 +4,7 @@ import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {loadMonolithData} from './monolith-machine.js?v=38055799f743d15037fb';
-import {machineChoices,machinePage} from './machines.js?v=eb44b698abc0df13c612';
+import {machineChoices,machinePage} from './machines.js?v=52194532becddcb79e8a';
 import {monolithBeltClip} from './monolith-belt-clip.mjs?v=workspace-belts-1';
 import {setSphinxBeltAttachment} from './sphinx-belt-attachment.mjs?v=bdb8120966adce0a6a64';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
@@ -14,9 +14,9 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=3c997c8c3b5be16397c1';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=07d887b66bcd0efe361c';
 import {monolithHeadCatalog} from './monolith-head-model.mjs?v=f05d9b5cdbb0513903c7';
-import {setupConfigurations} from './configurations.js?v=b602c7e17e44904adfaf';
+import {setupConfigurations} from './configurations.js?v=8b2f0533da0d4ffadf68';
 import {gantryDimensions,gantryChoice,gantryAssets} from './gantry-model.js?v=workspace-belts-1';
 export async function mount(scope){
 const $=s=>document.querySelector(s),stage=$('#stage'),scene=scope.scene(new THREE.Scene()),bench=new THREE.Group();scene.add(bench);scene.background=new THREE.Color('#edf1f5');

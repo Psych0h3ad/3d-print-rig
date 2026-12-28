@@ -56,11 +56,28 @@ h1 em { display:block; color:var(--blue); font-style:normal }
 :lang(ja) h1,:lang(ko) h1 { font:900 min(5.5vw,80px)/1.23 "Yu Gothic",sans-serif; letter-spacing:-.05em; word-break:keep-all }
 :is(:lang(de),:lang(ru),:lang(es)) h1 { font-size:min(5.2vw,75px); line-height:1.06 }
 .intro { max-width:27em; font-size:clamp(16px,1.35vw,19px); line-height:1.6; margin:22px 0 28px; color:var(--sub); text-wrap:pretty }
-form { padding:5px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:0 6px 20px #101a4010; max-width:540px }
+form { position:relative; z-index:1; padding:5px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:0 6px 20px #101a4010; max-width:540px }
 form:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px var(--grid) }
 form::before { content:""; --icon:url('../viewer/icons/search.svg'); color:var(--sub); margin:0 8px 0 12px }
 input[type=search] { flex:1; min-width:0; width:100%; font-size:16px; border:none; background:none; height:46px; outline:none }
 input::placeholder { color:var(--sub); opacity:1 }
+.printer-menu {
+  position:absolute; inset:calc(100% + 8px) -1px auto; background:var(--card);
+  border-radius:14px; box-shadow:0 12px 32px #101a4026; font-size:14px; line-height:1.4;
+}
+#printerStatus:not(:empty) { padding:10px 16px; color:var(--sub); font-size:13px; font-weight:600 }
+.printer-menu:has(#printerStatus:not(:empty)) { border:1px solid var(--line) }
+#printerOptions {
+  margin:0; padding:4px; border-top:1px solid var(--line); list-style:none;
+  max-height:min(18rem,40vh); max-height:min(18rem,40dvh); overflow:auto; overscroll-behavior:contain;
+}
+#printerOptions li {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 12px;
+  padding:9px 12px; min-height:46px; border-radius:9px; cursor:pointer; overflow-wrap:anywhere;
+}
+#printerOptions span { color:var(--sub); font-size:13px }
+#printerOptions [aria-selected=true] { background:var(--paper); outline:2px solid var(--blue); outline-offset:-2px }
+@media(hover:hover) { #printerOptions li:hover { background:var(--paper); color:var(--blue) } }
 .primary { gap:14px; padding:0 20px; min-height:48px; border:none; border-radius:9px; background:#244eff; color:white; font-size:14px; font-weight:700 }
 .primary:hover { background:#1236cf }
 .primary:focus-visible { outline-color:var(--ink) }
@@ -171,7 +188,7 @@ footer { padding-block:32px; color:var(--sub); font-size:13px }
 }
 @media(max-width:410px) {
   nav { gap:0 10px; font-size:12px }
-  .primary { gap:5px; font-size:12px; padding-inline:8px }
+  .primary { gap:5px; font-size:12px; padding-inline:8px; max-width:48%; text-wrap:balance }
   .header-tools select { width:80px }
   .sponsor { flex-wrap:wrap }
 }

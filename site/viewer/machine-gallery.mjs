@@ -1,7 +1,8 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=dac1de9e86704f954052';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
-import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=eb44b698abc0df13c612';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=2ebe689bd4846b3fc5d0';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=333bafaabfacdf68d74c';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=cc6a34d2054fbf977125';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=3d301983e5f2c3b4fa51';
+import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
 export const gallerySchema = 'machine-thumbnails/113';
@@ -9,7 +10,6 @@ export const galleryIndexPath = '../assets/machines/index.json';
 const hashPattern = /^[a-f0-9]{64}$/u;
 const idPattern = /^[a-z0-9_]+$/u;
 const registered = new Map(machineChoices.filter(row => row.available !== false).map(row => [row.id, row]));
-
 // Use only local, exact registered routes; catalog data never becomes HTML.
 export function galleryMachineURL(row, current, language = 'en') {
   const native = registered.get(row?.id);
@@ -94,7 +94,7 @@ export function preferredPrinterURL(current, remembered, language = 'en') {
   } catch { return fallback.href; }
 }
 
-export function createMachineCard(row, {document, current, language, translate, message}) {
+export function createMachineCard(row, {document, current, language, translate, message, onFavorite}) {
   const make = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -123,6 +123,14 @@ export function createMachineCard(row, {document, current, language, translate, 
   const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon');
   arrow.setAttribute('aria-hidden', 'true'); open.append(make('span', message('gallery.open')), arrow);
   info.append(details, open); card.append(preview, info); item.append(card);
+  const pin = make('button', undefined, 'machine-save');
+  pin.type = 'button'; pin.dataset.i18n = 'off'; pin.setAttribute('data-favorite', row.id);
+  pin.setAttribute('aria-label', favoriteText[language].saved + ' · ' + title);
+  pin.setAttribute('aria-pressed', 'false');
+  pin.append(bookmark(document));
+  if (onFavorite) pin.addEventListener('click', () => onFavorite(row.id));
+  else pin.disabled = true;
+  item.append(pin);
   const tools = machineTools(row.id);
   const action = (label, target, kind) => {
     const link = make('a', label, 'source-map-link');
@@ -160,8 +168,28 @@ export async function mountGallery({document = globalThis.document, window = glo
     ['map', 'galleryMap', 'source.map.1'],
   ];
   let tool = tools.find(([key]) => key === query.get('tool'))?.[0] || '';
-  const controls = ['machineSearch', 'machineFamily', 'galleryReset', ...tools.map(([, id]) => id)];
+  const controls = ['machineSearch', 'machineFamily', 'galleryReset', 'gallerySaved', ...tools.map(([, id]) => id)];
   const cards = new Map();
+  const savedFilter = $('gallerySaved'), savedLabel = document.createElement('span'), savedCount = document.createElement('span');
+  savedFilter.replaceChildren(bookmark(document), savedLabel, savedCount);
+  let favorites = readFavorites(window, registered) ?? new Set(), temporary = false, savedOnly = false;
+  function toggleFavorite(id) {
+    const remove = favorites.has(id);
+    const latest = !temporary && readFavorites(window, registered);
+    if (latest) favorites = latest;
+    if (remove) favorites.delete(id); else favorites.add(id);
+    if (!latest) temporary = true;
+    else try { window.localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { temporary = true; }
+    render({updateURL: false});
+  }
+  function syncFavorites() {
+    const latest = !temporary && readFavorites(window, registered);
+    if (latest) { favorites = latest; render({updateURL: false}); }
+  }
+  savedFilter.addEventListener('click', () => {
+    savedOnly = !savedOnly;
+    render({updateURL: false});
+  });
   for (const [key, id] of tools) {
     $(id).addEventListener('click', () => {
       if (state !== 'ready' || key === tool) return;
@@ -188,8 +216,14 @@ export async function mountGallery({document = globalThis.document, window = glo
   }
   function render({updateURL = true} = {}) {
     links();
+    const copy = favoriteText[lang.language];
+    savedLabel.textContent = copy.saved;
+    savedCount.textContent = String(favorites.size);
+    savedFilter.setAttribute('aria-pressed', String(savedOnly));
+    if (temporary && $('gallerySaveNotice').textContent !== copy.temporary) $('gallerySaveNotice').textContent = copy.temporary;
     if (state !== 'ready') { $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error'); return; }
-    const candidates = filterMachines(rows, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
+    const pool = savedOnly ? rows.filter(row => favorites.has(row.id)) : rows;
+    const candidates = filterMachines(pool, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
     let filtered = candidates;
     for (const [key, id, label] of tools) {
       const group = key ? candidates.filter(row => machineTools(row.id)[key]) : candidates;
@@ -200,14 +234,35 @@ export async function mountGallery({document = globalThis.document, window = glo
       $(id).append(count);
       $(id).setAttribute('aria-pressed', String(key === tool));
     }
-    const fragment = document.createDocumentFragment();
-    for (const row of filtered) {
-      if (!cards.has(row.id)) cards.set(row.id, createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message}));
-      fragment.append(cards.get(row.id));
+    const visible = filtered.map(row => {
+      if (!cards.has(row.id)) cards.set(row.id, createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message, onFavorite: toggleFavorite}));
+      const item = cards.get(row.id), pin = item.querySelector('[data-favorite]'), saved = favorites.has(row.id);
+      if (pin.getAttribute('aria-pressed') !== String(saved)) pin.setAttribute('aria-pressed', String(saved));
+      const title = saved ? copy.remove : copy.save;
+      if (pin.title !== title) pin.title = title;
+      return item;
+    });
+    $('galleryEmpty').hidden = visible.length !== 0;
+    if (!visible.length) {
+      $('galleryEmptyTitle').textContent = savedOnly ? (favorites.size ? copy.none : copy.empty) : message('gallery.empty_title');
+      $('galleryEmptyHint').hidden = savedOnly && favorites.size > 0;
+      $('galleryEmptyHint').textContent = savedOnly ? copy.hint : message('gallery.empty');
     }
-    $('machineGrid').replaceChildren(fragment); $('galleryEmpty').hidden = filtered.length !== 0;
-    $('galleryStatus').textContent = message('gallery.count', {0: filtered.length, 1: rows.length});
-    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value && !tool;
+    // Keep focus and thumbnails in place unless the list actually changes.
+    const grid = $('machineGrid');
+    if (grid.children.length !== visible.length || visible.some((item, i) => item !== grid.children[i])) {
+      const active = document.activeElement;
+      const index = [...grid.children].findIndex(item => item.contains(active));
+      grid.replaceChildren(...visible);
+      if (index >= 0) {
+        const neighbor = visible[Math.min(index, visible.length - 1)];
+        const target = grid.contains(active) ? active : neighbor?.querySelector('[data-favorite]') ?? $('galleryEmptyReset');
+        target.focus();
+      }
+    }
+    const status = message('gallery.count', {0: filtered.length, 1: rows.length});
+    if ($('galleryStatus').textContent !== status) $('galleryStatus').textContent = status;
+    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value && !tool && !savedOnly;
     if (updateURL) setURL();
   }
   function families() {
@@ -239,7 +294,7 @@ export async function mountGallery({document = globalThis.document, window = glo
       if (request === sequence) { $('machineGrid').setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
     }
   }
-  function reset() { tool = ''; $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
+  function reset() { savedOnly = false; tool = ''; $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
   $('galleryFilters').addEventListener('submit', event => {
     event.preventDefault();
     if (document.activeElement === $('machineSearch')) $('machineSearch').blur();
@@ -247,8 +302,11 @@ export async function mountGallery({document = globalThis.document, window = glo
   $('machineSearch').addEventListener('input', () => render()); $('machineFamily').addEventListener('change', () => render());
   $('galleryReset').addEventListener('click', reset); $('galleryEmptyReset').addEventListener('click', reset); $('galleryRetry').addEventListener('click', load);
   window.addEventListener('rig-language-change', () => { cards.clear(); if (state === 'ready') families(); render({updateURL: false}); });
-  window.addEventListener('storage', event => { if (event.key === displayKey) applyDisplay(); });
-  window.addEventListener('pageshow', links);
+  window.addEventListener('storage', event => {
+    if (event.key === displayKey) applyDisplay();
+    if (event.key === favoriteKey || event.key === null) syncFavorites();
+  });
+  window.addEventListener('pageshow', event => { links(); if (event.persisted) syncFavorites(); });
   links(); await lang.ready; await load();
 }
 

@@ -20,10 +20,14 @@ export function printerSourcesURL(row,href,language='en'){
     const current=new URL(href),base=new URL('../viewer/',current),url=new URL(full.page,base);
     if(!['http:','https:'].includes(current.protocol)||url.origin!==current.origin||url.username||url.password||url.search||url.hash||!url.pathname.startsWith(base.pathname))return null;
     if(!PRINTER_VIEWER_PAGES.has(url.pathname.slice(base.pathname.length)))return null;
-    url.searchParams.set('machine',row.id);url.searchParams.set('lang',language||'en');return url.href;
+    url.searchParams.set('machine',row.id);url.searchParams.set('lang',language||'en');
+    if(current.searchParams.getAll('analytics').includes('off'))url.searchParams.set('analytics','off');
+    return url.href;
   }catch{return null;}
 }
 const PATHS = {
+  bookmark:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
+  measure:'M3 7h18v10H3zM7 7v5m5-5v3m5-3v5',
   frame:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 9h8v6H8z',
   alignxmin:'M3 3v18M6 6h14v4H6zM6 14h9v4H6z',
   alignxcenter:'M12 2v4m0 4v4m0 4v4M3 6h18v4H3zM7 14h10v4H7z',
@@ -511,7 +515,11 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   choices.setAttribute('role','group');choices.dataset.layoutLabel='layout.browser.filters';
   choices.setAttribute('aria-label',tr('layout.browser.filters'));
   for(const [type,key]of Object.entries(categoryKeys)){
-    const pick=button(key,()=>{category=type;populateMachines();});
+    const pick=button(key,()=>{
+      if(type!=='printers')resetSizeFilters();
+      if(galleryMachine&&type!=='printers'){galleryMachine=null;search.value='';}
+      category=type;populateMachines();
+    });
     pick.dataset.catalogType=type;typeButtons.set(type,pick);choices.append(pick);
   }
   const hint=copy(el('p','layout-help layout-catalog-hint'),'layout.catalog.hint');
@@ -523,7 +531,73 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const brands=new Map(),results=new Map(),gearButtons=new Map();
   const capacity=el('p','layout-help');capacity.id='layout-capacity';
   const touchHint=copy(el('p','layout-help layout-touch-add'),'layout.touch.add');
-  addSection.append(search,choices,hint,touchHint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
+  // Keep these filters outside the plan and its history. The gallery owns the saved IDs.
+  const favoritesKey='3d-print-rig:favorite-machines:v1';
+  function readFavorites(){
+    try{
+      const raw=doc.defaultView?.localStorage?.getItem(favoritesKey);
+      const saved=raw&&raw.length<=32768?JSON.parse(raw):null;
+      if(Array.isArray(saved))return new Set(saved.filter(id=>byMachine.get(id)?.fullScene?.machineId===id));
+    }catch{}
+    return new Set();
+  }
+  let favorites=readFavorites(),savedOnly=false;
+  const extraFilters=el('div','layout-catalog-tools');
+  const savedFilter=button('layout.catalog.saved',()=>{
+    category='printers';savedOnly=!savedOnly;
+    if(galleryMachine){galleryMachine=null;search.value='';}
+    populateMachines();
+  },'bookmark');
+  const sizeBox=el('div','layout-catalog-limits'),sizeFields=el('div','layout-limit-fields');
+  sizeBox.id='layout-max-size';sizeBox.hidden=true;
+  const sizeToggle=button('layout.catalog.limits',()=>{
+    category='printers';sizeBox.hidden=!sizeBox.hidden;populateMachines();
+  },'measure');
+  sizeToggle.setAttribute('aria-controls',sizeBox.id);
+  const dimensions=['width','depth','height'];
+  const limits=dimensions.map(axis=>{
+    const label=el('label'),input=el('input');
+    input.type='text';input.inputMode='decimal';input.autocomplete='off';input.id='layout-max-'+axis;
+    input.setAttribute('aria-describedby','layout-size-description');
+    label.append(copy(el('span'),'layout.'+axis),input);sizeFields.append(label);
+    listen(input,'input',populateMachines);
+    listen(input,'keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();}});
+    return input;
+  });
+  const deskDimensions=button('layout.catalog.desk',()=>{
+    const d=selectedDesk();
+    if(!d)return;
+    limits[0].value=String(d.widthMm);limits[1].value=String(d.depthMm);populateMachines();
+  },'desk');
+  function selectedDesk(){return state?.furniture.find(f=>f.id===selectedId&&f.type==='desk'&&!f.modelId);}
+  const sizeDescription=copy(el('span'),'layout.catalog.dimensions');sizeDescription.id='layout-size-description';
+  sizeBox.append(sizeDescription,sizeFields,deskDimensions,copy(el('p','layout-help'),'layout.catalog.limitHint'));
+  const outcome=el('div','layout-catalog-outcome'),foundLabel=el('span');
+  foundLabel.setAttribute('role','status');foundLabel.setAttribute('aria-atomic','true');
+  const clearFilters=button('layout.catalog.clear',()=>{
+    search.value='';galleryMachine=null;resetSizeFilters();populateMachines();sizeToggle.focus({preventScroll:true});
+  });
+  function resetSizeFilters(){
+    for(const input of limits)input.value='';
+    savedOnly=false;sizeBox.hidden=true;
+  }
+  function readLimit(input){
+    const value=input.value.trim().normalize('NFKC').replace(',','.');
+    const max=value===''?Infinity:Number(value);
+    const invalid=!!value&&(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||!Number.isFinite(max)||max<=0);
+    input.setAttribute('aria-invalid',String(invalid));
+    return invalid?NaN:max;
+  }
+  function refreshFavorites(){
+    const ids=readFavorites();
+    if(ids.size===favorites.size&&[...ids].every(id=>favorites.has(id)))return;
+    favorites=ids;populateMachines();
+  }
+  function favoritesChanged(event){if(event.key===favoritesKey||event.key===null)refreshFavorites();}
+  doc.defaultView?.addEventListener?.('storage',favoritesChanged);
+  doc.defaultView?.addEventListener?.('pageshow',refreshFavorites);
+  extraFilters.append(sizeToggle,savedFilter);outcome.append(foundLabel,clearFilters);
+  addSection.append(search,choices,extraFilters,sizeBox,outcome,hint,touchHint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
   function placeButton(key,select){
     const b=button(key,()=>{if(byMachine.has(select.value))emit({type:'add',kind:'printer',machineId:select.value});},'plus');
     b.classList.add('layout-place-button');b.dataset.layoutTooltip=key;b.title=tr(key);
@@ -577,18 +651,38 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     return [d.width,d.depth,d.height].map(mm=>Number(mm.toFixed(1))).join(' × ')+' mm';
   }
   function populateMachines() {
+    if(galleryMachine)search.value=machineLabel(byMachine.get(galleryMachine));
     const old=machineSelect.value,tokens=normalizeSearch(search.value).split(' ').filter(Boolean);
-    const includes=text=>tokens.every(token=>normalizeSearch(text).includes(token));
+    const includes=text=>{
+      if(!tokens.length)return true;
+      const normalized=normalizeSearch(text),compact=normalized.replaceAll(' ','');
+      return tokens.every(token=>normalized.includes(token)||compact.includes(token));
+    };
+    const max=limits.map(readLimit),invalid=max.some(Number.isNaN);
+    const limited=max.some(v=>v!==Infinity);
+    const filtered=limited||savedOnly;
+    const showRows=!!tokens.length||filtered;
+    const eligible=m=>!filtered||((!savedOnly||favorites.has(m.id))&&dimensions.every((axis,i)=>{
+      if(max[i]===Infinity)return true;
+      const mm=m.dimensionsMm?.[axis]??m[axis+'Mm'];
+      return Number.isFinite(mm)&&mm>0&&mm<=max[i];
+    }));
     const visible=type=>category==='all'||category===type;
+    extraFilters.hidden=!visible('printers');
+    sizeToggle.setAttribute('aria-expanded',String(!sizeBox.hidden));
+    sizeToggle.dataset.limited=String(limited);
+    savedFilter.hidden=!favorites.size&&!savedOnly;
+    savedFilter.setAttribute('aria-pressed',String(savedOnly));
+    deskDimensions.hidden=!selectedDesk();
     for(const [type,b]of typeButtons)b.setAttribute('aria-pressed',String(category===type));
-    brandList.hidden=!!tokens.length||!visible('printers');
+    brandList.hidden=showRows||!visible('printers');
     for(const {bar,options,select,showDimensions}of brands.values()){
       bar.hidden=category==='printers'&&!options.some(m=>!isEquipment(m));
       for(const [index,m]of options.entries()){
         const opt=select.options[index];
         opt.hidden=category==='printers'&&isEquipment(m);
         if(opt.hidden&&m.id===select.value&&!bar.hidden)select.value=options.find(v=>!isEquipment(v)).id;
-        if(m.variant==='k3-4')opt.textContent=machineLabel(m);
+        if(m.variant==='k3-4'||m.id.startsWith('voron_'))opt.textContent=machineLabel(m);
       }
       showDimensions();
     }
@@ -612,20 +706,23 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
       const label = machineLabel(m);
       const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
-      const text=[label,m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)
-        &&(galleryMachine ? m.id===galleryMachine : includes(text))&&visible(accessory?'gear':'printers');
+      const text=[label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)
+        &&(galleryMachine ? m.id===galleryMachine : includes(text))&&visible(accessory?'gear':'printers')&&eligible(m);
       const item=results.get(m.id);
       if(item){
-        item.button.hidden=!hit||(!tokens.length&&!accessory);
+        item.button.hidden=!hit||(!showRows&&!accessory);
         if(!item.button.hidden){item.name.textContent=label;found++;}
       }
       if(!hit||(!tokens.length&&accessory))continue;
       const o=el('option','',label);o.value=m.id;machineSelect.append(o);
     }
-    matches.hidden=!found;addSection.dataset.searching=String(!!tokens.length);
+    matches.hidden=!found;addSection.dataset.searching=String(showRows);
+    outcome.hidden=category!=='printers'||!showRows;
+    if(!outcome.hidden)copy(foundLabel,invalid?'layout.catalog.limitError':'layout.catalog.count',{count:found});
+    hint.hidden=filtered;
     if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
     printerAdd.hidden=allHeading.hidden=!machineSelect.options.length;
-    catalogEmpty.hidden=!!(found+tools+tables)||(!brandList.hidden&&!!machineSelect.options.length);
+    catalogEmpty.hidden=filtered||!!(found+tools+tables)||(!brandList.hidden&&!!machineSelect.options.length);
     if (!machineSelect.options.length) { const o=el('option','',tr('layout.noPrinters'));o.value='';machineSelect.append(o); }
     addMachine.disabled = status.busy || !byMachine.has(machineSelect.value);
   }
@@ -802,7 +899,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(disposed||status.busy||!panels.has(name))return;
     if(openingTool&&name!=='room')emit({type:'room-opening-select'});
     toggleActions(false);
-    if(name==='add')raiseCatalog();
+    if(name==='add'){refreshFavorites();raiseCatalog();}
     else if(autoRaised)setSheet('normal');
     const changed=name!==activePanel;
     if(changed)panelScrolls.set(activePanel,panelHost.scrollTop||0);
@@ -818,6 +915,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
 
   function machineLabel(m) {
+    if(m?.id?.startsWith('voron_')&&m.label){
+      const [model,variant]=m.label.split(' · ');
+      const key=({'standard printed assembly':'printed','R2 standard printed assembly':'r2',
+        'LDO CNC AWD reference':'ldo','Half Z':'half',Custom:'custom'})[variant];
+      if(key)return model+' · '+tr('layout.catalog.'+key);
+    }
     if(m?.id==='creality-k3-4')return tr('layout.k3.loaded');
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
@@ -1694,6 +1797,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(disposed)return;
     const previousSelection=selectedId;
     state=next;selectedId=typeof selection==='object'?selection?.id:selection;currentIssues=Array.isArray(issues)?issues:[];
+    deskDimensions.hidden=!selectedDesk();
     if(selectedId!==previousSelection&&selected()){openingId=null;if(status.busy)pendingSelectionPanel=true;else{showPanel('selection');panelHost.scrollTop=0;}}
     copy(capacity,'layout.capacity',{count:state.printers.length,max:LIMITS.maxPrinters});
     refreshList();refreshFarm();filterObjects();buildEditor();refreshOpenings();refreshValues();refreshIssues();refreshStatus();
@@ -1735,7 +1839,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(draft){const replacement=[...root.querySelectorAll('input,textarea')].find(n=>n.id===draft.id);if(replacement){replacement.value=draft.value;replacement._dirty=true;replacement.focus({preventScroll:true});}}
     releaseDetachedControls();
   }
-  function dispose(){if(disposed)return;disposed=true;for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;}
+  function dispose(){
+    if(disposed)return;disposed=true;
+    doc.defaultView?.removeEventListener?.('storage',favoritesChanged);
+    doc.defaultView?.removeEventListener?.('pageshow',refreshFavorites);
+    for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;
+  }
   function focusObjectSearch(){if(disposed||status.busy)return false;revealSheet();onReveal();setBrowserExpanded(true);objectSearch.focus();objectSearch.select?.();return true;}
   function focusGap(side){
     const input=fields.get('gap-'+side);
@@ -1753,7 +1862,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(machineId!==undefined){
       const m=byMachine.get(machineId);
       if(!m||!results.has(machineId)||isEquipment(m))return false;
-      galleryMachine=machineId;category='printers';search.value=machineLabel(m);
+      resetSizeFilters();galleryMachine=machineId;category='printers';search.value=machineLabel(m);
       populateMachines();
     }else if(!['all','printers'].includes(category)){
       category='all';populateMachines();
@@ -1783,5 +1892,5 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     setOpeningTool,openingPlacementContainer,
     clearOpeningSelection,
     setOpeningSelection(id){if(disposed||status.busy)return;openingId=id;refreshOpenings();refreshOpeningValues();refreshStatus();if(selectedOpening())revealOpening();releaseDetachedControls();},
-    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,focusGap,openPrinterCatalog,dispose});
+    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,focusGap,openPrinterCatalog,catalogName:id=>machineLabel(byMachine.get(id)),dispose});
 }

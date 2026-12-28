@@ -6,6 +6,7 @@ const config={measurementId:'G-ABC1234567',productionOrigin:'https://psych0h3ad.
 class Element extends EventTarget {
   constructor(tag){super();this.tagName=tag.toUpperCase();this.children=[];this.attributes=new Map();this.open=false;this.disabled=false;}
   append(...nodes){for(const node of nodes){this.children.push(node);node.parent=this;}}
+  appendChild(node){this.append(node);return node;}
   setAttribute(name,value){this.attributes.set(name,String(value));}
   getAttribute(name){return this.attributes.get(name)??null;}
   show(){this.open=true;this.modal=false;}
@@ -19,7 +20,7 @@ function fixture({privacy=false,storageBlocked=false,choice=null,embedded=false,
   const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
   if(choice)storeStatisticsConsent(storage,choice);
   const document={head:new Element('head'),body:new Element('body'),documentElement:{dataset:{embedded:String(embedded)}},createElement:tag=>new Element(tag),
-    querySelector:()=>document.head.children.find(node=>node.getAttribute('data-usage-statistics')!==null)};
+    querySelector:selector=>document.head.children.find(node=>selector.startsWith('script')?node.tagName==='SCRIPT':node.getAttribute('data-usage-statistics')!==null)};
   Object.defineProperty(document,'cookie',{set:value=>cookies.push(value)});
   const window=new EventTarget();window.self=window;window.top=window;window.navigator={globalPrivacyControl:privacy};
   window.location={href:config.productionOrigin+config.basePath+'viewer/community.html?machine=sample&private=do-not-send'+(excluded?'&analytics=off':'')};
@@ -88,6 +89,54 @@ blocked.ui.dialog.children.find(node=>node.className==='usage-statistics-actions
 blocked.setupUsageStatistics(new Element('div'),{...blocked,config});
 assert.equal(blocked.calls.at(-2)[0],'allow','The current visit retains the explicit choice if storage is unavailable');
 assert.equal(blocked.document.head.children.length,1,'Repeated workspace mounting must not duplicate the stylesheet');
+
+// Use the real consent controller and tracker with inert script elements.
+const v0='voron_v02r1_120',guide='3D Print Rig · VORON V0 assembly guide',printer='3D Print Rig · VORON V0';
+async function viewer(route,options={}){
+  const {window,document,storage,session,container}=fixture({choice:'granted',...options});
+  window.location.href=config.productionOrigin+config.basePath+'viewer/'+route;
+  const {setupUsageStatistics}=await import('../site/viewer/usage-statistics.mjs?fixture='+sequence++);
+  const ui=setupUsageStatistics(container,{window,document,config,machines:[{id:v0,page:'./v0.html'}]});
+  const buttons=ui.dialog.children.find(node=>node.className==='usage-statistics-actions').children;
+  const commands=type=>Array.from(window.dataLayer??[]).filter(args=>args[0]===type);
+  return {window,storage,session,buttons,commands,
+    load:()=>document.head.children.find(node=>node.tagName==='SCRIPT').onload(),
+    mode:detail=>window.dispatchEvent(Object.assign(new Event('rig-v0-assembly'),{detail})),
+    titles:()=>commands('event').map(args=>args[2].page_title)};
+}
+const pending=await viewer('source-map.html?view=assembly');
+storeStatisticsConsent(pending.storage,'denied');
+pending.load(); // The other tab's storage event has not arrived yet.
+assert.equal(pending.window['ga-disable-'+config.measurementId],true);
+assert.equal(pending.commands('config').length,0);assert.deepEqual(pending.titles(),[]);
+assert(!pending.commands('consent').some(args=>args[2].analytics_storage==='granted'));
+pending.buttons[0].click();
+assert.equal(pending.commands('consent').filter(args=>args[2].analytics_storage==='granted').length,1);
+assert.deepEqual(pending.titles(),['3D Print Rig · Assembly guide'],'A fresh grant can reuse the loaded tag');
+
+for(const selector of ['','&machine=unknown','&machine='+v0+'&machine='+v0,'&machine='+v0]){
+  const f=await viewer('v0.html?assembly=1'+selector);
+  const suffix=selector==='&machine='+v0?' · '+v0:'';
+  f.load();
+  const url=new URL(f.window.location.href);url.searchParams.set('machine',v0);f.window.location.href=url.href;
+  f.mode(true);f.mode(true);
+  assert.deepEqual(f.titles(),[guide+suffix],'Selecting the default during startup is not a new opening');
+  f.mode(false);f.mode(false);f.mode(true);
+  assert.deepEqual(f.titles(),[guide+suffix,printer+suffix,guide+suffix]);
+  f.buttons[1].click();f.buttons[0].click();
+  assert.deepEqual(f.titles(),[],'Regrant on the same guide must not count the rewritten URL');
+}
+const restored=await viewer('v0.html?machine='+v0);
+restored.load();restored.window.dispatchEvent(Object.assign(new Event('pagehide'),{persisted:true}));
+restored.session.set(statisticsReviewKey,'off');
+restored.window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
+assert.equal(restored.window['ga-disable-'+config.measurementId],true);
+assert(restored.buttons[0].disabled);restored.mode(true);assert.deepEqual(restored.titles(),[]);
+assert.equal(statisticsConsent(restored.storage),'granted');
+const fallback=await viewer('v0.html?assembly=1',{storageBlocked:true,choice:null});
+fallback.window.location.href+='&machine='+v0;
+fallback.buttons[0].click();fallback.mode(true);fallback.load();
+assert.deepEqual(fallback.titles(),[guide],'The current visit grant survives unavailable storage and late loading');
 
 for(const language of supportedLanguages){
  await loadLanguage(language);

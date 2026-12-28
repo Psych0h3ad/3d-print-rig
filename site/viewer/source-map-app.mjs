@@ -1,4 +1,4 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=333bafaabfacdf68d74c';
 import {createSourceStageNavigation} from './source-stage-navigation.mjs?v=fdc7b358b540863e2797';
 import {createSourceViewLifetime} from './source-view-lifetime.mjs?v=9ee864e553559ab2916c';
 import {createAssemblyStageEmphasis} from './assembly-stage-emphasis.mjs?v=31de7db3c02f47abdc16';
@@ -8,7 +8,7 @@ import {loadVoronDefaultLayout} from './layout-voron-defaults.mjs?v=91acc3ba7358
 import {loadV24ReferenceLayout} from './layout-v24-reference-provider.mjs?v=12d8a285b4b981614d1b';
 import {createVoronAssemblyGuide,supportsVoronAssembly} from './voron-assembly-guide.mjs?v=632eb0e13239ecad9e51';
 import {createSourcePartsMap,sourceMapMachines} from './source-parts-map.mjs?v=ff5539ef39272cb03929';
-import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=1620946afff79264eb3a';
+import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=9cecd9a11261d9397b1b';
 import {createSourcePicker} from './source-picking-core.mjs?v=ca04efe661ce9d571b7f';
 import {setupLanguage,translate,formatMessage} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {applyDisplay,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';

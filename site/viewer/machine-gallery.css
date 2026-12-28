@@ -20,6 +20,28 @@ main,footer{max-width:1440px;margin:auto;padding:0 44px}.gallery-intro{display:g
 .gallery-tools span {font:600 12px ui-monospace,monospace;color:var(--muted)}
 .gallery-tools button[aria-pressed=true] {color:var(--surface);background:var(--ink);border-color:var(--ink)}
 .gallery-tools button[aria-pressed=true] span {color:inherit}
+.collection-meta {justify-content:flex-start;align-items:center}
+.collection-meta .meta-note {margin-inline-start:auto}
+#gallerySaved,.machine-save {
+  display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  font-size:13px;font-weight:600;color:var(--ink);touch-action:manipulation;
+}
+#gallerySaved {flex:none;padding:7px 12px}
+#gallerySaved span:last-child {font:600 12px ui-monospace,monospace}
+#gallerySaveNotice {margin:0;font-size:13px;color:var(--error)}
+#gallerySaveNotice:not(:empty) {margin-bottom:14px}
+.machine-grid>li {position:relative}
+.machine-save {
+  position:absolute;top:8px;right:8px;width:44px;padding:0;border-radius:50%;
+}
+:is(#gallerySaved,.machine-save) svg {
+  width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;fill:none;
+}
+:is(#gallerySaved,.machine-save):hover {border-color:var(--accent)}
+:is(#gallerySaved,.machine-save)[aria-pressed=true] {
+  color:var(--surface);background:var(--accent);border-color:var(--accent);
+}
+:is(#gallerySaved,.machine-save)[aria-pressed=true] svg {fill:currentColor}
 .source-map-link {
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   min-height:44px;padding:7px 6px;font-size:13px;line-height:1.4;font-weight:600;
@@ -45,8 +67,10 @@ main,footer{max-width:1440px;margin:auto;padding:0 44px}.gallery-intro{display:g
 }
 @media(max-width:480px) {
   .workspace-nav {scrollbar-color:#52617e var(--header)}
+  .machine-family {margin-inline-end:46px;min-height:35px;display:flex;align-items:center;overflow-wrap:anywhere}
+  #gallerySaved {padding-inline:9px;gap:5px;font-size:12px}
   .source-map-link {font-size:12px;padding-inline:3px}
-  .machine-card + .source-map-link:last-child {grid-column:1/-1}
+  .machine-save + .source-map-link:last-child {grid-column:1/-1}
   .source-map-link[data-tool=assembly]:nth-last-child(3) {grid-column:1/-1}
 }
 

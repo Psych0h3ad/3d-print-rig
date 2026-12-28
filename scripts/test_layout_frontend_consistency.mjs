@@ -87,10 +87,11 @@ await test('touch-and-mouse-reach-catalog-with-live-theme-header',async()=>{
  const factory=new Function('deps',`
  const needsEquipmentPreview=${needsEquipmentPreview.toString()},isLayoutEquipmentPreviewPrepared=()=>false,prepareLayoutEquipmentPreview=()=>{throw Error('Unexpected equipment request in native-only fixture');};const equipmentRows=[];
 
-  let language,view,busy=false;const statistics=deps.statistics,document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
+  let language,view,layoutAnalytics,busy=false;const statistics=deps.statistics,document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
+  const beginLayoutStatistics=({window,document})=>{if(window!==deps.win||document!==deps.doc||layoutAnalytics)throw Error('Duplicate or wrong statistics context');return {};};
   const setupLayoutLanguage=deps.setupLayoutLanguage,readDisplay=deps.readDisplay,saveDisplay=deps.saveDisplay,applyDisplay=deps.applyDisplay;
   const fetch=()=>{deps.onFetch();throw Error('Fetch beyond startup fixture')},createLayoutRenderer=()=>deps.onRenderer();
-  ${start}\nthrow Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
+  ${start}\nif(!layoutAnalytics)throw Error('Missing consent check');throw Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
  const refreshed=[];
  const replay=factory({doc:e.doc,win:e.win,statistics:{render(){refreshed.push(e.doc.documentElement.lang)}},setupLayoutLanguage,readDisplay:()=>({dark}),saveDisplay:value=>{dark=value.dark;saves++},applyDisplay:value=>{if(typeof value==='boolean')dark=value;e.doc.documentElement.dataset.theme=dark?'dark':'light'},onFetch:()=>fetches++,onRenderer:()=>rendererCalls++});
  await assert.rejects(replay.start(),/Reached catalog/);
@@ -190,7 +191,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
   const {createDefaultLayout,createDesk,createCatalog,applyAction,parseLayout,getPopStationMigrations}=deps;
   const {groupTemplateInfo,parseGroupLibrary}=deps.G;
   const document=deps.doc,window=deps.win,$=q=>document.querySelector(q),navigator={deviceMemory:8},localStorage={getItem:()=>null};
-  let statistics;
+  let statistics;const layoutAnalytics=deps.win;
   const setupLayoutStatistics=options=>{calls.statistics=options;return {render(){}}};
   const setupLayoutPanel=deps.setupLayoutPanel;
   const createOpeningBlueprint=options=>({setState(){},setLocale(){},dispose(){}});
@@ -219,6 +220,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
  assert.equal(result.ready,'true');assert.equal(result.state.furniture.length,1);assert.equal(result.state.printers.length,1);assert.equal(result.calls.sync,1);assert.equal(result.calls.language,1);
  assert.deepEqual(result.calls.presentations,[{mode:'perspective',projection:'perspective-3d'}]);
  assert.equal(result.calls.statistics.window,e.win);assert.equal(result.calls.statistics.document,e.doc);
+ assert.equal(result.calls.statistics.analytics,e.win,'Reuse the existing consent check when the Output controls mount');
  assert.deepEqual(result.calls.libraries,[[]],'Actual startup initializes saved-set controls without fetching printer models');
  assert.equal(result.calls.status.canPaste,true,'Fresh tabs can request the system clipboard');
  assert.equal(panelSetups.length,1,'Desktop startup creates one panel controller');assert.strictEqual(result.panelLayout,panel);

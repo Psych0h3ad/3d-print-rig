@@ -1,5 +1,5 @@
 import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
-import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
+import {setupGcodePanel} from './gcode-panel.js?v=0783aa217d2423c20a65';
 import {displacementGcodeSettings,displacementCoordinateNote,unavailableCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import * as THREE from './vendor-r180/three.module.js';
 import {OrbitControls} from './vendor-r180/OrbitControls.js';
@@ -11,7 +11,7 @@ import {withHeadAdditions} from './head-additions.mjs?v=3a485a7182e65e3277d5';
 import {GLTFLoader} from './vendor-r180/GLTFLoader.js';
 import {communitySchema,validateCommunityState,communityMotionEnabled,communityConfiguration} from './community-state.mjs?v=460b3fa78cc503ddb6e6';
 import {installationFor,installationOptionAvailable} from './ender-mods.mjs';
-import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {translate,loadLanguage,messageIdFor} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {rememberDisplayControl} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -46,7 +46,7 @@ const sourceNotices={ '247zero_beta2_120':"BETA2 CAD v43 with original V0.2 skir
 sourceNotices.voron_switchwire_250='Source: VoronDesign/Voron-Switchwire, revision 92cc013ca2af94e6c09950dbe05c0973ee49aa00 (GPL-3.0). Preview movement does not establish physical clearance.';
 import {isSourceAssemblyMachine} from './source-assembly-registry.mjs';
 export async function mount(scope){
- if(isSourceAssemblyMachine(new URLSearchParams(location.search).get('machine')))return (await import('./source-assembly.mjs?v=f5f1e42d191dd2e21138')).mount(scope);
+ if(isSourceAssemblyMachine(new URLSearchParams(location.search).get('machine')))return (await import('./source-assembly.mjs?v=07254332761e3c9f7f64')).mount(scope);
  await loadLanguage(document.documentElement.lang);if(scope.disposed)return;
  const $=id=>document.getElementById(id),stage=$('stage'),machine=new URLSearchParams(location.search).get('machine')||'ender3_stock_220',t=v=>translate(v,document.documentElement.lang);
  const status=$('status'),modelNotice=$('sourceModelNotice');

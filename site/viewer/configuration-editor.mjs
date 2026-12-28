@@ -13,7 +13,13 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
  if(root.tagName==='FIELDSET'){root.before(overview);root.classList.add('configuration-head-fields')}
  const tray=make('section','','configuration-draft');tray.id='configurationDraft';tray.hidden=true;tray.setAttribute('aria-label','構成の変更');
  const changes=make('details','','configuration-diff'),summary=make('summary'),title=make('span'),list=make('ul');
- summary.append(title);changes.append(summary,list);
+ const heading=make('span','','configuration-review-heading'),linked=make('span','','configuration-auto'),preview=make('span','','configuration-preview');
+ heading.append(title,linked,preview);summary.append(heading);changes.append(summary,list);
+ // Only expand by default where the list fits in the footer alongside the inspector.
+ const inlineReview=window.matchMedia?.('(min-width: 681px) and (min-height: 640px)');
+ changes.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&changes.open){event.preventDefault();changes.open=false;summary.focus()}
+ });
  const note=make('p','未反映の変更があります。','foot');note.setAttribute('role','status');
  const actions=make('div','','configuration-actions'),cancel=make('button','取り消す'),submit=make('button','変更を反映','primary');
  submit.id='applyConfiguration';cancel.id='discardConfiguration';submit.type=cancel.type='button';submit.onclick=apply;cancel.onclick=discard;
@@ -22,7 +28,10 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
  // Put the draft above Save/Load inside the same persistent footer.
  const footer=$('saveConfiguration').parentElement;footer.prepend(tray);
  const helpers=new Map();
- for(const id of ids){const select=$(id+'Config'),helper=make('p','','configuration-choice-help');helper.id=id+'ChoiceHelp';select.after(helper);select.setAttribute('aria-describedby',helper.id);helpers.set(id,helper)}
+ for(const id of ids){
+  const select=$(id+'Config'),helper=make('p','','configuration-choice-help');helper.id=id+'ChoiceHelp';select.after(helper);
+  select.setAttribute('aria-describedby',[select.getAttribute('aria-describedby'),helper.id].filter(Boolean).join(' '));helpers.set(id,helper);
+ }
  const groups=[];
  if(root.id==='configurationControls'){
   for(const [label,keys,open] of [['ガントリーと取付',['gantry','mount'],false],['ヘッドと駆動系',['toolhead','extruder','hotend'],true],['プローブ・冷却・基板',['probe','cooling','carriage','board'],false]]){
@@ -34,26 +43,81 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
   }
   const advanced=$('advancedConfiguration');if(advanced&&!advanced.querySelector('select'))advanced.remove();
  }
- let state;
+ let state,previous=new Map(),previewKey;
  const t=text=>translate(text,document.documentElement.lang);
+ function reveal(key){
+  const select=$(key+'Config');
+  if(!select||select.disabled||select.hidden||state.busy||!state.draft.pending||!state.draft.changes.some(row=>row.key===key))return;
+  // Let the workspace own tab selection and its per-tab scroll positions.
+  const panel=select.closest('[role="tabpanel"]');
+  if(panel?.hidden)$(panel.getAttribute('aria-labelledby'))?.click();
+  if(select.closest('[hidden]'))return;
+  if(!inlineReview?.matches)changes.open=false;
+  for(let parent=select.parentElement;parent;parent=parent.parentElement){
+   if(parent.tagName==='DETAILS')parent.open=true;
+  }
+  select.focus({preventScroll:true});
+  select.scrollIntoView({block:'center',inline:'nearest'});
+ }
+ function comparison(row){
+  const arrow=make('span','→','configuration-arrow');
+  return [make('span',t(row.from),'configuration-before'),arrow,make('span',t(row.to),'configuration-after')];
+ }
+ function kind(row){
+  const badge=make('span',t(row.automatic?'連動変更':'選択中'),row.automatic?'configuration-auto':'configuration-direct');
+  if(row.automatic)badge.title=t('他の選択に合わせて変更されます');
+  return badge;
+ }
+ function reviewRow(row,busy){
+  const item=make('li'),select=helpers.has(row.key)&&$(row.key+'Config');
+  const field=make(select?'button':'div','','configuration-comparison'),label=make('strong',t(row.label));
+  label.append(kind(row));field.append(label,...comparison(row));item.append(field);
+  if(select){
+   field.type='button';field.disabled=busy||select.disabled||select.hidden;
+   field.setAttribute('aria-controls',select.id);
+   field.setAttribute('aria-label',[t('設定を開く'),t(row.label),row.automatic&&t('連動変更'),t('現在'),t(row.from),t('選択中'),t(row.to)].filter(Boolean).join(' · '));
+   field.onclick=()=>reveal(row.key);
+  }
+  return item;
+ }
  function update(next){
   state=next;const {actual,draft,busy,canUndo}=next;
+  const rows=draft.changes,byKey=new Map(rows.map(row=>[row.key,row]));
+  const automatic=rows.filter(row=>row.automatic).length;
   shown.textContent=actual?['toolhead','extruder','hotend'].filter(id=>actual[id]).map(id=>t(configurationLabel(catalog,id,actual[id]))).join(' / '):t('読み込み中…');
   undoButton.hidden=!canUndo||draft.pending;undoButton.disabled=busy;
   tray.hidden=!draft.pending;tray.setAttribute('aria-busy',String(busy));
-  title.textContent=actual?t('変更 {0}項目').replace('{0}',draft.changes.length):t('CADを再読み込み');
-  list.replaceChildren(...draft.changes.map(row=>{const item=make('li'),label=make('strong',t(row.label));if(row.automatic)label.append(make('span',t('連動変更'),'configuration-auto'));const before=make('span',t(row.from),'configuration-before'),after=make('span',t(row.to),'configuration-after');item.append(label,before,make('span','→','configuration-arrow'),after);return item}));
+  changes.hidden=!rows.length;
+  if(!rows.length)changes.open=false;
+  else if(!previous.size)changes.open=!!inlineReview?.matches;
+  title.textContent=t('変更 {0}項目').replace('{0}',rows.length);
+  linked.hidden=!automatic;linked.textContent=automatic?t('連動変更')+' '+automatic:'';
+  // Keep the latest direct choice visible across language changes and failed retries.
+  const direct=rows.filter(row=>!row.automatic);
+  const recent=direct.find(row=>{
+   const old=previous.get(row.key);
+   return !old||old.automatic||old.to!==row.to;
+  });
+  const first=recent||direct.find(row=>row.key===previewKey)||direct[0]||rows[0];
+  previewKey=first?.key;previous=byKey;
+  preview.replaceChildren();
+  if(first)preview.append(make('strong',t(first.label)),...comparison(first));
+  const ordered=first?[first,...rows.filter(row=>row!==first)]:[];
+  list.replaceChildren(...ordered.map(row=>reviewRow(row,busy)));
+  if(recent)list.scrollTop=0;
   submit.disabled=busy;cancel.disabled=busy||!actual;submit.textContent=t(busy?'反映中…':actual?'変更を反映':'CADを再読み込み');
-  note.textContent=t(busy?'選択したCADを読み込み中…':'未反映の変更があります。');
-  for(const id of ids){const select=$(id+'Config'),helper=helpers.get(id),change=draft.changes.find(row=>row.key===id);
+  note.textContent=busy?t('選択したCADを読み込み中…'):!actual?t('CADを再読み込み'):[t('未反映の変更があります。'),title.textContent,linked.textContent].filter(Boolean).join(' ');
+  for(const id of ids){const select=$(id+'Config'),helper=helpers.get(id),change=byKey.get(id);
    select.classList.toggle('configuration-changed',!!change);
-   helper.textContent=change?.automatic?t('他の選択に合わせて変更されます'):'';
-   helper.hidden=!helper.textContent;
+   helper.hidden=!change;helper.replaceChildren();
+   if(change)helper.append(kind(change),...comparison(change));
   }
-  for(const {group,value,fields} of groups){value.textContent=fields.map(id=>t(configurationLabel(catalog,id,draft.current?.[id]))).join(' / ');group.classList.toggle('has-changes',draft.changes.some(row=>fields.includes(row.key)))}
+  for(const {group,value,fields} of groups){value.textContent=fields.map(id=>t(configurationLabel(catalog,id,draft.current?.[id]))).join(' / ');group.classList.toggle('has-changes',fields.some(id=>byKey.has(id)))}
   $('saveConfiguration').disabled=busy||!actual||draft.pending;
   $('saveConfiguration').title=draft.pending?t('変更を反映してから保存してください。'):'';
   status.dataset.pending=String(draft.pending);
+  // The first expansion can shrink the scrollable panel underneath a native picker.
+  if(recent&&document.activeElement?.id===recent.key+'Config')document.activeElement.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  workspaceListen(window,'rig-language-change',()=>{if(state)update(state)});
  return {update};

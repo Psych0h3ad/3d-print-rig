@@ -1,4 +1,4 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=333bafaabfacdf68d74c';
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';

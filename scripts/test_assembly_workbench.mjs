@@ -65,6 +65,64 @@ find('remaining_filter').click();const screw=container.querySelector('[data-part
 ui.update(state(0));assert.equal(partsNode().textContent,'no_items');ui.deactivate();ui.dispose();
 }
 
+// Stage review is a view of the official sequence, independent of part review.
+{
+ const d=new TestDocument(),c=d.createElement('div'),controls={};
+ d.body.append(c);d.defaultView=d.createElement('div');
+ for(const k of ['select','previous','next','focus','note','manual','finish'])controls[k]=d.createElement(k==='select'?'select':k==='manual'?'a':'button');
+ for(const s of index.stages){const o=d.createElement('option');o.value=String(s.index);controls.select.append(o)}
+ const initial={...progress.snapshot(),current_stage:'frame',checked_stages:['frame'],checked_parts:['p1']};
+ const writes=[],requests=[];let reject=false,translated=false;
+ const view=createAssemblyWorkbench({container:c,index,legacy:controls,
+  storage:{getItem:k=>k===assemblyProgressStorageKey(index)?JSON.stringify(initial):null,setItem:(k,v)=>writes.push(JSON.parse(v))},
+  format:(id,values)=>[id.split('.').at(-1),...values].join(' '),
+  translate:t=>translated&&t==='Drive'?'Antrieb':t,
+  onStage:i=>{requests.push(i);if(reject)return false;view.update(state(i))}
+ });
+ view.activate();view.update(state(view.resumeIndex()));
+ const filter=c.querySelector('#assemblyStageProgress').parentNode.querySelector('button');
+ const list=c.querySelector('#assemblyStageResults'),ids=()=>Array.from(list.children,n=>n.dataset.stage);
+ const matches=c.querySelector('#assemblySearchCount');
+ const search=c.querySelector('#assemblyWorkbenchSearch'),query=q=>{search.value=q;search.dispatch('input')};
+ const mark=c.querySelectorAll('input').find(n=>n.type==='checkbox'&&!n.dataset.partCheck);
+ const button=label=>c.querySelectorAll('button').find(n=>n.textContent===label);
+ assert.equal(filter.getAttribute('aria-pressed'),'false');assert.equal(filter.textContent,'remaining_filter (2)');
+ assert.equal(c.querySelector('#assemblyStageProgress').textContent,'progress 1 3');
+ assert(list.hidden);assert(!search.parentNode.contains(list));
+ filter.focus();filter.click();assert.equal(d.activeElement,filter);assert.equal(filter.getAttribute('aria-pressed'),'true');
+ assert.deepEqual(ids(),['prep','drive']);assert.equal(list.children[1].textContent,'03  Drive');
+ assert.equal(c.querySelector('h2').textContent,'Frame');assert(mark.checked);
+ assert.equal(controls.note.textContent,'Read the manual.');assert.equal(controls.manual.textContent,'Manual');
+ assert.deepEqual(controls.select.options.map(o=>o.value),['0','1','2']);
+ assert(c.querySelector('[data-part-check="p1"]').checked);
+ button('remaining_filter').click();assert.equal(c.querySelector('[data-part-check="p1"]'),null);
+ assert.deepEqual(ids(),['prep','drive']);assert.deepEqual(view.snapshot(),initial);
+ search.focus();query('M3');assert(list.hidden);assert.equal(matches.textContent,'no_results');
+ filter.click();assert.deepEqual(ids(),['frame']);assert.equal(list.firstChild.dataset.checked,'true');
+ filter.click();translated=true;d.defaultView.dispatch('rig-language-change');query('Antrieb');
+ assert.deepEqual(ids(),['drive']);assert.equal(matches.textContent,'results 1');
+ assert.equal(filter.textContent,'remaining_filter (2)');assert.equal(d.activeElement,search);
+ assert.deepEqual(requests,[]);assert.deepEqual(writes,[initial],'Search and both filters must not write progress');
+ list.firstChild.focus();reject=true;list.firstChild.click();assert.deepEqual(view.snapshot(),initial);assert.deepEqual(writes,[initial]);
+ assert.equal(d.activeElement,list.firstChild);
+ reject=false;list.firstChild.click();assert.deepEqual(requests,[2,2]);assert.equal(search.value,'Antrieb');
+ assert.equal(d.activeElement,c.querySelector('h2'));
+ assert.equal(list.firstChild.getAttribute('aria-current'),'true');assert.equal(c.querySelector('h2').textContent,'Antrieb');
+ assert.deepEqual(writes.at(-1),{...initial,current_stage:'drive'});
+ query('');mark.focus();mark.checked=true;mark.dispatch('change');
+ assert.equal(d.activeElement,mark);assert.deepEqual(ids(),['prep']);assert.equal(filter.textContent,'remaining_filter (1)');
+ assert.deepEqual(view.snapshot().checked_parts,['p1']);assert.equal(c.querySelector('h2').textContent,'Antrieb');
+ list.firstChild.click();assert.equal(requests.at(-1),0);assert.equal(mark.checked,false);
+ mark.checked=true;mark.dispatch('change');assert(list.hidden);assert.equal(filter.textContent,'remaining_filter (0)');
+ assert.equal(c.querySelector('#assemblyStageProgress').textContent,'progress 3 3');
+ assert.equal(filter.disabled,false,'The active filter can still be turned off when every stage is checked');
+ button('clear').click();assert.deepEqual(ids(),['prep','frame','drive']);
+ button('undo').click();assert(list.hidden);assert.deepEqual(view.snapshot().checked_parts,['p1']);
+ filter.click();assert(filter.disabled);view.importProgress(initial);assert(!filter.disabled);
+ filter.click();assert.deepEqual(ids(),['prep','drive']);assert.deepEqual(view.snapshot(),initial);
+ view.deactivate();const count=requests.length;list.firstChild.click();assert.equal(requests.length,count);view.dispose();
+}
+
 // The optional display mode is independent of assembly progress and filters.
 {
  const d=new TestDocument(),c=d.createElement('div');d.body.append(c);const l={};for(const k of ['select','previous','next','focus','note','manual','finish'])l[k]=d.createElement(k==='select'?'select':'button');for(const s of index.stages){const o=d.createElement('option');o.value=String(s.index);l.select.append(o)}

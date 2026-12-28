@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {homeMessages} from '../site/home/locale-data.mjs';
-import {legacyViewerURL,homeDestination} from '../site/home/home.mjs';
+import {homeMessages as sharedMessages} from '../site/home/locale-data.mjs';
+import {legacyViewerURL,homeDestination,printerIndex,matchPrinters,setupPrinterSearch} from '../site/home/home.mjs';
 import {startHomeAnalytics} from '../site/home/usage.mjs';
 import {storeStatisticsConsent,statisticsConsentKey} from '../site/viewer/statistics-preference.mjs';
 const root=new URL('../site/',import.meta.url),read=name=>fs.readFileSync(new URL(name,root),'utf8');
 const html=read('index.html');
 const css=read('home/home.css');
+const pageCopy=JSON.parse(html.match(/<script type="application\/json" id="homePageCopy">([\s\S]+?)<\/script>/u)[1]);
+assert.deepEqual(Object.keys(pageCopy).sort(),Object.keys(sharedMessages).sort());
+const homeMessages=Object.fromEntries(Object.entries(sharedMessages).map(([lang,shared])=>{
+ const page=pageCopy[lang];
+ assert(!Object.keys(page).some(key=>key in shared),'No shadowing of shared labels');
+ assert.deepEqual(Object.keys(page.variants).sort(),Object.keys(pageCopy.en.variants).sort());
+ for(const message of [page.open3D,page.searchLoading,page.searchEmpty,page.searchError,...Object.values(page.variants)])assert(message.trim(),lang);
+ return [lang,{...shared,...page}];
+}));
 // The landing page must carry the same scope as the repository, even without JS.
 const terms=read('licenses/3d-print-rig.txt');
 assert.equal(terms,read('../LICENSE'),'Downloadable project terms differ from LICENSE');
@@ -109,6 +118,9 @@ const search=html.match(/<form\b[^>]*role="search"[^>]*>[\s\S]*?<\/form>/u)?.[0]
 assert(search && attributes(search).action===destinations[0].href);
 assert.match(search,/<input type="search" name="q"/u);
 assert.match(search,/<input type="hidden" name="lang"/u);
+assert.match(search,/<input type="search"[^>]*autocomplete="off"[^>]*spellcheck="false"/u);
+assert.match(search,/id="printerStatus" role="status" aria-atomic="true"/u);
+assert.match(search,/id="printerOptions" role="listbox" aria-labelledby="printerStatus" hidden/u);
 for(const locale of Object.values(homeMessages))assert(locale.search.trim() && locale.guides.trim() && locale.touch.trim());
 assert(html.includes('href="./viewer/machines.html?tool=assembly"><span data-home-copy="guides"'));
 assert(!html.includes('Desktop recommended'));
@@ -179,6 +191,108 @@ for(const {file}of destinations){
 const visited=new Set();let bytes=0;
 function graph(url){if(visited.has(url.href))return;visited.add(url.href);const text=fs.readFileSync(url,'utf8');bytes+=Buffer.byteLength(text);assert(!/GLTFLoader|three\.module|PUBLIC_CATALOG|fetch\(/u.test(text),url.href);for(const m of text.matchAll(/from\s+['"]([^'"]+)['"]/gu))graph(new URL(m[1],url));}
 graph(new URL('home/home.mjs',root));assert(bytes<50000,bytes+' home JS bytes');
+assert(![...visited].some(url=>/\/(?:machines\.js|machine-gallery\.mjs)\b/u.test(url)),'No eager collection');
+assert(!/assets\/machines\/|machines\.js\b|machine-gallery\.mjs/u.test(html),'No preloaded collection');
+const lazy=read('home/home.mjs').match(/\bimport\('(\.\.\/viewer\/machines\.js\?v=[0-9a-f]{20})'\)/u);
+assert(lazy,'Fixed local registry import');
+const registryURL=new URL(lazy[1],new URL('home/home.mjs',root)),homeBytes=bytes;
+graph(registryURL);
+assert(![...visited].some(url=>url.includes('machine-gallery.mjs')),'Do not start the gallery');
+// The gallery and the lazy registration list must agree on every viewer.
+const registry=await import(registryURL);
+const routes=new Map(gallery.machines.map(row=>[row.id,row.page]));
+for(const [language,copy] of Object.entries(homeMessages)){
+ const rows=printerIndex(registry,copy.variants);
+ assert.equal(rows.length,routes.size);
+ assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
+ assert.equal(new Set(rows.map(row=>row.name+' '+row.detail)).size,rows.length,language+' distinguish variants');
+ for(const row of rows){
+  assert(routes.has(row.id));
+  const target=new URL(homeDestination(row.href,current+'&q=omit&configuration=omit#omit',language));
+  assert.equal(target.origin+target.pathname,new URL(routes.get(row.id),new URL('./viewer/',current)).href);
+  assert.deepEqual([...target.searchParams],[['machine',row.id],['lang',language],['analytics','off']]);
+  assert.equal(target.hash,'');
+  assert.equal(matchPrinters(rows,row.id)[0].id,row.id);
+ }
+}
+const printers=printerIndex(registry,homeMessages.en.variants);
+for(const query of ['  Ｖ２．４  350 LDO ','v24_350_ldo','ldo 350mm v2-4'])
+ assert.equal(matchPrinters(printers,query)[0].id,'voron_v24_350_ldo_cnc');
+assert.equal(matchPrinters(printers,'vórontrident350')[0].id,'voron_trident_350');
+assert(matchPrinters(printers,'zerog 370').some(row=>row.id==='mercury_one1_370'));
+for(const query of ['','  ','...','fysetc_trident_350','no such printer'])assert.deepEqual(matchPrinters(printers,query),[]);
+const badRoutes=['../other.html','//example.org/','./trident.html?q=1','./x/y.html','./a#b'];
+assert.deepEqual(printerIndex({machineChoices:badRoutes.map(page=>({id:'test',page}))},{}),[]);
+class SearchNode extends EventTarget{
+ children=[];attrs={};value='';
+ constructor(id){super();this.id=id;}
+ setAttribute(key,value){this.attrs[key]=value;}
+ removeAttribute(key){delete this.attrs[key];}
+ append(node){this.children.push(node);}
+ replaceChildren(){this.children=[];}
+ scrollIntoView(){this.scrolled=true;}
+ emit(type,props={}){return !this.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),props));}
+ click(){this.emit('click');}
+}
+function searchFixture(load){
+ const input=new SearchNode(),lang={value:'ja'},window=new SearchNode(),opened=[];
+ const list=new SearchNode('printerOptions'),status=new SearchNode('printerStatus');
+ const document={getElementById:id=>({printerOptions:list,printerStatus:status})[id],createElement:()=>new SearchNode()};
+ const form=new SearchNode();form.elements={namedItem:key=>({q:input,lang})[key]};
+ window.location={href:'https://example.test/rig/?analytics=on&analytics=off&noise=123#hidden',assign:url=>opened.push(url)};
+ const render=setupPrinterSearch({document,window,form,load});
+ render(homeMessages.ja);
+ return {input,list,status,opened,window,lang,render,form,
+  focus(){document.activeElement=input;input.emit('focus');},
+  type(value){input.value=value;input.emit('input');},
+  key(key,props){return input.emit('keydown',{key,...props});}};
+}
+{
+ let loads=0,release;
+ const pending=new Promise(resolve=>{release=resolve;});
+ const f=searchFixture(()=>{loads++;return pending;});
+ const {input,list,status,opened}=f;
+ assert.equal(loads,0);assert.equal(input.attrs.role,'combobox');assert.equal(input.attrs['aria-controls'],list.id);
+ f.focus();assert.equal(status.textContent,'');f.type('neptune');f.type('trident 350');
+ assert.equal(status.textContent,homeMessages.ja.searchLoading);
+ assert(!f.key('Enter')&&!f.form.emit('submit'),'Native form while loading');
+ release(registry);await pending;
+ assert(list.children.length>1&&list.children.every(row=>row.id.includes('trident')),'Latest input wins');
+ assert.equal(input.attrs['aria-expanded'],'true');assert(!f.key('Enter'),'Native form until an option is selected');
+ assert(f.key('ArrowUp'));assert.equal(input.attrs['aria-activedescendant'],list.children.at(-1).id);
+ assert(f.key('ArrowDown'));assert.equal(list.children[0].attrs['aria-selected'],'true');assert(list.children[0].scrolled);
+ assert(f.key('Escape'));assert(list.hidden);assert.equal(input.value,'trident 350');
+ assert(!input.attrs['aria-activedescendant']);assert(!f.key('Enter'));
+ f.type('siboor_trident_350');f.key('ArrowDown');
+ assert(!f.key('Enter',{isComposing:true}));assert(!f.key('Enter',{keyCode:229}));assert.equal(opened.length,0);
+ input.emit('compositionstart');f.type('voron_trident_350');assert(list.hidden);assert(!f.key('ArrowDown'));assert(f.form.emit('submit'));
+ input.emit('compositionend');assert.equal(list.children[0].children[1].textContent,homeMessages.ja.variants.printed);
+ f.key('ArrowDown');assert(f.key('Enter'));
+ assert.deepEqual(opened,['https://example.test/rig/viewer/trident.html?machine=voron_trident_350&lang=ja&analytics=off']);
+ f.lang.value='zh-Hant';f.render(homeMessages['zh-Hant']);f.type('siboor_trident_350');
+ assert(status.textContent.includes(homeMessages['zh-Hant'].open3D));
+ assert(list.emit('pointerdown'),'Keep focus until activation');list.children[0].click();
+ assert.equal(opened[1],'https://example.test/rig/viewer/?machine=siboor_trident_350&lang=zh-Hant&analytics=off');
+ f.type('missing model');assert.equal(status.textContent,homeMessages['zh-Hant'].searchEmpty);assert(!f.key('Enter'));
+ f.type('  ');assert.equal(status.textContent,'');assert(list.hidden);
+ f.type('350');f.key('ArrowDown');assert(!f.key('Tab'));input.emit('blur');assert(list.hidden);
+ f.focus();f.window.emit('pagehide');assert.equal(input.value,'');assert.equal(loads,1);
+}
+for(const dismiss of ['Escape','blur','clear']){
+ let release;
+ const pending=new Promise(resolve=>{release=resolve;}),f=searchFixture(()=>pending);
+ f.focus();f.type('voron');
+ if(dismiss==='Escape')f.key('Escape');else if(dismiss==='blur')f.input.emit('blur');else f.type('');
+ release(registry);await pending;
+ assert(f.list.hidden&&!f.status.textContent,'Late load after '+dismiss);
+}
+{
+ let loads=0;
+ const f=searchFixture(async()=>{loads++;throw Error('offline');});
+ f.focus();f.type('printer');await Promise.resolve();f.type('printer 2');
+ assert.equal(f.status.textContent,homeMessages.ja.searchError);assert.equal(loads,1);
+ assert(f.list.hidden&&!f.key('Enter'),'Keep gallery fallback on failure');
+}
 // Consent setup uses the shared versioned record and latches review exclusion.
 function fixture(choice,query=''){
  const data=new Map(),session=new Map(),calls=[],cookies=[];const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
@@ -203,4 +317,4 @@ assert(read('fun/fun.mjs').includes('a.brand[href="../"]'));
 assert(read('layout/index.html').includes('href="../viewer/machines.html" data-layout-link data-layout-i18n="layout.machines"'));
 assert(read('viewer/workspace-ui.mjs').includes("credits, $('.brand')].filter(Boolean)"));
 const excluded=fixture('granted','?analytics=off');assert.equal(excluded.calls[0][1].excluded,true);assert.equal(excluded.session.get('3d-print-rig-analytics-review'),'off');
-console.log(JSON.stringify({passed:true,languages:8,home_module_bytes:bytes,local_links:true,thumbnail_pin:true,deep_links:true,theme_source:true,destination_cards:3,render_provenance_sha256:createHash('sha256').update(fs.readFileSync(provenanceFile)).digest('hex'),renders:renderEvidence,peak_rss_bytes:process.resourceUsage().maxRSS*1024,consent:'shared record, initial choice, withdrawal and review latch; fake tracker only',scope:'Homepage source/routing/consent fixtures and WebP headers/hashes/registered scene metadata; no browser, live telemetry, render reproduction or model-fit claim'}));
+console.log(JSON.stringify({passed:true,languages:8,home_module_bytes:homeBytes,search_module_bytes:bytes-homeBytes,printer_routes:printers.length,local_links:true,thumbnail_pin:true,deep_links:true,theme_source:true,destination_cards:3,render_provenance_sha256:createHash('sha256').update(fs.readFileSync(provenanceFile)).digest('hex'),renders:renderEvidence,peak_rss_bytes:process.resourceUsage().maxRSS*1024,consent:'shared record, initial choice, withdrawal and review latch; fake tracker only',scope:'Homepage source, search, routing and consent fixtures, WebP headers and registered scene metadata. No browser, live telemetry, render reproduction or model-fit claim.'}));

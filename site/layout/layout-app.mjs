@@ -1,5 +1,5 @@
-import {setupLayoutStatistics} from './layout-statistics.mjs?v=922090bd851c97a75ef4';
-let statistics;
+import {beginLayoutStatistics,setupLayoutStatistics} from './layout-statistics.mjs?v=3e2a76cbb897e3cbd830';
+let statistics,layoutAnalytics;
 import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=e2af7643e53147adad78';
 import {BAMBU,PANDA_PERCH} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
@@ -10,13 +10,13 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=42580aafc20640b30162';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=5460f7a9110a1d5ad133';
-import {setupLayoutLanguage} from './layout-language.mjs?v=786c29b005721054e10e';
+import {createLayoutUI} from './layout-ui.mjs?v=4578a7afcd61719f9d68';
+import {setupLayoutLanguage} from './layout-language.mjs?v=a73bea19ac9a398249e2';
 import {proposePlacement} from './layout-placement.mjs?v=548090386e2d11fea0d6';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=63fa93048af625afc303';
-import {placementStatus} from './layout-placement-feedback.mjs?v=c7b02ef1e3080903a846';
+import {placementStatus} from './layout-placement-feedback.mjs?v=07c3a4cc84eea5339146';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -36,7 +36,13 @@ const past=[],future=[];let nextId=1;
 const id=prefix=>{let value;do value=`${prefix}-${nextId++}`;while([...state.furniture,...state.printers,...(state.groups??[]),...groupLibrary,...state.room.openings??[]].some(e=>e.id===value||e.id.startsWith(value+':')));return value;};
 const clone=value=>JSON.parse(JSON.stringify(value));
 const t=(key,params)=>language?.t(key,params)||key;
-function store(){try{localStorage.setItem(storageKey,serializeLayout(state,catalog));}catch{}}
+function store(){
+  let saved=false;
+  try{localStorage.setItem(storageKey,serializeLayout(state,catalog));saved=true;}catch{}
+  const warning=typeof document==='undefined'?null:document.body?.querySelector?.('#layout-save-warning');
+  if(warning)warning.hidden=saved;
+  return saved;
+}
 function readSavedLayout(){const saved=localStorage.getItem(storageKey);return saved===null?localStorage.getItem(legacyStorageKey):saved;}
 function message(value,error=false,details={}){
  const node=$('#layout-status'),format=typeof value==='function'?value:()=>value,text=String(format());
@@ -179,7 +185,8 @@ function updatePlacementBar(proposal){
   ui?.refreshBuildTools?.();
   const bar=$('#layout-placement-bar');if(!bar)return;
   bar.hidden=!placement;if(!placement)return;
-  const itemName=placement.split?.held?t('layout.whalenHeld'):placement.kind==='storage'||(placement.kind==='desk'&&placement.copy?.modelId)?placement.name:['popstation_mini','popstation_mini_biqu_v1'].includes(placement.kind)?'BIQU PopStation Mini':['printer','group'].includes(placement.kind)?placement.name:t(placement.kind==='desk'?'layout.desk':'layout.shelf');
+  const printer=placement.kind==='printer'&&!placement.split?ui?.catalogName?.(placement.machineId):null;
+  const itemName=printer||(placement.split?.held?t('layout.whalenHeld'):placement.kind==='storage'||(placement.kind==='desk'&&placement.copy?.modelId)?placement.name:['popstation_mini','popstation_mini_biqu_v1'].includes(placement.kind)?'BIQU PopStation Mini':['printer','group'].includes(placement.kind)?placement.name:t(placement.kind==='desk'?'layout.desk':'layout.shelf'));
   const name=t('layout.place.active',{name:itemName}),heading=$('#layout-placement-name');if(heading.textContent!==name)heading.textContent=name;
   bar.dataset.valid=String(proposal?.valid??false);
   const status=$('#layout-placement-status');if(status){const label=proposal?placementStatus(proposal,t):'';if(status.textContent!==label)status.textContent=label;status.dataset.valid=String(!!proposal?.valid);status.hidden=!proposal;}
@@ -360,17 +367,17 @@ async function toggleDetail(id){
   operation=controller;busy=true;
   let asset;
   try{
-    message(()=>t('layout.details_loading',{name:row.label}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=a06214f22491b01f5725');
+    message(()=>t('layout.details_loading',{name:ui.catalogName(row.id)}),false,{detailId:null,renderProgress:null});
+    const loader=await import('./layout-machine-loader.mjs?v=b7f26faaf660d8a74f9c');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
     if(disposed||operation!==controller||id!==selected||!state.printers.includes(item))return;
     if(view.getView().projection==='orthographic-floorplan')view.view('perspective');
     view.showDetail(id,asset);asset=null;
-    message(()=>t('layout.detailed_view')+' · '+row.label);
+    message(()=>t('layout.detailed_view')+' · '+ui.catalogName(row.id));
   }catch(error){
-    if(!disposed)message(()=>signal.aborted?t('layout.previewBadge'):t('layout.details_error',{name:row.label}),!signal.aborted);
+    if(!disposed)message(()=>signal.aborted?t('layout.previewBadge'):t('layout.details_error',{name:ui.catalogName(row.id)}),!signal.aborted);
   }finally{
     asset?.dispose();
     if(operation===controller){
@@ -387,7 +394,7 @@ async function render(previewOnly=false){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=a06214f22491b01f5725')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=b7f26faaf660d8a74f9c')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({previewOnly,loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -557,7 +564,7 @@ async function act(action){
       case 'quick-png':await render(true);return;
       case 'edit-room':case 'import-svg':{
         roomEditing=true;ui?.refreshBuildTools?.();
-        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=4275dbfd492ee1a8f8f8'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
+        try{const {openRoomEditor}=await import('./layout-room-editor.mjs?v=7c23b9d8004b7ee0944d'),nextRoom=await openRoomEditor({room:state.room,file:action.type==='import-svg'?action.file:undefined,t:language.t});
           if(nextRoom&&!disposed){commit(applyAction(state,{type:'SET_ROOM',room:nextRoom},catalog));view.view('perspective');view.view('fit');}
         }finally{roomEditing=false;ui?.refreshBuildTools?.();}return;
       }
@@ -666,9 +673,11 @@ function trackKeyboard(on){
 }
 async function start(){
   if(!language){
+  layoutAnalytics=beginLayoutStatistics({window,document});
   language=setupLayoutLanguage({document,window,onChange:()=>{updateLanguage();statistics?.render()}});
   applyDisplay(readDisplay().dark);
   const dark=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='night';
+  $('#layout-backup')?.addEventListener('click',()=>act({type:'export'}));
   $('#layout-theme')?.addEventListener('click',()=>{if(busy)return;saveDisplay({dark:!dark()});applyDisplay();view?.setOptions({dark:dark(),walls:$('#layout-walls')?.checked??true,grid:$('#layout-grid')?.checked??true});});
   }
   const dark=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='night';
@@ -682,7 +691,7 @@ async function start(){
   if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
   try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=fa2429884dbae748ee33');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=bc8c4bfb7416a6fb7733');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
@@ -696,7 +705,7 @@ async function start(){
   panelLayout=setupLayoutPanel({document,window,t:language.t});
   refreshGroupLibrary();
   openingBlueprint=createOpeningBlueprint({container:ui.openingPlacementContainer,onAction:act,t:language.t});
-  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,t:language.t,onSelect:select,onDuplicate:id=>act({type:'duplicate',id}),onGapEdit:side=>ui.focusGap(side),onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
+  view=createLayoutRenderer({container:$('#layout-scene'),catalog:rows,catalogName:ui.catalogName,t:language.t,onSelect:select,onDuplicate:id=>act({type:'duplicate',id}),onGapEdit:side=>ui.focusGap(side),onPick:pick,onOpeningSelect:id=>selectOpening(id),onOpeningCommit:change=>changeOpening(change),onOpeningToolChange:(tool,settings)=>{activeOpeningTool=tool;openingBlueprint?.setState({tool,...settings});ui?.setOpeningTool?.(tool);ui?.refreshBuildTools?.();},onMove:worldMove,constrainMove,onRotate:worldRotate,constrainRotate,onPlacementMove:previewPlacement,onPlacementCommit:placeProposal,onViewChange:updateViewPresentation,onError:error=>message(()=>humanError(error),true)});
   if($('#layout-build-tools'))buildTools=createLayoutBuildToolbar({container:$('#layout-build-tools'),onAction:act,t:language.t});
   sync();if(getPopStationMigrations(state).length)message(()=>t('layout.popStationReplaced'));view.view('perspective');document.addEventListener('keydown',historyKey);document.addEventListener('keydown',placementKey);document.addEventListener('copy',copyEvent);document.addEventListener('paste',pasteEvent);
   for(const button of document.querySelectorAll('[data-layout-placement]'))button.addEventListener('click',()=>{if(button.dataset.layoutPlacement==='rotate')rotatePlacement();else cancelPlacement();view.canvas.focus?.({preventScroll:true});});
@@ -724,7 +733,7 @@ async function start(){
   const requested=new URLSearchParams(window.location?.search).getAll('catalog');
   if(requested.length===1&&raw.machines.some(row=>row.id===requested[0]))ui.openPrinterCatalog(requested[0]);
   document.body.dataset.layoutReady='true';
-  statistics=setupLayoutStatistics({window,document});
+  statistics=setupLayoutStatistics({window,document,analytics:layoutAnalytics});
   if(Number.isFinite(navigator.deviceMemory)&&navigator.deviceMemory<=4)message(()=>t('layout.memoryHint'));
 }
 function pageHide(event){

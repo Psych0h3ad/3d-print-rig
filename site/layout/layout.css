@@ -473,6 +473,24 @@ input[aria-invalid="true"] { border-color: var(--layout-error); }
 .layout-catalog-types button {min-width:0;flex:1 0 auto;min-height:32px;font-size:12px;padding:5px 7px;border-radius:8px;border:0;color:var(--muted)}
 .layout-catalog-types button[aria-pressed=true],.layout-catalog-types button[aria-pressed=true]:hover {background:var(--layout-selected);color:var(--accent);font-weight:700}
 .layout-catalog-hint {margin:10px 0 12px}
+.layout-catalog-tools,.layout-catalog-outcome {display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
+.layout-catalog-outcome {justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.layout-catalog-outcome span {flex:1 1 100px;overflow-wrap:anywhere}
+.layout-catalog-tools button,.layout-catalog-outcome button,.layout-catalog-limits button {border:0;font-size:12px;padding:6px 8px;min-height:38px;background:transparent;color:var(--accent);gap:6px;overflow-wrap:anywhere}
+.layout-catalog-tools button[aria-pressed=true],.layout-catalog-tools button[aria-expanded=true],.layout-catalog-tools button[data-limited=true] {background:var(--layout-selected);font-weight:650}
+.layout-catalog-tools button[aria-pressed=true] svg {fill:currentColor}
+.layout-catalog-tools button svg,.layout-catalog-limits button svg {width:16px;height:16px;flex:0 0 16px}
+.layout-catalog-limits {padding:12px;margin-top:6px;background:var(--layout-soft);border-radius:10px;font-size:12px;font-weight:600}
+.layout-limit-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.layout-limit-fields label {min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.layout-limit-fields input {width:100%;padding:6px 8px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.layout-limit-fields input[aria-invalid=true] {border-color:var(--layout-error)}
+.layout-catalog-limits .layout-help {margin:6px 0 0;font-weight:400}
+.layout-catalog-limits button {padding-inline:0;margin-top:4px;text-align:left}
+@media(max-width:680px),(pointer:coarse) {
+  .layout-limit-fields input {font-size:16px;min-height:44px}
+  .layout-catalog-tools button,.layout-catalog-outcome button,.layout-catalog-limits button {min-height:44px}
+}
 #layout-nav-add .layout-catalog-heading {margin:14px 0 8px;font-size:12px}
 .layout-catalog-brands {margin-bottom:12px}
 .layout-picker-field {position:relative;min-width:0}
@@ -813,3 +831,6 @@ body[data-layout-ready=true] .layout-app[data-keyboard=true] {
   .layout-page .layout-object-tools button {transition:transform 90ms ease-out,background-color 110ms ease-out}
   .layout-page .layout-object-tools button:active:not(:disabled) {transform:scale(.94)}
 }
+
+#layout-save-warning:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:12px;flex:none;padding:4px 12px;background:#fff1d6;color:#572b00;font-size:13px}
+#layout-backup {flex:none;min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:#572b00;color:white;cursor:pointer}

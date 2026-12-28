@@ -13,6 +13,20 @@ export function resolveLayoutLanguage({href, stored} = {}) {
 // Each row is [id, English, Japanese, Spanish, Korean, Russian, German, Simplified Chinese, Traditional Chinese].
 // Names and dimensions supplied by the catalog are values, never translated IDs.
 const rows = [
+["layout.catalog.printed","standard printed assembly","標準プリント構造","estructura impresa estándar","표준 인쇄 구조","стандартная печатная структура","serienmäßige gedruckte Struktur","标准打印结构","標準列印結構"],
+["layout.catalog.r2","R2 standard printed assembly","R2標準プリント構造","estructura impresa estándar R2","표준 R2 인쇄 구조","стандартная печатная структура R2","serienmäßige gedruckte R2-Struktur","标准 R2 打印结构","標準 R2 列印結構"],
+["layout.catalog.ldo","LDO CNC AWD reference","LDO CNC AWD参照","LDO CNC AWD referencia","LDO CNC AWD 참조","LDO CNC AWD ссылка","LDO CNC AWD-Referenz","LDO CNC AWD 参考","LDO CNC AWD 參考"],
+["layout.catalog.half","Half Z","Z高さ半分","Z a la mitad","Z 높이 절반","Половина Z","halbes Z","Z 高度减半","Z 高度減半"],
+["layout.catalog.custom","Custom","カスタム","Personalizado","사용자 지정","Изменённый размер","Benutzerdefiniert","自定义","自定義"],
+["layout.autosaveFailed","Changes are only in this tab. Save a copy before leaving.","自動保存できません。閉じる前にファイルに保存してください。","No se pudo guardar automáticamente. Guarda una copia antes de salir.","자동 저장할 수 없습니다. 나가기 전에 파일로 저장하세요.","Автосохранение недоступно. Сохраните файл перед выходом.","Automatisches Speichern fehlgeschlagen. Vor dem Schließen als Datei sichern.","无法自动保存。请在离开前保存文件。","無法自動儲存。請在離開前儲存檔案。"],
+["layout.catalog.saved","Favorites","お気に入り","Favoritos","즐겨찾기","Избранное","Favoriten","收藏","收藏"],
+["layout.catalog.limits","Max. size","寸法で絞る","Tamaño máx.","최대 크기","Макс. размер","Max. Maße","最大尺寸","最大尺寸"],
+["layout.catalog.dimensions","Maximum printer dimensions (mm)","プリンターの最大寸法（mm）","Medidas máximas de la impresora (mm)","프린터 최대 치수(mm)","Предельные размеры принтера (мм)","Maximale Druckermaße (mm)","打印机最大尺寸（毫米）","印表機最大尺寸（毫米）"],
+["layout.catalog.desk","Use selected desk width and depth","選択した机の幅と奥行きを使う","Usar el ancho y fondo de la mesa elegida","선택한 책상의 너비와 깊이 사용","Взять ширину и глубину выбранного стола","Breite und Tiefe des gewählten Tischs übernehmen","使用所选桌面的宽度和深度","使用所選桌面的寬度和深度"],
+["layout.catalog.limitHint","Listed dimensions only. Allow extra room for cables and moving parts.","外形寸法で比較します。配線や可動部には別途余裕を取ってください。","Solo medidas exteriores. Deja espacio para cables y piezas móviles.","외형 치수 기준입니다. 배선과 가동부를 위한 여유 공간을 두세요.","Только габариты. Оставьте место для кабелей и подвижных частей.","Nur Außenmaße. Platz für Kabel und bewegliche Teile einplanen.","仅比较外形尺寸。请为线缆和活动部件留出空间。","僅比較外形尺寸。請為線材和活動零件留出空間。"],
+["layout.catalog.limitError","Use positive numbers or leave fields blank.","正の数を入力するか、空欄にしてください。","Usa números positivos o deja el campo en blanco.","양수를 입력하거나 비워 두세요.","Введите положительные числа или оставьте поля пустыми.","Positive Zahlen eingeben oder Felder leer lassen.","请输入正数或留空。","請輸入正數或留空。"],
+["layout.catalog.count","Printers found: {count}","候補 {count} 機種","Impresoras encontradas: {count}","검색된 프린터 {count}대","Найдено принтеров: {count}","Gefundene Drucker: {count}","匹配 {count} 款打印机","符合條件的印表機共 {count} 款"],
+["layout.catalog.clear","Clear filters","絞り込み解除","Quitar filtros","필터 지우기","Сбросить фильтры","Filter löschen","清除筛选","清除篩選"],
 ["layout.gap.title","Plan gaps","平面図の間隔","Distancias en planta","평면도 간격","Зазоры на плане","Abstände im Grundriss","平面间距","平面間距"],
 ["layout.gap.left","Left","左","Izquierda","왼쪽","Слева","Links","左","左"],
 ["layout.gap.right","Right","右","Derecha","오른쪽","Справа","Rechts","右","右"],

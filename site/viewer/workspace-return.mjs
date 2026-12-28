@@ -1,5 +1,5 @@
 import {normalizeLanguage} from './languages.mjs?v=cc941088315db1bd6d22';
-import {machinePage} from './machines.js?v=eb44b698abc0df13c612';
+import {machinePage} from './machines.js?v=52194532becddcb79e8a';
 
 export const workspaceReturnKey='3d-print-rig-workspace-return';
 export function workspaceKindFor(page){
@@ -20,6 +20,7 @@ export function printerWorkspaceURL(current,remembered){
   if(canonical&&saved.origin===here.origin&&samePage(saved,canonical))target=saved;
  }catch{}
  target ||= new URL('./',here);
+ if(q.getAll('analytics').includes('off'))target.searchParams.set('analytics','off');
  const lang=q.get('lang');if(normalizeLanguage(lang))target.searchParams.set('lang',normalizeLanguage(lang));
  return target.href;
 }

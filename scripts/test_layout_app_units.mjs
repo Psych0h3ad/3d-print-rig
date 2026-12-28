@@ -111,6 +111,7 @@ const factory=new Function('deps',`"use strict";
   dispose:()=>ui.dispose()};`);
 function app(storage=new StoragePort(),initial=empty(),transactions=false){
  const document=new TestDocument(),container=document.createElement('aside'),canvas=document.createElement('canvas'),status=document.createElement('p');
+ const warning=document.createElement('div');warning.id='layout-save-warning';warning.hidden=true;document.body.append(warning);
  container.id='layout-sidebar';status.id='layout-status';document.body.append(container,canvas,status);
  const panelLayout={revealCalls:[],reveal(){this.revealCalls.push(document.activeElement);return true;}};
  const view={canvas,pickCalls:[],stateCalls:[],focusCalls:0,cancelCalls:0,gesture:false,
@@ -196,7 +197,10 @@ await test('invalid or missing legacy data never creates a migrated v2 document'
 await test('migration write failure and denied reads leave the legacy bytes recoverable',()=>{
  const map=new Map([[V1,oldBytes]]),s=new StoragePort(map),a=app(s);s.failSet=true;a.load();
  assert.deepEqual(a.state(),legacy);assert.equal(map.get(V1),oldBytes);assert.equal(map.has(V2),false);
- s.failSet=false;s.failGet=true;const initial=a.state();a.load();assert.strictEqual(a.state(),initial);assert.equal(a.messages.at(-1).error,true);
+ const warning=a.document.body.querySelector('#layout-save-warning');
+ assert.equal(warning.hidden,false);assert.equal(a.store(),false);
+ s.failSet=false;assert.equal(a.store(),true);assert(warning.hidden);assert.equal(map.get(V1),oldBytes);
+ s.failGet=true;const initial=a.state();a.load();assert.strictEqual(a.state(),initial);assert.equal(a.messages.at(-1).error,true);
  assert.doesNotThrow(()=>a.recover());assert.equal(a.downloads.length,0);assert.equal(map.get(V1),oldBytes);
 });
 await test('explicit empty startup bypasses both saved keys and performs no migration write',()=>{

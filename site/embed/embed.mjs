@@ -1,6 +1,6 @@
 import {normalizeLanguage} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
 import {embedTarget} from '../viewer/embed-contract.mjs?v=efefdd1fb25011506d9b';
-import {machineChoices} from '../viewer/machines.js?v=eb44b698abc0df13c612';
+import {machineChoices} from '../viewer/machines.js?v=52194532becddcb79e8a';
 const $=id=>document.getElementById(id);
 const language=normalizeLanguage(new URL(location.href).searchParams.get('lang')||navigator.language);
 const ja=language==='ja';

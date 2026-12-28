@@ -300,10 +300,11 @@ function printerPreviewParts(row) {
   return {style,parts,sourceRoles,simplePreview:true};
 }
 
-export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
+export function createLayoutRenderer({container,catalog,catalogName,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
   let openingInteraction=null,openingSelection=null;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=.85;renderer.outputColorSpace=THREE.SRGBColorSpace;
   const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label',t('sceneLabel'));canvas.setAttribute('data-layout-i18n-aria-label','layout.sceneLabel');container.append(canvas);
@@ -587,8 +588,13 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }
     if(measurementsVisible)drawPlanMeasurements(ctx,options);
   }
-  function draw(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
-  const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);draw();};
+  // The light is fixed to the room. Camera cutaways only hide receivers and
+  // the opening outline casts no shadow. Invalidate all other draws before
+  // coalescing so an edit can still refresh a pending camera frame.
+  function draw(){renderer.shadowMap.needsUpdate=true;queueFrame();}
+  function queueFrame(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
+  listen(canvas,'webglcontextrestored',draw);
+  const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);queueFrame();};
   perspectiveControls.addEventListener('change',cameraChange);planControls.addEventListener('change',cameraChange);
   function resize(){
     if(disposed||exporting)return;
@@ -650,7 +656,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const c=Math.cos(e.yawRad||0),s=Math.sin(e.yawRad||0);
     return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([px,pz])=>[c*px+s*pz,-s*px+c*pz]);
   }
-  function planLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;const row=e.machineId?catalogMachine(e.machineId):null;if(row?.category==='filament-dryer'&&['base','container'].includes(row.component))return t(`layout.bqdry.${row.component}`,{name:row.label});return typeof row?.label==='string'?row.label:['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)?'BIQU PopStation Mini':['desk','shelf'].includes(e.type)?selectedLabel(e):e.id;}
+  function planLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;const row=e.machineId?catalogMachine(e.machineId):null;if(row?.category==='filament-dryer'&&['base','container'].includes(row.component))return t(`layout.bqdry.${row.component}`,{name:row.label});return typeof row?.label==='string'?(catalogName?.(e.machineId)||row.label):['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)?'BIQU PopStation Mini':['desk','shelf'].includes(e.type)?selectedLabel(e):e.id;}
   function selectedLabel(e){if(e.type==='desk'&&e.modelId)return getStation(e.modelId).label;if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;if(e.type==='group')return `${groupLabel(current,e.id)} · ${e.name||e.id}`;if(e.machineId||['popstation_mini','popstation_mini_biqu_v1'].includes(e.type))return planLabel(e);const same=(current.furniture||derived.furniture||[]).filter(f=>f.type===e.type);return t(e.type==='desk'?'layout.deskName':'layout.shelfName',{number:same.findIndex(f=>f.id===e.id)+1});}
   function makePlan(e,warning,labels){
     const points=footprint(e),g=new THREE.Group();g.userData.entityId=e.id;g.userData.planProjection=true;g.userData.planPoints=points;g.userData.planLabel=planLabel(e);g.userData.planColor=warning?'#bf6d48':e.type==='printer'?'#6489a3':'#c2a379';
@@ -1110,7 +1116,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function hit(event){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);eventPoint(event);const intersections=raycaster.intersectObjects(isPlan()?[...planObjects.values()]:[...furnitureGroup.children,...printersGroup.children],true);for(const h of intersections){if(h.object.userData.planLabel)continue;let o=h.object;while(o&&o.visible&&!o.userData.entityId)o=o.parent;if(o?.visible&&o.userData.entityId)return o.userData.entityId;}return null;}
   function planePoint(event,y){eventPoint(event);return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());}
   function placementPoint(event){
-    scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);eventPoint(event);
+    // Intersect the derived support planes directly. Only the camera feeds the ray.
+    camera.updateMatrixWorld(true);eventPoint(event);
     let best=null;
     if(placing?.kind==='printer')for(const slot of derived.surfaces){
       if(!slot.mountLocal||slot.mountMachineId!==placing.machineId)continue;
@@ -1313,7 +1320,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     return pickPlanOpening(current.room,[event.clientX,event.clientY],project,openingPlanPrimitives(current.room));
   }
   openingInteraction=createOpeningInteraction({room:()=>current.room,locate:locateOpeningWall,pick:pickOpening,pickResize:event=>isPlan()?openingHandles.hit(event):null,
-    preview(value,selected){openingFeedbackValue=value;openingSelection=selected;draw();},
+    preview(value,selected){openingFeedbackValue=value;openingSelection=selected;queueFrame();},
     select:onOpeningSelect,commit:onOpeningCommit,changed(){if(!openingInteraction.dragging&&openingPointer!==null){const pointer=openingPointer;openingPointer=null;if(canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);}enableControls();canvas.style.cursor=openingInteraction.active?'crosshair':'grab';onOpeningToolChange(openingInteraction.tool,openingInteraction.settings);}});
   function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setCameraOnly(false);setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
   function setOpeningSelection(id){openingSelection=id;openingInteraction.selection(id);}
@@ -1580,6 +1587,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       for(const [pane]of openingGlass)transparentRoot.attach(pane);
       // Opaque room surfaces and approximate envelope contacts write the base
       // image once. Its depth buffer then correctly occludes streamed models.
+      // Export can hide preview casters. The live draw in finally restores their shadows.
+      if(renderer.shadowMap?.enabled)renderer.shadowMap.needsUpdate=true;
       renderer.setRenderTarget(target);renderer.autoClear=true;renderer.render(scene,exportCamera);renderer.autoClear=false;
       for(let i=0;!previewOnly&&i<snapshot.length;i++){
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});

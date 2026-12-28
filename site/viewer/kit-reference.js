@@ -1,6 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
-import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
-import {setupReferenceHead} from './afterburner-reference.mjs?v=06db12665392bd808c68';
+import {setupGcodePanel} from './gcode-panel.js?v=0783aa217d2423c20a65';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=cf7427a908c5766ab1a6';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -10,7 +10,7 @@ import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b41';
-import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';

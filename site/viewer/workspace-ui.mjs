@@ -1,14 +1,15 @@
-import {machineChoices} from './machines.js?v=eb44b698abc0df13c612';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
+import {machineChoices,selectMachineCandidate} from './machines.js?v=52194532becddcb79e8a';
+import {setupMachineFinder} from './machine-finder.mjs?v=749c855283df5e1852a7';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=333bafaabfacdf68d74c';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=3d301983e5f2c3b4fa51';
 ensureWorkspaceEntry(import.meta.url);
 import {setupDisplayPreferences,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {WorkspaceMutationObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 // Shared presentation layer. Existing controls, IDs and CAD controllers stay intact.
-import {setupLanguage,originalText,messageSource} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
+import {setupLanguage,originalText,messageSource,translate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {normalizeLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
-import {printerWorkspaceURL,workspaceReturnKey,workspaceKindFor} from './workspace-return.mjs?v=722086b44a0c62b3965c';
+import {printerWorkspaceURL,workspaceReturnKey,workspaceKindFor} from './workspace-return.mjs?v=563d2911a2aae38b4f67';
 import {setupWorkspaceSharing} from './workspace-share.mjs?v=36f449afd7a9a7773743';
 import {lockInspectorHorizontalScroll} from './workspace-scroll.mjs?v=workspace-belts-1';
 import {setupChoiceSearch} from './workspace-choices.mjs?v=4b40af67b845e20fef60';
@@ -230,7 +231,9 @@ export function setupWorkspace() {
     document.body.append(dialog);
     const choose = node('button', 'change-machine', '機種を変更');
     heading.append(choose);
-    choose.onclick = () => dialog.showModal();
+    const finder = setupMachineFinder({document, window, content, select:machineSelect, machines:machineChoices,
+      pick:selectMachineCandidate, listen:workspaceListen, translate});
+    choose.onclick = () => { finder.refresh(); dialog.showModal(); };
     close.onclick = () => dialog.close();
   }
 

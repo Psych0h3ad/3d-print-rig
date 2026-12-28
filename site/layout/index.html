@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./layout-opening-handles.css?v=753fb9b5f31f53e36dad">
   <link rel="stylesheet" href="./layout-panel-layout.css?v=023b0dee5ce85f79cf64">
   <link rel="stylesheet" href="../viewer/usage-statistics.css?v=b011c06fb2056c08d819">
-  <link rel="stylesheet" href="./layout.css?v=a2ed626e478fed0b45b8">
+  <link rel="stylesheet" href="./layout.css?v=26d08d6efd6e0538ef35">
 <script type="importmap">{"imports":{"three":"../viewer/vendor/three.module.js"},"scopes":{"../viewer/source-assembly-runtime/":{"three":"../viewer/vendor-r180/three.module.js"},"../viewer/vendor-r180/":{"three":"../viewer/vendor-r180/three.module.js"}}}</script>
 
 </head>
@@ -71,6 +71,10 @@
         </button>
       </div>
     </header>
+    <div id="layout-save-warning" role="alert" hidden>
+      <span data-layout-i18n="layout.autosaveFailed">Changes are only in this tab. Save a copy before leaving.</span>
+      <button type="button" id="layout-backup" data-layout-i18n="layout.save">Save</button>
+    </div>
     <main class="layout-workspace">
       <section class="layout-stage" aria-label="Room preview" data-layout-i18n-aria-label="layout.sceneLabel">
         <div id="layout-scene-toolbar" class="layout-scene-toolbar" role="toolbar" aria-label="Scene controls" data-layout-i18n-aria-label="layout.sceneControls">
@@ -145,6 +149,6 @@
     </main>
   </div>
   <noscript>This planner needs JavaScript. Full printer models load when you create an image.</noscript>
-  <script type="module" src="./layout-app.mjs?v=95c1b86d36b870cf2712"></script>
+  <script type="module" src="./layout-app.mjs?v=47ba3914b85f6db0b37c"></script>
 </body>
 </html>

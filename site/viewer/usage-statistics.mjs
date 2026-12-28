@@ -1,4 +1,4 @@
-import {createUsageAnalytics} from './usage-analytics.mjs?v=6b794eedf305a8550680';
+import {createReviewExclusion,createUsageAnalytics} from './usage-analytics.mjs?v=877d9ea014aad81d549a';
 import {usageAnalyticsConfig} from './usage-analytics-config.mjs?v=54e6c921795b1e6b18ff';
 import {messageSource} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
 import {onWorkspaceDispose, workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
@@ -46,27 +46,24 @@ export function setupUsageStatistics(container, {
     return sessionRecord?.expiresAt > Date.now() ? sessionRecord : saved;
   };
   const choice = () => preference()?.choice ?? null;
-  let excluded = window.navigator.webdriver === true;
-  try {
-    if (new URL(window.location.href).searchParams.getAll('analytics').includes('off')) {
-      excluded = true;
-      try { window.sessionStorage.setItem(statisticsReviewKey, 'off'); } catch { /* Query exclusion remains effective. */ }
-    }
-    excluded ||= window.sessionStorage.getItem(statisticsReviewKey) === 'off';
-  } catch { /* An unavailable session store never bypasses explicit opt-in. */ }
-  const privacySignal = window.navigator.globalPrivacyControl === true || window.navigator.doNotTrack === '1'
+  const excluded = createReviewExclusion(window, statisticsReviewKey);
+  const privacySignal = () => window.navigator.globalPrivacyControl === true || window.navigator.doNotTrack === '1'
     || window.doNotTrack === '1' || window.navigator.msDoNotTrack === '1';
-  const blocked = excluded || privacySignal;
+  const blocked = () => excluded() || privacySignal();
+  const hasConsent = () => choice() === 'granted' && !blocked();
   if (!tracker && configured) {
-    tracker = create({...config, excluded, machines}, {window, document});
+    tracker = create({...config, excluded: excluded(), machines, hasConsent}, {window, document});
     window.addEventListener('pagehide', event => { if (!event.persisted) tracker?.dispose(); });
   }
+  // Controllers can replace a missing or ambiguous selector with a default.
+  // Keep the opening selector through mode changes and late consent.
+  const machineIds = new URL(window.location.href).searchParams.getAll('machine');
   let assembly;
   function sync(clear = false) {
     if (!configured) return;
-    if (choice() === 'granted' && !blocked) {
-      tracker.allow(assembly);
-      tracker.page(window.location.href, assembly);
+    if (hasConsent()) {
+      tracker.allow(assembly, machineIds);
+      tracker.page(window.location.href, assembly, machineIds);
     } else {
       tracker.deny();
       if (clear && choice() !== 'granted') expireCookies();
@@ -106,10 +103,10 @@ export function setupUsageStatistics(container, {
   actions.append(allow, deny, close); dialog.append(heading, description, report, status, policy, actions, privacy);
   document.body.append(dialog);
   const refresh = () => {
-    const id = excluded ? 'statistics.excluded' : privacySignal ? 'statistics.privacy_signal' : choice() === 'granted'
+    const id = excluded() ? 'statistics.excluded' : privacySignal() ? 'statistics.privacy_signal' : choice() === 'granted'
       ? 'statistics.enabled' : 'statistics.disabled';
     status.textContent = messageSource(id); status.setAttribute('data-i18n-id', id);
-    allow.disabled = !configured || blocked; deny.disabled = !configured;
+    allow.disabled = !configured || blocked(); deny.disabled = !configured;
   };
   function expireCookies() {
     // Only our host-only, project-scoped GA cookies; leave other sites alone.
@@ -117,6 +114,7 @@ export function setupUsageStatistics(container, {
       document.cookie = `${name}=; Max-Age=0; Path=${config.basePath}; Secure; SameSite=Lax`;
   }
   function choose(value) {
+    if (value === 'granted' && blocked()) { refresh(); return; }
     const record = storeStatisticsConsent(storage, value);
     storageSnapshot = JSON.stringify(statisticsPreference(storage));
     sessionRecord = storageSnapshot === JSON.stringify(record) ? null : record;
@@ -148,7 +146,7 @@ export function setupUsageStatistics(container, {
   });
   refresh(); armExpiry();
   // A non-modal choice leaves the model and controls available.
-  if (prompt && configured && !blocked && choice() === null && !prompted) { prompted = true; dialog.show(); }
+  if (prompt && configured && !blocked() && choice() === null && !prompted) { prompted = true; dialog.show(); }
   onWorkspaceDispose(() => { if (expiryTimer !== undefined) window.clearTimeout?.(expiryTimer); dialog.close(); dialog.remove(); open.remove(); });
   return {dialog, open, refresh};
 }

@@ -98,7 +98,7 @@ class TrackedInstancedMesh extends THREE.InstancedMesh {
 }
 class RendererFixture{
  constructor(){this.domElement=makeCanvas();this.capabilities={maxTextureSize:512};this.autoClear=true;this.target=null;
-  this.shadowMap={enabled:false,type:THREE.PCFShadowMap};
+  this.shadowMap={enabled:false,type:THREE.PCFShadowMap,autoUpdate:true,needsUpdate:false};
   this.debug={checkShaderErrors:true,onShaderError:null};
   this.supportedExtensions=new Set(['EXT_color_buffer_float']);this.extensionQueries=[];
   this.extensions={has:name=>{this.extensionQueries.push(name);return this.supportedExtensions.has(name)}};
@@ -126,6 +126,10 @@ class RendererFixture{
    if(this.debug.checkShaderErrors&&gl.getProgramParameter(program,gl.LINK_STATUS)===false&&typeof this.debug.onShaderError==='function')
     this.debug.onShaderError(gl,program,vertexShader,fragmentShader);
   }
+  // Mirror the r180 WebGLShadowMap gate and consumption of a pending update.
+  const lights=scene.children.filter(o=>o.isLight&&o.castShadow);
+  const shadowPass=this.shadowMap.enabled&&(this.shadowMap.autoUpdate||this.shadowMap.needsUpdate)&&lights.length>0;
+  if(shadowPass)this.shadowMap.needsUpdate=false;
   this.calls.push({target:this.target?[this.target.width,this.target.height]:null,viewport:[...this.viewport],
     previews:(()=>{const ids=[];scene.traverseVisible(o=>{if(o.userData.simplePreview)ids.push(o.userData.entityId)});return ids})(),
     camera:{position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),projection:camera.projectionMatrix.toArray(),matrixWorld:camera.matrixWorld.toArray()},
@@ -133,7 +137,7 @@ class RendererFixture{
     floors:(()=>{const a=[];scene.traverse(o=>{if(o.userData.roomOwned){const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,normal=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);a.push({position:Array.from({length:p.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray()),normal:Array.from({length:n.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(n,i).applyNormalMatrix(normal).toArray()),index:o.geometry.index?Array.from(o.geometry.index.array):Array.from({length:p.count},(_,i)=>i)})}});return a})(),
     roomWalls:(()=>{const a=[];scene.traverseVisible(o=>{if(o.userData.wall){const p=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);a.push({position:p.toArray(),matrixWorld:o.matrixWorld.toArray(),opacity:o.material.opacity,transparent:o.material.transparent,depthWrite:o.material.depthWrite})}});return a})(),
     contacts:(()=>{const a=[];scene.traverseVisible(o=>{if(o.userData.contactEntityId)a.push({id:o.userData.contactEntityId,position:o.position.toArray(),yaw:o.rotation.y,scope:o.userData.contactScope})});return a})(),
-    shadows:{enabled:this.shadowMap.enabled,type:this.shadowMap.type,lights:scene.children.filter(o=>o.isLight&&o.castShadow).map(o=>({mapSize:o.shadow.mapSize.toArray(),target:o.target?.position.toArray()})),casters:(()=>{const a=[];scene.traverseVisible(o=>{if(o.isMesh&&o.castShadow){let n=o;while(n&&!n.userData.entityId)n=n.parent;a.push(n?.userData.entityId??null)}});return a})()},
+    shadows:{updated:shadowPass,enabled:this.shadowMap.enabled,type:this.shadowMap.type,lights:lights.map(o=>({mapSize:o.shadow.mapSize.toArray(),target:o.target?.position.toArray()})),casters:(()=>{const a=[];scene.traverseVisible(o=>{if(o.isMesh&&o.castShadow){let n=o;while(n&&!n.userData.entityId)n=n.parent;a.push(n?.userData.entityId??null)}});return a})()},
     environmentIntensity:scene.environmentIntensity,
     afterDispose:this.disposed,transparentDraws,fixtureDraws,autoClear:this.autoClear,depthBuffer:this.target?.depthBuffer??null,targetType:this.target?.texture.type??null,targetColorSpace:this.target?.texture.colorSpace??null,instances:(()=>{const a=[];scene.traverseVisible(o=>{if(o.isInstancedMesh)a.push({count:o.count,matrixBytes:o.instanceMatrix.array.byteLength,matrixFirst:Array.from(o.instanceMatrix.array.slice(0,16))})});return a})()});
  }
@@ -446,6 +450,7 @@ const findings=[],passed=[],observations=[];
 {
  const vendorPath=path.join(A,'viewer/vendor-r180/three.module.js'),vendor=fs.readFileSync(vendorPath,'utf8');
  const required=["has: function ( name )",'return getExtension( name ) !== null;',
+  'if ( scope.autoUpdate === false && scope.needsUpdate === false ) return;','scope.needsUpdate = false;',
   'checkShaderErrors: true,','onShaderError: null',
   'if ( renderer.debug.checkShaderErrors )',
   'gl.getProgramParameter( program, gl.LINK_STATUS ) === false',
@@ -494,6 +499,7 @@ for(const stage of ['initial-hdr','opaque','transparent','output']){
  assert.ok(outputMaterials.slice(startM).every(t=>t.reviewDisposes===1));
  assert.ok(outputGeometries.slice(startG).every(t=>t.reviewDisposes===1));
  assert.equal(renderer.getRenderTarget(),null);assert.equal(renderer.autoClear,true);assert.equal(renderer.disposed,false);
+ assert.equal(renderer.shadowMap.needsUpdate,true,'Failed export must refresh live shadows');
  if(stage!=='initial-hdr')assert.equal(r.materialIdentityAtDispose,true);
  const cleanup={targets:targets.slice(startT).map(t=>t.reviewDisposes),outputMaterials:outputMaterials.slice(startM).map(t=>t.reviewDisposes),outputGeometries:outputGeometries.slice(startG).map(t=>t.reviewDisposes),transparentGeometryClones:cloneDisposes.map(t=>t.disposes)};
  const retry=resource();await api.exportImage({width:320,loadMachine:async()=>retry});
@@ -754,8 +760,12 @@ for(const mode of ['perspective','top']){
  x.api.canvas.emit('pointermove',down);x.api.canvas.emit('pointermove',{clientX:down.clientX+2,clientY:down.clientY+1});await settled();assert.deepEqual(x.nodes(false).get('desk').position.toArray(),origin.toArray());
  x.api.canvas.emit('pointerdown',{...down,pointerId:72});x.api.canvas.emit('pointercancel',{pointerId:72});x.api.canvas.emit('pointermove',{pointerId:72,clientX:0,clientY:0});
  assert.deepEqual(x.nodes(false).get('desk').position.toArray(),origin.toArray());assert.equal(x.commits.length,0);
+ const frames=x.renderer.calls.length;
+ if(mode==='perspective')allControls.at(-1).change(); // Queue a camera frame before the edit.
  x.api.canvas.emit('pointermove',{clientX:down.clientX+60,clientY:down.clientY+10});await settled();assert.ok(x.nodes(false).get('desk').position.distanceTo(origin)>.01);
+ assert.equal(x.renderer.calls.length,frames+1);assert.equal(x.renderer.calls.at(-1).shadows.updated,mode==='perspective','Live move lost its shadow refresh');
  x.api.canvas.emit('pointercancel');await settled();assert.deepEqual(x.nodes(false).get('desk').position.toArray(),origin.toArray());assert.equal(x.commits.length,0);assert.equal(x.api.canvas.hasPointerCapture(71),false);
+ assert.equal(x.renderer.calls.length,frames+2);assert.equal(x.renderer.calls.at(-1).shadows.updated,mode==='perspective','Cancelled move kept preview shadows');
  x.api.canvas.emit('pointerdown',down);x.api.canvas.emit('pointermove',{clientX:down.clientX+60,clientY:down.clientY+10});x.api.canvas.emit('pointerup');x.api.canvas.emit('lostpointercapture');await settled();
  assert.equal(x.commits.length,1);const after=S.deriveScene(x.state(),x.catalog);for(const e of [...after.furniture,...after.printers]){const node=x.nodes(false).get(e.id);near(node.position.x,e.positionM.x,'committed '+e.id);near(node.position.z,e.positionM.z,'committed '+e.id)}
  // State replacement during a preview discards stale delta rather than applying it later.
@@ -769,10 +779,13 @@ for(const mode of ['perspective','top']){
  const x=operationSetup(true);x.api.view('perspective');await settled();let camera=x.renderer.lastCamera;
  const down=screen(new THREE.Vector3(.4,.75,0),camera),start=cameraSnapshot(camera);
  x.api.canvas.emit('pointerdown',down);x.api.canvas.emit('pointermove',{clientX:down.clientX+55,clientY:down.clientY+12});x.api.canvas.emit('pointerup');await settled();assert.equal(x.commits.length,1);assert.deepEqual(cameraSnapshot(camera),start,'Object gesture reached OrbitControls');
+ const navigationStart=x.renderer.calls.length;
  const background={clientX:5,clientY:5};x.api.canvas.emit('pointerdown',background);x.api.canvas.emit('pointermove',{clientX:75,clientY:35});x.api.canvas.emit('pointerup');await settled();assert.notDeepEqual(cameraSnapshot(camera),start,'Background3D orbit absent');assert.equal(x.commits.length,1);
  const rightStart=cameraSnapshot(camera);x.api.canvas.emit('pointerdown',{button:2,buttons:2,clientX:400,clientY:300});x.api.canvas.emit('pointermove',{button:2,buttons:2,clientX:430,clientY:320});x.api.canvas.emit('pointerup',{button:2});await settled();assert.notDeepEqual(camera.position.toArray(),rightStart.position,'Right orbit absent');assert.notDeepEqual(camera.quaternion.toArray(),rightStart.quaternion,'Right drag must orbit, not pan');assert.equal(x.commits.length,1);
  const middleStart=cameraSnapshot(camera);x.api.canvas.emit('pointerdown',{button:1,buttons:4,clientX:400,clientY:300});x.api.canvas.emit('pointermove',{button:1,buttons:4,clientX:425,clientY:310});x.api.canvas.emit('pointerup',{button:1});await settled();assert.notDeepEqual(camera.position.toArray(),middleStart.position,'Middle pan absent');camera.quaternion.toArray().forEach((n,i)=>near(n,middleStart.quaternion[i],'Middle pan viewing direction'));assert.equal(x.commits.length,1);
  const wheelStart=camera.position.clone();x.api.canvas.emit('wheel',{deltaY:-100,deltaMode:0,clientX:400,clientY:300});await settled();assert.ok(camera.position.distanceTo(wheelStart)>0,'3D wheelzoom absent');
+ const navigation=x.renderer.calls.slice(navigationStart);
+ assert.ok(navigation.length>=4&&navigation.every(c=>c.shadows.enabled&&!c.shadows.updated),'Orbit, pan and zoom should reuse the room shadow map');
  const saved3D=cameraSnapshot(camera);x.api.view('top');await settled();camera=x.renderer.lastCamera;const basis=camera.quaternion.toArray(),planPos=camera.position.toArray();
  x.api.canvas.emit('pointerdown',background);x.api.canvas.emit('pointermove',{clientX:85,clientY:45});x.api.canvas.emit('pointerup');await settled();assert.notDeepEqual(camera.position.toArray(),planPos);assert.deepEqual(camera.quaternion.toArray(),basis,'Plan background tilted');
  const zoom=camera.zoom;x.api.canvas.emit('wheel',{deltaY:-100,deltaMode:0,clientX:400,clientY:300});await settled();assert.ok(camera.zoom>zoom);assert.deepEqual(camera.quaternion.toArray(),basis);
@@ -1485,9 +1498,13 @@ for(const mode of ['perspective','top']){
  const at=screen(new THREE.Vector3(.4,.75,0),camera);
  const finger=(type,id,dx=0,dy=0)=>canvas.emit('pointer'+type,{pointerType:'touch',pointerId:id,isPrimary:id===1,clientX:at.clientX+dx,clientY:at.clientY+dy});
  finger('down',1);assert(canvas.hasPointerCapture(1));
- finger('move',1,12);finger('down',2,82);finger('move',2,132,10);finger('up',2,132,10);
+ finger('move',1,12);finger('down',2,82);await settled();
+ const rollback=x.renderer.calls.at(-1);
+ assert.equal(rollback.shadows.updated,mode==='perspective','Second finger must restore the original object shadows');
+ finger('move',2,132,10);finger('up',2,132,10);
  finger('move',1,55);finger('up',1,55);
  await settled();
+ assert.notEqual(x.renderer.calls.at(-1),rollback);assert.equal(x.renderer.calls.at(-1).shadows.updated,false,'Pinch redrew shadows');
  assert.notDeepEqual(cameraSnapshot(camera),before);
  assert.equal(x.commits.length,0);assert.equal(x.rotationCommits.length,0);
  assert.equal(S.serializeLayout(x.state(),x.catalog),original);
@@ -1578,11 +1595,18 @@ for(const mode of ['perspective','top']){
  scene.traverse(o=>{if(o.userData.wall||o.userData.baseboard||o.userData.roomOwned){assert.equal(o.castShadow,false);assert.equal(o.receiveShadow,true);}});
  const start=x.renderer.calls.length,r=resource();await x.api.exportImage({width:320,loadMachine:async()=>r});
  const hdr=x.renderer.calls.slice(start).filter(c=>c.targetType===THREE.HalfFloatType);
+ assert.equal(hdr[0].shadows.updated,true,'Export reused live printer shadows');
  assert.equal(hdr[0].shadows.lights.length,1);assert.deepEqual([...new Set(hdr[0].shadows.casters)],['desk'],'Initial export shadow must use furniture with printer proxies hidden');
  assert.ok(hdr.slice(1).every(c=>c.shadows.lights.length===0),'Streamed model pass allocated an additional shadow map');
  assert.ok(hdr.every(c=>c.environmentIntensity===scene.environmentIntensity),'Streamed native environment intensity differs from room');
+ await settled();
+ const restored=x.renderer.calls.at(-1);
+ assert.ok(!restored.target&&restored.shadows.updated&&restored.shadows.casters.includes('child'),'Live printer shadows missing after export');
+ x.api.canvas.emit('webglcontextrestored');await settled();
+ assert.notEqual(x.renderer.calls.at(-1),restored);assert.equal(x.renderer.calls.at(-1).shadows.updated,true,'Restored context reused lost shadow data');
  const shadowTarget=new THREE.WebGLRenderTarget(16,16);let disposed=0;shadowTarget.addEventListener('dispose',()=>disposed++);light.shadow.map=shadowTarget;
  x.api.dispose();x.api.dispose();assert.equal(disposed,1);
+ assert.equal(x.api.canvas.reviewHandlers.get('webglcontextrestored')?.length,0);
  passed.push('One1024 soft directional map, furniture/proxy cast+receive, room receives without casting; only furniture casts in initial streamed room pass, later native passes allocate no shadow maps; map disposes once. CPU admission, no GPU shadow claim.');
 }
 {
@@ -1621,6 +1645,9 @@ for(const mode of ['perspective','top']){
   for(let i=0;i<20;i++)api.canvas.emit('pointermove',point);
   await settled();assert.equal(previews.length,1,'Placement resolver must run at most once per animation frame');assert.equal(commits.length,0);assert.equal(S.serializeLayout(state,catalog),original);
   const preview=previews.at(-1);assert.equal(preview.valid,true);near(preview.world.yMm,750,'Support top');assert.ok(Math.abs(preview.world.xMm-700)<1e-8,'Raycast support world X');assert.ok(Math.abs(preview.world.zMm+600)<1e-8,'Raycast support world Z');
+  const scene=renderer.lastScene;
+  scene.updateMatrixWorld=()=>assert.fail('Placement traversed the scene before rendering');
+  try{assert.deepEqual(api.refreshPlacement().world,preview.world);}finally{delete scene.updateMatrixWorld;}
   const ghost=renderer.lastScene.children.find(n=>n.userData.layoutPlacementPreview);assert(ghost?.visible);near(ghost.position.y,.75,'Ghost contacts board');assert.equal(container.dataset.placing,'true');
   api.canvas.emit('pointerdown',point);api.canvas.emit('pointerup',{...point,shiftKey:true});await settled();assert.equal(commits.length,1);assert.equal(commits[0].options.repeat,true);assert.equal(state.printers[0].attachment.parentId,'placing-desk');assert.equal(state.printers[0].attachment.surfaceId,'top');near(state.printers[0].attachment.yawDeg,0,'World yaw converted once to rotated parent local yaw');assert.equal(container.dataset.placing,'false');assert.equal(ghost.visible,false);
   const accepted=S.serializeLayout(state,catalog);
@@ -1792,9 +1819,24 @@ for(const mode of ['perspective','top']){
  assert.equal(groups.length,100);const geometries=new Set(groups.flatMap(g=>g.children.map(o=>o.geometry)));
  assert(geometries.size<=2);assert(groups.every(g=>g.children.length<=2));
  const before=api.getPreviewMetrics().cache;assert(before.bytes<212000,'One machine type has small retained buffers');
+ // Profile the 1024x1024 depth pass in a GPU frame capture. r180 resets
+ // renderer.info.render after shadows, so its draw count omits this work.
+ const warm=renderer.calls.at(-1),controls=allControls.at(-1),first=renderer.calls.length;
+ assert.ok(warm.shadows.updated);assert.equal(new Set(warm.shadows.casters).size,100);
+ for(const x of [16,8,-8,-16]){
+  controls.camera.position.set(x,10,12);controls.camera.lookAt(0,0,0);controls.change();await settled();
+ }
+ const orbit=renderer.calls.slice(first);
+ assert.equal(orbit.length,4);assert.notDeepEqual(orbit[0].roomWalls,orbit.at(-1).roomWalls);
+ for(const c of orbit){
+  assert.ok(c.shadows.enabled&&!c.shadows.updated);assert.deepEqual(c.shadows.casters,warm.shadows.casters);
+  assert.deepEqual(c.previews,warm.previews);
+ }
+ observations.push({case:'100-printer-camera-shadow-reuse',cameraFrames:orbit.length,shadowPasses:orbit.filter(c=>c.shadows.updated).length,casters:warm.shadows.casters.length,GPU:false});
  const start=renderer.calls.length;
  const quick=await api.exportImage({width:320,previewOnly:true,loadMachine(){assert.fail('Farm preview requested CAD')}});
  assert.equal(quick.machines.length,printers.length);
+ assert.equal(renderer.calls.slice(start).find(c=>c.target).shadows.updated,true,'Quick export skipped its shadow pass');
  assert.deepEqual(renderer.calls.slice(start).find(c=>c.target).previews.sort(),printers.map(p=>p.id).sort());
  assert.deepEqual(api.getPreviewMetrics().cache,before);
  api.setPlacement({kind:'printer',machineId:row.id});await settled();
