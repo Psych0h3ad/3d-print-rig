@@ -6,7 +6,7 @@ import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153
 import {workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {loadMonolithData} from './monolith-machine.js?v=e1a9df34afdf35dd4558';
 import {setupChangerBank} from './changer-bank.js?v=17e0414acca67867959e';
-import {createMachineHeads,loadMachineHeadCatalog} from './machine-heads.js?v=d8974304b78d89cd18b5';
+import {createMachineHeads,loadMachineHeadCatalog} from './machine-heads.js?v=1c6fe041a3bac995e11c';
 import {headPrinterLink} from './head-navigation.mjs?v=4835d7835fc058a11c49';
 import {headBuilderDimensions} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
-import {setupConfigurations} from './configurations.js?v=fe5d4945107f01d08aaf';
+import {setupConfigurations} from './configurations.js?v=c319073e2b14d5842e41';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {headPlan,headPlacement,partKey,headCombinationCount} from './head-assembly.js?v=workspace-belts-1';

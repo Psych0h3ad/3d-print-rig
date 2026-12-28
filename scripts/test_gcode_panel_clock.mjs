@@ -12,7 +12,7 @@ class Element {
  set innerHTML(html){
   this.html=html;this.nodes=new Map();
   for(const [tag,id] of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)){
-   const node=new Element();node.disabled=/\bdisabled\b/.test(tag);this.nodes.set(id,node);
+   const node=new Element();node.step=tag.match(/\bstep="([^"]+)"/)?.[1];node.disabled=/\bdisabled\b/.test(tag);this.nodes.set(id,node);
   }
   const prefix=this.id.slice(0,-'gcodePanel'.length);
   this.nodes.get(prefix+'gcodeSpeed').value='1';
@@ -74,6 +74,8 @@ function at(index){
  const event=nav.result.events[index-1],cursor=nav.capture().cursor;
  assert.equal(cursor.event_index,index);assert.equal(cursor.time_s,event.elapsed_s);
  assert.deepEqual(pose,event.to.slice(0,3));assert(field('Line').textContent.includes(event.text));
+ assert.equal(Number.parseInt(field('Line').textContent,10),event.line);
+ assert.equal(Number(field('Frame').value),event.elapsed_s);
  assert.equal(field('Frame')['aria-valuetext'],field('Time').textContent);
 }
 // Two moves share one macro call line. The first ends before the fan command
@@ -84,6 +86,10 @@ assert.equal(nav.result.complete,true);available(false,true);
 next.onclick();at(4);available(false,true);
 assert.match(field('Line').textContent,/PAIR:/);assert.match(field('VirtualState').textContent,/ 0%/);
 assert.equal(field('Time').textContent,'0.0025 / 0.605 s');
+const slider=field('Frame');
+assert.equal(slider.step,'any');assert.equal(Number(slider.max),nav.result.duration_s);
+field('Play').onclick();frame(clock,clock);at(4);
+field('Play').onclick();at(4);assert.equal(frames.size,0);assert.match(field('VirtualState').textContent,/ 0%/);
 field('Step').onclick();at(5);available(true,true);assert.match(field('VirtualState').textContent,/ 100%/);
 prev.onclick();at(4);assert.match(field('VirtualState').textContent,/ 0%/);
 field('Play').onclick();frame(clock,clock+1);assert(nav.playing);available(true,true);
@@ -93,6 +99,43 @@ nav.seekTime(.25);prev.onclick();at(6);
 next.onclick();at(9);available(true,false);assert.match(field('Line').textContent,/E 1\.000 mm/);
 prev.onclick();at(6);prev.onclick();at(4);field('Start').onclick();available(false,true);
 assert.equal(nav.capture().cursor.event_index,0);
+
+// 0.5 - 0.4 falls just below 0.1. The exact first endpoint must still
+// show the first line and position, including after a round trip.
+compile('G1 X1 F600\nG1 X5');
+next.onclick();at(1);const first=nav.capture();
+next.onclick();at(2);prev.onclick();at(1);
+nav.restore(first);at(1);available(false,true);
+
+// Both moves fit inside one keyboard step. Scrubbing can still reach the
+// middle of either move, and the thumb reaches the actual program end.
+compile('G1 X0.025 F600\nG1 X0.05');
+assert.equal(Number(slider.max),.005);
+slider.value='0.00375';slider.oninput();available(true,true);
+prev.onclick();at(1);next.onclick();at(2);available(true,false);
+function arrow(key){
+ let handled=false;slider.onkeydown({key,preventDefault(){handled=true}});assert(handled);
+}
+arrow('ArrowLeft');assert.equal(nav.capture().cursor.time_s,0);
+arrow('ArrowRight');at(2);
+
+// Each move lasts exactly 1/1024 s. Pause between frames after an hour
+// of program time, then resume from a saved half-completed move.
+compile('G4 P3600000\nG91\n'+'G1 X0.015625 F960\n'.repeat(1024));
+const moveMs=1000/1024;
+nav.seekTime(3600.5);at(514);
+field('Play').onclick();frame(clock,clock+4*moveMs);
+clock+=1.5*moveMs;field('Play').onclick();
+assert.equal(nav.playing,false);assert.equal(frames.size,0);
+const midway=nav.capture();
+assert.equal(midway.cursor.event_index,519);assert.equal(midway.cursor.time_s,3600+517.5/1024);
+assert.equal(field('Time').textContent,'3600.505371 / 3601.00 s');
+assert.equal(pose[0],517.5/64);prev.onclick();at(519);
+nav.restore(midway);assert.equal(pose[0],517.5/64);available(true,true);
+assert.equal(nav.capture().cursor.time_s,midway.cursor.time_s);assert.equal(nav.playing,false);
+clock+=5000;field('Play').onclick();frame(clock,clock+moveMs/2);at(520);
+next.onclick();at(521);assert.equal(frames.size,0);prev.onclick();at(520);
+arrow('ArrowUp');assert.equal(nav.capture().cursor.time_s,3600+518/1024+.01);
 
 compile('G1 F900\nG4 P100');available(false,false);assert.equal(field('Step').disabled,false);
 nav.restore(saved);at(6);available(true,true);next.onclick();at(9);

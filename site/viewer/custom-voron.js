@@ -1,4 +1,4 @@
-import {setupReferenceHead} from './afterburner-reference.mjs?v=f08b52005f9b7a48256b';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=a87d767e9a6e9ce27919';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153
 import {setupGrid} from './grid-control.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
-import {setupGcodePanel} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupGcodePanel} from './gcode-panel.js?v=fb9226053812b149b392';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {formatMessage,translate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 export async function mount(scope){

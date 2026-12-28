@@ -31,8 +31,10 @@ function onlyLine(predicate,label){const matches=source.split(/\r?\n/).filter(pr
 const keys=section('const storageKey=','const groupLibraryKey=');
 const storeBody=section('function store(){','function readSavedLayout(){');
 const readBody=section('function readSavedLayout(){','function message(');
-const loadBody=section('  if(!startEmpty)try{const saved=readSavedLayout();','  try{const saved=localStorage.getItem(groupLibraryKey)');
-const postReadySave=onlyLine(l=>l.includes('if(loadedSaved)store();'),'One post-readiness save');
+const loadBody=section('  let migrateSaved=false;','  loadGroupLibrary();');
+const libraryKeys=section('const groupLibraryKey=','const $=selector=>');
+const libraryBody=section('function loadGroupLibrary(){','function updatePlacementBar(');
+const postReadySave=onlyLine(l=>l.includes('if(migrateSaved)store();'),'One post-readiness save');
 assert(source.indexOf(postReadySave)>source.indexOf('if(!await ensureEquipmentPreview(state)||disposed)return;'));
 assert(source.indexOf(postReadySave)>source.indexOf("sync();if(getPopStationMigrations(state).length)"));
 const syncSelect=section('function sync(){','async function ensureEquipmentPreview(');
@@ -69,11 +71,13 @@ class StoragePort{
 const factory=new Function('deps',`"use strict";
  const {localStorage,document,canvas,container,createLayoutUI,serializeLayout,parseLayout,validatePlacement,deriveScene,
   createDefaultLayout,applyAction,applyWorldMove,worldTransform,getPopStationMigrations,renameGroup,ungroup,removeGroup,transformGroup,
-  captureLayoutClipboard,regroupLayoutSelection}=deps;
+  captureLayoutClipboard,regroupLayoutSelection,captureGroupTemplate,groupTemplateInfo,parseGroupLibrary,GROUP_LIBRARY_LIMIT}=deps;
  ${keys}
  let state=deps.initial,catalog=deps.catalog,rows=deps.catalog,ui,view=deps.view,panelLayout=deps.panelLayout,selected='unit-a';
  let disposed=false,busy=false,buildTools=null,activeOpeningTool=null,roomEditing=false,startEmpty=false,placement=null,interactionGeneration=0,operation=null;
- let groupLibrary=[],nextId=1,rendererOptions,loadedSaved=false;
+ let nextId=1,rendererOptions,savedLayout=null;
+ ${libraryKeys}
+ ${libraryBody}
  ${idBody}
  const past=[],future=[],actions=[],rotations=[],messages=[],downloads=[],placementCommands=[],pending=[];
  const $=selector=>document.body.querySelector(selector),t=deps.translate,language={t};
@@ -94,13 +98,13 @@ const factory=new Function('deps',`"use strict";
  ${syncSelect}
  ${selectionIds}
  ${shortcuts}
- function load(){loadedSaved=false;${loadBody};${postReadySave}}
+ function load(beforeReady){${loadBody};beforeReady?.();${postReadySave}}
  function recover(){${recovery}}
  ${uiConstruction}
  ${rendererConstruction}
  ${canvasKeys}
  ui.update(state,selected);
- return {ui,readSavedLayout,store,load,recover,placementKey,historyKey,select,pick,sync,commit,act,selectionIds,
+ return {ui,readSavedLayout,store,load,loadGroupLibrary,recover,placementKey,historyKey,select,pick,sync,commit,act,selectionIds,
   actions,rotations,messages,downloads,placementCommands,keys:{storageKey,legacyStorageKey,maxFileBytes},
   rendererOptions:()=>rendererOptions,selected:()=>selected,generation:()=>interactionGeneration,
   history:()=>({past:past.length,future:future.length}),settle:()=>Promise.all(pending),
@@ -112,6 +116,9 @@ const factory=new Function('deps',`"use strict";
 function app(storage=new StoragePort(),initial=empty(),transactions=false){
  const document=new TestDocument(),container=document.createElement('aside'),canvas=document.createElement('canvas'),status=document.createElement('p');
  const warning=document.createElement('div');warning.id='layout-save-warning';warning.hidden=true;document.body.append(warning);
+ for(const id of ['layout-save-failed','layout-save-conflict']){
+  const span=document.createElement('span');span.id=id;span.hidden=id==='layout-save-conflict';warning.append(span);
+ }
  container.id='layout-sidebar';status.id='layout-status';document.body.append(container,canvas,status);
  const panelLayout={revealCalls:[],reveal(){this.revealCalls.push(document.activeElement);return true;}};
  const view={canvas,pickCalls:[],stateCalls:[],focusCalls:0,cancelCalls:0,gesture:false,
@@ -122,11 +129,14 @@ function app(storage=new StoragePort(),initial=empty(),transactions=false){
   ...S,...G,...H,transactions,translate:createLayoutTranslator('en')});
  apps.push(a);return {...a,document,container,canvas,storage,view,panelLayout};
 }
-// Legacy tabs execute the exact same unconditional production writer body,
-// bound to their old key and old unlabeled snapshot. They cannot write v2.
+// Bind both reads and writes to v1 so this tab can never observe v2.
 const legacyFactory=new Function('localStorage','serializeLayout','state','catalog',`${keys}
- const oldStore=new Function('localStorage','serializeLayout','state','catalog','storageKey',${JSON.stringify(storeBody+';return store;')});
- return {save:()=>oldStore(localStorage,serializeLayout,state,catalog,legacyStorageKey)(),key:legacyStorageKey};`);
+ function writer(storageKey){
+  ${storeBody}
+  ${readBody}
+  let savedLayout=readLayoutRecord();return store;
+ }
+ return {save:writer(legacyStorageKey),key:legacyStorageKey};`);
 
 // This models Element.closest's relevant ancestor selectors, not the app guard.
 function target(node){
@@ -180,10 +190,70 @@ await test('a fresh candidate tab rereads current v2 rather than a later legacy 
  const renamed=G.renameGroup(a.state(),'unit-a','Fresh current plan',catalog);a.setState(renamed);a.store();map.set(V1,oldBytes.replace('Custom bench','Legacy latest'));
  const b=app(new StoragePort(map));b.load();assert.deepEqual(b.state(),renamed);assert.deepEqual(b.storage.reads,[V2]);
 });
+await test('startup migration cannot replace a plan saved while the renderer was starting',()=>{
+ for(const [from,to]of [[V1,V2],[V1,V1],[V2,V2]]){
+  const original=from===V1?oldBytes:' '+oldBytes,map=new Map([[from,original]]),a=app(new StoragePort(map));
+  a.load(()=>map.set(to,newBytes));
+  assert.deepEqual(a.state(),legacy);assert.deepEqual(a.storage.writes,[]);assert.equal(map.get(to),newBytes);
+  if(from!==to)assert.equal(map.get(from),original);
+  assert.equal(a.document.body.querySelector('#layout-save-warning').hidden,false);
+  const fresh=app(new StoragePort(map));fresh.load();assert.deepEqual(fresh.state(),labeled);
+ }
+});
+await test('placing a printer, undo and redo each reload exactly without a second startup write',async()=>{
+ const map=new Map(),a=app(new StoragePort(map),labeled,true);a.load();
+ const printer={id:'placed-printer',machineId:catalog[0].id,configurationId:'placed-configuration',
+  attachment:{parentId:null,surfaceId:'floor',...pose(0,2000,15)}};
+ await a.act({type:'ADD_PRINTER',printer});const placed=encode(a.state());
+ assert.deepEqual(a.state().printers.find(p=>p.id===printer.id),printer);
+ for(const [command,expected]of [[null,placed],['undo',newBytes],['redo',placed]]){
+  if(command)await a.act({type:command});
+  assert.equal(map.get(V2),expected);assert.equal(encode(a.state()),expected);
+  const fresh=app(new StoragePort(map));fresh.load();assert.equal(encode(fresh.state()),expected);assert.deepEqual(fresh.storage.writes,[]);
+ }
+ assert.deepEqual(a.storage.writes,[[V2,placed],[V2,newBytes],[V2,placed]]);
+});
+await test('stale undo, redo and edits preserve the other tab and remain exportable locally',async()=>{
+ const map=new Map([[V2,newBytes]]),a=app(new StoragePort(map),labeled,true);a.load();
+ await a.act({type:'group-rename',id:'unit-a',name:'First edit'});const first=encode(a.state());assert.notEqual(first,newBytes);
+ const b=app(new StoragePort(map),empty(),true);b.load();b.sync();
+ await b.act({type:'group-rename',id:'unit-b',name:'Other tab'});const other=encode(b.state());assert.notEqual(other,first);
+ const warning=a.document.body.querySelector('#layout-save-warning');
+ await a.act({type:'undo'});assert.equal(encode(a.state()),newBytes);assert.deepEqual(a.history(),{past:0,future:1});assert.equal(warning.hidden,false);
+ await a.act({type:'redo'});assert.equal(encode(a.state()),first);assert.deepEqual(a.history(),{past:1,future:0});
+ await a.act({type:'group-rename',id:'unit-a',name:'Local draft'});assert.equal(a.state().groups[0].name,'Local draft');
+ await a.act({type:'export'});assert.equal(await a.downloads[0].blob.text(),encode(a.state()));assert.equal(warning.hidden,false);
+ assert.deepEqual(a.storage.writes,[[V2,first]]);assert.equal(map.get(V2),other);
+ const fresh=app(new StoragePort(map));fresh.load();assert.deepEqual(fresh.state(),b.state());
+});
+await test('two blank tabs protect the first save and resume only after matching it',()=>{
+ const map=new Map(),a=app(new StoragePort(map)),b=app(new StoragePort(map));a.load();b.load();
+ const warning=b.document.body.querySelector('#layout-save-warning');
+ a.commit(labeled);b.commit(legacy);
+ assert.equal(map.get(V2),newBytes);assert.equal(warning.hidden,false);assert.deepEqual(b.storage.writes,[]);
+ assert.equal(warning.querySelector('#layout-save-conflict').hidden,false);
+ assert.equal(warning.querySelector('#layout-save-failed').hidden,true);
+ b.commit(labeled);assert.equal(warning.hidden,true);assert.deepEqual(b.storage.writes,[]);
+ b.commit(legacy);assert.deepEqual(b.storage.writes,[[V2,oldBytes]]);assert.equal(map.get(V2),oldBytes);
+});
+await test('a stale saved set list cannot delete a newer set on save or removal',async()=>{
+ const key='3d-print-rig-layout-sets-v1',map=new Map(),a=app(new StoragePort(map),labeled,true);
+ a.loadGroupLibrary();await a.act({type:'group-save',id:'unit-a'});
+ const [first]=G.parseGroupLibrary(map.get(key),catalog),b=app(new StoragePort(map),labeled,true);
+ b.loadGroupLibrary();await b.act({type:'group-save',id:'unit-b'});
+ const both=map.get(key),sets=G.parseGroupLibrary(both,catalog);assert.equal(sets.length,2);
+ for(const action of [{type:'group-template-remove',templateId:first.id},{type:'group-save',id:'unit-b'}]){
+  await a.act(action);assert.deepEqual(a.messages.at(-1),{text:'GROUP_LIBRARY_STORAGE',error:true});
+  assert.equal(map.get(key),both);assert.equal(a.storage.writes.length,1);
+ }
+ await b.act({type:'group-template-remove',templateId:first.id});
+ assert.deepEqual(G.parseGroupLibrary(map.get(key),catalog),[sets[1]]);
+});
 await test('present empty/malformed/oversized v2 never silently falls back or overwrites either raw document',async()=>{
  for(const value of ['', '{broken','null','x'.repeat(2*1024*1024+1)]){
   const map=new Map([[V1,oldBytes],[V2,value]]),s=new StoragePort(map),initial=empty(),a=app(s,initial);
   assert.equal(a.readSavedLayout(),value);s.reads=[];a.load();assert.strictEqual(a.state(),initial);assert.deepEqual(s.reads,[V2]);assert.equal(s.writes.length,0);
+  a.commit(labeled);assert.deepEqual(s.writes,[]);assert.equal(a.document.body.querySelector('#layout-save-warning').hidden,false);
   assert.equal(map.get(V1),oldBytes);assert.equal(map.get(V2),value);
   a.recover();assert.equal(a.downloads.length,value?1:0);if(value)assert.equal(await a.downloads[0].blob.text(),value);
  }
@@ -199,6 +269,8 @@ await test('migration write failure and denied reads leave the legacy bytes reco
  assert.deepEqual(a.state(),legacy);assert.equal(map.get(V1),oldBytes);assert.equal(map.has(V2),false);
  const warning=a.document.body.querySelector('#layout-save-warning');
  assert.equal(warning.hidden,false);assert.equal(a.store(),false);
+ assert.equal(warning.querySelector('#layout-save-conflict').hidden,true);
+ assert.equal(warning.querySelector('#layout-save-failed').hidden,false);
  s.failSet=false;assert.equal(a.store(),true);assert(warning.hidden);assert.equal(map.get(V1),oldBytes);
  s.failGet=true;const initial=a.state();a.load();assert.strictEqual(a.state(),initial);assert.equal(a.messages.at(-1).error,true);
  assert.doesNotThrow(()=>a.recover());assert.equal(a.downloads.length,0);assert.equal(map.get(V1),oldBytes);
@@ -206,6 +278,7 @@ await test('migration write failure and denied reads leave the legacy bytes reco
 await test('explicit empty startup bypasses both saved keys and performs no migration write',()=>{
  const a=app(new StoragePort(new Map([[V1,oldBytes],[V2,newBytes]]))),initial=a.state();a.flags({startEmpty:true});a.load();
  assert.strictEqual(a.state(),initial);assert.deepEqual(a.storage.reads,[]);assert.deepEqual(a.storage.writes,[]);
+ a.commit(legacy);assert.deepEqual(a.storage.writes,[]);assert.equal(a.storage.map.get(V2),newBytes);
 });
 await test('actual recovery callback exports the authoritative raw document without parsing or rewriting it',async()=>{
  for(const [entries,expected]of [[[[V1,oldBytes]],oldBytes],[[[V1,oldBytes],[V2,'{recover exact raw bytes']],'{recover exact raw bytes']]){
@@ -451,7 +524,7 @@ await test('placing a copy makes its new primary selection replace the source ch
 
 assert.deepEqual(hashes(),before,'App/unit source changed during focused replay');
 const report={passed:results.every(r=>r.passed),checks:results.length,results,source_sha256:before,
- actualAppBindings:['store','readSavedLayout','saved-layout startup branch','recovery download callback','placementKey','historyKey','canvas arrow listener','sync','commit','select','pick','selectionIds','act','createLayoutUI construction including onPickedChange','createLayoutRenderer construction including onPick/onSelect'],
+ actualAppBindings:['store','readSavedLayout','readLayoutRecord','saved-layout startup branch','loadGroupLibrary','saveGroupLibrary','recovery download callback','placementKey','historyKey','canvas arrow listener','sync','commit','select','pick','selectionIds','act','createLayoutUI construction including onPickedChange','createLayoutRenderer construction including onPick/onSelect'],
  scope:'Actual source storage/read/migration/recovery, pick/select/UI callback, action/commit and keyboard bindings. Integration cases execute production regroup and clipboard capture through real imported state/group/clipboard/UI modules. Renderer, panel reveal, placement preview, rotation, file text, storage and download are recording ports. Legacy writer reuses the production writer bound to v1. No renderer hit-testing/marquee geometry, full startup/network, browser pixels, CAD/native or model validation claim.'};
 const reportAt=process.argv.indexOf('--report');if(reportAt>=0)fs.writeFileSync(path.resolve(process.argv[reportAt+1]),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report));assert.equal(report.passed,true,'Layout app unit regressions');

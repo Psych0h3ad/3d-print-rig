@@ -1,5 +1,5 @@
 @import url('./theme-toggle.css?v=4e62a8462e0b9ed5c665');
-@import url('./configuration-editor.css?v=4049fb43860a374036ac');
+@import url('./configuration-editor.css?v=82e7bf56e39f4b129f09');
 /* Shared workbench shell; CAD scene and rendering colors remain controller-owned. */
 body.ui-workspace {
   --paper: #fff;
@@ -32,6 +32,15 @@ body.ui-workspace {
 .workspace-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .workspace-nav a { flex: 0 0 auto; display: flex; align-items: center; position: relative; padding: 0 3px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 12px; }
 .workspace-nav a:hover { color: var(--ink); }
+.workspace-nav [data-layout-nav][target="_blank"]::after {
+  content: "";
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .28em;
+  background: currentColor;
+  -webkit-mask: url('./icons/arrow-up-right.svg') center / contain no-repeat;
+  mask: url('./icons/arrow-up-right.svg') center / contain no-repeat;
+}
 .workspace-nav a:focus-visible { outline-offset: -2px; }
 .workspace-nav a[aria-current=page] { color: var(--accent); }
 .workspace-nav a[aria-current=page]::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }

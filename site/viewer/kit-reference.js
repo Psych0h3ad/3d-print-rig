@@ -1,6 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
-import {setupGcodePanel} from './gcode-panel.js?v=60cea9283e58b310c1a5';
-import {setupReferenceHead} from './afterburner-reference.mjs?v=f08b52005f9b7a48256b';
+import {setupGcodePanel} from './gcode-panel.js?v=fb9226053812b149b392';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=a87d767e9a6e9ce27919';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';

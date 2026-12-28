@@ -1,4 +1,4 @@
-import {setupGcodePanel} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupGcodePanel} from './gcode-panel.js?v=fb9226053812b149b392';
 import {ratRigGcodeSettings,ratRigCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';

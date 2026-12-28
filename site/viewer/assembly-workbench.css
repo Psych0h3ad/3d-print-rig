@@ -10,6 +10,7 @@
 .assembly-progress-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
 .ui-workspace .assembly-stage-filter { margin:0; width:auto; max-width:100%; min-height:36px; padding:6px 10px; font-size:12px; font-variant-numeric:tabular-nums; white-space:normal; overflow-wrap:anywhere; }
 .ui-workspace .assembly-stage-filter[aria-pressed=true] { border-color:var(--assembly-accent); background:color-mix(in srgb,var(--assembly-accent) 12%,transparent); box-shadow:inset 0 -2px var(--assembly-accent); }
+.ui-workspace .assembly-stage-next-unchecked { width:100%; min-height:44px; margin:0; padding:8px 10px; text-align:left; font-size:12px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; border-color:var(--assembly-accent); }
 .ui-workspace .assembly-check { display:flex; align-items:flex-start; gap:8px; margin:12px 0; font-size:12px; color:var(--ink); cursor:pointer; }
 .assembly-check input { width:16px; height:16px; flex:0 0 auto; margin:1px 0 0; accent-color:var(--assembly-accent); }
 .assembly-stage-nav { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:12px 0; }
@@ -21,7 +22,7 @@
 .ui-workspace .assembly-search-label { margin:0 0 6px; font-size:12px; }
 .ui-workspace .assembly-search { width:100%; max-width:100%; min-height:40px; margin:0; padding:9px 10px; }
 .assembly-stage-results { max-height:clamp(88px,23vh,235px); overflow:auto; margin-top:6px; border-block:1px solid var(--line); }
-.assembly-stage-results,.assembly-search-count,.assembly-workbench-heading { scroll-margin-top:100px; }
+.assembly-stage-results,.assembly-search-count,.assembly-stage-review { scroll-margin-top:100px; }
 .assembly-search-count { margin:6px 0; font-variant-numeric:tabular-nums; }
 .ui-workspace .assembly-stage-results button,.ui-workspace .assembly-parts button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; margin:0; padding:10px 8px; font-size:12px; overflow-wrap:anywhere; }
 .ui-workspace .assembly-stage-results button[aria-current=true] { border-left:3px solid var(--assembly-accent); font-weight:650; background:color-mix(in srgb,var(--assembly-accent) 9%,transparent); }

@@ -1,8 +1,8 @@
 import {machineChoices,selectMachineCandidate} from './machines.js?v=52194532becddcb79e8a';
-import {setupMachineFinder} from './machine-finder.mjs?v=4098f407bf9f021e290f';
+import {setupMachineFinder} from './machine-finder.mjs?v=82f566e19fa193d30c00';
 import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=3d301983e5f2c3b4fa51';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=9d35020c2c10940db156';
 ensureWorkspaceEntry(import.meta.url);
 import {setupDisplayPreferences,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {WorkspaceMutationObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
@@ -133,7 +133,9 @@ export function setupWorkspace() {
   if ($('.brand small')) $('.brand small').hidden = true;
   const brand=$('.brand');
   if(brand&&brand.tagName!=='A'){const home=node('a','brand');home.href='../';home.setAttribute('aria-label','3D Print Rig');home.append(...brand.childNodes);brand.replaceWith(home);}
+  let layoutNavigation;
   function rememberPrinter() {
+    layoutNavigation?.refresh();
     let remembered;
     try {
       if (machinePage && document.body.dataset.machineId) sessionStorage.setItem(workspaceReturnKey, location.href);
@@ -438,6 +440,6 @@ export function setupWorkspace() {
   setupDisplayPreferences();
   setupHeaderThemeToggle(actions);
   setupLanguage();
-  setupLayoutNavigation(navigation, {listen: workspaceListen});
+  layoutNavigation = setupLayoutNavigation(navigation, {listen: workspaceListen, machines: machinePage ? machineChoices : null});
   setupWorkspaceDestinationLanguages([...navigation.querySelectorAll('a'), ...menu.querySelectorAll('a'), credits, $('.brand')].filter(Boolean));
 }

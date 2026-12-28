@@ -7,6 +7,6 @@ export async function mount(scope){
  const {id:machine,size}=siboorMachine();
  document.querySelector('h1').textContent='Trident / '+size;
  setupMachineNavigation(machine);
- if(await machineAssetsAvailable(machine))await (await import('./app.js?v=f03c428cb7e0745bd580')).mount(scope);
+ if(await machineAssetsAvailable(machine))await (await import('./app.js?v=d66bf8e4d3a3f7396450')).mount(scope);
  else await showMissingAssets();
 }

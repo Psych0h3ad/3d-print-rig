@@ -20,7 +20,7 @@ const funSource=args.length?await fs.readFile(args[1],'utf8'):shippedFun;
 const lifecycleReference=workspaceSource.match(/from '(\.\/workspace-lifecycle\.mjs\?v=[^']+)'/);
 assert(lifecycleReference,'Workspace imports its versioned lifecycle module');
 const {activateScope,WorkspaceScope}=await import(new URL(lifecycleReference[1],new URL('../site/viewer/workspace-ui.mjs',import.meta.url)));
-assert.match(workspaceSource,/setupLanguage\(\);\s*setupLayoutNavigation\(navigation,\s*\{listen:\s*workspaceListen\}\);\s*setupWorkspaceDestinationLanguages\(\[\.\.\.navigation\.querySelectorAll\('a'\),\s*\.\.\.menu\.querySelectorAll\('a'\),\s*credits,\s*\$\('\.brand'\)\]\.filter\(Boolean\)\)/,
+assert.match(workspaceSource,/setupLanguage\(\);\s*layoutNavigation = setupLayoutNavigation\(navigation,\s*\{listen:\s*workspaceListen, machines: machinePage \? machineChoices : null\}\);\s*setupWorkspaceDestinationLanguages\(\[\.\.\.navigation\.querySelectorAll\('a'\),\s*\.\.\.menu\.querySelectorAll\('a'\),\s*credits,\s*\$\('\.brand'\)\]\.filter\(Boolean\)\)/,
   'Bind every navigation/menu destination and credits after the initial language is chosen');
 
 const pending=[];

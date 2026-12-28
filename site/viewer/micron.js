@@ -12,7 +12,7 @@ import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
-import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=fb9226053812b149b392';
 export async function mount(scope){
 const $=s=>document.querySelector(s),wanted=new URLSearchParams(location.search).get('machine'),id=['micron_r1_120','micron_plus_r1_180'].includes(wanted)?wanted:'micron_r1_120';
 setupMachineNavigation(id);setupPublicInfo({machineId:id});

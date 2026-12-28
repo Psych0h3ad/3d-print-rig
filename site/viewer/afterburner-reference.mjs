@@ -37,7 +37,7 @@ export async function setupReferenceHead({machine,profile,records,nodes,files,sc
   validate(id);
   if(!head(id)||rig)return;
   if(!loading)loading=workspaceTask(async()=>{
-   const {createMachineHeads}=await import('./machine-heads.js?v=d8974304b78d89cd18b5');
+   const {createMachineHeads}=await import('./machine-heads.js?v=1c6fe041a3bac995e11c');
    if(scope.disposed)throw Error('Viewer closed');
    const next=createMachineHeads(scene,catalog,{render});
    next.setVisible(false);

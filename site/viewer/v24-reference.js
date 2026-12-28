@@ -15,8 +15,8 @@ import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
-import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
-import {setupV24MachineHeads} from './machine-heads.js?v=d8974304b78d89cd18b5';
+import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=fb9226053812b149b392';
+import {setupV24MachineHeads} from './machine-heads.js?v=1c6fe041a3bac995e11c';
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=[250,300,350].flatMap(size=>['printed','ldo_cnc'].map(structure=>`voron_v24_${size}_${structure}`));
 const wanted=new URLSearchParams(location.search).get('machine'),id=ids.includes(wanted)?wanted:ids[0];

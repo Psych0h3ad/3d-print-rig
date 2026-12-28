@@ -70,6 +70,37 @@ test('Layout shares the new choice, strips the room URL and respects review and 
   const f=fixture({layout:true,query:'layout/',choice:'granted',...extra});assert.deepEqual(f.document.requests,[]);assert(!f.ui?.dialog.open);f.hide();
  }
 });
+test('Layout catalog links respect a shared refusal and withdrawal during tag loading',()=>{
+ const query='layout/?catalog=voron_v02r1_120&lang=ja';
+ const room=fixture({layout:true,query});
+ assert(room.ui.dialog.open);assert.deepEqual(room.document.requests,[]);assert.equal(room.window.dataLayer,undefined);
+ room.buttons[0].click();assert.deepEqual(room.document.requests,[]);
+ const next=fixture({layout:true,query,sharedStorage:room.values});
+ assert(!next.ui.dialog.open);assert.deepEqual(next.document.requests,[]);assert.equal(next.window.dataLayer,undefined);
+ room.ui.open.click();room.buttons[1].click();next.storageChanged();
+ assert.equal(next.document.requests.length,1);
+ room.ui.open.click();room.buttons[0].click();
+ next.load(); // Withdrawal is already saved, but the storage event has not arrived yet.
+ assert.equal(next.window['ga-disable-'+id],true);
+ assert(!next.commands().some(([type,,params])=>type==='config'||type==='event'||params?.analytics_storage==='granted'));
+ room.hide();next.hide();
+});
+test('Layout keeps one fixed screen across catalog changes and rechecks review exclusions',()=>{
+ const query='layout/?catalog=voron_v02r1_120&lang=ja';
+ const room=fixture({layout:true,query,choice:'granted'});room.load();
+ for(const tail of ['?catalog=secret','?catalog=voron_v02r1_120&catalog=secret&machine=secret#secret']){
+  room.window.location.href=origin+base+'layout/'+tail;
+  room.window.dispatchEvent(new Event('pageshow'));
+ }
+ assert.deepEqual(room.commands().filter(c=>c[0]==='event'),[
+  ['event','page_view',{send_to:id,page_location:origin+base+'layout/',page_title:'3D Print Rig · Layout',page_referrer:''}]]);
+ assert.doesNotMatch(JSON.stringify(room.commands()),/voron_v02r1_120|secret/u);
+ room.hide();
+ const review=fixture({layout:true,query:query+'&analytics=on&analytics=off',choice:'granted'});
+ assert(review.buttons[1].disabled);assert.equal(review.session.get(statisticsReviewKey),'off');
+ assert.deepEqual(review.document.requests,[]);assert.equal(review.window.dataLayer,undefined);
+ assert.equal(statisticsConsent(review.storage),'granted');review.hide();
+});
 test('extending coverage never silently extends an old grant or repeats a valid refusal',()=>{
  for(const choice of ['granted','denied']){
   const createdAt=Date.now()-1000;

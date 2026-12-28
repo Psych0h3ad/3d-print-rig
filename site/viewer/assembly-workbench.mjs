@@ -18,7 +18,11 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
  title.tabIndex=-1;
  const meter=element('progress','assembly-progress');meter.max=index.stages.length;
  const summary=element('div','assembly-progress-summary'),progressText=element('span','',summary),checkLabel=element('label','assembly-check'),check=element('input','',checkLabel);check.type='checkbox';const checkText=msg(element('span','',checkLabel),'mark_done');
- let uncheckedStagesOnly=false;
+ const stageReview=element('div','assembly-stage-review');stageReview.append(heading,checkLabel);
+ heading.id='assemblyCurrentStage';check.setAttribute('aria-describedby',heading.id);
+ let uncheckedStagesOnly=false,nextUncheckedStage=null;
+ const nextUnchecked=element('button','assembly-stage-next-unchecked');nextUnchecked.type='button';
+ listen(nextUnchecked,'click',()=>{if(nextUncheckedStage)openResult(nextUncheckedStage,nextUnchecked)});
  const stageFilter=element('button','assembly-stage-filter',summary);
  stageFilter.type='button';progressText.id='assemblyStageProgress';
  stageFilter.setAttribute('aria-describedby',progressText.id);
@@ -47,10 +51,20 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
  const clear=button('clear',()=>{undo=progress.clearChecks();notice='clear_note';persist();refresh()},actions),undoButton=button('undo',()=>{if(undo){progress.restore({...undo,current_stage:progress.snapshot().current_stage});undo=null;notice='';persist();refresh()}},actions);
  const storageNote=element('p','assembly-storage-note',actions),status=element('p','assembly-progress-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(legacy.finish);container.append(root);
  const searchRegion=element('div','assembly-search-region');searchRegion.append(searchLabel,search);
- root.replaceChildren(searchRegion,meter,summary,resultCount,results,heading,checkLabel,nav,display,legacy.note,legacy.manual,sourceCount,selection,partTitle,partSummary,partTools,partNote,items,more,hint,outline,actions,status,legacy.finish);
+ root.replaceChildren(searchRegion,meter,summary,resultCount,results,stageReview,nextUnchecked,nav,display,legacy.note,legacy.manual,sourceCount,selection,partTitle,partSummary,partTools,partNote,items,more,hint,outline,actions,status,legacy.finish);
  const banner=doc.createElement('div');banner.className='assembly-active-banner';banner.setAttribute('data-i18n','off');banner.hidden=true;const bannerText=element('span','',banner),reveal=button('view',()=>onReveal?.(),banner),exit=element('button','',banner);exit.type='button';listen(exit,'click',()=>legacy.finish.click());bannerHost?.append(banner);
  function persist(){try{if(!storage)sessionOnly=true;else storage.setItem(key,JSON.stringify(progress.snapshot()))}catch{sessionOnly=true}}
  function refreshEmphasis(){const preview=Boolean(state?.preview);dim.disabled=preview;dim.setAttribute('aria-pressed',String(dimEarlier&&!preview));displayHint.hidden=!dimEarlier||preview;displayHint.textContent=say('dim_hint');if(active&&state)onEmphasis?.({enabled:dimEarlier&&!preview,currentKeys:assemblyPartRows(index,state.index).map(r=>r.key)});}
+ const stageText=s=>`${String(s.index+1).padStart(2,'0')}  ${translate(s.title)}`;
+ function openResult(s,source){
+  if(!active)return;
+  const focused=doc.activeElement===source;
+  if(onStage(s.index)===false||!active||!uncheckedStagesOnly||state?.index!==s.index)return;
+  // The shortcut can disappear during update. Tab from the heading to this stage's checkbox.
+  if(focused)title.focus?.({preventScroll:true});
+  if(source===nextUnchecked)results.querySelector('[aria-current="true"]')?.scrollIntoView?.({block:'nearest',container:'nearest'});
+  stageReview.scrollIntoView?.({block:'nearest'});
+ }
  function renderResults(saved=progress.snapshot()){
   const query=search.value.trim(),checked=new Set(saved.checked_stages),left=index.stages.length-checked.size;
   // The badge covers the whole guide. Search only narrows the list below it.
@@ -59,24 +73,23 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   stageFilter.disabled=!active||(!uncheckedStagesOnly&&!left);
   const matches=query?index.search(query,translate):uncheckedStagesOnly?index.stages:[];
   const found=uncheckedStagesOnly?matches.filter(s=>!checked.has(s.id)):matches;
+  // Follow the filtered sequence, wrapping once without revisiting the current stage.
+  const current=index.stage(saved.current_stage).index;
+  nextUncheckedStage=uncheckedStagesOnly?(found.find(s=>s.index>current)??found.find(s=>s.index<current)):null;
+  nextUnchecked.hidden=!nextUncheckedStage;nextUnchecked.disabled=!active||!nextUncheckedStage;
+  nextUnchecked.textContent=nextUncheckedStage?`${translate('Next stage')} (${say('remaining_filter')}) · ${stageText(nextUncheckedStage)}`:'';
   const signature=found.map(s=>s.index).join('|');
   if(signature!==resultSignature){
    results.replaceChildren(...found.map(s=>{
     const n=doc.createElement('button');n.type='button';n.dataset.stage=s.id;
-    n.addEventListener('click',()=>{
-     if(!active||onStage(s.index)===false)return;
-     if(!active||!uncheckedStagesOnly||state?.index!==s.index)return;
-     // Tab from the chosen stage to its checkbox, past the remaining results.
-     if(doc.activeElement===n)title.focus?.({preventScroll:true});
-     heading.scrollIntoView?.({block:'nearest'});
-    });
+    n.addEventListener('click',()=>{if(results.contains(n))openResult(s,n)});
     return n;
    }));
    resultSignature=signature;
   }
   for(const n of results.children){
    const s=index.stage(n.dataset.stage);
-   n.textContent=`${String(s.index+1).padStart(2,'0')}  ${translate(s.title)}`;
+   n.textContent=stageText(s);
    n.setAttribute('aria-current',String(s.id===saved.current_stage));n.dataset.checked=String(checked.has(s.id));
   }
   results.hidden=!found.length;
@@ -118,7 +131,14 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
  }
  function select(part,{reveal=false}={}){if(!active)return;index.part(part);selected=part;renderSelection();for(const n of items.querySelectorAll('[data-part]'))n.setAttribute('aria-pressed',String(n.dataset.part===part));if(reveal){onReveal?.();selection.scrollIntoView?.({block:'nearest'})}}
  function importProgress(value){if(!active)throw Error('Inactive assembly view');const checked=validateAssemblyProgress(index,value),updated=assemblyProgressNeedsMigration(index,value.identity);if(onStage(index.stage(checked.current_stage).index)===false){const error=new Error('Assembly stage could not be applied');error.code='ASSEMBLY_STAGE_REJECTED';throw error}if(!active)throw Error('Inactive assembly view');progress.restore(checked);undo=null;notice=updated?'updated_manual':'loaded';persist();refresh()}
- listen(check,'change',()=>{progress.toggle(progress.snapshot().current_stage);undo=null;notice='';persist();refresh()});listen(search,'input',()=>{limit=40;renderResults();renderParts();if(search.value.trim())(results.hidden?resultCount:results).scrollIntoView?.({block:'nearest'})});
+ listen(check,'change',()=>{
+  if(!active)return;
+  const saved=progress.snapshot();
+  if(check.checked===saved.checked_stages.includes(saved.current_stage))return;
+  progress.toggle(saved.current_stage);undo=null;notice='';persist();refresh();
+  if(uncheckedStagesOnly)stageReview.scrollIntoView?.({block:'nearest'});
+ });
+ listen(search,'input',()=>{limit=40;renderResults();renderParts();if(search.value.trim())(results.hidden?resultCount:results).scrollIntoView?.({block:'nearest'})});
  let fileEpoch=0;listen(file,'change',async()=>{const epoch=++fileEpoch,input=file.files?.[0];file.value='';if(!input||!active)return;try{if(input.size>524288)throw Error('size');const text=await input.text();if(!active||epoch!==fileEpoch)return;importProgress(JSON.parse(text))}catch(e){if(!active||epoch!==fileEpoch)return;notice=e.code==='ASSEMBLY_STAGE_REJECTED'?'stage_failed':String(e.message).includes('another model')?'wrong_version':'invalid';refresh()}});
  if(win)listen(win,'rig-language-change',refresh);
  refresh();

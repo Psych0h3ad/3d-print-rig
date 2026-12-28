@@ -11,7 +11,8 @@
 .configuration-group[open] .configuration-group-heading small { display:none; }
 .ui-workspace .configuration-group.has-changes { border-color:var(--accent); }
 .ui-workspace .configuration-choice-help { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px; margin:5px 0 10px; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
-.ui-workspace select.configuration-changed { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); scroll-margin-block:28px; }
+.ui-workspace select.configuration-changed { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
+.ui-workspace select:is(.configuration-changed,:focus:has(+ .configuration-choice-help)) { scroll-margin-block:28px; }
 .ui-workspace select.configuration-changed:focus { outline:2px solid var(--accent); outline-offset:2px; }
 .configuration-draft { flex:0 0 100%; min-width:0; border-top:2px solid var(--accent); overflow-wrap:anywhere; }
 .configuration-draft[hidden],.configuration-draft [hidden],.configuration-undo[hidden],.configuration-choice-help[hidden] { display:none!important; }

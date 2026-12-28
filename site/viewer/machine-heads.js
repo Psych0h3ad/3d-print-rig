@@ -26,7 +26,7 @@ import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {partKey} from './head-assembly.js';
 import {v24HeadCatalog} from './machine-head-model.mjs?v=7e89c6efa0cf3c038f2c';
-import {setupConfigurations} from './configurations.js?v=fe5d4945107f01d08aaf';
+import {setupConfigurations} from './configurations.js?v=c319073e2b14d5842e41';
 
 import {loadSiboorRegistration} from './siboor-catalog.mjs?v=1dcd3b3b8424b9192b41';
 import {stockProbeFit} from './probe-mounts.js?v=517d139912b21c017b1b';

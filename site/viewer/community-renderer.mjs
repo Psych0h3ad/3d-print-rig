@@ -1,5 +1,5 @@
 import {catalogResponse} from './catalog-transport.mjs?v=c90acee88dbfa0b4fbcb';
-import {setupGcodePanel} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupGcodePanel} from './gcode-panel.js?v=fb9226053812b149b392';
 import {displacementGcodeSettings,displacementCoordinateNote,unavailableCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import * as THREE from './vendor-r180/three.module.js';
 import {OrbitControls} from './vendor-r180/OrbitControls.js';

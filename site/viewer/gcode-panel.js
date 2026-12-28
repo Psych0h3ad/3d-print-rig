@@ -24,6 +24,7 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  let result=null,replay=null,request=0,context=null,settingsEdited=false,generation=0,disposed=false;
  const controls=['gcodePlay','gcodeStep','gcodeStart','gcodeFrame','gcodeSave','gcodePrevMove','gcodeNextMove'];
  const prevMove=$('gcodePrevMove'),nextMove=$('gcodeNextMove'),moveEnds=[],moveCounts=[];
+ const slider=$('gcodeFrame'),keyStep=Number(slider.step);
  function labelMoves(){
   const labels=moveLabels[document.documentElement.lang]??moveLabels.en;
   prevMove.textContent=labels[0];nextMove.textContent=labels[1];
@@ -38,12 +39,18 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
    moveCounts.push(moveEnds.length);
   }
  }
+ // Subtracting the next duration can round its start below this endpoint.
+ // Use the completed event for both the displayed state and pose validation.
+ function endpoint(){
+  const event=result.events[replay.index-1];
+  return event?.elapsed_s===replay.time?event:null;
+ }
  function moveTarget(back){
   const count=moveCounts[replay.index];
   if(!back)return moveEnds[count];
   const last=moveEnds[count-1];
   // Between endpoints, go back to the most recently completed move.
-  return last===replay.index&&replay.time===result.events[last-1].elapsed_s?moveEnds[count-2]:last;
+  return last===replay.index&&endpoint()?moveEnds[count-2]:last;
  }
  function measured(){return getFirmwareSettings()}
  function signature(initial=result?.initial.slice(0,3)){
@@ -53,12 +60,22 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  function pause(){replay?.pause();if(request)cancelAnimationFrame(request);request=0;$('gcodePlay').textContent='再生';document.body.dataset.gcodePlaying='false'}
  function clearPath(){for(const o of [...path.children]){path.remove(o);o.geometry.dispose();o.material.dispose()}render()}
  function invalidate(){generation++;pause();result=null;replay=null;context=null;clearPath();for(const id of controls)$(id).disabled=true;$('gcodeFrame').removeAttribute('aria-valuetext');$('gcodeStatus').textContent='現在の構成と位置から軌跡を再計算してください';for(const id of ['gcodeLine','gcodeTime','gcodeVirtualState','gcodeCapabilities','gcodeEvents'])$(id).textContent='';document.body.dataset.gcodeComplete='false'}
- function valid(){if(!result?.complete||!replay)return false;if(signature()!==context||measured().motion_enabled!==false&&getPose().some((v,i)=>!Number.isFinite(v)||Math.abs(v-replay.read().position[i])>1e-5)){invalidate();return false}return true}
+ function valid(){
+  if(!result?.complete||!replay)return false;
+  if(signature()!==context){invalidate();return false}
+  if(measured().motion_enabled!==false){
+   const expected=endpoint()?.to??replay.read().position;
+   if(getPose().some((v,i)=>!Number.isFinite(v)||Math.abs(v-expected[i])>1e-5)){invalidate();return false}
+  }
+  return true;
+ }
  function updatePath(pose=getPose()){if(!drawPath)return;const p=pathOffset(pose);path.position.set(p[0]/1000,p[2]/1000,-p[1]/1000)}
  function present(sample){
-  const {position,event,state,time_s}=sample,pose=position.slice(0,3);setPose(pose);const actual=getPose();if(actual.some((v,i)=>!Number.isFinite(v)||Math.abs(v-pose[i])>1e-5))throw Error('機体の可動範囲が変わりました。軌跡を再計算してください');
+  const end=endpoint(),{time_s}=sample;
+  const {position,event,state}=end?{position:end.to,event:end,state:end.state}:sample;
+  const pose=position.slice(0,3);setPose(pose);const actual=getPose();if(actual.some((v,i)=>!Number.isFinite(v)||Math.abs(v-pose[i])>1e-5))throw Error('機体の可動範囲が変わりました。軌跡を再計算してください');
   const time=displaySeconds(time_s)+' / '+displaySeconds(result.duration_s)+' s';
-  updatePath(actual);$('gcodeFrame').value=time_s;$('gcodeTime').textContent=time;$('gcodeFrame').setAttribute('aria-valuetext',time);
+  updatePath(actual);slider.value=time_s;$('gcodeTime').textContent=time;slider.setAttribute('aria-valuetext',time);
   prevMove.disabled=moveTarget(true)===undefined;nextMove.disabled=moveTarget(false)===undefined;
   $('gcodeLine').textContent=event?`${event.line}行目 · ${event.source?.macro?event.source.macro+':'+event.source.macro_line+' · ':''}${event.text} · E ${position[3].toFixed(3)} mm`:'開始位置';
   $('gcodeVirtualState').textContent=`仮想ツール: ${state.active_tool} · ホーム済み: ${state.homed_axes.join('')||'—'} · ファン: ${(state.fan*100).toFixed(0)}%`+Object.entries(state.heaters).map(([name,h])=>` · ${name}: ${h.temperature_c.toFixed(1)} / ${h.target_c.toFixed(1)} °C`).join('');
@@ -69,7 +86,7 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  function seekTime(seconds){if(!valid())return;try{present(replay.seekTime(seconds));if(!replay.playing)pause()}catch(e){fail(e)}}
  function draw(){clearPath();if(!drawPath)return;path.position.set(0,0,0);for(const extrude of [false,true]){const points=[];for(const e of result.events)if(e.draw_path!==false&&e.distance_mm>0&&(e.extrusion_mm>0)===extrude)for(const xyz of [e.from,e.to]){const p=toNozzle(xyz.slice(0,3));if(p.some(v=>!Number.isFinite(v)))throw Error('ノズルの座標が不正です');points.push(new THREE.Vector3(p[0]/1000,p[2]/1000,-p[1]/1000))}if(points.length)path.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:extrude?'#d95142':'#278eb0'})))}updatePath();render()}
  function install(program,cursor=null){
-  result=program;replay=program.complete?createVirtualPlayback(program):null;context=signature();$('gcodeFrame').max=Math.ceil(program.duration_s*100)/100;$('gcodeFrame').value=0;const enabled=program.complete&&program.events.length>0;for(const id of controls)$(id).disabled=!enabled;draw();
+  result=program;replay=program.complete?createVirtualPlayback(program):null;context=signature();slider.max=program.duration_s;slider.value=0;const enabled=program.complete&&program.events.length>0;for(const id of controls)$(id).disabled=!enabled;draw();
   $('gcodeCapabilities').textContent=JSON.stringify({...program.capabilities,nozzle_path:drawPath,renderer_xyz:measured().motion_enabled!==false},null,2);$('gcodeEvents').textContent='';
   const records=program.events.filter(e=>!['move','state','dwell'].includes(e.kind));for(const e of records.slice(0,200)){const li=document.createElement('li');li.textContent=`${e.line} · ${e.kind} · ${e.text}`;$('gcodeEvents').append(li)}
   if(records.length>200){const li=document.createElement('li');li.textContent='イベント一覧は先頭200件を表示します。再生には全件を含みます。';$('gcodeEvents').append(li)}
@@ -91,9 +108,33 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  function prepare(){try{beforePlayback();return true}catch(e){fail(e);return false}}
  // Frame-start timestamps can precede the Play click. Read the same monotonic
  // clock at start and advance so a delayed frame cannot rewind playback.
- function tick(){request=0;if(!replay?.playing||!valid())return;if(document.hidden){pause();return}try{present(replay.advance(performance.now(),Number($('gcodeSpeed').value)));if(replay.playing)request=workspaceFrame(tick);else pause()}catch(e){fail(e)}}
- $('gcodePlay').onclick=()=>{if(replay?.playing){pause();return}if(!valid()||!prepare())return;if(replay.index===result.events.length)seekEvent(0);if(!replay)return;replay.play(performance.now());$('gcodePlay').textContent='一時停止';document.body.dataset.gcodePlaying='true';request=workspaceFrame(tick)};
- $('gcodeStep').onclick=()=>{pause();if(!valid()||!prepare())return;seekEvent(Math.min(replay.index+1,result.events.length))};$('gcodeStart').onclick=()=>{pause();if(!valid()||!prepare())return;seekEvent(0)};$('gcodeFrame').oninput=()=>{pause();if(!valid()||!prepare())return;seekTime(Number($('gcodeFrame').value))};
+ let lastClock;
+ function tick(){request=0;advance(false)}
+ function advance(stop){
+  if(!replay?.playing||!valid())return;
+  if(document.hidden){pause();return}
+  try{
+   // Manual pause can fall between frames. A zero delta must preserve
+   // the selected event ahead of other commands at the same instant.
+   const now=performance.now();
+   if(now!==lastClock){lastClock=now;present(replay.advance(now,Number($('gcodeSpeed').value)))}
+   if(stop||!replay.playing)pause();else request=workspaceFrame(tick);
+  }catch(e){fail(e)}
+ }
+ $('gcodePlay').onclick=()=>{if(replay?.playing){advance(true);return}if(!valid()||!prepare())return;if(replay.index===result.events.length)seekEvent(0);if(!replay)return;lastClock=performance.now();replay.play(lastClock);$('gcodePlay').textContent='一時停止';document.body.dataset.gcodePlaying='true';request=workspaceFrame(tick)};
+ $('gcodeStep').onclick=()=>{pause();if(!valid()||!prepare())return;seekEvent(Math.min(replay.index+1,result.events.length))};$('gcodeStart').onclick=()=>{pause();if(!valid()||!prepare())return;seekEvent(0)};
+ // Keep sub-step positions on the range, with the original 10 ms arrow keys.
+ slider.step='any';
+ function scrub(seconds){pause();if(!valid()||!prepare())return;seekTime(seconds)}
+ slider.oninput=()=>scrub(Number(slider.value));
+ slider.onkeydown=e=>{
+  if(disposed||slider.disabled||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const direction=e.key==='ArrowRight'||e.key==='ArrowUp'?1:e.key==='ArrowLeft'||e.key==='ArrowDown'?-1:0;
+  if(!direction)return;
+  e.preventDefault();
+  const time=Math.max(0,Math.min(result.duration_s,replay.time+direction*keyStep));
+  if(time!==replay.time)scrub(time);
+ };
  function jumpMove(back){
   if(disposed||!valid())return;
   const target=moveTarget(back);if(target===undefined)return;

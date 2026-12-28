@@ -1,7 +1,7 @@
 import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=d1ebf11110139c2475e8';
 import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=cc6a34d2054fbf977125';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=3d301983e5f2c3b4fa51';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=3f71d5241a443b384e81';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=9d35020c2c10940db156';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 

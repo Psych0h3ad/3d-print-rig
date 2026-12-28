@@ -591,7 +591,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   function refreshFavorites(){
     const ids=readFavorites();
     if(ids.size===favorites.size&&[...ids].every(id=>favorites.has(id)))return;
-    favorites=ids;populateMachines();
+    favorites=ids;
+    if(savedOnly)populateMachines();
+    else savedFilter.hidden=!favorites.size;
   }
   function favoritesChanged(event){if(event.key===favoritesKey||event.key===null)refreshFavorites();}
   doc.defaultView?.addEventListener?.('storage',favoritesChanged);
@@ -626,8 +628,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     select.id='layout-'+family;select.setAttribute('aria-label',title);
     brands.set(family,{select,options,bar});
     for(const m of options){
-      const label=machineLabel(m);
-      const opt=el('option','',family==='voron'&&/_(printed|120|250|300|350)$/.test(m.id)?label.split(' · ')[0]:label);
+      const opt=el('option');
       opt.value=m.id;select.append(opt);
     }
     const dims=el('small','layout-picker-size'),field=el('div','layout-picker-field');
@@ -650,14 +651,54 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(!d)return '';
     return [d.width,d.depth,d.height].map(mm=>Number(mm.toFixed(1))).join(' × ')+' mm';
   }
-  function populateMachines() {
+  const noPrinters=el('option');noPrinters.value='';
+  let visibleResults=new Set(),listedOptions=new Set(),brandsPrintersOnly=null;
+  function refreshCatalogText(){
+    noPrinters.textContent=tr('layout.noPrinters');
+    for(const item of results.values()){
+      const m=item.machine,label=machineLabel(m);
+      const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      item.name.textContent=item.option.textContent=label;
+      item.searchText=compactSearch([label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':''].join(' '));
+    }
+    for(const {options,select}of brands.values()){
+      const opts=select.options;
+      for(const [i,m]of options.entries())opts[i].textContent=machineLabel(m);
+    }
     if(galleryMachine)search.value=machineLabel(byMachine.get(galleryMachine));
-    const old=machineSelect.value,tokens=normalizeSearch(search.value).split(' ').filter(Boolean);
-    const includes=text=>{
-      if(!tokens.length)return true;
-      const normalized=normalizeSearch(text),compact=normalized.replaceAll(' ','');
-      return tokens.every(token=>normalized.includes(token)||compact.includes(token));
-    };
+  }
+  function updateBrands(printersOnly){
+    if(brandsPrintersOnly===printersOnly)return;
+    brandsPrintersOnly=printersOnly;
+    for(const {bar,options,select,showDimensions}of brands.values()){
+      const first=options.find(m=>!isEquipment(m)),opts=select.options;
+      bar.hidden=printersOnly&&!first;
+      for(const [index,m]of options.entries()){
+        const hidden=printersOnly&&isEquipment(m);
+        if(opts[index].hidden!==hidden)opts[index].hidden=hidden;
+        if(hidden&&m.id===select.value&&first)select.value=first.id;
+      }
+      showDimensions();
+    }
+  }
+  function updateMachineOptions(next){
+    if(!next.size)next.add(noPrinters);
+    // Removing options preserves catalog order. Only the suffix starting at
+    // the first restored option needs to be appended in order.
+    const tail=[];
+    for(const o of next)if(tail.length||!listedOptions.has(o))tail.push(o);
+    if(!tail.length&&next.size===listedOptions.size)return;
+    const old=machineSelect.value;
+    for(const o of listedOptions)if(!next.has(o))o.remove();
+    if(tail.length)machineSelect.append(...tail);
+    listedOptions=next;
+    const value=next.has(results.get(old)?.option)?old:machineSelect.options[0].value;
+    if(machineSelect.value!==value)machineSelect.value=value;
+  }
+  function populateMachines() {
+    const tokens=normalizeSearch(search.value).split(' ').filter(Boolean);
+    const matchesTokens=text=>tokens.every(token=>text.includes(token));
+    const includes=text=>!tokens.length||matchesTokens(compactSearch(text));
     const max=limits.map(readLimit),invalid=max.some(Number.isNaN);
     const limited=max.some(v=>v!==Infinity);
     const filtered=limited||savedOnly;
@@ -676,17 +717,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     deskDimensions.hidden=!selectedDesk();
     for(const [type,b]of typeButtons)b.setAttribute('aria-pressed',String(category===type));
     brandList.hidden=showRows||!visible('printers');
-    for(const {bar,options,select,showDimensions}of brands.values()){
-      bar.hidden=category==='printers'&&!options.some(m=>!isEquipment(m));
-      for(const [index,m]of options.entries()){
-        const opt=select.options[index];
-        opt.hidden=category==='printers'&&isEquipment(m);
-        if(opt.hidden&&m.id===select.value&&!bar.hidden)select.value=options.find(v=>!isEquipment(v)).id;
-        if(m.variant==='k3-4'||m.id.startsWith('voron_'))opt.textContent=machineLabel(m);
-      }
-      showDimensions();
-    }
-    let found=0,tools=0,tables=0;
+    updateBrands(category==='printers');
+    let tools=0,tables=0;
     for(const b of furnitureAdd.children){
       b.hidden=!visible('furniture')||!includes(b.textContent+' '+b.dataset.layoutCommand);
       if(!b.hidden)tables++;
@@ -699,45 +731,43 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     }
     gear.hidden=!tools;
     gearHeading.hidden=!tools&&(!!tokens.length||!visible('gear')||!machines.some(m=>isEquipment(m)&&results.has(m.id)));
-    machineSelect.replaceChildren();
     const showKits=tokens.some(t=>'perch'.includes(t)||t==='panda'||t==='biqu');
-    for (const m of [...machines,...perches]) {
-      const accessory=isEquipment(m);
-      if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
-      const label = machineLabel(m);
-      const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
-      const text=[label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)
-        &&(galleryMachine ? m.id===galleryMachine : includes(text))&&visible(accessory?'gear':'printers')&&eligible(m);
-      const item=results.get(m.id);
-      if(item){
-        item.button.hidden=!hit||(!showRows&&!accessory);
-        if(!item.button.hidden){item.name.textContent=label;found++;}
-      }
-      if(!hit||(!tokens.length&&accessory))continue;
-      const o=el('option','',label);o.value=m.id;machineSelect.append(o);
+    const shown=new Set(),options=new Set();
+    for(const item of galleryMachine?[results.get(galleryMachine)]:results.values()){
+      const {machine:m,accessory}=item;
+      if((m.perch&&!showKits)||!visible(accessory?'gear':'printers')||!eligible(m))continue;
+      if(!galleryMachine&&!matchesTokens(item.searchText))continue;
+      if(showRows||accessory)shown.add(item.button);
+      if(tokens.length||!accessory)options.add(item.option);
     }
+    for(const b of visibleResults)if(!shown.has(b))b.hidden=true;
+    for(const b of shown)if(!visibleResults.has(b))b.hidden=false;
+    visibleResults=shown;
+    const found=shown.size;
     matches.hidden=!found;addSection.dataset.searching=String(showRows);
     outcome.hidden=category!=='printers'||!showRows;
     if(!outcome.hidden)copy(foundLabel,invalid?'layout.catalog.limitError':'layout.catalog.count',{count:found});
     hint.hidden=filtered;
-    if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
-    printerAdd.hidden=allHeading.hidden=!machineSelect.options.length;
-    catalogEmpty.hidden=filtered||!!(found+tools+tables)||(!brandList.hidden&&!!machineSelect.options.length);
-    if (!machineSelect.options.length) { const o=el('option','',tr('layout.noPrinters'));o.value='';machineSelect.append(o); }
+    printerAdd.hidden=allHeading.hidden=!options.size;
+    catalogEmpty.hidden=filtered||!!(found+tools+tables)||(!brandList.hidden&&!!options.size);
+    updateMachineOptions(options);
     addMachine.disabled = status.busy || !byMachine.has(machineSelect.value);
   }
   function normalizeSearch(text){return text.normalize('NFKC').toLowerCase().replace(/[-_.·・\s]+/g,' ').trim();}
+  // Query tokens have no spaces, so compact text also covers every literal hit.
+  function compactSearch(text){return normalizeSearch(text).replaceAll(' ','');}
   printerAdd.append(machineSelect,addMachine);brandList.append(allHeading,printerAdd);
   for(const m of [...machines,...perches]){
     if(gearButtons.has(m.id)||m.category==='filament-dryer')continue;
-    const b=el('button','layout-catalog-result'),name=el('span','',machineLabel(m));
-    b.type='button';b.dataset.catalogId=m.id;
-    b.append(icon(isEquipment(m)?'dryer':'printer'),name);
+    const b=el('button','layout-catalog-result'),name=el('span'),option=el('option'),accessory=isEquipment(m);
+    b.type='button';b.dataset.catalogId=m.id;b.hidden=true;option.value=m.id;
+    b.append(icon(accessory?'dryer':'printer'),name);
     if(m.dimensionsMm)b.append(el('small','',catalogSize(m)));
     b.append(copy(el('strong'),'layout.catalog.place'));
     listen(b,'click',()=>emit({type:'add',kind:'printer',machineId:m.id}));
-    results.set(m.id,{button:b,name});matches.append(b);
+    results.set(m.id,{machine:m,accessory,button:b,name,option});matches.append(b);
   }
+  refreshCatalogText();
   listen(search,'input',()=>{galleryMachine=null;populateMachines();});
   listen(search,'keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||!search.value.trim()||status.busy)return;
@@ -1828,6 +1858,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     for(const n of root.querySelectorAll('[data-layout-tooltip]'))n.title=tr(n.dataset.layoutTooltip);
     search.placeholder=tr('layout.catalog.find');search.setAttribute('aria-label',search.placeholder);machineSelect.setAttribute('aria-label',tr('layout.choosePrinter'));actions.setAttribute('aria-label',tr('layout.planActions'));
     objectSearch.placeholder=tr('layout.browser.search');objectSearch.setAttribute('aria-label',tr('layout.browser.search'));
+    refreshCatalogText();
     listKey='';farmKey='';libraryKey='';editorKey=null;openingListKey='';openingEditorKey=null;openingWallsKey='';populateMachines();refreshLibrary();if(state)update(state,selectedId,currentIssues);else refreshStatus();
     [...editor.querySelectorAll('[data-arrange-tools]')].forEach((box,i)=>{
       const draft=arrangements[i];if(!draft)return;

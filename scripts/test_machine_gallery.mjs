@@ -334,6 +334,77 @@ for(const lang of Object.keys(savedLabels)){
 }
 
 {
+  const {document,window,ids,storage}=environment('?analytics=off&lang=ja');
+  document.documentElement.lang='ja';
+  document.createElement=tag=>{
+    const el=new Element(tag);
+    el.focus=()=>{document.activeElement=el;};
+    el.click=()=>click(el);
+    return el;
+  };
+  const content=document.createElement('div'),select=document.createElement('select'),show=document.createElement('button');
+  let root,opened=0;
+  const picks=[];
+  show.id='showMachine';ids.showMachine=show;show.addEventListener('click',()=>opened++);
+  content.prepend=node=>root=node;select.after=()=>{};select.value=trident.id;
+  setupMachineFinder({document,window,content,select,machines:machineChoices,
+    listen:(target,type,cb)=>target.addEventListener(type,cb),translate:name=>name,
+    pick:(el,id)=>{if(el.disabled)return false;picks.push(id);el.value=id;return true;}});
+  const [bar,results,notice]=root.children,[input,saved]=bar.children;
+  const search=value=>{input.value=value;input.dispatchEvent(new Event('input'));};
+  function press(key,extra={}){
+    const target=document.activeElement,event=Object.assign(new Event('keydown',{cancelable:true}),{key,...extra});
+    // Node's EventTarget has neither bubbling to the dialog body nor default button clicks.
+    if(target===show){Object.defineProperty(event,'target',{value:show});content.dispatchEvent(event);}
+    else target.dispatchEvent(event);
+    if(!event.defaultPrevented&&key==='Enter'&&target.tagName==='BUTTON')click(target);
+    return event.defaultPrevented;
+  }
+  input.focus();search('V24');
+  input.dispatchEvent(new Event('compositionstart'));
+  for(const key of ['ArrowDown','ArrowUp','Enter','Escape'])assert(!press(key));
+  assert.equal(input.value,'V24');assert.equal(document.activeElement,input);
+  input.value='Ｖ２．４　３５０ｍｍ';input.dispatchEvent(new Event('compositionend'));
+  for(const extra of [{isComposing:true},{keyCode:229},{shiftKey:true}])
+    for(const key of ['ArrowDown','ArrowUp','Enter','Escape'])assert(!press(key,extra));
+  assert.equal(document.activeElement,input);
+  const [first,second]=results.children,last=results.children.at(-1);
+  assert(second&&results.children.some(item=>item.dataset.machine===cnc));
+  assert(press('ArrowDown'));assert.equal(document.activeElement,first);
+  assert(press('ArrowDown'));assert.equal(document.activeElement,second);
+  assert(press('ArrowUp'));assert.equal(document.activeElement,first);
+  assert(press('ArrowUp'));assert.equal(document.activeElement,input);
+  assert(press('ArrowUp'));assert.equal(document.activeElement,last);
+  window.dispatchEvent(new Event('rig-language-change'));
+  assert.equal(document.activeElement,results.children.at(-1));assert.equal(document.activeElement.dataset.machine,last.dataset.machine);
+  assert(press('Escape'));assert.equal(document.activeElement,input);assert.equal(input.value,'Ｖ２．４　３５０ｍｍ');
+  search('no-such-model');assert(results.hidden&&!notice.hidden);assert.equal(results.children.length,0);
+  press('ArrowDown');press('Enter');click(last);
+  assert.equal(document.activeElement,input);assert.equal(select.value,trident.id);assert.deepEqual(picks,[]);
+  search('V24 350 LDO');assert.equal(results.children.length,1);assert(notice.hidden);
+  assert.equal(document.activeElement,input);assert.deepEqual(picks,[]);
+  assert(press('Escape'));assert.equal(input.value,'');assert(results.hidden);assert(!press('Escape'));
+
+  const updateSaved=list=>{
+    storage.set(favoriteKey,JSON.stringify(list));
+    window.dispatchEvent(Object.assign(new Event('storage'),{key:favoriteKey}));
+  };
+  updateSaved([trident.id,cnc]);saved.focus();click(saved);assert(press('ArrowUp'));
+  const keep=document.activeElement.dataset.machine;
+  updateSaved([keep]);assert.equal(document.activeElement,results.children[0]);assert.equal(document.activeElement.dataset.machine,keep);
+  updateSaved([]);assert.equal(document.activeElement,input);assert(results.hidden&&!notice.hidden);
+  assert(press('Escape'));assert.equal(saved.getAttribute('aria-pressed'),'false');
+  search('Ｖ２．４ ３５０ ｍｍ LDO');assert.equal(results.children.length,1);assert(notice.hidden);
+  assert(press('Enter'));assert.equal(document.activeElement,results.children[0]);
+  assert(press('Enter',{repeat:true}));assert(press('Enter',{isComposing:true}));assert.deepEqual(picks,[]);
+  select.disabled=true;assert(press('Enter'));assert.equal(document.activeElement,results.children[0]);assert(input.value);
+  select.disabled=false;assert(press('Enter'));assert.deepEqual(picks,[cnc]);assert.equal(select.value,cnc);
+  assert(results.hidden);assert.equal(input.value,'');assert.equal(document.activeElement,show);
+  assert(press('Enter',{repeat:true}));assert.equal(opened,0,'Holding Enter must not confirm a draft');
+  assert(!press('Enter'));assert.equal(opened,1);
+}
+
+{
   const env = environment('?analytics=off&lang=en'), {storage, ids, window, document} = env;
   const {gallerySaved, galleryAll, galleryAssembly, galleryMap, galleryEmpty, galleryReset, machineGrid, machineSearch, machineFamily} = ids;
   const raw = JSON.stringify([trident.id, unavailable[0].id, 'unknown', trident.id, null, {}, [cnc], 17, printed[0]]);

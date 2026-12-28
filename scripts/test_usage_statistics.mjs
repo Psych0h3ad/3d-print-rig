@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {setupLayoutNavigation} from '../site/viewer/layout-nav.mjs';
 import {publicStatisticsURL,statisticsConsent,storeStatisticsConsent,statisticsConsentKey,statisticsConsentVersion,statisticsConsentLifetime,statisticsReviewKey} from '../site/viewer/usage-statistics.mjs';
 import {formatMessage,loadLanguage,supportedLanguages} from '../site/viewer/i18n.mjs';
 
@@ -9,6 +10,7 @@ class Element extends EventTarget {
   appendChild(node){this.append(node);return node;}
   setAttribute(name,value){this.attributes.set(name,String(value));}
   getAttribute(name){return this.attributes.get(name)??null;}
+  removeAttribute(name){this.attributes.delete(name);}
   show(){this.open=true;this.modal=false;}
   showModal(){this.open=true;this.modal=true;}
   close(){this.open=false;}
@@ -92,14 +94,21 @@ assert.equal(blocked.document.head.children.length,1,'Repeated workspace mountin
 
 // Use the real consent controller and tracker with inert script elements.
 const v0='voron_v02r1_120',guide='3D Print Rig · VORON V0 assembly guide',printer='3D Print Rig · VORON V0';
+const machines=[{id:v0,page:'./v0.html'}];
+function layoutLink({window,document}){
+  document.body.dataset={machineId:v0};
+  const link=new Element('a');
+  setupLayoutNavigation({querySelector:()=>link},{window,document,machines});
+  return link;
+}
 async function viewer(route,options={}){
   const {window,document,storage,session,container}=fixture({choice:'granted',...options});
   window.location.href=config.productionOrigin+config.basePath+'viewer/'+route;
   const {setupUsageStatistics}=await import('../site/viewer/usage-statistics.mjs?fixture='+sequence++);
-  const ui=setupUsageStatistics(container,{window,document,config,machines:[{id:v0,page:'./v0.html'}]});
+  const ui=setupUsageStatistics(container,{window,document,config,machines});
   const buttons=ui.dialog.children.find(node=>node.className==='usage-statistics-actions').children;
   const commands=type=>Array.from(window.dataLayer??[]).filter(args=>args[0]===type);
-  return {window,storage,session,buttons,commands,
+  return {window,document,storage,session,buttons,commands,
     load:()=>document.head.children.find(node=>node.tagName==='SCRIPT').onload(),
     mode:detail=>window.dispatchEvent(Object.assign(new Event('rig-v0-assembly'),{detail})),
     titles:()=>commands('event').map(args=>args[2].page_title)};
@@ -126,7 +135,21 @@ for(const selector of ['','&machine=unknown','&machine='+v0+'&machine='+v0,'&mac
   f.buttons[1].click();f.buttons[0].click();
   assert.deepEqual(f.titles(),[],'Regrant on the same guide must not count the rewritten URL');
 }
+for(const machine of [v0,'secret',v0+'&machine=secret']){
+  const catalog=machine===v0?'secret':v0;
+  const f=await viewer('v0.html?machine='+machine+'&lang=ja&catalog='+catalog+'&configuration=secret&analytics=on#secret',{choice:null});
+  const target=new URL(layoutLink(f).href);
+  assert.equal(target.origin+target.pathname,config.productionOrigin+config.basePath+'layout/');
+  assert.deepEqual([...target.searchParams].sort(),machine===v0?[['catalog',v0],['lang','ja']]:[['lang','ja']]);
+  assert.equal(target.hash,'');assert.equal(f.window.dataLayer,undefined);
+  assert(!f.document.head.children.some(node=>node.tagName==='SCRIPT'));
+  f.buttons[0].click();f.load();
+  f.window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
+  assert.deepEqual(f.titles(),[machine===v0?printer+' · '+v0:printer]);
+  assert.doesNotMatch(JSON.stringify(f.window.dataLayer),/secret/u);
+}
 const restored=await viewer('v0.html?machine='+v0);
+const restoredLink=layoutLink(restored);
 restored.load();restored.window.dispatchEvent(Object.assign(new Event('pagehide'),{persisted:true}));
 restored.session.set(statisticsReviewKey,'off');
 restored.window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
@@ -145,5 +168,11 @@ for(const language of supportedLanguages){
   assert.equal(typeof value,'string');assert.ok(value.length>0&&!value.includes('statistics.'+key));
   if(!['ja'].includes(language))assert.doesNotMatch(value,/[\u3040-\u30ff]/u);
  }
+}
+// A noopener Layout tab shares the saved grant but has fresh session storage.
+const excluded=await viewer('v0.html?machine='+v0+'&analytics=on&analytics=off');
+for(const link of [layoutLink(excluded),restoredLink]){
+  assert.deepEqual([...new URL(link.href).searchParams].sort(),[['analytics','off'],['catalog',v0],['lang','en']],
+    'A new Layout tab must keep the review exclusion even when Rig restored it from session storage');
 }
 console.log('Usage statistics UI: public URL boundaries, explicit consent/revoke, scoped cookies, privacy signals, embedding, blocked storage and supported languages passed. No real telemetry sent.');

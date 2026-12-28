@@ -637,6 +637,16 @@ for(const [shape,original]of [
 }
 
 
+// Count actual per-node writes without changing the shared Three prototypes.
+function trackContactCopies(scene){
+ const ids=[];
+ scene.traverse(g=>{
+  const id=g.userData.contactEntityId;if(!id)return;
+  const copy=g.position.copy;
+  g.position.copy=function(v){ids.push(id);return copy.call(this,v)};
+ });
+ return ids;
+}
 // Exercise the unchanged handlers with actual Three raycasting/plane intersections.
 // Events are CPU DOM fixtures, not browser-trusted pointer input or GPU evidence.
 const near=(a,b,label)=>assert.ok(Math.abs(a-b)<1e-12,label+': '+a+' != '+b);
@@ -660,7 +670,9 @@ for(const rebuildOnSelect of [false,true])for(const ending of ['pointercancel','
  const down={clientX:(point.x+1)/2*800,clientY:(1-point.y)/2*600};
  api.canvas.emit('pointerdown',down);assert.deepEqual(selections,['desk']);
  const now=active();for(const id of origins.keys())assert.equal(now.get(id)===old.get(id),!rebuildOnSelect);
+ const copies=trackContactCopies(renderer.lastScene),initialContacts=renderer.calls.at(-1).contacts;
  api.canvas.emit('pointermove',{clientX:down.clientX+100,clientY:down.clientY-25});await new Promise(r=>setTimeout(r,5));
+ assert.deepEqual(copies.slice().sort(),['child1','child2','desk'],'Only the dragged desk and its two followers need contact updates');
  const moved=active(),delta=[moved.get('desk').position.x-origins.get('desk').position[0],moved.get('desk').position.z-origins.get('desk').position[2]];
  renderer.lastScene.traverse(o=>{if(o.userData.contactEntityId){const entity=moved.get(o.userData.contactEntityId);assert.deepEqual(o.position.toArray(),entity.position.toArray());assert.equal(o.rotation.y,entity.rotation.y);}if(o.material?.userData.layoutSurfaceOwned&&o.material.map)assert.equal(o.material.map.version,dragMaps.get(o.material.map),'Live drag rebuilt or reuploaded cached texture');});
  assert.ok(Math.hypot(...delta)>.01);assert.equal(commits.length,0);
@@ -668,6 +680,7 @@ for(const rebuildOnSelect of [false,true])for(const ending of ['pointercancel','
  for(const id of ['free','shelfchild','shelf'])assert.deepEqual(moved.get(id).position.toArray(),origins.get(id).position);
  if(rebuildOnSelect)for(const [id,o]of old)assert.deepEqual(o.position.toArray(),origins.get(id).position,'Detached old selection group changed');
  api.canvas.emit(ending,{clientX:down.clientX+100,clientY:down.clientY-25});await new Promise(r=>setTimeout(r,5));
+ if(ending!=='pointerup')assert.deepEqual(renderer.calls.at(-1).contacts,initialContacts,'Cancelled drag left stale contacts');
  if(ending==='pointerup'){
   assert.equal(commits.length,1);assert.equal(commits[0].id,'desk');
   const derived=S.deriveScene(current,catalog);for(const e of [...derived.furniture,...derived.printers]){const o=active().get(e.id);near(o.position.x,e.positionM.x,e.id+' committed X');near(o.position.z,e.positionM.z,e.id+' committed Z');near(o.position.y,e.positionM.y,e.id+' committed Y')}
@@ -722,6 +735,22 @@ function operationSetup(realOrbit=false,options={}){
  const renderer=renderers.at(-1),observer=observers.at(-1);api.setState(state,null);
  const nodes=plan=>{const out=new Map();renderer.lastScene.traverse(o=>{if(o.userData.entityId&&!!o.userData.planProjection===plan)out.set(o.userData.entityId,o)});return out};
  return {api,renderer,observer,container,catalog,commits,rotationCommits,selections,views,errors,nodes,state:()=>state};
+}
+{
+ const x=operationSetup();x.api.setState(x.state(),'desk');x.api.view('perspective');await settled();
+ const initial=x.renderer.calls.at(-1).contacts,handle=x.container.querySelector('[data-layout-rotation=handle]');
+ handle.emit('pointerdown',{clientX:300,clientY:200});
+ const copies=trackContactCopies(x.renderer.lastScene);
+ for(const clientX of [320,340,360])handle.emit('pointermove',{clientX,clientY:200});
+ await settled();assert.deepEqual(copies.sort(),['child','desk'],'Three rotations in one frame must coalesce per contact');
+ const rotated=x.renderer.calls.at(-1).contacts;
+ assert.equal(rotated.length,2);assert.notDeepEqual(rotated,initial);
+ for(const c of rotated)assert.equal(c.yaw,x.nodes(false).get(c.id).rotation.y);
+ const start=x.renderer.calls.length;
+ await x.api.exportImage({width:320,previewOnly:true});
+ assert.deepEqual(x.renderer.calls.slice(start).find(c=>c.target).contacts,initial,'Export must flush gesture rollback before its first pass');
+ await settled();assert.deepEqual(x.renderer.calls.at(-1).contacts,initial);assert.equal(x.rotationCommits.length,0);
+ x.api.dispose();passed.push('Coalesced rotation updates both contacts once. Export cancels the gesture and restores contacts before drawing.');
 }
 // Copied furniture IDs are internal references, not plan/export labels.
 {
@@ -856,6 +885,13 @@ async function labelSetup({roomWidth=6000,depth=800,zoom=1}={}){
  intervals.sort((a,b)=>a[0]-b[0]);assert.ok(intervals[0][1]<intervals[1][0],'Neighbor printer labels overlap atroomfit');
  const stateBefore=S.serializeLayout(x.state,x.catalog);await x.api.exportImage({width:900});const output=canvases.at(-1),text=output.reviewDraws.filter(r=>r[0]==='fillText');assert.equal(text.length,2);
  for(const row of text)assert.ok(row[4]>=48*496/512&&row[4]<192);near(parseFloat(output.getContext('2d').font),text.at(-1)[4]*512/496/16,'Export font scales uniformly with bounded label');
+ await x.api.exportImage({width:320});assert.equal(canvases.at(-1).reviewDraws.filter(r=>r[0]==='fillText').length,0,'Small PNG reused live label visibility');
+ await settled();assert.ok(x.groups.every(g=>g.children.find(o=>o.userData.planLabel).visible),'PNG size leaked into the live plan');
+ const labels=()=>{const a=[];x.renderer.lastScene.traverse(o=>{if(o.userData.planLabel===true)a.push(o)});return a};
+ const scales=labels().map(o=>o.scale.toArray());x.api.setState(x.state,'label-0');await settled();
+ assert.deepEqual(labels().map(o=>o.scale.toArray()),scales,'New plan labels must initialize even at the same zoom');
+ size={width:360,height:240};observers.at(-1).fn();await settled();
+ assert.deepEqual(labels().map(o=>o.visible),[false,false],'Mobile resize must reevaluate the 48px threshold at unchanged zoom');
  assert.equal(S.serializeLayout(x.state,x.catalog),stateBefore);x.api.dispose();passed.push('6m room/900px: two800mm printers1100mm apart have footprint-bounded90% labels with original8:1 canvas aspect, no overlap; exported text width/font use identical policy.');
 }
 {
@@ -1823,6 +1859,7 @@ for(const mode of ['perspective','top']){
  // renderer.info.render after shadows, so its draw count omits this work.
  const warm=renderer.calls.at(-1),controls=allControls.at(-1),first=renderer.calls.length;
  assert.ok(warm.shadows.updated);assert.equal(new Set(warm.shadows.casters).size,100);
+ const copies=trackContactCopies(renderer.lastScene);assert.equal(warm.contacts.length,100);
  for(const x of [16,8,-8,-16]){
   controls.camera.position.set(x,10,12);controls.camera.lookAt(0,0,0);controls.change();await settled();
  }
@@ -1830,8 +1867,10 @@ for(const mode of ['perspective','top']){
  assert.equal(orbit.length,4);assert.notDeepEqual(orbit[0].roomWalls,orbit.at(-1).roomWalls);
  for(const c of orbit){
   assert.ok(c.shadows.enabled&&!c.shadows.updated);assert.deepEqual(c.shadows.casters,warm.shadows.casters);
-  assert.deepEqual(c.previews,warm.previews);
+  assert.deepEqual(c.previews,warm.previews);assert.deepEqual(c.contacts,warm.contacts);
  }
+ assert.equal(copies.length,0,'Orbit rewrote static contact poses');
+ const orbitCopies=copies.length;
  observations.push({case:'100-printer-camera-shadow-reuse',cameraFrames:orbit.length,shadowPasses:orbit.filter(c=>c.shadows.updated).length,casters:warm.shadows.casters.length,GPU:false});
  const start=renderer.calls.length;
  const quick=await api.exportImage({width:320,previewOnly:true,loadMachine(){assert.fail('Farm preview requested CAD')}});
@@ -1843,7 +1882,27 @@ for(const mode of ['perspective','top']){
  const ghost=[];renderer.lastScene.traverse(o=>{if(o.isMesh&&o.material.transparent&&o.material.opacity===.4&&geometries.has(o.geometry))ghost.push(o)});
  assert(ghost.length>0,'Placement ghost reuses the selected printer buffers');
  const during=api.getPreviewMetrics().cache;assert.equal(during.geometries,before.geometries);assert.equal(during.bytes,before.bytes);
- api.setPlacement(null);api.setState(S.createDefaultLayout({room:state.room,furniture:[],printers:[printers[0]]},catalogRows),null);await settled();
+ api.setPlacement(null);
+ let labelWrites=0;
+ renderer.lastScene.traverse(o=>{
+  if(o.userData.planLabel!==true)return;
+  const set=o.scale.set;
+  o.scale.set=function(...args){labelWrites++;return set.apply(this,args)};
+ });
+ api.view('top');await settled();assert.equal(labelWrites,printers.length);
+ const plan=allControls.at(-2),panStart=renderer.calls.length,initialWrites=labelWrites,initialCopies=copies.length;
+ for(const x of [.1,.2,-.1,-.2]){
+  plan.camera.position.x=x;plan.change();await settled();
+ }
+ const pans=renderer.calls.slice(panStart),panWrites=labelWrites-initialWrites,panCopies=copies.length-initialCopies;
+ assert.equal(pans.length,4);assert.notDeepEqual(pans[0].camera.position,pans.at(-1).camera.position);
+ assert.equal(panWrites,0,'Panning resized unchanged plan labels');assert.equal(panCopies,0);
+ observations.push({case:'100-printer-camera-pose-and-label-reuse',orbitFrames:orbit.length,panFrames:pans.length,
+  contactCopies:orbitCopies+panCopies,skippedContactCopies:(orbit.length+pans.length)*warm.contacts.length-orbitCopies-panCopies,
+  labelWrites:panWrites,skippedLabelWrites:pans.length*initialWrites-panWrites,GPU:false});
+ plan.camera.zoom=2;plan.camera.updateProjectionMatrix();plan.change();await settled();
+ assert.equal(labelWrites-initialWrites,printers.length,'Zoom must refresh the label sizes');
+ api.view('front',true);api.setState(S.createDefaultLayout({room:state.room,furniture:[],printers:[printers[0]]},catalogRows),null);await settled();
  api.setState(state,null);await settled();assert.equal(api.getPreviewMetrics().cache.bytes,before.bytes,'Repeated scene rebuilds reuse geometry');
  const disposal=new Map([...geometries].map(g=>[g,0]));for(const g of geometries)g.addEventListener('dispose',()=>disposal.set(g,disposal.get(g)+1));
  api.dispose();assert([...disposal.values()].every(n=>n===1));assert.equal(api.getPreviewMetrics().cache.bytes,0);assert.equal(api.getPreviewMetrics().cache.geometries,0);

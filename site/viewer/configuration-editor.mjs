@@ -43,7 +43,8 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
   }
   const advanced=$('advancedConfiguration');if(advanced&&!advanced.querySelector('select'))advanced.remove();
  }
- let state,previous=new Map(),previewKey;
+ const items=new Map();
+ let state,previous=new Map(),previewKey,resumeReview;
  const t=text=>translate(text,document.documentElement.lang);
  function reveal(key){
   const select=$(key+'Config');
@@ -69,27 +70,34 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
   return badge;
  }
  function reviewRow(row,busy){
-  const item=make('li'),select=helpers.has(row.key)&&$(row.key+'Config');
-  const field=make(select?'button':'div','','configuration-comparison'),label=make('strong',t(row.label));
-  label.append(kind(row));field.append(label,...comparison(row));item.append(field);
+  const item=items.get(row.key)||make('li'),select=helpers.has(row.key)&&$(row.key+'Config');
+  const field=item.firstChild||make(select?'button':'div','','configuration-comparison'),label=make('strong',t(row.label));
+  label.append(kind(row));field.replaceChildren(label,...comparison(row));
+  if(!item.firstChild){item.append(field);items.set(row.key,item);list.append(item)}
   if(select){
    field.type='button';field.disabled=busy||select.disabled||select.hidden;
    field.setAttribute('aria-controls',select.id);
    field.setAttribute('aria-label',[t('設定を開く'),t(row.label),row.automatic&&t('連動変更'),t('現在'),t(row.from),t('選択中'),t(row.to)].filter(Boolean).join(' · '));
    field.onclick=()=>reveal(row.key);
   }
-  return item;
  }
  function update(next){
   state=next;const {actual,draft,busy,canUndo}=next;
   const rows=draft.changes,byKey=new Map(rows.map(row=>[row.key,row]));
   const automatic=rows.filter(row=>row.automatic).length;
+  const active=document.activeElement,editing=ids.find(id=>$(id+'Config')===active);
+  const before=previous.get(editing),after=byKey.get(editing),inList=list.contains(active);
+  if(resumeReview&&(busy||active!==resumeReview.select||actual!==resumeReview.actual))resumeReview=null;
+  const scrollTop=resumeReview?.scrollTop??list.scrollTop;
   shown.textContent=actual?['toolhead','extruder','hotend'].filter(id=>actual[id]).map(id=>t(configurationLabel(catalog,id,actual[id]))).join(' / '):t('読み込み中…');
-  undoButton.hidden=!canUndo||draft.pending;undoButton.disabled=busy;
+  undoButton.hidden=!canUndo||draft.pending;undoButton.disabled=busy||undoButton.hidden;
   tray.hidden=!draft.pending;tray.setAttribute('aria-busy',String(busy));
   changes.hidden=!rows.length;
-  if(!rows.length)changes.open=false;
-  else if(!previous.size)changes.open=!!inlineReview?.matches;
+  // Stepping through the installed value can briefly clear the entire draft.
+  if(!rows.length){
+   if(before&&actual&&!busy)resumeReview={select:active,actual,open:changes.open,scrollTop};
+   changes.open=false;
+  }else if(!previous.size)changes.open=resumeReview?.open??!!inlineReview?.matches;
   title.textContent=t('変更 {0}項目').replace('{0}',rows.length);
   linked.hidden=!automatic;linked.textContent=automatic?t('連動変更')+' '+automatic:'';
   // Keep the latest direct choice visible across language changes and failed retries.
@@ -102,10 +110,16 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
   previewKey=first?.key;previous=byKey;
   preview.replaceChildren();
   if(first)preview.append(make('strong',t(first.label)),...comparison(first));
-  const ordered=first?[first,...rows.filter(row=>row!==first)]:[];
-  list.replaceChildren(...ordered.map(row=>reviewRow(row,busy)));
-  if(recent)list.scrollTop=0;
-  submit.disabled=busy;cancel.disabled=busy||!actual;submit.textContent=t(busy?'反映中…':actual?'変更を反映':'CADを再読み込み');
+  // Keep live buttons attached while tabbing or reading further down the list.
+  for(const [key,item] of items)if(!byKey.has(key)){item.remove();items.delete(key)}
+  for(const row of rows)reviewRow(row,busy);
+  if(first&&!inList&&!scrollTop&&list.firstChild!==items.get(first.key))list.prepend(items.get(first.key));
+  if(first&&resumeReview){
+   if(changes.open&&scrollTop)list.scrollTop=scrollTop;
+   resumeReview=null;
+  }
+  if(inList&&changes.open&&(active.disabled||!list.contains(active)))summary.focus({preventScroll:true});
+  submit.disabled=busy||!draft.pending;cancel.disabled=submit.disabled||!actual;submit.textContent=t(busy?'反映中…':actual?'変更を反映':'CADを再読み込み');
   note.textContent=busy?t('選択したCADを読み込み中…'):!actual?t('CADを再読み込み'):[t('未反映の変更があります。'),title.textContent,linked.textContent].filter(Boolean).join(' ');
   for(const id of ids){const select=$(id+'Config'),helper=helpers.get(id),change=byKey.get(id);
    select.classList.toggle('configuration-changed',!!change);
@@ -116,8 +130,8 @@ export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
   $('saveConfiguration').disabled=busy||!actual||draft.pending;
   $('saveConfiguration').title=draft.pending?t('変更を反映してから保存してください。'):'';
   status.dataset.pending=String(draft.pending);
-  // The first expansion can shrink the scrollable panel underneath a native picker.
-  if(recent&&document.activeElement?.id===recent.key+'Config')document.activeElement.scrollIntoView({block:'nearest',inline:'nearest'});
+  // Both adding and removing a comparison can resize the panel around the picker.
+  if(editing&&!busy&&(before?.to!==after?.to||before?.automatic!==after?.automatic))active.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  workspaceListen(window,'rig-language-change',()=>{if(state)update(state)});
  return {update};

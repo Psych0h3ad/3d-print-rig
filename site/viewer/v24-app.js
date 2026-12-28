@@ -8,7 +8,7 @@ import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import * as THREE from 'three';
 import {loadFrameMods,withFrameMods} from './frame-mods.js?v=c4ddf1aec78500d32bc2';
 import {setupLighting} from './lighting.js?v=862e543a80e7bae14e03';
-import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
+import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=fb9226053812b149b392';
 import {setupAccessories} from './accessories.js?v=f2c498fe6bdcf4e0b833';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupProbeMounts} from './probe-mounts.js?v=517d139912b21c017b1b';
@@ -19,7 +19,7 @@ import {createV24Adapter} from './v24_adapter.mjs?v=a185b2e795a7d3f736ac';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
-import {setupV24MachineHeads} from './machine-heads.js?v=d8974304b78d89cd18b5';
+import {setupV24MachineHeads} from './machine-heads.js?v=1c6fe041a3bac995e11c';
 export async function mount(scope){
 setupMachineNavigation('siboor_v24_350');
 setupPublicInfo();

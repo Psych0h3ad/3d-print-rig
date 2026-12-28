@@ -91,11 +91,70 @@ test('Each gallery machine exposes exactly one matching Layout result, including
     const [model,variant]=row.label.split(' · ');
     assert.equal(search.value,variants[variant]?model+' · '+variants[variant]:row.label);
     assert.deepEqual(buttons.filter(button=>!button.hidden).map(button=>button.dataset.catalogId),[row.id]);
+    assert.equal(f.document.activeElement.dataset.catalogId,row.id);
   }
   original.unchanged();original.dispose();
   search.value='VORON';search.dispatch('input');
   assert(buttons.filter(button=>!button.hidden).length>1);
   assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Re-searching 128 machines and adding limits only changes the affected catalog rows',()=>{
+  const rows=Array.from({length:128},(_,i)=>({id:'voron_trial_'+i,label:'VORON Trial '+i,widthMm:300+i,depthMm:400,heightMm:500}));
+  const f=fixture('en',null,rows),search=f.find('#layout-catalog-search'),select=f.find('#layout-machine');
+  const limits=f.command('layout.catalog.limits'),buttons=f.container.querySelectorAll('[data-catalog-id]');
+  const input=(field,value)=>{field.focus();field.value=value;field.dispatch('input');assert.strictEqual(f.document.activeElement,field);};
+  f.tab('add').click();limits.click();input(search,'voron');
+  const options=select.options,brand=f.find('#layout-voron');
+  select.value=rows[57].id;
+  // Count writes on the real UI's fixture nodes, including assignments of unchanged values.
+  const writes={created:0,appended:0,hidden:0,labels:0};
+  const create=f.document.createElement.bind(f.document),append=select.append.bind(select);
+  f.document.createElement=tag=>{if(tag==='option')writes.created++;return create(tag);};
+  select.append=(...nodes)=>{writes.appended+=nodes.length;append(...nodes);};
+  for(const node of [...buttons,...brand.options]){
+    let hidden=node.hidden;
+    Object.defineProperty(node,'hidden',{get:()=>hidden,set:value=>{writes.hidden++;hidden=value;}});
+  }
+  for(const node of [...buttons.map(b=>b.querySelector('span')),...brand.options,...options]){
+    const {get,set}=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
+    Object.defineProperty(node,'textContent',{get,set(value){writes.labels++;set.call(this,value);}});
+  }
+  const check=count=>{
+    const ids=rows.slice(0,count).map(r=>r.id);
+    assert.equal(buttons[0].parentNode.hidden,false);
+    assert.deepEqual(buttons.filter(b=>!b.hidden).map(b=>b.dataset.catalogId),ids);
+    assert.deepEqual(select.options.map(o=>o.value),ids);assert.equal(select.value,rows[57].id);
+  };
+  input(search,'ＶＯＲＯＮ-trial');check(128);
+  input(f.find('#layout-max-depth'),'400');check(128);
+  assert.deepEqual(writes,{created:0,appended:0,hidden:0,labels:0});
+  input(f.find('#layout-max-width'),'426');check(127);
+  input(f.find('#layout-max-height'),'５００');check(127);
+  assert.deepEqual(writes,{created:0,appended:0,hidden:1,labels:0});
+  f.command('layout.catalog.clear').click();assert.strictEqual(f.document.activeElement,limits);
+  assert.equal(search.value,'');assert.equal(select.parentNode.parentNode.hidden,false);
+  const restored=select.options;
+  assert.equal(restored.length,rows.length);assert(restored.every((o,i)=>o===options[i]));
+  assert.equal(select.value,rows[57].id);assert.equal(writes.created,0);assert.equal(writes.appended,1);
+  assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Exact catalog ID survives a locale switch until typing the same label restores all matches',()=>{
+  const rows=['a','b'].map(id=>({id:'voron_trial_'+id,label:'VORON Trial · standard printed assembly'}));
+  const f=fixture('en',null,rows),search=f.find('#layout-catalog-search'),select=f.find('#layout-machine');
+  const buttons=f.container.querySelectorAll('[data-catalog-id]'),target=rows[1].id;
+  assert.equal(f.ui.openPrinterCatalog(target),true);
+  f.ui.setLocale(createLayoutTranslator('ja'));
+  assert.strictEqual(f.document.activeElement,buttons[1]);assert.equal(search.value,'VORON Trial · 標準プリント構造');
+  assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);assert.equal(select.value,target);
+  assert.equal(select.options.length,1);assert.equal(select.options[0].textContent,search.value);
+  search.focus();search.dispatch('input');
+  assert.strictEqual(f.document.activeElement,search);assert.deepEqual(buttons.map(b=>b.hidden),[false,false]);
+  assert.deepEqual(select.options.map(o=>o.value),rows.map(r=>r.id));assert.equal(select.value,target);
+  search.value='';search.dispatch('input');
+  assert.strictEqual(f.document.activeElement,search);assert.equal(select.parentNode.parentNode.hidden,false);
+  assert.equal(select.value,target);assert.deepEqual(f.actions,[]);f.unchanged();return f;
 });
 
 test('Maximum size uses unrounded dimensions, selected desk, locale-safe input and bounded results',()=>{
@@ -149,9 +208,15 @@ test('Gallery favorites compose with size and search, update across tabs and nev
   const width=f.find('#layout-max-width');width.value='10';width.dispatch('input');assert.deepEqual(visible(),[]);
   assert.equal(f.ui.openPrinterCatalog(rows[0].id),true);assert.deepEqual(visible(),[rows[0].id]);
   assert.equal(width.value,'');assert.equal(star.getAttribute('aria-pressed'),'false');
-  star.click();assert.deepEqual(visible(),[id]);
+  const select=f.find('#layout-machine'),focused=f.document.activeElement;
+  raw='[]';events.get('storage')({key});assert.equal(star.hidden,true);assert.deepEqual(visible(),[rows[0].id]);
+  assert.strictEqual(f.document.activeElement,focused);assert.equal(select.value,rows[0].id);
+  raw=JSON.stringify([id]);events.get('storage')({key});assert.equal(star.hidden,false);
+  star.click();assert.deepEqual(visible(),[id]);assert.equal(select.value,id);assert.equal(search.value,'');
   raw=JSON.stringify([rows[0].id]);events.get('storage')({key});assert.deepEqual(visible(),[rows[0].id]);
+  assert.deepEqual(select.options.map(o=>o.value),[rows[0].id]);
   raw='invalid';events.get('pageshow')();assert.deepEqual(visible(),[]);
+  assert.equal(select.value,'');assert.equal(f.command('layout.addPrinter').disabled,true);
   star.click();assert.equal(star.hidden,true);
   assert.deepEqual(f.actions,[]);f.unchanged();f.dispose();assert.equal(events.size,0);
 });

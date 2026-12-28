@@ -65,7 +65,7 @@ function checkEditor(wide){
  });
  const render=(busy=false,actual=a)=>editor.update({actual,draft:staged,busy,canUndo:true});
  const tray=get('configurationDraft'),review=tray.querySelector('details'),summary=review.querySelector('summary');
- const row=id=>review.querySelector('[aria-controls="'+id+'Config"]');
+ const list=review.querySelector('ul'),row=id=>review.querySelector('[aria-controls="'+id+'Config"]');
  const apply=get('applyConfiguration'),discard=get('discardConfiguration'),undo=get('configurationOverview').querySelector('button');
  render();
  assert.equal(tray.hidden,true);assert.equal(save.disabled,false);assert.equal(undo.hidden,false);
@@ -80,6 +80,36 @@ function checkEditor(wide){
  assert.match(get('extruderChoiceHelp').textContent,/Companion change.*CW2→Sherpa/);
  assert.equal(get('hotendChoiceHelp').hidden,true);
 
+ // Passing through the installed option with the same picker must not reset a manual toggle.
+ const picker=get('toolheadConfig');picker.focus();review.open=!wide;
+ list.scrollTop=review.open?26:0;
+ staged.choose('toolhead','sb');render();
+ assert.ok(tray.hidden&&apply.disabled&&discard.disabled&&!save.disabled);
+ assert.equal(doc.activeElement,picker);assert.equal(picker.scrolled.block,'nearest');
+ apply.click();discard.click();
+ list.scrollTop=0; // No remaining content to scroll.
+ staged.choose('toolhead','xol');render();
+ assert.equal(review.open,!wide);assert.equal(list.scrollTop,wide?0:26);assert.equal(doc.activeElement,picker);
+ assert.ok(undo.disabled);undo.click();assert.deepEqual(calls,[]);
+
+ // Scrolling, keyboard focus and the latest preview are independent.
+ review.open=true;list.scrollTop=38;
+ const companion=row('extruder'),head=row('toolhead'),hotend=get('hotendConfig');
+ hotend.focus();staged.choose('hotend','rapido');render();
+ assert.equal(review.open,true);assert.equal(list.scrollTop,38);
+ assert.equal(list.firstChild.firstChild,head);assert.match(summary.textContent,/Revo→Rapido/);
+ assert.equal(doc.activeElement,hotend);assert.equal(hotend.scrolled.block,'nearest');
+ companion.focus();render();
+ assert.equal(row('extruder'),companion);assert.equal(doc.activeElement,companion);assert.ok(list.contains(companion));
+ row('hotend').focus();staged.choose('hotend','revo');render();
+ assert.equal(row('hotend'),null);assert.equal(doc.activeElement,summary);
+ assert.equal(list.scrollTop,38);assert.equal(review.open,true);
+ companion.focus();
+ const escape=new Event('keydown',{cancelable:true});escape.key='Escape';
+ for(const listener of review.listeners.get('keydown'))listener(escape);
+ assert.ok(escape.defaultPrevented&&!review.open);assert.equal(doc.activeElement,summary);
+ assert.deepEqual(calls,[]);assert.equal(staged.current,b);
+
  review.open=true;panel.hidden=true;root.open=false;target.parentElement.open=false;
  row('extruder').click();
  assert.equal(panel.hidden,false);assert.ok(root.open&&target.parentElement.open);
@@ -90,6 +120,7 @@ function checkEditor(wide){
  assert.match(summary.textContent,/3 changes.*Companion change 1.*Revo→Rapido/);
  doc.documentElement.lang='ja';view.dispatchEvent(new Event('rig-language-change'));
  assert.match(summary.textContent,/変更 3項目.*連動変更 1.*Revo→Rapido/);
+ assert.equal(row('extruder'),companion);assert.match(companion.getAttribute('aria-label'),/連動変更/);
  assert.match(row('extruder').textContent,/連動変更.*CW2→Sherpa/);
  assert.equal(staged.current,c);
  // Explicitly selecting the companion clears its automatic flag without changing the assembly.
@@ -97,6 +128,8 @@ function checkEditor(wide){
  assert.equal(staged.current,c);assert.doesNotMatch(review.textContent,/連動変更/);
  assert.match(summary.textContent,/CW2→Sherpa/);
  assert.match(get('extruderChoiceHelp').textContent,/選択中.*CW2→Sherpa/);
+ assert.equal(row('extruder'),companion);assert.doesNotMatch(companion.getAttribute('aria-label'),/連動変更/);
+ assert.equal(review.open,false);assert.equal(list.scrollTop,38);assert.equal(doc.activeElement,target);
  assert.equal(target.scrolled.block,'nearest');
 
  const stale=row('hotend');

@@ -10,13 +10,13 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=42580aafc20640b30162';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=4578a7afcd61719f9d68';
-import {setupLayoutLanguage} from './layout-language.mjs?v=a73bea19ac9a398249e2';
+import {createLayoutUI} from './layout-ui.mjs?v=c62ed9f8c35e01a64be8';
+import {setupLayoutLanguage} from './layout-language.mjs?v=2382384304278403c2e3';
 import {proposePlacement} from './layout-placement.mjs?v=548090386e2d11fea0d6';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=09c7201baee44e845dd0';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=63fa93048af625afc303';
-import {placementStatus} from './layout-placement-feedback.mjs?v=07c3a4cc84eea5339146';
+import {placementStatus} from './layout-placement-feedback.mjs?v=64e9f43ff7c22031ebf3';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
@@ -25,11 +25,11 @@ import {setupLayoutPanel} from './layout-panel-layout.mjs?v=c906e5c42cb851e1813e
 
 const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...PANDA_PERCH,...DESKTOP_PRINTERS];
 const storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;
-const groupLibraryKey='3d-print-rig-layout-sets-v1';let groupLibrary=[];
+const groupLibraryKey='3d-print-rig-layout-sets-v1';let groupLibrary=[],savedGroupLibrary=null;
 const $=selector=>document.querySelector(selector);
 let state,catalog,rows,ui,view,language,selected=null,busy=false,roomEditing=false,operation=null,disposed=false,renderURL=null;
 let interactionGeneration=0;
-let startEmpty=false;
+let startEmpty=false,savedLayout=null;
 let placement=null,lastPlacementTarget=null,buildTools=null,activeOpeningTool=null,panelLayout=null,openingBlueprint=null;
 let clipboardText='';
 const past=[],future=[];let nextId=1;
@@ -37,13 +37,34 @@ const id=prefix=>{let value;do value=`${prefix}-${nextId++}`;while([...state.fur
 const clone=value=>JSON.parse(JSON.stringify(value));
 const t=(key,params)=>language?.t(key,params)||key;
 function store(){
-  let saved=false;
-  try{localStorage.setItem(storageKey,serializeLayout(state,catalog));saved=true;}catch{}
+  let saved=false,conflict=false;
+  try{
+    // A different tab may have saved during startup or while this page was cached.
+    // Keep edits and undo history local until the stored plan matches again.
+    const text=serializeLayout(state,catalog),current=readLayoutRecord();
+    if(current?.key===storageKey&&current.text===text)saved=true;
+    else if(current?.key===savedLayout?.key&&current?.text===savedLayout?.text){
+      localStorage.setItem(storageKey,text);saved=true;
+    }else conflict=true;
+    if(saved)savedLayout={key:storageKey,text};
+  }catch{}
   const warning=typeof document==='undefined'?null:document.body?.querySelector?.('#layout-save-warning');
-  if(warning)warning.hidden=saved;
+  if(warning){
+    if(!saved){
+      const changed=warning.querySelector('#layout-save-conflict'),failed=warning.querySelector('#layout-save-failed');
+      if(changed&&failed){changed.hidden=!conflict;failed.hidden=conflict;}
+    }
+    warning.hidden=saved;
+  }
   return saved;
 }
-function readSavedLayout(){const saved=localStorage.getItem(storageKey);return saved===null?localStorage.getItem(legacyStorageKey):saved;}
+function readSavedLayout(){return readLayoutRecord()?.text??null;}
+function readLayoutRecord(){
+  const text=localStorage.getItem(storageKey);
+  if(text!==null)return {key:storageKey,text};
+  const legacy=localStorage.getItem(legacyStorageKey);
+  return legacy===null?null:{key:legacyStorageKey,text:legacy};
+}
 function message(value,error=false,details={}){
  const node=$('#layout-status'),format=typeof value==='function'?value:()=>value,text=String(format());
  node._layoutMessage={format,error};node.hidden=false;node.textContent=text;
@@ -175,11 +196,21 @@ function pasteEvent(event){
   const text=event.clipboardData.getData('text/plain');if(!text)return;
   event.preventDefault();act({type:'paste',text});
 }
+function loadGroupLibrary(){
+  groupLibrary=[];savedGroupLibrary=null;
+  try{
+    const saved=localStorage.getItem(groupLibraryKey);
+    if(saved){groupLibrary=parseGroupLibrary(saved,catalog);savedGroupLibrary=saved;}
+  }catch{message(()=>t('layout.group.libraryUnavailable'),true);}
+}
 function refreshGroupLibrary(){ui?.setGroupLibrary?.(groupLibrary.map(item=>({id:item.id,name:item.template.name,...groupTemplateInfo(item.template,catalog)})));}
 function saveGroupLibrary(items){
   const text=JSON.stringify(items);parseGroupLibrary(text,catalog);
-  try{localStorage.setItem(groupLibraryKey,text);}catch{throw Object.assign(Error('Saved set storage unavailable'),{code:'GROUP_LIBRARY_STORAGE'});}
-  groupLibrary=items;refreshGroupLibrary();
+  try{
+    if(localStorage.getItem(groupLibraryKey)!==savedGroupLibrary)throw Error('Saved sets changed');
+    localStorage.setItem(groupLibraryKey,text);
+  }catch{throw Object.assign(Error('Saved set storage unavailable'),{code:'GROUP_LIBRARY_STORAGE'});}
+  savedGroupLibrary=text;groupLibrary=items;refreshGroupLibrary();
 }
 function updatePlacementBar(proposal){
   ui?.refreshBuildTools?.();
@@ -687,11 +718,17 @@ async function start(){
   rows=[...raw.machines,...equipmentRows].map(r=>({...r,widthMm:r.dimensionsMm.width,depthMm:r.dimensionsMm.depth,heightMm:r.dimensionsMm.height}));
   catalog=createCatalog(rows.map(r=>({id:r.id,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,baseOffsetMm:r.baseOffsetMm||0,...(r.footprintMm?{footprintMm:r.footprintMm}:{}),...(r.supportFootprintMm?{supportFootprintMm:r.supportFootprintMm}:{})})));
   state=startEmpty?createDefaultLayout():makeDefault();
-  let loadedSaved=false;
-  if(!startEmpty)try{const saved=readSavedLayout();if(saved&&saved.length<=maxFileBytes){state=parseLayout(saved,catalog);loadedSaved=true;}}catch{message(()=>t('layout.error.savedPlan'),true);}
-  try{const saved=localStorage.getItem(groupLibraryKey);if(saved)groupLibrary=parseGroupLibrary(saved,catalog);}catch{message(()=>t('layout.group.libraryUnavailable'),true);}
+  let migrateSaved=false;savedLayout=null;
+  if(!startEmpty)try{
+    const saved=readLayoutRecord();
+    if(saved?.text&&saved.text.length<=maxFileBytes){
+      state=parseLayout(saved.text,catalog);savedLayout=saved;
+      migrateSaved=saved.key===legacyStorageKey||serializeLayout(state,catalog)!==saved.text;
+    }
+  }catch{message(()=>t('layout.error.savedPlan'),true);}
+  loadGroupLibrary();
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=bc8c4bfb7416a6fb7733');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=d9f0f537e8691898f0b9');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
@@ -715,7 +752,7 @@ async function start(){
   updateViewPresentation(view.getView());
   // Keep the original saved record if preview/renderer startup fails. A retry
   // must still be able to explain the cabinet replacement before persisting it.
-  if(loadedSaved)store();
+  if(migrateSaved)store();
   for(const e of document.querySelectorAll('[data-layout-view]'))e.addEventListener('click',()=>{if(!busy&&!roomEditing){if(e.dataset.layoutView!=='fit')view.cancelOpening?.();view.view(e.dataset.layoutView);}});
   for(const element of [$('#layout-grid'),$('#layout-walls'),$('#layout-measurements')].filter(Boolean))element.addEventListener('change',()=>view.setOptions({grid:$('#layout-grid')?.checked??true,walls:$('#layout-walls')?.checked??true,measurements:$('#layout-measurements')?.checked??true,dark:dark()}));
   view.canvas.addEventListener('keydown',event=>{

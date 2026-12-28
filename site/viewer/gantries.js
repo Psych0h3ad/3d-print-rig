@@ -14,9 +14,9 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=d8974304b78d89cd18b5';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=1c6fe041a3bac995e11c';
 import {monolithHeadCatalog} from './monolith-head-model.mjs?v=90c00043527ebe2062f1';
-import {setupConfigurations} from './configurations.js?v=fe5d4945107f01d08aaf';
+import {setupConfigurations} from './configurations.js?v=c319073e2b14d5842e41';
 import {gantryDimensions,gantryChoice,gantryAssets} from './gantry-model.js?v=workspace-belts-1';
 export async function mount(scope){
 const $=s=>document.querySelector(s),stage=$('#stage'),scene=scope.scene(new THREE.Scene()),bench=new THREE.Group();scene.add(bench);scene.background=new THREE.Color('#edf1f5');
