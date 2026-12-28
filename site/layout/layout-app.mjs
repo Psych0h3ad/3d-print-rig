@@ -21,7 +21,7 @@ import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preference
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=2b5ab25b637195f494e3';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
 import {createOpeningBlueprint} from './layout-opening-blueprint.mjs?v=9f00a849e44af23d5fa3';
-import {setupLayoutPanel} from './layout-panel-layout.mjs?v=c906e5c42cb851e1813e';
+import {setupLayoutPanel} from './layout-panel-layout.mjs?v=1f07ecd4dd5c4dcbdad8';
 
 const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...PANDA_PERCH,...DESKTOP_PRINTERS];
 const storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;

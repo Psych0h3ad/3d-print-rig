@@ -510,7 +510,23 @@ html[data-theme=dark] #stage { background:#101820; }
 .step-source-link{font-size:11px;color:var(--ink);padding:8px 0}
 @media(max-width:680px){.step-download-list{grid-template-columns:minmax(0,1fr)}.ui-workspace .machine-step-downloads{margin-top:0;min-height:38px;padding:6px 10px}.step-download-dialog{width:calc(100vw - 16px)}}
 /* Keep machine actions beside the title so mobile settings retain their space. */
-@media (max-width: 680px) {
+@media (min-width: 681px) and (max-width: 1040px) and (max-height: 500px) {
+  body.ui-workspace { grid-template-rows: auto minmax(0, 1fr); }
+  .ui-workspace > header { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: minmax(52px,auto); gap: 8px; }
+  .ui-workspace .brand { display: none; }
+  .ui-workspace .workspace-nav { grid-column: 1; grid-row: 1; overflow-x: auto; }
+  .ui-workspace .header-actions { max-width: 60vw; }
+  .ui-workspace .workspace > aside { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .ui-workspace .inspector-content { min-height: 108px; padding: 8px 12px; overscroll-behavior-y: auto; }
+  .ui-workspace .inspector-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; padding: 4px 8px; }
+  .ui-workspace .inspector-heading h1, .ui-workspace .inspector-heading:has(.change-machine) h1,
+  html:not([lang=ja]) .ui-workspace .inspector-heading:has(.change-machine) h1 { padding: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ui-workspace .inspector-heading > p.foot { display: none; }
+  .ui-workspace .inspector-heading .change-machine,
+  .ui-workspace .inspector-heading .machine-step-downloads { position: static; min-height: 44px; margin: 0; padding: 5px 6px; font-size: 11px; }
+  .ui-workspace .inspector-footer { padding: 4px 10px; }
+}
+@media (max-width: 680px), (max-width: 1040px) and (max-height: 500px) {
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading:has(> .machine-step-downloads:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading h1 { grid-column: 1; grid-row: 1; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .change-machine { grid-column: -2 / -1; grid-row: 1; max-width: 110px; white-space: normal; overflow-wrap: anywhere; }

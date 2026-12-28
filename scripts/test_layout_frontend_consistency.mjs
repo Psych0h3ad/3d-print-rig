@@ -181,7 +181,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
  assert.equal([...bootstrap.matchAll(importPattern)].length,1);
  const source=bootstrap.replace(importPattern,'deps.rendererModule').replaceAll('import.meta.url',"'https://example.invalid/layout/layout-app.mjs'");
  const defaultSource=unique(app,'function makeDefault(){','\nlet pendingMove=');
- const librarySource=unique(app,'function refreshGroupLibrary(){','\nfunction updatePlacementBar(');
+ const librarySource=unique(app,'function loadGroupLibrary(){','\nfunction updatePlacementBar(');
  const historySource=unique(app,'function historyKey(event){','\nasync function start(){');
  const e=environment(),catalogData=JSON.parse(read('layout/layout-catalog.json'));
  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
@@ -195,7 +195,8 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
   const setupLayoutStatistics=options=>{calls.statistics=options;return {render(){}}};
   const setupLayoutPanel=deps.setupLayoutPanel;
   const createOpeningBlueprint=options=>({setState(){},setLocale(){},dispose(){}});
-  const storageKey='test',legacyStorageKey='legacy-test',groupLibraryKey='sets-test',maxFileBytes=2097152,fetch=async()=>({ok:true,json:async()=>deps.catalogData});let groupLibrary=[];
+  const storageKey='test',legacyStorageKey='legacy-test',groupLibraryKey='sets-test',maxFileBytes=2097152,fetch=async()=>({ok:true,json:async()=>deps.catalogData});
+  let groupLibrary=[],savedLayout=null,savedGroupLibrary=null;
   let state,catalog,rows,ui,view,panelLayout=null,openingBlueprint=null,selected=null,busy=false,roomEditing=false,disposed=false,placement=null,startEmpty=false;const past=[],future=[];
   const language={t:key=>key},t=key=>key,act=()=>{},select=()=>{},pick=()=>{},worldMove=()=>{},constrainMove=()=>{},worldRotate=deps.rotationPorts.onRotate,constrainRotate=deps.rotationPorts.constrainRotate,previewPlacement=()=>null,placeProposal=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},message=()=>{},humanError=()=> 'error';
   const calls={sync:0,language:0,views:[],presentations:[],options:[],libraries:[]};
@@ -328,7 +329,10 @@ function replayCommands(initial,selection){
   let state=initial,selected=selection,busy=false,roomEditing=false,disposed=false,interactionGeneration=0,operation=null,nextId=1,placement=null,lastPlacementTarget=null,clipboardText='';
   const past=[],future=[],writes=[],updates=[],maxFileBytes=2097152,storageKey='fixture',groupLibraryKey='fixture-sets',document={body:{dataset:{}}};let groupLibrary=[];
   const status={hidden:true,textContent:'',dataset:{}},$=selector=>selector.startsWith('#layout-placement')?null:status,language={t:key=>key},ui={setStatus(){},update(_state,id){updates.push(id)}};
-  const localStorage={setItem(_key,value){writes.push(value)}},view={setState(){},view(){},setPlacement(){},refreshPlacement(){},canvas:{focus(){}}};
+  let savedLayout=null,savedGroupLibrary=null;
+  const legacyStorageKey='fixture-legacy',records=new Map();
+  const localStorage={getItem:key=>records.get(key)??null,setItem(key,value){records.set(key,value);writes.push(value)}};
+  const view={setState(){},view(){},setPlacement(){},refreshPlacement(){},canvas:{focus(){}}};
   ${header}
   ${moves}
   ${actions}
@@ -552,7 +556,9 @@ await test('translated-room-load-reset-and-applied-outline-refit-only-after-acce
   const rows=deps.rows,catalog=deps.catalog,past=[],future=[],writes=[],views=[],document={body:{dataset:{}}};
   let state=deps.initial,selected=null,busy=false,roomEditing=false,disposed=false,interactionGeneration=0,operation=null,nextId=1,placement=null,lastPlacementTarget=null;
   const maxFileBytes=2097152,storageKey='fixture',status={hidden:true,textContent:''},$=()=>status;
-  const language={t:key=>key},ui={setStatus(){},update(){}},localStorage={setItem(_key,value){writes.push(value)}};
+  let savedLayout=null;
+  const legacyStorageKey='fixture-legacy',records=new Map();
+  const language={t:key=>key},ui={setStatus(){},update(){}},localStorage={getItem:key=>records.get(key)??null,setItem(key,value){records.set(key,value);writes.push(value)}};
   const view={setState(){},view(mode){views.push({mode,state,stored:writes.at(-1)})}};
   ${header}
   ${actions}

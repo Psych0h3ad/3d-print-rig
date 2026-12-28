@@ -303,6 +303,7 @@ await test('renderer-live-parent-followers-intermediate-reverse-cancel-and-commi
     {id:'shelf-high',machineId:'fixture-machine',configurationId:null,attachment:{parentId:'shelf',surfaceId:'level-4',xMm:40,zMm:-30,yawDeg:45}},
     {id:'floor',machineId:'fixture-machine',configurationId:null,attachment:{parentId:null,surfaceId:'floor',xMm:1800,zMm:-800,yawDeg:0}}]},cat);
   const factory=new Function('groupInfo','groupingForEntity','deps',`
+    ${rendererSource.slice(rendererSource.indexOf('const dirtyContacts='),rendererSource.indexOf('function syncContacts('))}
     const MM=.001,objects=new Map(),planObjects=new Map(),groupEntities=new Map(),current=deps.state,derived=deps.derive(current,deps.catalog);let selectedId=null,drag=null,exporting=false,disposed=false,placing=null;
     const openingInteraction=null,openingEvent=()=>false,setOpeningSelection=()=>{}; // This fixture has no room openings.
     const canvas={style:{},setPointerCapture(){},hasPointerCapture(){return true},releasePointerCapture(){}},draw=()=>{},hit=()=>deps.hit;

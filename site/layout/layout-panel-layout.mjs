@@ -1,6 +1,8 @@
 // Presentation preferences only. Grid changes reach the renderer's ResizeObserver.
 const preferenceKey = '3d-print-rig.layout.panel.v1';
 const desktopQuery = '(min-width: 681px)';
+// Short landscape uses a fixed two-column grid, including with a mouse.
+const landscapeQuery = '(max-height: 500px)';
 const touchQuery = '(hover: none) and (pointer: coarse)';
 const fineQuery = '(any-pointer: fine)';
 const widthProperty = '--layout-panel-width';
@@ -23,6 +25,7 @@ export function setupLayoutPanel({document, window, t}) {
   }
 
   const desktop = window.matchMedia(desktopQuery);
+  const landscape = window.matchMedia(landscapeQuery);
   const touch = window.matchMedia(touchQuery);
   const fine = window.matchMedia(fineQuery);
   const removers = [];
@@ -149,7 +152,7 @@ export function setupLayoutPanel({document, window, t}) {
   function refreshLayout() {
     if (disposed) return;
     finishGesture(false);
-    enabled = desktop.matches && workspace.getBoundingClientRect().width > 680 &&
+    enabled = desktop.matches && !landscape.matches && workspace.getBoundingClientRect().width > 680 &&
       window.navigator?.userAgentData?.mobile !== true && !(touch.matches && !fine.matches);
     render();
   }
@@ -219,7 +222,7 @@ export function setupLayoutPanel({document, window, t}) {
     if (drag && event.key === 'Escape') { consume(event); finishGesture(false); }
   }, true);
   listen(window, 'resize', refreshLayout);
-  for (const media of [desktop, touch, fine]) listen(media, 'change', refreshLayout);
+  for (const media of [desktop, landscape, touch, fine]) listen(media, 'change', refreshLayout);
   const observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(refreshLayout) : null;
   observer?.observe(workspace);
   refreshLayout();

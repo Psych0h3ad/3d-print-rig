@@ -103,7 +103,7 @@ function fixture({width = 1200, saved, storageFailure, mobile = false, coarse = 
   Object.defineProperty(window, 'localStorage', {get() { if (storageFailure === 'access') throw Error('security'); return storage; }});
   window.navigator = {userAgentData: {mobile}};
   window.matchMedia = query => {
-    if (!media.has(query)) { const m = new Target(); m.matches = query.includes('min-width') ? width > 680 : query.includes('any-pointer') ? fine : coarse; media.set(query, m); }
+    if (!media.has(query)) { const m = new Target(); m.matches = query.includes('min-width') ? width > 680 : query.includes('max-height') ? false : query.includes('any-pointer') ? fine : coarse; media.set(query, m); }
     return media.get(query);
   };
   if (observer) window.ResizeObserver = class {
@@ -178,6 +178,23 @@ if (group !== 'source') {
     emit(x.skip,'click');assert.equal(x.sidebar.hidden,false);assert.equal(x.document.activeElement,x.sidebar);assert.equal(x.displayed(),420);
     x.click();assert.equal(x.sidebar.hidden,true);assert.equal(x.api.reveal(),true);assert.equal(x.sidebar.hidden,false);assert.equal(x.inspector.value,'8123.456');
     x.api.dispose();assert.equal(x.skip.listenerCount(),0);assert.equal(x.api.reveal(),false);
+  });
+  test('short landscape uses two columns after rotating, preserving desktop preferences', () => {
+    for (const collapsed of [false,true]) {
+      const x=fixture({width:390,saved:{version:1,width:410,collapsed}});
+      x.mediaChange('(max-height: 500px)',true);
+      x.resize(844);
+      assert.equal(x.workspace.getAttribute('data-layout-panel-active'),null);
+      assert(x.divider.hidden && x.toggle.hidden && !x.sidebar.hidden);
+      x.mediaChange('(max-height: 500px)',false);
+      assert.equal(x.workspace.getAttribute('data-layout-panel-active'),'true');
+      assert.equal(x.sidebar.hidden,collapsed);
+      assert.equal(x.displayed(),410);
+      x.mediaChange('(max-height: 500px)',true);
+      assert(x.divider.hidden && x.toggle.hidden && !x.sidebar.hidden);
+      assert.deepEqual(x.writes,[]);
+      x.api.dispose();
+    }
   });
   test('desktop installs only two removable nodes, SVG controls and synchronized separator ARIA', () => {
     const x = fixture();
