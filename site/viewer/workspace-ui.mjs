@@ -34,6 +34,7 @@ export function setupWorkspaceDestinationLanguages(links) {
       if (!source || source.startsWith('#') || link.hasAttribute('download')) continue;
       const target = new URL(source, current);
       if (target.origin !== current.origin) continue;
+      if (current.searchParams.getAll('analytics').includes('off')) target.searchParams.set('analytics','off');
       const href = languageURL(target.href, language);
       if (link.href !== href) link.href = href;
     }

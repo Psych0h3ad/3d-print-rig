@@ -506,6 +506,7 @@ html[data-theme=dark] #stage { background:#101820; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading h1 { grid-column: 1; grid-row: 1; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .change-machine { grid-column: -2 / -1; grid-row: 1; max-width: 110px; white-space: normal; overflow-wrap: anywhere; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .machine-step-downloads { grid-column: 2; grid-row: 1; max-width: 96px; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  html[lang=ja] .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .machine-step-downloads {max-width:112px;padding-inline:6px;white-space:nowrap}
 }
 @media(max-width:480px){.ui-workspace .brand strong{display:none}.ui-workspace .brand-mark{display:flex;width:28px;height:28px;font-size:13px}.ui-workspace .header-actions{gap:6px}.ui-workspace #openDownloads{padding:0 8px}.ui-workspace .inspector-heading>p.foot{display:none}}
 @media(max-width:340px){.ui-workspace .brand{display:none}}

@@ -57,7 +57,7 @@ const destinations=[
 ];
 let destinationChecks=0;
 for(const language of supportedLanguages){
-  globalThis.location={href:viewer+'trident.html?machine=siboor_trident_350&lang='+language};
+  globalThis.location={href:viewer+'trident.html?machine=siboor_trident_350&analytics=off&lang='+language};
   globalThis.document={documentElement:{lang:'ja'}};
   globalThis.window=new EventTarget();globalThis.MutationObserver=Observer;
   const scope=new WorkspaceScope();activateScope(scope);
@@ -70,6 +70,7 @@ for(const language of supportedLanguages){
     for(const [index,link]of links.entries()){
       const url=new URL(link.href),original=originals[index];
       assert.equal(url.searchParams.get('lang'),expected,`${link.id}: ${expected}`);
+      assert.equal(url.searchParams.get('analytics'),'off',link.id);
       assert.equal(url.pathname,original.pathname);assert.equal(url.hash,original.hash);
       for(const [key,value]of original.searchParams)if(key!=='lang')assert.equal(url.searchParams.get(key),value,`${link.id} keeps ${key}`);
       destinationChecks++;
