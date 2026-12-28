@@ -16648,6 +16648,11 @@
       "kind": "message",
       "ja": "Lift-Off 着脱式トップハットヒンジ",
       "en": "Lift-Off Tophat Hinges"
+    },
+    "ui.cat_flap_lift_off_hinges": {
+      "kind": "message",
+      "ja": "Cat Flap + Lift-Off 着脱式ヒンジ",
+      "en": "Cat Flap + Lift-Off Hinges"
     }
   }
 }

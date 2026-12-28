@@ -2,7 +2,7 @@ import * as THREE from './vendor-r180/three.module.js';
 import {machineChoices} from './machines.js?v=52194532becddcb79e8a';
 import {layoutMachineRecipes} from './layout-machine-recipes.mjs?v=3eb0f71f591126691e8d';
 import {createLayoutMachineLoader} from './layout-machine-loader-core.mjs?v=b403e94f8eef056e9e2d';
-import {loadLayoutRecipe} from './layout-machine-providers.mjs?v=91e441dc72862325855a';
+import {loadLayoutRecipe} from './layout-machine-providers.mjs?v=28d6a4a93b8322e3f363';
 
 // Measure the active default scene, excluding hidden reference/alternate roots.
 // These are rendered geometry bounds, never a native-solid clearance proof.

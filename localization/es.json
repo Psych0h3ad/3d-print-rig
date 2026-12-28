@@ -13229,6 +13229,10 @@
     "ui.lift_off_tophat_hinges": {
       "source_revision": "877f673ba6466b5ba0d3",
       "text": "Bisagras desmontables Lift-Off para la cubierta superior"
+    },
+    "ui.cat_flap_lift_off_hinges": {
+      "source_revision": "53bb67ad9a6ddb31232e",
+      "text": "Cat Flap + bisagras desmontables Lift-Off"
     }
   }
 }

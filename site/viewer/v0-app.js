@@ -24,13 +24,13 @@ import {createV0Adapter} from './v0_adapter.mjs?v=d0de1de3b303ba8e0256';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=a63d5f46af025d7195c3';
+import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=60cea9283e58b310c1a5';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {createAssemblyIndex} from './assembly-workbench-model.mjs?v=818f5a0b4bebe7ba6256';
 import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=9cecd9a11261d9397b1b';
 import {createAssemblyPicker} from './assembly-picking.mjs?v=32b91919c45312facdd1';
-import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=927258f2551d8dd0c3de';
+import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 const translate=(text,language=document.documentElement.lang||'en')=>translateV0ManualCopy(text,language,sourceTranslate);
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=['voron_v02r1_120','voron_v02_120'];

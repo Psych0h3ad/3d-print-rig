@@ -45,8 +45,13 @@ for (const language of supportedLanguages) {
   for (const key of ['saved', 'save', 'remove', 'empty', 'hint', 'none', 'temporary'])
     assert.equal(favoriteText[language][key], label('gallery.favorite_' + key));
   assert.deepEqual(moveLabels[language], [label('ui.gcode_previous_move'), label('ui.gcode_next_move')]);
-  if (language === 'zh-Hans' || language === 'zh-Hant')
-    assert.equal(translator.translate('Lift-Off Tophat Hinges', language), label('ui.lift_off_tophat_hinges'));
+  if (language === 'zh-Hans' || language === 'zh-Hant') {
+    for (const id of ['ui.lift_off_tophat_hinges', 'ui.cat_flap_lift_off_hinges']) {
+      const name = translator.translate(source.entries[id].en, language);
+      assert.equal(name, label(id));
+      assert.match(name, /Lift-Off/u);
+    }
+  }
 }
 assert.deepEqual(validateTranslations({schema_version: 1, source_language: 'en', entries: Object.fromEntries(galleryIDs.map(id => [id, source.entries[id]]))},
   Object.fromEntries(Object.entries(dictionaries).map(([language, locale]) => [language, {...locale, messages: Object.fromEntries(galleryIDs.map(id => [id, locale.messages[id]]))}]))), [], 'All gallery translations have current revisions and preserved arguments');

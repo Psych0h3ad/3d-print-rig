@@ -1,6 +1,6 @@
 import {configurationLabel} from './configuration-draft.mjs?v=23c8bce89058be78582d';
 import {workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {translate} from './i18n.mjs?v=927258f2551d8dd0c3de';
+import {translate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 
 export function setupConfigurationEditor(catalog,{ids,apply,discard,undo}){
  const $=id=>document.getElementById(id),make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};

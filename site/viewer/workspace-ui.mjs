@@ -1,20 +1,20 @@
 import {machineChoices,selectMachineCandidate} from './machines.js?v=52194532becddcb79e8a';
 import {setupMachineFinder} from './machine-finder.mjs?v=4098f407bf9f021e290f';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=d8aa5108a474af0da8cc';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 import {setupLayoutNavigation} from './layout-nav.mjs?v=3d301983e5f2c3b4fa51';
 ensureWorkspaceEntry(import.meta.url);
 import {setupDisplayPreferences,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {WorkspaceMutationObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 // Shared presentation layer. Existing controls, IDs and CAD controllers stay intact.
-import {setupLanguage,originalText,messageSource,translate} from './i18n.mjs?v=927258f2551d8dd0c3de';
+import {setupLanguage,originalText,messageSource,translate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 import {normalizeLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 import {printerWorkspaceURL,workspaceReturnKey,workspaceKindFor} from './workspace-return.mjs?v=563d2911a2aae38b4f67';
 import {setupWorkspaceSharing} from './workspace-share.mjs?v=36f449afd7a9a7773743';
 import {lockInspectorHorizontalScroll} from './workspace-scroll.mjs?v=workspace-belts-1';
-import {setupChoiceSearch} from './workspace-choices.mjs?v=5fd1e4674625216a3f0e';
+import {setupChoiceSearch} from './workspace-choices.mjs?v=8885d02b915d00ba29c4';
 import {setupMobileLayout} from './workspace-layout.mjs?v=738c040595ec99155ce2';
-import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=079817343f6dc2b63ff9';
+import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=61e4f21dbcc12ec6b93e';
 const $ = selector => document.querySelector(selector);
 const node = (tag, className, text) => {
   const element = document.createElement(tag);

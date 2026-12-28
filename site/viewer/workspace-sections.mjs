@@ -1,4 +1,4 @@
-import {translate} from './i18n.mjs?v=927258f2551d8dd0c3de';
+import {translate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 // Section placement consumes the catalog's canonical labels, independent of
 // the initial HTML language or the currently displayed translation.
 export function workspaceSectionCategory(source){

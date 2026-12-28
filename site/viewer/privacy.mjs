@@ -1,6 +1,6 @@
-import {setupLanguage, formatMessage} from './i18n.mjs?v=927258f2551d8dd0c3de';
+import {setupLanguage, formatMessage} from './i18n.mjs?v=de97f8f9ae46e42ad942';
 import {setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=d8aa5108a474af0da8cc';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
 
 import {workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 
