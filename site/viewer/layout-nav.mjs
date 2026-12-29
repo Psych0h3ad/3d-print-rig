@@ -1,4 +1,4 @@
-import {normalizeLanguage, chooseLanguage, languageURL, languageStorageKey, t} from '../layout/layout-i18n.mjs?v=07284ad05f4e338310bf';
+import {normalizeLanguage, chooseLanguage, languageURL, languageStorageKey, t} from '../layout/layout-i18n.mjs?v=8e1694e1bf84c875d059';
 import {statisticsReviewKey} from './statistics-preference.mjs?v=1b1834ea1af087078b93';
 
 // The mounted controller owns the selection. A query, an unconfirmed picker

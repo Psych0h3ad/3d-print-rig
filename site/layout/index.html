@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./layout-opening-handles.css?v=753fb9b5f31f53e36dad">
   <link rel="stylesheet" href="./layout-panel-layout.css?v=023b0dee5ce85f79cf64">
   <link rel="stylesheet" href="../viewer/usage-statistics.css?v=b011c06fb2056c08d819">
-  <link rel="stylesheet" href="./layout.css?v=5af4d8de8e5b5de2a43d">
+  <link rel="stylesheet" href="./layout.css?v=5cec10c6b2ba402bb975">
 <script type="importmap">{"imports":{"three":"../viewer/vendor/three.module.js"},"scopes":{"../viewer/source-assembly-runtime/":{"three":"../viewer/vendor-r180/three.module.js"},"../viewer/vendor-r180/":{"three":"../viewer/vendor-r180/three.module.js"}}}</script>
 
 </head>
@@ -115,6 +115,7 @@
             <span class="layout-placement-hint" data-layout-i18n="layout.place.instructions">Click to place · Shift: place more · R: rotate · Esc: cancel</span>
           </div>
           <div class="layout-placement-actions">
+            <button type="button" id="layout-place-center" data-layout-i18n="layout.place.center" hidden>Place in center</button>
             <label class="layout-placement-repeat" title="Keep placing copies until cancelled" data-layout-i18n-title="layout.place.repeatHelp"><input id="layout-repeat" type="checkbox"><span data-layout-i18n="layout.place.repeat">Keep placing</span></label>
             <button type="button" data-layout-placement="rotate" title="Rotate" data-layout-i18n-title="layout.place.rotate">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></svg>
@@ -150,6 +151,6 @@
     </main>
   </div>
   <noscript>This planner needs JavaScript. Full printer models load when you create an image.</noscript>
-  <script type="module" src="./layout-app.mjs?v=032e4615bdccd270ed30"></script>
+  <script type="module" src="./layout-app.mjs?v=c06dd61ca5b3cb1e01a2"></script>
 </body>
 </html>

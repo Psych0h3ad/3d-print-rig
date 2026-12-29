@@ -150,13 +150,117 @@ ui.deactivate();ui.dispose();
  remaining.click();query('bolt-01 ');assert(c.querySelector('[data-part-check="bolt-01"]').checked);
  assert.deepEqual(view.snapshot(),checked);assert.deepEqual(writes,[before,checked]);assert.deepEqual(source,original);
  query('M3x8');remaining.click();view.select('bolt-03');
+ const pages=c.querySelector('#assemblyPartRange').parentNode;
+ assert(!pages.hidden&&rows().length===40,'41 filtered matches still have another page');
  const middle=c.querySelector('[data-part-check="bolt-03"]');
  middle.checked=true;middle.dispatch('change');next.click();
+ assert(pages.hidden&&more.hidden&&rows().length===40,'Exactly 40 matches need no navigation');
  assert.equal(focus.at(-1),'bolt-04','Next continues after the checked bolt even when it disappears');
  const sixth=c.querySelector('[data-part-check="bolt-06"]');
  sixth.checked=true;sixth.dispatch('change');next.click();
  assert.equal(focus.at(-1),'bolt-07','Direct checkbox takes precedence over a different 3D selection');
  view.deactivate();view.dispose();
+}
+
+// Jump to a filtered source occurrence without rendering every preceding page.
+{
+ const keys=Array.from({length:121},(_,i)=>'bolt-'+(i+1));
+ keys[106]='rail["left"]:107';
+ const parts=[{key:'plate',name:'Plate'},...keys.map(key=>({key,name:'M3x8 BHCS'})),{key:'idler',name:'Idler'}];
+ const stages=[{...machine.stages[1],part_keys:['plate',...keys]},{...machine.stages[2],part_keys:['idler']}];
+ const ix=build({...manifest,machine_id:'page-fixture',parts},{...machine,parts:parts.length,stages});
+ const d=new TestDocument(),c=d.createElement('div'),controls={},scrolls=[],writes=[],focused=[],requests=[];
+ const create=d.createElement.bind(d);
+ d.createElement=tag=>{
+  const n=create(tag);n.scrollIntoView=options=>scrolls.push({node:n,...options});return n;
+ };
+ d.body.append(c);d.defaultView=d.createElement('div');
+ for(const k of ['select','previous','next','focus','note','manual','finish'])controls[k]=d.createElement(k==='select'?'select':'button');
+ for(const s of ix.stages){const o=d.createElement('option');o.value=String(s.index);controls.select.append(o)}
+ const state=i=>{
+  const visible=stages.slice(0,i+1).flatMap(s=>s.part_keys).filter(k=>k!==keys[40]&&k!==keys[41]);
+  return {index:i,visible_keys:visible,visible_count:visible.length,added:stages[i].part_keys.length,
+   stored_keys:[keys[40]],part_notes:{[keys[40]]:'Retain this screw'},manual_text:'Manual'};
+ };
+ let locale='',reject=false,reveals=0;
+ const view=createAssemblyWorkbench({container:c,index:ix,legacy:controls,
+  storage:{getItem:()=>null,setItem:(k,v)=>writes.push(JSON.parse(v))},
+  format:(id,values)=>[locale+id.split('.').at(-1),...values].join(' '),translate:t=>locale+t,
+  onStage:i=>{requests.push(i);if(reject)return false;view.update(state(i))},
+  onReveal:()=>reveals++,onFocusPart:key=>focused.push(key)
+ });
+ view.activate();view.update(state(0));
+ const before=view.snapshot(),range=c.querySelector('#assemblyPartRange'),pages=range.parentNode;
+ const [prev,,forward]=pages.children,search=c.querySelector('#assemblyPartSearch');
+ const button=label=>c.querySelectorAll('button').find(n=>n.textContent===label);
+ const locate=c.querySelectorAll('button').find(n=>n.className==='assembly-part-locate');
+ const next=button('next_part'),more=button('more 82'),hardware=button('hardware_filter'),remaining=button('remaining_filter');
+ const rows=()=>c.querySelectorAll('[data-part]').map(n=>n.dataset.part);
+ const selected=()=>c.querySelectorAll('[data-part]').filter(n=>n.getAttribute('aria-pressed')==='true');
+ const choose=start=>{range.focus();range.value=String(start);range.dispatch('change')};
+ const query=value=>{search.focus();search.value=value;search.dispatch('input')};
+ for(const control of [prev,range,forward,locate,more])assert.equal(control.getAttribute('aria-controls'),'assemblyPartResults');
+ assert(prev.disabled&&!forward.disabled&&!pages.hidden&&locate.hidden);
+ assert.deepEqual(range.options.map(n=>n.textContent),['1–40 / 122','41–80 / 122','81–120 / 122','121–122 / 122']);
+ assert.match(forward.getAttribute('aria-label'),/41–80/);
+ const oldBox=c.querySelector('[data-part-check="plate"]');
+ choose(80);assert.deepEqual(rows(),stages[0].part_keys.slice(80,120));assert.equal(d.activeElement,range);
+ oldBox.checked=true;oldBox.dispatch('change');assert.deepEqual(view.snapshot(),before);
+ assert.equal(more.textContent,'more 2');assert.equal(scrolls.at(-1).node,c.querySelector('#assemblyPartResults').firstChild);
+ prev.focus();prev.click();assert.equal(d.activeElement,prev);assert.equal(range.value,'40');
+ more.focus();more.click();assert.equal(d.activeElement.dataset.partCheck,keys[79]);
+ assert.deepEqual(rows(),stages[0].part_keys.slice(40,120));assert.equal(range.options[0].textContent,'41–120 / 122');
+ forward.focus();forward.click();assert.deepEqual(rows(),keys.slice(119));assert(forward.disabled&&more.hidden);
+ assert.equal(d.activeElement.dataset.partCheck,keys[119]);assert.deepEqual(focused,[]);
+
+ // The same selection path is used by the 3D picker. Do not commit IME input or take its focus.
+ hardware.focus();hardware.click();assert.equal(range.value,'0');
+ query('Ｍ３ × ８');search.dispatch('compositionstart');search.value='未';
+ view.select(keys[106],{reveal:true});
+ assert.equal(search.value,'未');assert.equal(d.activeElement,search);assert.equal(reveals,1);
+ assert.deepEqual(rows(),keys.slice(80,120));assert.equal(selected().length,1);
+ assert.equal(selected()[0].dataset.part,keys[106]);assert.equal(selected()[0].querySelector('span').textContent,'source_quantity 107 121');
+ assert.equal(scrolls.at(-1).node,selected()[0]);assert(!locate.hidden);
+ search.value='Ｍ３ × ８';search.dispatch('compositionend');
+ locale='de ';d.defaultView.dispatch('rig-language-change');
+ assert.equal(range.value,'80');assert.equal(range.getAttribute('aria-label'),'de Parts list');
+ assert.equal(locate.textContent,'de Selected');assert(locate.getAttribute('aria-label').includes(keys[106]));
+ assert.equal(d.activeElement,search);assert.equal(search.value,'Ｍ３ × ８');
+ locale='';d.defaultView.dispatch('rig-language-change');
+ choose(0);assert.deepEqual(selected(),[]);locate.focus();locate.click();
+ assert.equal(d.activeElement.dataset.partCheck,keys[106]);assert.equal(scrolls.at(-1).node,selected()[0]);
+ assert.deepEqual(focused,[]);assert.equal(reveals,1);
+ view.select('plate',{reveal:true});assert(locate.hidden);assert.equal(scrolls.at(-1).node.className,'assembly-selection');
+ assert.equal(hardware.getAttribute('aria-pressed'),'true');assert.equal(search.value,'Ｍ３ × ８');assert.equal(range.value,'80');
+
+ // Next skips stored and hidden entries even across the boundary. Locating them is read-only.
+ view.select(keys[39]);next.focus();next.click();assert.equal(d.activeElement,next);
+ assert.deepEqual(focused,[keys[42]]);assert.equal(range.value,'40');assert.equal(scrolls.at(-1).node.dataset.part,keys[42]);
+ const stored=c.querySelector('[data-part="bolt-41"]');
+ assert.equal(stored.querySelector('small').textContent,'bolt-41 · stored');
+ assert.equal(stored.parentNode.querySelector('p').textContent,'Retain this screw');
+ assert(c.querySelector('[data-part-check="bolt-41"]').disabled&&c.querySelector('[data-part-check="bolt-42"]').disabled);
+ stored.focus();stored.click();assert.equal(d.activeElement,stored);
+ choose(0);locate.focus();locate.click();assert.equal(d.activeElement.dataset.part,keys[40]);assert.deepEqual(focused,[keys[42]]);
+ view.update(state(0));assert.equal(d.activeElement.dataset.part,keys[40]);assert(c.contains(d.activeElement));
+ view.select(keys[120]);assert.equal(d.activeElement.dataset.part,keys[120]);
+ next.focus();next.click();assert.equal(range.value,'0');assert.equal(focused.at(-1),keys[0]);
+ assert.deepEqual(writes,[before]);assert.deepEqual(requests,[]);assert.deepEqual(view.snapshot(),before);
+
+ // Checking the last remaining row on a page returns to the preceding non-empty page.
+ remaining.focus();remaining.click();choose(120);assert.deepEqual(rows(),[keys[120]]);
+ const last=c.querySelector('[data-part-check="bolt-121"]');last.focus();last.checked=true;last.dispatch('change');
+ assert.equal(range.value,'80');assert.deepEqual(rows(),keys.slice(80,120));assert.equal(d.activeElement.dataset.partCheck,keys[119]);
+ assert.deepEqual(view.snapshot(),{...before,checked_parts:[keys[120]]});assert.equal(writes.length,2);
+ query('bolt-11');assert(pages.hidden&&more.hidden);query('');assert.equal(range.value,'0');
+ remaining.click();hardware.click();view.update(state(1));assert(pages.hidden);
+ view.select(keys[106],{reveal:true});assert(locate.hidden);assert.deepEqual(rows(),['idler']);
+ const jump=button('part_step 1');reject=true;jump.click();assert.deepEqual(rows(),['idler']);
+ reject=false;jump.click();assert.deepEqual(requests,[0,0]);assert.equal(range.value,'80');
+ assert.equal(selected()[0].dataset.part,keys[106]);assert.equal(scrolls.at(-1).node,selected()[0]);
+ assert.deepEqual(view.snapshot().checked_parts,[keys[120]]);
+ const count=scrolls.length;view.deactivate();prev.click();locate.click();view.select(keys[0],{reveal:true});
+ assert.equal(scrolls.length,count);assert.equal(range.value,'80');view.dispose();
 }
 
 // Stage review is a view of the official sequence, independent of part review.

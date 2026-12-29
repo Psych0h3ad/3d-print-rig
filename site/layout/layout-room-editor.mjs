@@ -1,4 +1,4 @@
-import {createRoomPolygon} from './layout-state.mjs?v=713c44831e8acdfad1d7';
+import {createRoomPolygon} from './layout-state.mjs?v=2e866a959c6a9496e061';
 const NS='http://www.w3.org/2000/svg',clone=p=>p.map(q=>q.slice());
 const labels={
   en:['Floor area','Perimeter','Corner','Previous corner','Next corner'],

@@ -9,7 +9,7 @@ import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 const arg=process.argv.indexOf('--site');
 const site=arg<0?resolve(dirname(fileURLToPath(import.meta.url)),'../site'):resolve(process.argv[arg+1]);
 const {createLayoutUI}=await import(pathToFileURL(resolve(site,'layout/layout-ui.mjs')));
-const {createDefaultLayout,createDesk}=await import(pathToFileURL(resolve(site,'layout/layout-state.mjs')));
+const {createDefaultLayout,createDesk,createWhalenRack}=await import(pathToFileURL(resolve(site,'layout/layout-state.mjs')));
 const {createLayoutTranslator,supportedLanguages}=await import(pathToFileURL(resolve(site,'layout/layout-i18n.mjs')));
 const catalog=[{id:'source-printer',label:'Source printer',widthMm:200,depthMm:200,heightMm:300}];
 const windowOpening={id:'window',type:'window',wallIndex:0,offsetMm:200.125,widthMm:800.375,heightMm:900.625,sillMm:1000.125};
@@ -155,6 +155,34 @@ test('Exact catalog ID survives a locale switch until typing the same label rest
   search.value='';search.dispatch('input');
   assert.strictEqual(f.document.activeElement,search);assert.equal(select.parentNode.parentNode.hidden,false);
   assert.equal(select.value,target);assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('shelf filter keeps a stable level through translation and intersects manual limits',()=>{
+  const rows=[...catalog,{id:'long',label:'Deep',widthMm:200,depthMm:590,heightMm:220},...[377,377.01,500].map((heightMm,i)=>({...catalog[0],heightMm,id:'unit-'+i,label:'Unit '+i}))];
+  const f=fixture('ja','desk',rows);
+  const rack=createWhalenRack('whalen-cus48zb-sv',{id:'rack',pose:{xMm:0,zMm:0,yawDeg:45}});
+  const state={...f.state,furniture:[rack]};
+  f.ui.update(state,rack.id);f.command('layout.catalog.findHere').click();
+  const pick=f.find('#layout-catalog-support'),level=rack.levels[0].id;
+  assert.equal(pick.value,rack.levels.at(-1).id);
+  pick.value=level;pick.dispatch('change');
+  const row=id=>f.find('[data-catalog-id="'+id+'"]');
+  for(const lang of supportedLanguages){
+    f.ui.setLocale(createLayoutTranslator(lang));assert.equal(pick.value,level);
+    assert.match(f.find('#layout-support-size').textContent,/1156 × 546 × 377 mm/);
+    assert.equal(row('unit-0').hidden,false);assert.equal(row('unit-1').hidden,true);
+  }
+  const height=f.find('#layout-max-height');height.value='350';height.dispatch('input');
+  assert.equal(row('unit-0').hidden,true);
+  row('source-printer').click();
+  assert.deepEqual(f.actions,[{type:'add',kind:'printer',machineId:'source-printer',parentId:'rack',surfaceId:level,yawDeg:45,fromSurface:true}]);
+  assert.match(row('long').textContent,/590 × 200 × 220 mm · 90°/);row('long').click();
+  assert.equal(f.actions.at(-1).yawDeg,135);
+  f.ui.update(f.state,'desk');assert.equal(pick.value,'');
+  assert.doesNotMatch(row('long').textContent,/90°/);
+  f.command('layout.catalog.findHere').click();assert.equal(pick.value,'top');
+  f.command('layout.catalog.clear').click();assert.equal(pick.value,'');
+  f.unchanged();return f;
 });
 
 test('Maximum size uses unrounded dimensions, selected desk, locale-safe input and bounded results',()=>{

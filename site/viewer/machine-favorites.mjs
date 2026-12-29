@@ -1,5 +1,5 @@
 export const favoriteKey = '3d-print-rig:favorite-machines:v1';
-export {favoriteText} from './locales/printer-actions.mjs?v=2e4f351094a66a5aa6af';
+export {favoriteText} from './locales/printer-actions.mjs?v=3cff99212a9a1488ffaf';
 
 // Layout reads the same oldest-first array. Never write back on a read or filter change.
 export function readFavorites(window, registered) {

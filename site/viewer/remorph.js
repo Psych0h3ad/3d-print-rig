@@ -1,4 +1,4 @@
-import {setupGcodePanel} from './gcode-panel.js?v=3739aed2be4148c50520';
+import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {workspaceFrame,WorkspaceResizeObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
-import {setupPublicInfo} from './public-info.js?v=56abb30f80087d8c91cd';
+import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
 export async function mount(scope){
  const $=id=>document.getElementById(id),id='remorph_beta1_307',stage=$('stage');
  const renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));stage.append(renderer.domElement);

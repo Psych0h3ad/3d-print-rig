@@ -440,6 +440,19 @@ await test('shift-repeat-retains-world-angle-for-new-and-copied-furniture-and-pr
   assert.equal(S.worldTransform(r.read().state,nextId,productionCatalog).yawDeg,expected);
  }
 });
+await test('targeted placement intersects the chosen plane even under another shelf',async()=>{
+ const THREE=await import(pathToFileURL(path.join(site,'viewer/vendor-r180/three.module.js')));
+ const source=unique(renderer,'  function placementPoint(event){','  function updatePlacement(');
+ const pick=new Function('THREE','placing','derived','plan',`const camera={updateMatrixWorld(){}},eventPoint=()=>{},isPlan=()=>plan;
+  const raycaster={ray:new THREE.Ray(new THREE.Vector3(-1,2.1,0),new THREE.Vector3(0.5,-1,0).normalize())};${source};return placementPoint({});`);
+ const model=S.createShelf({id:'rack',widthMm:2000,depthMm:1200,heightMm:1800,levels:[{id:'low',topMm:100},{id:'high',topMm:1800}]});
+ const derived=S.deriveScene(makePlan([model]),productionCatalog),spec={kind:'printer',parentId:'rack',surfaceId:'low'};
+ assert.equal(pick(THREE,spec,derived,false).surfaceId,'high');
+ const locked={...spec,fromSurface:true},low=pick(THREE,locked,derived,false);
+ assert.equal(low.surfaceId,'low');assert(Math.abs(low.point.x)<1e-10);
+ assert(Math.abs(pick(THREE,locked,derived,true).point.x-.05)<1e-10);
+ assert.equal(pick(THREE,{...locked,surfaceId:'missing'},derived,false),null);
+});
 await test('shift-repeat-flat-plan-board-picker-retains-confirmed-support-including-support-changes',async()=>{
  const THREE=await import(pathToFileURL(path.join(site,'viewer/vendor-r180/three.module.js')));
  const source=unique(renderer,'  function placementPoint(event){','  function updatePlacement(');

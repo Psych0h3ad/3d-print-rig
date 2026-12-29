@@ -28,7 +28,7 @@
 .ui-workspace .assembly-stage-results button[aria-current=true] { border-left:3px solid var(--assembly-accent); font-weight:650; background:color-mix(in srgb,var(--assembly-accent) 9%,transparent); }
 .assembly-stage-results button[data-checked=true]::after { content:''; display:inline-block; width:14px; height:14px; margin-left:8px; vertical-align:-2px; background:currentColor; -webkit-mask:url('./icons/check.svg') center/contain no-repeat; mask:url('./icons/check.svg') center/contain no-repeat; }
 .assembly-parts small { display:block; margin-top:3px; font:10px/1.5 'Consolas',monospace; color:var(--muted); }
-.assembly-parts button[aria-pressed=true] { background:color-mix(in srgb,var(--assembly-accent) 10%,transparent); }
+.ui-workspace .assembly-parts button[aria-pressed=true] { background:color-mix(in srgb,var(--assembly-accent) 10%,transparent); box-shadow:inset 3px 0 var(--assembly-accent); }
 .assembly-part-path { font:10px/1.7 'Consolas',monospace; color:var(--muted); overflow-wrap:anywhere; }
 .assembly-part-name { font-size:13px; font-weight:600; overflow-wrap:anywhere; }
 .assembly-selection { padding:0 0 12px; border-bottom:1px solid var(--line); scroll-margin-top:100px; }
@@ -52,10 +52,26 @@ body[data-assembly-stage] #assemblyControls { padding:0;margin:0;border:0; }
 .ui-workspace .assembly-part-search input {flex:1 1 130px;min-width:0;}
 .assembly-part-search input::-webkit-search-cancel-button {-webkit-appearance:none;}
 .ui-workspace .assembly-part-search button {width:auto;max-width:100%;min-height:40px;margin:0;padding:6px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere;}
-.assembly-part-search input,.assembly-part-row > :is(input,button) {scroll-margin-top:100px;}
+.assembly-part-search input,.assembly-part-tools button,.assembly-part-pages > * {scroll-margin-top:100px;}
+.assembly-part-row,.assembly-part-row > :is(input,button) {scroll-margin-top:var(--assembly-row-offset,100px);}
+.assembly-part-pages:not([hidden]) + .assembly-parts > :first-child {--assembly-row-offset:144px;}
 .assembly-part-tools {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
 .ui-workspace .assembly-part-tools button {min-height:34px;margin:0;padding:6px 9px;font-size:11px;}
 .assembly-part-tools button[aria-pressed=true] {border-color:var(--assembly-accent);background:color-mix(in srgb,var(--assembly-accent) 9%,transparent);}
+.assembly-part-locate {display:inline-flex;align-items:center;gap:5px;}
+.assembly-part-locate::before {content:'';width:16px;height:16px;background:currentColor;-webkit-mask:url('./icons/search.svg') center/contain no-repeat;mask:url('./icons/search.svg') center/contain no-repeat;}
+.assembly-part-pages {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;padding:5px 0;background:var(--paper);border-bottom:1px solid var(--line);}
+.ui-workspace .assembly-part-pages select {min-width:0;min-height:44px;padding-inline:6px;text-align:center;font-variant-numeric:tabular-nums;}
+.ui-workspace .assembly-part-pages button {display:grid;place-items:center;margin:0;padding:0;min-height:44px;}
+.assembly-part-pages button:disabled {cursor:default;}
+.assembly-part-pages button::before {content:'';width:20px;height:20px;background:currentColor;-webkit-mask:url('./icons/chevron-down.svg') center/contain no-repeat;mask:url('./icons/chevron-down.svg') center/contain no-repeat;}
+.assembly-part-previous::before {transform:rotate(90deg);}
+.assembly-part-next::before {transform:rotate(-90deg);}
+/* Leave room for the stage search above the page controls in taller panels. */
+@media (min-width:681px) and (min-height:600px), (min-height:850px) {
+ .assembly-part-pages {position:sticky;top:76px;z-index:2;}
+ .assembly-part-pages:not([hidden]) + .assembly-parts {--assembly-row-offset:144px;}
+}
 .assembly-part-row {display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;border-bottom:1px solid var(--line);}
 .assembly-part-row > input {width:16px;height:16px;margin:12px 0 0 3px;accent-color:var(--assembly-accent);}
 .assembly-part-source-note {grid-column:2;margin:0 0 12px;font-size:11px;line-height:1.7;color:var(--muted);}

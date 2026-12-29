@@ -38,7 +38,7 @@ const definitions = Object.fromEntries(Object.entries(source.entries).map(([id, 
 const translator = createTranslator(definitions, {dictionaries: new Map(Object.entries(dictionaries).map(([language, locale]) => [language,
   Object.fromEntries(Object.entries(locale.messages).map(([id, record]) => [id, [record.source_revision, record.text]]))]))});
 const galleryIDs = Object.keys(source.entries).filter(id => id.startsWith('gallery.') || id === 'ui.machines');
-assert.equal(galleryIDs.length, 32);
+assert.equal(galleryIDs.length, 33);
 for (const language of supportedLanguages) {
   const label = id => translator.formatMessage(id, {}, language);
   assert.equal(searchLabels[language], label('gallery.find_printer'));
@@ -77,6 +77,9 @@ assert.match(css, /:root\[data-theme=dark\]/u); assert.match(css, /prefers-reduc
 assert.match(css, /@media\(max-width:480px\)/u); assert.match(css, /grid-template-columns:minmax\(0,1fr\)/u);
 assert.match(css, /\.machine-save\s*\{[^}]*width:44px/u);
 assert.match(css, /\.machine-save\s*\{[^}]*min-height:44px/u);
+assert.match(css, /\.gallery-jump\s*\{[^}]*position:sticky[^}]*safe-area-inset-bottom[^}]*pointer-events:none/u);
+assert.match(css, /\.gallery-find,\.gallery-resume\s*\{[^}]*min-height:44px/u);
+assert.match(css, /\.gallery-resume::after\s*\{[^}]*chevron-down\.svg/u);
 assert(!/\p{Extended_Pictographic}/u.test(html + css + moduleSource), 'No emoji UI icons');
 assert(!/rel=["'](?:preload|modulepreload)["']/u.test(html), 'The gallery never preloads CAD or thumbnails');
 assert(!/innerHTML|insertAdjacentHTML/u.test(moduleSource), 'Catalog strings use text nodes');
@@ -155,7 +158,12 @@ assert.throws(() => galleryMachineURL({...trident, page: './trident.html?configu
 
 class Element extends EventTarget {
   constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.attrs = new Map(); this.dataset = {}; this.value = ''; this._text = ''; this.hidden = false; }
-  append(...children) { for (const child of children) this.children.push(...(child.tagName === 'FRAGMENT' ? child.children : [child])); }
+  append(...children) {
+    for (const child of children) {
+      if (child.tagName === 'FRAGMENT') this.append(...child.children);
+      else { child.parentElement = this; this.children.push(child); }
+    }
+  }
   replaceChildren(...children) { this.children = []; this._text = ''; this.append(...children); }
   set textContent(text) { this._text = String(text); this.children = []; }
   get textContent() { return this._text + this.children.map(child => child.textContent || '').join(''); }
@@ -172,6 +180,7 @@ class Element extends EventTarget {
   }
   contains(node) { return !!node && descendants(this).includes(node); }
   querySelector(selector) {
+    if (selector === 'h3') return descendants(this).find(child => child.tagName === 'H3') ?? null;
     const match = /^\[([\w-]+)\]$/u.exec(selector); assert(match, 'Fixture selector contract: ' + selector);
     return descendants(this).slice(1).find(child => child.attrs.has(match[1])) ?? null;
   }
@@ -212,6 +221,9 @@ function environment(search = '') {
     'gallerySaved', 'gallerySaveNotice', 'galleryEmptyTitle', 'galleryEmptyHint',
     'galleryRetry', 'galleryEmptyReset', 'galleryFilters', 'galleryAll', 'galleryAssembly', 'galleryMap', 'workspacePrinterLink'].map(id => [id, new Element(id === 'machineGrid' ? 'ul' : 'div')]));
   const header = new Element('div'), nav = new Element('nav');
+  const jumps = {};
+  ids.machineGrid.before = button => { jumps.resume = button; };
+  ids.machineGrid.after = dock => { [jumps.find] = dock.children; };
   const links = ['./machines.html', './toolheads.html', './gantries.html', '../fun/', '../support/', './art/credits.html'].map(href => {const link = new Element('a'); link.href = new URL(href, window.location.href).href; return link;});
   nav.append(...links);
   const document = {documentElement: {lang: 'en'}, getElementById: id => ids[id], createElement: tag => Object.assign(new Element(tag), {doc: document}), createDocumentFragment: () => new Element('fragment'),
@@ -224,7 +236,7 @@ function environment(search = '') {
   const services = [{setupLanguage: () => lang, translate: translator.translate, formatMessage: translator.formatMessage},
     {setupHeaderThemeToggle: () => theme, applyDisplay: () => {}, displayKey: '3d-print-rig-display-v1'}];
   for (const element of Object.values(ids)) element.doc = document;
-  return {window, document, ids, links, lang, theme, services, storage, entries, paint};
+  return {window, document, ids, links, lang, theme, services, storage, entries, paint, jumps};
 }
 
 for (const language of supportedLanguages) {
@@ -238,6 +250,7 @@ for (const language of supportedLanguages) {
   assert.equal(env.ids.machineSearch.value, 'SIBOOR', 'Legacy inbound search still works');
   assert(!new URL(env.window.location.href).searchParams.has('q'), 'Strip legacy search before fetching the list');
   assert.equal(env.ids.galleryStatus.textContent, translator.formatMessage('gallery.loading', {}, language));
+  assert(env.jumps.find.hidden && env.jumps.resume.hidden);
   release({ok: true, json: async () => structuredClone(fixture)}); await mounted;
   assert.equal(requests, 1, 'Only the static index is fetched'); assert.equal(env.ids.machineGrid.getAttribute('aria-busy'), 'false');
   assert.equal(env.ids.machineSearch.disabled, false); assert.equal(env.ids.galleryEmpty.hidden, true);
@@ -368,6 +381,181 @@ const showCached = env => {
   env.window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
   env.paint();
 };
+
+// The floating action never scrolls on its own. Only an explicit click samples
+// the card positions, and the return trip measures the resulting layout again.
+function scrollGallery(env, y) {
+  env.window.scrollY = y;
+  env.ids.galleryFilters.top = 240 - y;
+  env.ids.machineGrid.top = 540 - y;
+  env.window.dispatchEvent(new Event('scroll'));
+  env.paint();
+}
+{
+  const env = environment('?analytics=off&lang=en#catalog'), {window, document, ids, jumps, entries, storage} = env;
+  const other = {navigation: {position: 3}};
+  window.history.state = other;
+  await mountFixture(env);
+  const {find, resume} = jumps, {galleryFilters, machineGrid, machineSearch} = ids;
+  for (const [button, controls] of [[find, 'galleryFilters'], [resume, 'machineGrid']]) {
+    assert.equal(button.type, 'button');
+    assert.equal(button.getAttribute('aria-controls'), controls);
+  }
+  scrollGallery(env, 0);
+  assert(find.hidden && resume.hidden);
+  scrollGallery(env, 370);
+  assert(find.hidden, 'The counts and saved filter are still on screen');
+  const item = machineGrid.children.find(li => li.children[0].dataset.machine === 'voron_v24_350_printed');
+  const link = item.children.find(node => node.dataset.tool === 'map');
+  link.top = 217;
+  link.focus();
+  let reads = 0;
+  const rect = machineGrid.getBoundingClientRect.bind(machineGrid);
+  machineGrid.getBoundingClientRect = () => { reads++; return rect(); };
+  for (let n = 0; n < 8; n++) window.dispatchEvent(new Event('scroll'));
+  scrollGallery(env, 4300);
+  assert.equal(reads, 1, 'Coalesce scroll events into one visibility check per frame');
+  assert(!find.hidden && resume.hidden);
+  assert.equal(window.scrollY, 4300);
+  assert.equal(document.activeElement, link);
+  find.focus();
+  scrollGallery(env, 370);
+  assert(!find.hidden && document.activeElement === find, 'Do not hide a focused shortcut while scrolling');
+  link.focus();
+  find.dispatchEvent(new Event('blur'));
+  env.paint();
+  assert(find.hidden);
+  scrollGallery(env, 4300);
+  find.focus();
+  find.dispatchEvent(Object.assign(new Event('focus'), {relatedTarget: link}));
+  click(find);
+  assert.equal(document.activeElement, galleryFilters);
+  assert.equal(galleryFilters.focusOptions.preventScroll, true);
+  assert(!machineSearch.focused, 'A pointer jump must not summon a software keyboard');
+  assert.equal(window.scrollY, 228);
+  scrollGallery(env, window.scrollY);
+  assert(find.hidden && !resume.hidden);
+  for (const language of supportedLanguages) {
+    env.lang.setLanguage(language);
+    assert.equal(find.textContent, translator.formatMessage('gallery.search', {}, language));
+    assert.equal(resume.textContent, translator.formatMessage('gallery.return_position', {}, language) + ' · ' + item.querySelector('h3').textContent);
+    assert.equal(document.activeElement, galleryFilters);
+    assert.equal(window.scrollY, 228);
+  }
+  link.top = 2789;
+  window.dispatchEvent(new Event('resize'));
+  env.paint();
+  resume.focus();
+  click(resume);
+  assert.equal(document.activeElement, link);
+  assert.equal(link.focusOptions.preventScroll, true);
+  assert.equal(window.scrollY, 228 + 2789 - 217, 'Return to the same action after columns and labels change');
+  assert(resume.hidden);
+  assert.equal(window.history.state, other);
+  assert.deepEqual(entries, []);
+  assert.equal(storage.size, 0);
+  assert.equal(new URL(window.location.href).hash, '#catalog');
+}
+{
+  const env = environment(), {window, ids, jumps, document} = env;
+  await mountFixture(env);
+  const cards = ids.machineGrid.children.map(li => li.children[0]);
+  cards[0].focus();
+  for (const [index, card] of cards.entries()) {
+    card.top = (index - 12) * 280 - 24;
+    card.height = 260;
+  }
+  scrollGallery(env, 3924);
+  click(jumps.find);
+  assert(jumps.resume.textContent.includes(ids.machineGrid.children[12].querySelector('h3').textContent));
+  cards[12].top = 1980;
+  click(jumps.resume);
+  assert.equal(document.activeElement, cards[12], 'Offscreen focus must not override the visible card');
+  assert.equal(window.scrollY, 228 + 1980 + 24, 'Preserve the partially visible card offset');
+
+  cards[12].top = -24;
+  scrollGallery(env, 3924);
+  click(jumps.find);
+  assert(!jumps.resume.hidden);
+  ids.machineSearch.focus();
+  typeSearch(env, 'no-such-model');
+  assert(jumps.find.hidden && jumps.resume.hidden);
+  click(jumps.resume);
+  assert.equal(document.activeElement, ids.machineSearch);
+  assert.equal(window.scrollY, 228);
+  typeSearch(env, cnc);
+  scrollGallery(env, 1500);
+  assert(jumps.find.hidden && jumps.resume.hidden, 'No shortcut with only one result');
+  typeSearch(env, '');
+  assert(jumps.resume.hidden, 'Restoring a removed card must not revive an old return action');
+}
+{
+  const env = environment(), {window, storage, ids, jumps, document} = env;
+  const saved = ['voron_trident_250', 'voron_trident_300', 'voron_trident_350'];
+  storage.set(favoriteKey, JSON.stringify(saved));
+  await mountFixture(env);
+  click(ids.gallerySaved);
+  scrollGallery(env, 900);
+  click(jumps.find);
+  const removed = ids.machineGrid.children[0].children[0].dataset.machine;
+  const update = list => {
+    storage.set(favoriteKey, JSON.stringify(list));
+    window.dispatchEvent(Object.assign(new Event('storage'), {key: favoriteKey}));
+  };
+  jumps.resume.focus();
+  update(saved.filter(id => id !== removed));
+  assert(jumps.resume.hidden);
+  assert.equal(document.activeElement, ids.galleryFilters);
+  assert.equal(ids.galleryFilters.focusOptions.preventScroll, true);
+  scrollGallery(env, 1100);
+  click(jumps.find);
+  ids.machineFamily.focus();
+  update([]);
+  assert(jumps.resume.hidden && jumps.find.hidden);
+  assert.equal(document.activeElement, ids.machineFamily, 'Do not move focus from another control on storage changes');
+  assert.equal(window.scrollY, 228);
+}
+
+for (const input of ['wheel', 'pointerdown', 'touchmove', 'keydown']) {
+  const env = environment(), {window, document, jumps, ids} = env;
+  await mountFixture(env);
+  scrollGallery(env, 1600);
+  click(jumps.find);
+  assert(!jumps.resume.hidden);
+  const link = ids.machineGrid.children[2].children[0];
+  link.top = 404;
+  follow(env, link);
+  window.dispatchEvent(new Event('pagehide'));
+  window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
+  window.scrollY = 800;
+  link.top = 580;
+  const active = document.activeElement;
+  assert(window.dispatchEvent(new Event(input, {cancelable: true})), 'Keep native ' + input);
+  env.paint();
+  assert.equal(window.scrollY, 800, 'Respect user input before history restoration: ' + input);
+  assert.equal(document.activeElement, active);
+  assert(!window.history.state?.machineGallery);
+  assert(jumps.resume.hidden, 'Do not reuse a jump from before a cached departure');
+}
+{
+  const origin = environment();
+  await mountFixture(origin);
+  typeSearch(origin, 'Trident');
+  const card = origin.ids.machineGrid.children[0].children[0];
+  card.top = 300;
+  follow(origin, card);
+  const back = reopen(origin);
+  await mountGallery({...back, fetcher: async () => {
+    back.window.scrollY = 110;
+    back.window.dispatchEvent(new Event('wheel'));
+    return {ok: true, json: async () => fixture};
+  }});
+  back.paint();
+  assert.equal(back.ids.machineSearch.value, 'Trident', 'Restore the filters even if the user scrolls while loading');
+  assert.equal(back.window.scrollY, 110);
+  assert(!back.document.activeElement);
+  assert(!back.window.history.state?.machineGallery);
+}
 
 for (const language of supportedLanguages) {
   const env = environment('?lang=' + language + '&analytics=off&keep=1#catalog');
@@ -739,6 +927,7 @@ const originalWarn = console.warn; console.warn = () => {};
 try {
   await mountGallery({...failed, fetcher: async () => {failures++; return failures === 1 ? {ok: false} : {ok: true, json: async () => fixture}; }});
   assert.equal(failed.ids.galleryError.hidden, false); assert.equal(failed.ids.machineGrid.getAttribute('aria-busy'), 'false');
+  assert(failed.jumps.find.hidden && failed.jumps.resume.hidden);
   assert.equal(failed.ids.gallerySaved.disabled, true);
   assert.equal(failed.ids.galleryRetry.disabled, false); assert.equal(failed.ids.machineGrid.children.length, 0);
   failed.ids.galleryRetry.dispatchEvent(new Event('click')); await new Promise(resolve => setImmediate(resolve));

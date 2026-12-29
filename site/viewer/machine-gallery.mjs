@@ -1,7 +1,7 @@
-import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=33b25b0ee9264b055269';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6fbe98782af675303e07';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=07284ad05f4e338310bf';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=52f3d3ce5f06ae1ab09c';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=11cc0eb4bdea9dbc1a3c';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=88f5d31bd18daf341a77';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=8e1694e1bf84c875d059';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=e7628d0107bad79893e5';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
@@ -212,10 +212,122 @@ function cardAction(item, action) {
   if (item) return [...item.children].find(node => actionOf(node) === action) || item.children[0];
 }
 
+function returnScrollY(window, target, previousTop) {
+  const rect = target.getBoundingClientRect();
+  const top = Number.isFinite(previousTop) && previousTop < window.innerHeight && previousTop + rect.height > 0
+    ? previousTop : Math.max(0, (window.innerHeight - rect.height) / 2);
+  return window.scrollY + rect.top - top;
+}
+
+// Native history scrolling can change scrollY during loading and layout. Only
+// user input should cancel the pending restoration, even if focus stays put.
+function watchReturnInput(window) {
+  const waiting = new AbortController();
+  const cancel = () => waiting.abort();
+  for (const event of ['wheel', 'pointerdown', 'touchmove', 'keydown', 'pagehide'])
+    window.addEventListener(event, cancel, {passive: true, signal: waiting.signal});
+  return waiting;
+}
+
+function setupGalleryJumps({document, window, filters, grid, message}) {
+  const button = (className, controls) => {
+    const node = document.createElement('button');
+    node.type = 'button'; node.className = className; node.hidden = true;
+    node.dataset.i18n = 'off'; node.setAttribute('aria-controls', controls);
+    return node;
+  };
+  const find = button('gallery-find', 'galleryFilters'), resume = button('gallery-resume', 'machineGrid');
+  const dock = document.createElement('div'), label = document.createElement('span'), name = document.createElement('span');
+  dock.className = 'gallery-jump';
+  find.append(label);
+  dock.append(find);
+  grid.before(resume);
+  grid.after(dock);
+  filters.tabIndex = -1;
+  filters.setAttribute('aria-labelledby', 'collectionTitle');
+
+  // Scrolling only updates the shortcut. Measure individual cards on activation.
+  let available = false, queued = false, previousFocus, anchor;
+  const pastFilters = () => window.scrollY > 0 && grid.getBoundingClientRect().top < 0;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(() => {
+      queued = false;
+      find.hidden = !available || (document.activeElement !== find && !pastFilters());
+    });
+  }
+  window.addEventListener('scroll', schedule, {passive: true});
+  window.addEventListener('resize', schedule);
+  find.addEventListener('blur', schedule);
+  find.addEventListener('focus', event => { previousFocus = event.relatedTarget; });
+
+  // The gallery keeps surviving nodes across language, column and saved-list
+  // changes. Only return to the original action while it is still in the grid.
+  function capture() {
+    const active = document.activeElement === find ? previousFocus : document.activeElement;
+    if (grid.contains(active) && active !== grid) {
+      const {top, height} = active.getBoundingClientRect();
+      if (top < window.innerHeight && top + height > 0) return {item: active.parentElement, target: active, top};
+    }
+    let partial;
+    for (const item of grid.children) {
+      const target = item.children[0];
+      const {top, height} = target.getBoundingClientRect();
+      if (top >= window.innerHeight) break;
+      if (top + height <= 0) continue;
+      if (top + height / 2 >= 0) return {item, target, top};
+      partial ??= {item, target, top};
+    }
+    return partial;
+  }
+  function refresh(canJump = available) {
+    available = canJump;
+    label.textContent = message('gallery.search');
+    find.title = label.textContent;
+    if (!available || (anchor && !grid.contains(anchor.target))) anchor = null;
+    if ((!anchor && document.activeElement === resume) || (!available && document.activeElement === find))
+      filters.focus({preventScroll: true});
+    resume.hidden = !anchor;
+    if (anchor) {
+      resume.textContent = message('gallery.return_position') + ' · ';
+      name.textContent = anchor.item.querySelector('h3').textContent;
+      resume.append(name);
+    }
+    if (!available) find.hidden = true;
+    else schedule();
+  }
+  find.addEventListener('click', () => {
+    if (find.hidden || !available) return;
+    anchor = pastFilters() ? capture() : null;
+    // Focus the search region, leaving the software keyboard closed until the
+    // user chooses the input. Tab still reaches it first.
+    filters.focus({preventScroll: true});
+    find.hidden = true;
+    refresh();
+    window.scrollTo({top: window.scrollY + filters.getBoundingClientRect().top - 12, behavior: 'instant'});
+  });
+  resume.addEventListener('click', () => {
+    if (!anchor || !grid.contains(anchor.target)) return;
+    const {target, top} = anchor;
+    anchor = null;
+    target.focus({preventScroll: true});
+    resume.hidden = true;
+    window.scrollTo({top: returnScrollY(window, target, top), behavior: 'instant'});
+    schedule();
+  });
+  function leave() {
+    previousFocus = anchor = null;
+    resume.hidden = find.hidden = true;
+  }
+  return {refresh, schedule, leave};
+}
+
 export async function mountGallery({document = globalThis.document, window = globalThis.window, fetcher = globalThis.fetch, services} = {}) {
   const initial = new URL(window.location.href), query = initial.searchParams;
   const legacySearch = query.get('q');
   let pending = legacySearch === null ? readReturn(window, initial) : null;
+  let arrival = pending && watchReturnInput(window);
   replaceEntry(window, initial, null);
   const $ = id => document.getElementById(id), search = $('machineSearch'), family = $('machineFamily'), grid = $('machineGrid');
   search.autocomplete = family.autocomplete = 'off';
@@ -223,13 +335,14 @@ export async function mountGallery({document = globalThis.document, window = glo
   search.value = term;
   let requestedFamily = query.get('family') || '';
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=65c5c470394d4bb213ab'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=ff1495c0b7c44262c183'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
   const lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});
   setupUsageStatistics(document.querySelector('footer > div'), {document, window});
   const theme = setupHeaderThemeToggle(document.querySelector('.header-actions'));
   const message = (id, values = {}) => formatMessage(id, values, lang.language);
+  const jumps = setupGalleryJumps({document, window, filters: $('galleryFilters'), grid, message});
   let rows = [], state = 'loading', sequence = 0;
   const tools = [
     ['', 'galleryAll', 'support.all'],
@@ -294,7 +407,11 @@ export async function mountGallery({document = globalThis.document, window = glo
     savedCount.textContent = String(favorites.size);
     savedFilter.setAttribute('aria-pressed', String(savedOnly));
     if (temporary && $('gallerySaveNotice').textContent !== copy.temporary) $('gallerySaveNotice').textContent = copy.temporary;
-    if (state !== 'ready') { $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error'); return; }
+    if (state !== 'ready') {
+      jumps.refresh(false);
+      $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error');
+      return;
+    }
     const pool = savedOnly ? rows.filter(row => favorites.has(row.id)) : rows;
     const candidates = filterMachines(pool, {query: term, family: family.value, language: lang.language, translate});
     let filtered = candidates;
@@ -343,6 +460,7 @@ export async function mountGallery({document = globalThis.document, window = glo
     const status = message('gallery.count', {0: filtered.length, 1: rows.length});
     if ($('galleryStatus').textContent !== status) $('galleryStatus').textContent = status;
     $('galleryReset').disabled = !term && !family.value && !tool && !savedOnly;
+    jumps.refresh(visible.length > 1);
   }
   function families() {
     const selected = requestedFamily ?? family.value;
@@ -378,12 +496,16 @@ export async function mountGallery({document = globalThis.document, window = glo
   function restore(persisted = false) {
     if (state !== 'ready' || !pending) return;
     const view = pending, active = document.activeElement;
+    const waiting = arrival || watchReturnInput(window);
+    arrival = null;
     pending = null;
     updateEntry();
-    if (!persisted && active && active !== document.body) return;
+    if (!persisted && active && active !== document.body) { waiting.abort(); return; }
     // Wait for the filtered grid and native history scrolling. A changed
     // column count or saved list can move the same link by several rows.
     window.requestAnimationFrame(() => {
+      if (waiting.signal.aborted) return;
+      waiting.abort();
       if (active !== document.activeElement || term !== view.query || savedOnly !== view.savedOnly
         || family.value !== view.family || tool !== view.tool) return;
       let target, y = view.y;
@@ -391,10 +513,7 @@ export async function mountGallery({document = globalThis.document, window = glo
         const item = cards.get(view.id)?.item;
         const neighbor = grid.children[Math.min(view.index, grid.children.length - 1)];
         target = cardAction(item && grid.contains(item) ? item : neighbor, view.action) ?? $('galleryEmptyReset');
-        const rect = target.getBoundingClientRect();
-        const top = Number.isFinite(view.top) && view.top < window.innerHeight && view.top + rect.height > 0
-          ? view.top : Math.max(0, (window.innerHeight - rect.height) / 2);
-        y = window.scrollY + rect.top - top;
+        y = returnScrollY(window, target, view.top);
       } else if (focusIds.includes(view.control)) {
         target = $(view.control);
       }
@@ -404,6 +523,7 @@ export async function mountGallery({document = globalThis.document, window = glo
         if (Number.isInteger(start) && Number.isInteger(end)) search.setSelectionRange(start, end, direction);
       }
       if (Number.isFinite(y) && y !== window.scrollY) window.scrollTo({top: y, behavior: 'instant'});
+      jumps.schedule();
     });
   }
   grid.addEventListener('click', event => {
@@ -411,7 +531,10 @@ export async function mountGallery({document = globalThis.document, window = glo
     const link = event.target.closest('a');
     if (link && (!link.target || link.target === '_self') && grid.contains(link)) remember(link, true);
   });
-  window.addEventListener('pagehide', () => { if (!pending) remember(document.activeElement); });
+  window.addEventListener('pagehide', () => {
+    if (!pending) remember(document.activeElement);
+    jumps.leave();
+  });
 
   async function load() {
     const request = ++sequence; state = 'loading';
@@ -470,6 +593,7 @@ export async function mountGallery({document = globalThis.document, window = glo
       }
       syncFavorites();
       restore(true);
+      jumps.schedule();
     }
   });
   await lang.ready; links(); await load();

@@ -16678,6 +16678,16 @@
       "kind": "message",
       "ja": "入力欄でこの行を選択",
       "en": "Select this line in the input"
+    },
+    "ui.gcode_move_number": {
+      "kind": "message",
+      "ja": "移動番号",
+      "en": "Move number"
+    },
+    "gallery.return_position": {
+      "kind": "message",
+      "ja": "前の位置に戻る",
+      "en": "Back to previous position"
     }
   }
 }

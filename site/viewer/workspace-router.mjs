@@ -1,7 +1,7 @@
-import {translate} from './i18n.mjs?v=65c5c470394d4bb213ab';
+import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
 import {WorkspaceScope, activateScope} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {bindWorkspaceNavigation, setWorkspaceLeaving, workspaceTarget, workspaceURL, replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
-import {setupWorkspace} from './workspace-ui.mjs?v=7f8b8c68efd8c9a74521';
+import {setupWorkspace} from './workspace-ui.mjs?v=82a31b83ef4b094dba9b';
 import {applyDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {machinePage} from './machines.js?v=52194532becddcb79e8a';
 

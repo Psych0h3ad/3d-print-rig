@@ -13253,6 +13253,14 @@
     "ui.gcode_select_source_line": {
       "source_revision": "239c1c428b3501de9c46",
       "text": "在输入框中选中此行"
+    },
+    "ui.gcode_move_number": {
+      "source_revision": "55d4af085fd6599cedf0",
+      "text": "移动编号"
+    },
+    "gallery.return_position": {
+      "source_revision": "f11859033bb155908bbe",
+      "text": "回到上次浏览的位置"
     }
   }
 }

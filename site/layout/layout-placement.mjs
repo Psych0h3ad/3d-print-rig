@@ -1,7 +1,7 @@
 // Pure placement transactions for static planning envelopes, never CAD fit proofs.
 import {LIMITS, createCatalog, createDesk, createShelf, createPopStation, createBiquPopStation, resolvePrinterEquipment, applyAction, validateState,
-  validatePlacement, deriveScene, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=713c44831e8acdfad1d7';
-import {rectangle, rotateXZ, transformPolygon, bounds} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
+  validatePlacement, deriveScene, catalogSurface, getSurface, migratePopStationFurniture} from './layout-state.mjs?v=2e866a959c6a9496e061';
+import {rectangle, rotateXZ, transformPolygon, bounds, polygonContains} from './layout-geometry.mjs?v=129e07e8d3e2b008fab6';
 
 const MAGNET_MM = 14;
 const finite = (n, limit) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= limit;
@@ -91,10 +91,21 @@ export function proposePlacement(state, input, catalog) {
     return rejected([error(kind === 'printer' ? 'PRINTER_COUNT' : 'FURNITURE_COUNT', collection)]);
 
   const polygon = kind === 'printer' ? equipment.footprintMm : rectangle(furniture.widthMm, furniture.depthMm);
+  const support=request.fromSurface&&catalogSurface(state,parentId,surfaceId);
+  if(request.fromSurface&&(!support||kind!=='printer'))return rejected([error('UNKNOWN_SURFACE','placement.surfaceId',{surfaceId})]);
+  if(support&&sizeMm.height>support.height)return rejected([error(support.number?'SHELF_BOARD_INTERSECTION':'ROOM_HEIGHT_EXCEEDED','placement.surfaceId',{surfaceId})]);
   const grid = {...world};
   const fixedMount=kind==='printer'&&surface.fixedMount===true;
   const mount=surface.mountLocal??{xMm:0,zMm:0};
-  if(fixedMount){
+  // Center the complete footprint, including any asymmetric rear feeder space.
+  let centered;
+  if(support&&request.centerOnSurface){
+    const box=bounds(transformPolygon(polygon,{xMm:0,zMm:0,yawDeg:grid.yawDeg-surface.yawDeg}));
+    centered=[-(box.minX+box.maxX)/2||0,-(box.minZ+box.maxZ)/2||0];
+    const [x,z]=rotateXZ(centered,surface.yawDeg);
+    grid.xMm=surface.xMm+x;grid.zMm=surface.zMm+z;
+  }
+  else if(fixedMount){
     const [dx,dz]=rotateXZ([mount.xMm,mount.zMm],surface.yawDeg);
     Object.assign(grid,{xMm:surface.xMm+dx,zMm:surface.zMm+dz,yawDeg:surface.yawDeg});
   }
@@ -103,15 +114,22 @@ export function proposePlacement(state, input, catalog) {
     try {
       let action;
       if (kind === 'printer') {
-        const local = rotateXZ([pose.xMm - surface.xMm, pose.zMm - surface.zMm], -surface.yawDeg);
+        const local = centered??rotateXZ([pose.xMm - surface.xMm, pose.zMm - surface.zMm], -surface.yawDeg);
         action = {type: 'ADD_PRINTER', printer: {id, machineId, configurationId: template?.configurationId ?? null,
           ...(template?.topCover?{topCover:true}:{}),
           ...(template?.lidAngle?{lidAngle:template.lidAngle}:{}),
           attachment: {parentId, surfaceId, xMm: fixedMount?mount.xMm:local[0], zMm: fixedMount?mount.zMm:local[1], yawDeg: fixedMount?0:pose.yawDeg - surface.yawDeg}}};
       } else action = {type: 'ADD_FURNITURE', furniture: {...furniture, pose: {xMm: pose.xMm, zMm: pose.zMm, yawDeg: pose.yawDeg}}};
+      if(support&&!polygonContains(surface.polygonMm,transformPolygon(polygon,action.printer.attachment)))
+        return rejected([error('SURFACE_OVERHANG','placement.surfaceId',{surfaceId})],pose);
       const next = applyAction(state, action, machines);
       const problems = validatePlacement(next, machines).filter(warning => !['DOOR_SWING_OBSTRUCTED','DOOR_SWING_WALL'].includes(warning.code)&&warning.entityIds.includes(id));
       if (problems.length) return rejected(problems, pose);
+      if(support){
+        const placed=deriveScene(next,machines).printers.find(p=>p.id===id);
+        if(placed.verticalRangeMm[1]>surface.heightMm+support.height)
+          return rejected([error('SHELF_BOARD_INTERSECTION','placement.surfaceId',{surfaceId})],pose);
+      }
       const box = bounds(transformPolygon(polygon, pose));
       const guides = alignments.map(a => ({axis: a.axis, valueMm: a.value,
         minMm: a.axis === 'x' ? Math.min(box.minZ, a.box.minZ) : Math.min(box.minX, a.box.minX),
@@ -119,7 +137,7 @@ export function proposePlacement(state, input, catalog) {
       return {valid: true, state: next, id, world: {...pose}, sizeMm, ...(equipment?.equipmentVariant?{equipmentVariant:equipment.equipmentVariant}:{}),issues: [], guides};
     } catch (e) { return rejected(errorsOf(e), pose); }
   }
-  if(fixedMount)return trial(grid);
+  if(fixedMount||centered)return trial(grid);
   if (snapMm) {
     const scene = deriveScene(state, machines);
     const peers = [...scene.furniture, ...scene.printers].filter(e => e.id !== id

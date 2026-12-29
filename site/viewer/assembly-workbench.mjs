@@ -19,7 +19,7 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
  const listeners=[],listen=(n,event,fn)=>{n.addEventListener(event,fn);listeners.push(()=>n.removeEventListener(event,fn))};
  const element=(tag,cls,parent=root)=>{const n=doc.createElement(tag);if(cls)n.className=cls;parent.append(n);return n};
  const bindings=[],msg=(n,key,values=[])=>{bindings.push({n,key,values});return n},button=(key,fn,parent=root)=>{const n=msg(element('button','',parent),key);n.type='button';listen(n,'click',fn);return n};
- const say=(key,values=[])=>format(messages[key],values),key=assemblyProgressStorageKey(index);let sessionOnly=false,notice='',progress=createAssemblyProgress(index),resumed=false,manualUpdated=false,active=false,state=null,selected=null,limit=partPageSize,undo=null,resultSignature='',hardwareOnly=false,remainingOnly=false;
+ const say=(key,values=[])=>format(messages[key],values),key=assemblyProgressStorageKey(index);let sessionOnly=false,notice='',progress=createAssemblyProgress(index),resumed=false,manualUpdated=false,active=false,state=null,selected=null,undo=null,resultSignature='',hardwareOnly=false,remainingOnly=false;
  try{const saved=[key,legacyAssemblyProgressStorageKey(index),...previousAssemblyProgressStorageKeys(index)].map(k=>storage?.getItem(k)).find(Boolean);if(saved){const value=JSON.parse(saved);progress=createAssemblyProgress(index,value);manualUpdated=assemblyProgressNeedsMigration(index,value.identity);resumed=true}}catch{sessionOnly=true}
  const heading=element('div','assembly-workbench-heading'),number=element('span','assembly-stage-number',heading),title=element('h2','',heading);
  title.tabIndex=-1;
@@ -50,7 +50,8 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
  stageFilter.setAttribute('aria-controls',results.id);resultCount.id='assemblySearchCount';resultCount.setAttribute('aria-live','polite');
  const outline=element('details','assembly-outline'),outlineLabel=msg(element('summary','',outline),'all_steps',[index.stages.length]);outline.append(legacy.select);
  const partTitle=msg(element('h3'),'items'),partSummary=element('p','assembly-part-summary');
- let stageRows=[],pendingParts=[],lastReviewed=null,partQuery='',composing=false;
+ let stageRows=[],filteredParts=[],pendingParts=[],lastReviewed=null,partQuery='',composing=false;
+ let partStart=0,partEnd=partPageSize;
  const partSearchRegion=element('div','assembly-part-search');
  const partSearchHeading=element('div','assembly-part-search-heading',partSearchRegion);
  const partLabel=msg(element('label','assembly-search-label',partSearchHeading),'part_search');
@@ -73,24 +74,33 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   const row=stageRows.find((r,i)=>i>start&&pending.has(r))??pendingParts[0];
   select(row.key,{reveal:true});onFocusPart(row.key);
  },partTools);
- const partNote=msg(element('p','assembly-part-note'),'part_note'),items=element('div','assembly-parts');
+ const locate=element('button','assembly-part-locate',partTools);locate.type='button';locate.hidden=true;
+ listen(locate,'click',()=>{if(active&&!locate.hidden)showSelectedPart(true)});
+ const partNote=msg(element('p','assembly-part-note'),'part_note'),list=element('div','assembly-part-list');
+ const pages=element('div','assembly-part-pages',list);pages.hidden=true;
+ const previousPage=element('button','assembly-part-previous',pages),range=element('select','',pages),nextPage=element('button','assembly-part-next',pages);
+ previousPage.type=nextPage.type='button';range.id='assemblyPartRange';
+ listen(previousPage,'click',()=>openPartPage(partStart-partPageSize,previousPage));
+ listen(nextPage,'click',()=>openPartPage(partEnd,nextPage));
+ listen(range,'change',()=>openPartPage(Number(range.value),range));
+ const items=element('div','assembly-parts',list);
  items.id='assemblyPartResults';
- for(const control of [partSearch,hardware,remaining,nextPart])control.setAttribute('aria-controls',items.id);
  const more=button('more',()=>{
   if(!active||more.hidden)return;
-  const start=limit,focused=doc.activeElement===more;
-  limit+=partPageSize;renderParts();
+  const start=partEnd-partStart,focused=doc.activeElement===more;
+  partEnd+=partPageSize;renderParts();
   if(focused)focusPartRow(start);
- });
- const selection=element('section','assembly-selection'),selectionTitle=msg(element('h3','',selection),'selected'),selectedName=element('p','assembly-part-name',selection),selectedPath=element('p','assembly-part-path',selection),jump=button('part_step',()=>{if(selected)onStage(index.owner(selected).index)},selection),focus=button('focus_part',()=>{if(selected)onFocusPart(selected)},selection);selection.hidden=true;const partCheck=button('check_part',()=>{if(active&&selected){lastReviewed=selected;progress.togglePart(selected);undo=null;notice='';persist();refresh()}},selection);
- const related=element('label','assembly-related-stage',selection),relatedLabel=msg(element('span','',related),'related_stages'),relatedSelect=element('select','',related);related.hidden=true;listen(relatedSelect,'change',()=>{if(active){const key=selected;onStage(index.stage(relatedSelect.value).index);if(key)select(key)}});
+ },list);
+ for(const control of [partSearch,hardware,remaining,nextPart,locate,previousPage,range,nextPage,more])control.setAttribute('aria-controls',items.id);
+ const selection=element('section','assembly-selection'),selectionTitle=msg(element('h3','',selection),'selected'),selectedName=element('p','assembly-part-name',selection),selectedPath=element('p','assembly-part-path',selection),jump=button('part_step',()=>{if(selected)openPartStage(index.owner(selected).index)},selection),focus=button('focus_part',()=>{if(selected)onFocusPart(selected)},selection);selection.hidden=true;const partCheck=button('check_part',()=>{if(active&&selected){lastReviewed=selected;progress.togglePart(selected);undo=null;notice='';persist();refresh()}},selection);
+ const related=element('label','assembly-related-stage',selection),relatedLabel=msg(element('span','',related),'related_stages'),relatedSelect=element('select','',related);related.hidden=true;listen(relatedSelect,'change',()=>{if(active&&selected)openPartStage(index.stage(relatedSelect.value).index)});
  const hint=msg(element('p','assembly-pick-hint'),'pick_hint');
  const actions=element('details','assembly-progress-actions'),actionsLabel=msg(element('summary','',actions),'progress',[0,index.stages.length]),actionRow=element('div','assembly-action-row',actions);
  const save=button('save',()=>download(`${index.identity.machine}-assembly-progress.json`,JSON.stringify(progress.snapshot(),null,2)+'\n'),actionRow),load=button('load',()=>file.click(),actionRow),file=element('input','',actions);file.type='file';file.accept='.json,application/json';file.hidden=true;
  const clear=button('clear',()=>{const snapshot=progress.snapshot();if(!snapshot.checked_stages.length&&!snapshot.checked_parts.length)return;lastReviewed=null;undo=progress.clearChecks();notice='clear_note';persist();refresh()},actions),undoButton=button('undo',()=>{if(undo){progress.restore({...undo,current_stage:progress.snapshot().current_stage});undo=null;notice='';persist();refresh()}},actions);
  const storageNote=element('p','assembly-storage-note',actions),status=element('p','assembly-progress-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(legacy.finish);container.append(root);
  const searchRegion=element('div','assembly-search-region');searchRegion.append(searchLabel,search);
- root.replaceChildren(searchRegion,meter,summary,resultCount,results,stageReview,nextUnchecked,nav,display,legacy.note,legacy.manual,sourceCount,selection,partTitle,partSummary,partSearchRegion,partTools,partNote,items,more,hint,outline,actions,status,legacy.finish);
+ root.replaceChildren(searchRegion,meter,summary,resultCount,results,stageReview,nextUnchecked,nav,display,legacy.note,legacy.manual,sourceCount,selection,partTitle,partSummary,partSearchRegion,partTools,partNote,list,hint,outline,actions,status,legacy.finish);
  const banner=doc.createElement('div');banner.className='assembly-active-banner';banner.setAttribute('data-i18n','off');banner.hidden=true;const bannerText=element('span','',banner),reveal=button('view',()=>onReveal?.(),banner),exit=element('button','',banner);exit.type='button';listen(exit,'click',()=>legacy.finish.click());bannerHost?.append(banner);
  function persist(){try{if(!storage)sessionOnly=true;else storage.setItem(key,JSON.stringify(progress.snapshot()))}catch{sessionOnly=true}}
  function refreshEmphasis(){const preview=Boolean(state?.preview);dim.disabled=preview;dim.setAttribute('aria-pressed',String(dimEarlier&&!preview));displayHint.hidden=!dimEarlier||preview;displayHint.textContent=say('dim_hint');if(active&&state)onEmphasis?.({enabled:dimEarlier&&!preview,currentKeys:stageRows.map(r=>r.key)});}
@@ -136,7 +146,12 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   const countText=query?(found.length?say('results',[found.length]):say('no_results')):'';
   if(resultCount.textContent!==countText)resultCount.textContent=countText;
  }
- function resetPartList(){lastReviewed=null;limit=partPageSize;renderParts()}
+ // The window is relative to the filtered sequence. Only "more" extends it.
+ function setPartPage(position){
+  partStart=Math.floor(position/partPageSize)*partPageSize;
+  partEnd=partStart+partPageSize;
+ }
+ function resetPartList(){lastReviewed=null;setPartPage(0);renderParts()}
  function applyPartSearch(){
   if(!active||composing||partQuery===partSearch.value)return;
   partQuery=partSearch.value;resetPartList();
@@ -149,27 +164,62 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   const row=items.children[position],box=row?.querySelector('[data-part-check]');
   if(box)(box.disabled?row.querySelector('[data-part]'):box).focus();
  }
- function renderParts(){
+ function openPartPage(position,source){
+  if(!active||pages.hidden||source.disabled||!Number.isInteger(position)||position<0||position>=filteredParts.length)return;
+  const focused=doc.activeElement===source;
+  setPartPage(position);renderParts({restoreFocus:false});
+  // Keep the control usable for repeated jumps until it reaches an edge.
+  if(focused&&source.disabled)focusPartRow(0);
+  items.firstChild?.scrollIntoView?.({block:'nearest'});
+ }
+ function renderPartPages(){
+  const total=filteredParts.length;
+  more.hidden=total<=partEnd;more.textContent=say('more',[Math.max(0,total-partEnd)]);
+  pages.hidden=total<=partPageSize;
+  if(pages.hidden){range.replaceChildren();return}
+  const label=translate('Parts list');
+  const span=(start,end=start+partPageSize)=>start+1===total?String(total):`${start+1}–${Math.min(end,total)}`;
+  for(const [button,start] of [[previousPage,partStart-partPageSize],[nextPage,partEnd]]){
+   button.disabled=start<0||start>=total;
+   button.title=button.disabled?label:`${label} ${span(start)}`;
+   button.setAttribute('aria-label',button.title);
+  }
+  range.setAttribute('aria-label',label);
+  range.replaceChildren();
+  function option(value,text){
+   const n=element('option','',range);n.value=value;n.textContent=`${text} / ${total}`;
+   return n;
+  }
+  // Still offer every individual page when several have been appended.
+  const expanded=Math.min(partEnd,total)>partStart+partPageSize;
+  if(expanded)option('expanded',span(partStart,partEnd)).disabled=true;
+  for(let start=0;start<total;start+=partPageSize)option(String(start),span(start));
+  range.value=expanded?'expanded':String(partStart);
+ }
+ function renderParts({restoreFocus=true}={}){
   if(!state)return;
-  const focused=doc.activeElement?.dataset?.partCheck;
+  const current=restoreFocus&&items.contains(doc.activeElement)?doc.activeElement.dataset:null;
+  const focused=current?.partCheck;
   const position=focused?Array.from(items.querySelectorAll('[data-part-check]')).indexOf(doc.activeElement):-1;
   const visible=new Set(state.visible_keys),checked=new Set(progress.snapshot().checked_parts);
   const shown=stageRows.filter(r=>visible.has(r.key));
   const tokens=partSearchText(partQuery).split(/\s+/).filter(Boolean);
   // Filter the complete source sequence before paging so repeated parts keep
   // their original ordinal, and "next" can reach matches beyond the first page.
-  const parts=stageRows.filter(r=>(!hardwareOnly||r.fastener)&&(!remainingOnly||!checked.has(r.key))&&tokens.every(t=>r.searchText.includes(t)));
-  pendingParts=parts.filter(r=>visible.has(r.key)&&!checked.has(r.key));
+  filteredParts=stageRows.filter(r=>(!hardwareOnly||r.fastener)&&(!remainingOnly||!checked.has(r.key))&&tokens.every(t=>r.searchText.includes(t)));
+  const lostPage=partStart>0&&partStart>=filteredParts.length;
+  if(lostPage)setPartPage(Math.max(0,filteredParts.length-1));
+  pendingParts=filteredParts.filter(r=>visible.has(r.key)&&!checked.has(r.key));
   partSummary.textContent=say('part_progress',[shown.filter(r=>checked.has(r.key)).length,shown.length,shown.filter(r=>r.fastener).length]);
   partSearchRegion.hidden=!stageRows.length;
   clearSearch.disabled=!partQuery;
-  const countText=tokens.length||hardwareOnly||remainingOnly?say('part_results',[parts.length,stageRows.length]):'';
+  const countText=tokens.length||hardwareOnly||remainingOnly?say('part_results',[filteredParts.length,stageRows.length]):'';
   if(partCount.textContent!==countText)partCount.textContent=countText;
   hardware.setAttribute('aria-pressed',String(hardwareOnly));remaining.setAttribute('aria-pressed',String(remainingOnly));
   nextPart.disabled=!pendingParts.length;
   items.replaceChildren();
-  if(!parts.length){const p=doc.createElement('p');p.textContent=say(stageRows.length?'no_matching_items':'no_items');items.append(p)}
-  for(const r of parts.slice(0,limit)){
+  if(!filteredParts.length){const p=doc.createElement('p');p.textContent=say(stageRows.length?'no_matching_items':'no_items');items.append(p)}
+  for(const r of filteredParts.slice(partStart,partEnd)){
    const p=r.part,row=element('div','assembly-part-row',items),review=element('input','',row);
    review.type='checkbox';review.dataset.partCheck=p.key;review.checked=checked.has(p.key);review.disabled=!visible.has(p.key);
    review.setAttribute('aria-label',say('part_check_label',[p.name,p.key]));
@@ -189,16 +239,22 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
    });
    if(state.part_notes?.[p.key])element('p','assembly-part-source-note',row).textContent=translate(state.part_notes[p.key]);
   }
-  more.hidden=parts.length<=limit;more.textContent=say('more',[Math.max(0,parts.length-limit)]);
+  renderPartPages();
+  locate.hidden=!selected||!filteredParts.some(r=>r.key===selected);
   if(position>=0){
    const boxes=Array.from(items.querySelectorAll('[data-part-check]'));
    const target=boxes.find(n=>n.dataset.partCheck===focused&&!n.disabled);
    // A checked row can disappear under "remaining". Keep the next box within reach.
-   const next=remainingOnly&&checked.has(focused)&&boxes.slice(position).find(n=>!n.disabled);
+   const next=remainingOnly&&checked.has(focused)&&(lostPage?boxes.reverse():boxes.slice(position)).find(n=>!n.disabled);
    (target||next||remaining).focus();
+  }else if(current?.part){
+   const target=Array.from(items.querySelectorAll('[data-part]')).find(n=>n.dataset.part===current.part);
+   (target||remaining).focus();
   }
  }
  function renderSelection(){selection.hidden=!selected;if(!selected)return;const p=index.part(selected),s=index.owner(selected);selectedName.textContent=p.name;selectedPath.textContent=[p.path.join(' / '),p.key].filter(Boolean).join(' · ');jump.textContent=say('part_step',[s.index+1]);focus.disabled=!state?.visible_keys.includes(selected);const done=progress.snapshot().checked_parts.includes(selected);partCheck.textContent=say(done?'uncheck_part':'check_part');partCheck.setAttribute('aria-pressed',String(done));partCheck.disabled=focus.disabled;
+  locate.textContent=translate('Selected');locate.title=[translate('Parts list'),locate.textContent,p.name,p.key].join(' · ');
+  locate.setAttribute('aria-label',locate.title);
   const operations=index.operations?.(selected)||[s];related.hidden=operations.length<2;jump.hidden=operations.length>1;relatedSelect.setAttribute('aria-label',say('related_stages'));relatedSelect.disabled=!active;
   relatedSelect.replaceChildren(...operations.map(stage=>{const option=doc.createElement('option');option.value=stage.id;option.textContent=String(stage.index+1).padStart(2,'0')+' '+translate(stage.title);return option}));relatedSelect.value=operations.some(stage=>stage.index===state?.index)?index.stage(state.index).id:s.id;
  }
@@ -215,7 +271,33 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   if(state){legacy.note.textContent=[state.manual_note||s.note,...(state.presentation_notes||[state.presentation_note])].filter(Boolean).map(translate).join(' ');legacy.manual.textContent=translate(state.manual_text);sourceCount.textContent=say('counts',[state.added,state.visible_count])}
   renderResults(saved);renderParts();renderSelection();refreshEmphasis();
  }
- function select(part,{reveal=false}={}){if(!active)return;index.part(part);lastReviewed=null;selected=part;renderSelection();for(const n of items.querySelectorAll('[data-part]'))n.setAttribute('aria-pressed',String(n.dataset.part===part));if(reveal){onReveal?.();selection.scrollIntoView?.({block:'nearest'})}}
+ function showSelectedPart(focusRow=false){
+  const position=filteredParts.findIndex(r=>r.key===selected);
+  locate.hidden=position<0;
+  if(position<0)return false;
+  const changePage=position<partStart||position>=partEnd;
+  const oldFocus=changePage&&items.contains(doc.activeElement)?doc.activeElement.dataset:null;
+  if(changePage){setPartPage(position);renderParts({restoreFocus:false})}
+  const offset=position-partStart;
+  const target=items.children[offset].querySelector('[data-part]');
+  if(focusRow||oldFocus?.partCheck)focusPartRow(offset);
+  else if(oldFocus?.part)target.focus();
+  target.scrollIntoView?.({block:'nearest'});
+  return true;
+ }
+ function select(part,{reveal=false}={}){
+  if(!active)return;
+  index.part(part);lastReviewed=null;selected=part;renderSelection();
+  for(const n of items.querySelectorAll('[data-part]'))n.setAttribute('aria-pressed',String(n.dataset.part===part));
+  if(reveal)onReveal?.();
+  // An earlier stage or an excluded part still has its own selection details.
+  if(!showSelectedPart()&&reveal)selection.scrollIntoView?.({block:'nearest'});
+ }
+ function openPartStage(stage){
+  if(!active||!selected)return;
+  const part=selected;
+  if(onStage(stage)!==false&&state?.index===stage)select(part);
+ }
  function importProgress(value){if(!active)throw Error('Inactive assembly view');const checked=validateAssemblyProgress(index,value),updated=assemblyProgressNeedsMigration(index,value.identity);if(onStage(index.stage(checked.current_stage).index)===false){const error=new Error('Assembly stage could not be applied');error.code='ASSEMBLY_STAGE_REJECTED';throw error}if(!active)throw Error('Inactive assembly view');progress.restore(checked);lastReviewed=undo=null;notice=updated?'updated_manual':'loaded';persist();refresh()}
  listen(check,'change',()=>{
   if(!active)return;
@@ -244,7 +326,7 @@ export function createAssemblyWorkbench({container,index,legacy,bannerHost,onSta
   update(next){
    const changed=state?.index!==next.index;state={...next,visible_keys:[...next.visible_keys]};
    if(changed){
-    limit=partPageSize;selected=lastReviewed=null;partSearch.value=partQuery='';composing=false;
+    setPartPage(0);selected=lastReviewed=null;partSearch.value=partQuery='';composing=false;
     stageRows=assemblyPartRows(index,state.index).map(r=>({
      ...r,searchText:partSearchText([r.part.name,r.key,...r.part.path].join(' '))
     }));

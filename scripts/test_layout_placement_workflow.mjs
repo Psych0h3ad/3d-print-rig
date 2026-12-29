@@ -61,7 +61,7 @@ function app({read=async()=>systemText,write=async()=>{},cached=localText,missin
  const setup=new Function('deps','navigator','document','setTimeout','clearTimeout',String.raw`
   const {S,G,H,P,catalog,ui,node:$}=deps;
   const {createDefaultLayout,createDesk,createShelf,createPopStation,applyAction,applyWorldMove,
-   deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout}=S;
+   catalogSurface,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout}=S;
   const {groupInfo,transformGroup,captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,
    regroupLayoutSelection,renameGroup,ungroup,removeGroup}= {...G,...H};
   const {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard}=H;
@@ -83,7 +83,7 @@ function app({read=async()=>systemText,write=async()=>{},cached=localText,missin
    view(){},focusSelected(){return true;}};
  `+actualId+'\n'+syncSelect+'\n'+clipboard+'\n'+placement+'\n'+actions+'\n'+shortcuts+'\n'+placementButtons+String.raw`
   return {act,select,copySelection,pasteSelection,pasteEvent,copyEvent,placementKey,
-   beginPlacement,previewPlacement,placeProposal,cancelPlacement,view,
+   beginPlacement,previewPlacement,placeProposal,placeAtCenter,cancelPlacement,view,
    read:()=>({state,placement,lastPlacementTarget,selected,generation:interactionGeneration,past:[...past],future:[...future],buffer:clipboardText}),
    flags:value=>{if('busy'in value)busy=value.busy;if('roomEditing'in value)roomEditing=value.roomEditing;if('disposed'in value)disposed=value.disposed;},
    replaceState:value=>{state=value;},bumpGeneration:()=>{interactionGeneration++;}};
@@ -94,6 +94,52 @@ const ghostWidth=a=>a.read().placement?.copy?.widthMm;
 const noLateMutation=(a,before)=>{assert.equal(encode(a.read().state),before);assert.equal(a.read().placement,null);};
 function beginDesk(a){a.beginPlacement({kind:'desk',copy:S.createDesk({id:'placement-template',widthMm:600,depthMm:400})});return a.read().placement.id;}
 const target=(xMm=0,zMm=0)=>({xMm,zMm,parentId:null,surfaceId:'floor'});
+
+await test('center targets one rotated shelf, blocks overlaps, preserves repeat and undo',async()=>{
+ const a=app(),rack=S.createWhalenRack('whalen-cus48zb-sv',{id:'rack',pose:pose(107.5,-223,90)});
+ const base=S.createDefaultLayout({furniture:[rack]},catalog);
+ const surfaceId=rack.levels[1].id;
+ const spec={kind:'printer',machineId:catalog[0].id,parentId:rack.id,surfaceId,yawDeg:90,fromSurface:true};
+ a.replaceState(base);a.node('#layout-repeat').checked=true;
+ a.beginPlacement(spec);
+ const preview=a.previewPlacement({xMm:107.5,zMm:-223,parentId:null,surfaceId:'floor'});
+ assert.equal(preview.valid,true);assert.equal(preview.state.printers[0].attachment.surfaceId,surfaceId);
+ a.placeAtCenter();
+ const once=a.read();
+ assert.equal(once.past.length,1);assert.equal(once.placement.surfaceId,surfaceId);
+ assert.equal(once.placement.fromSurface,true);
+ assert.deepEqual(JSON.parse(encode(once.state)).printers[0].attachment,{parentId:'rack',surfaceId,xMm:0,zMm:0,yawDeg:0});
+ a.placeAtCenter();
+ assert.equal(a.read().state,once.state);assert.equal(a.read().past.length,1);
+ assert.equal(a.previewPlacement({xMm:107.5,zMm:270,altKey:true}).valid,false,'beam-side margin');
+ a.cancelPlacement();await a.act({type:'undo'});assert.equal(encode(a.read().state),encode(base));
+ a.replaceState(initial);a.beginPlacement(spec);assert.equal(a.read().placement,null);
+});
+await test('asymmetric rear space is centered on the board and cable height clears the beam',()=>{
+ const machines=[{id:'creality-k3',widthMm:440,depthMm:475,heightMm:650}];
+ const rack=S.createWhalenRack('whalen-cus48zb-sv',{id:'rack',pose:pose(100,50,90)});
+ const spec={kind:'printer',machineId:machines[0].id,id:'target',parentId:'rack',surfaceId:rack.levels[0].id,
+  xMm:100,zMm:50,yawDeg:90,fromSurface:true,centerOnSurface:true,snapMm:0};
+ const plan=topMm=>S.createDefaultLayout({furniture:[{...rack,levels:[rack.levels[0],{...rack.levels[1],topMm},...rack.levels.slice(3)]}]},machines);
+ const r=P.proposePlacement(plan(851),spec,machines);
+ assert.equal(r.valid,true,JSON.stringify(r.issues));
+ assert.equal(r.state.printers[0].attachment.zMm,32.5);
+ assert.equal(P.proposePlacement(plan(850),spec,machines).valid,false);
+});
+
+await test('clear size uses support axes, next beam, current liner and ceiling',()=>{
+ const rack=S.createWhalenRack('whalen-cus77ir4s-bs'),levels=rack.levels.slice();
+ const base=S.createDefaultLayout({furniture:[rack]},catalog);
+ const clear=(s,i)=>S.catalogSurface(s,rack.id,levels[i].id);
+ const plain=clear(base,0);
+ assert.equal(plain.width,1857.8);assert.equal(plain.depth,512);
+ assert.equal(plain.height,levels[1].topMm-levels[0].topMm-67);
+ levels[0]={...levels[0],liner:{thicknessMm:12,color:'#7c5236'}};
+ const lined=clear(S.createDefaultLayout({furniture:[{...rack,levels}]},catalog),0);
+ assert.equal(lined.width,1897.6);assert.equal(lined.depth,571);assert.equal(lined.height,plain.height-12);
+ assert.equal(clear(base,levels.length-1).height,base.room.wallHeightMm-levels.at(-1).topMm);
+ assert.equal(S.catalogSurface(base,rack.id,'removed'),null);
+});
 
 await test('toolbar prefers current OS payload to cached copy',async()=>{
  const a=app();await a.act({type:'paste'});assert.equal(a.reads.length,1);assert.equal(ghostWidth(a),1200);

@@ -13253,6 +13253,14 @@
     "ui.gcode_select_source_line": {
       "source_revision": "239c1c428b3501de9c46",
       "text": "입력란에서 이 줄 선택"
+    },
+    "ui.gcode_move_number": {
+      "source_revision": "55d4af085fd6599cedf0",
+      "text": "이동 번호"
+    },
+    "gallery.return_position": {
+      "source_revision": "f11859033bb155908bbe",
+      "text": "이전 위치로 돌아가기"
     }
   }
 }

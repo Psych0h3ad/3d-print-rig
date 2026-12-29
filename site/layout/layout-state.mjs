@@ -1090,6 +1090,19 @@ export function getSurface(state, parentId = null, surfaceId = 'floor') {
   if (errors.length) throw new LayoutValidationError(errors);
   return freeze(surfaceUnchecked(state, parentId, surfaceId));
 }
+// Catalog searches on validated plans use the clear rectangle in support axes.
+// The beam below the next shelf limits height even without a liner.
+export function catalogSurface(state, parentId, surfaceId) {
+  const parent=state.furniture.find(f=>f.id===parentId);
+  const shelf=parent?.type==='shelf';
+  const index=shelf?parent.levels.findIndex(level=>level.id===surfaceId):-1;
+  if(shelf?index<0:parent?.type!=='desk'||parent.modelId||surfaceId!=='top')return null;
+  const surface=surfaceUnchecked(state,parentId,surfaceId),box=bounds(surface.polygonMm);
+  const next=shelf&&parent.levels[index+1];
+  const ceiling=next?Math.min(state.room.wallHeightMm,next.topMm-boardDrop(parent,true)):state.room.wallHeightMm;
+  return {parentId,surfaceId,number:shelf?index+1:null,yawDeg:parent.pose.yawDeg,
+    width:box.maxX-box.minX,depth:box.maxZ-box.minZ,height:Math.max(0,ceiling-surface.heightMm)};
+}
 export function deriveScene(state, catalog = []) {
   const machines = catalogOf(catalog);
   const cached=frozenValues.has(state)&&sceneCache.get(state)?.get(machines);if(cached)return cached;
