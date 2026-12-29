@@ -573,6 +573,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   supportField.hidden=true;supportSelect.id='layout-catalog-support';supportInfo.id='layout-support-size';
   supportSelect.setAttribute('aria-describedby',supportInfo.id);
   supportField.append(copy(el('span'),'layout.support'),supportSelect,supportInfo);
+  // Keep the level visible when a narrow select clips a long rack name.
+  const levelLabel=(name,number)=>tr('layout.level',{number})+' · '+name;
   const sidewaysItems=new Set();
   let supportPick=null,supportKey='';
   function chooseSupport(surfaceId){
@@ -597,7 +599,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(parent){
       const name=title(parent);
       for(const [i,level]of (parent.levels??[{id:'top'}]).entries()){
-        const option=el('option','',parent.levels?tr('layout.shelfBoard',{name,number:i+1}):name);
+        const option=el('option','',parent.levels?levelLabel(name,i+1):name);
         option.value=level.id;supportSelect.append(option);
       }
     }
@@ -1661,7 +1663,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         if(f.type==='desk')addOption(f.id,'top',tr('layout.deskTop',{name:title(f)}));
         else if(f.type==='popstation_mini'){
           if(e.machineId==='snapmaker_u1_layout_reference'&&!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id))addOption(f.id,'top',title(f));
-        }else if(f.type==='shelf')for(const [index,l]of f.levels.entries())addOption(f.id,l.id,tr('layout.shelfBoard',{name:title(f),number:index+1}));
+        }else if(f.type==='shelf')for(const [index,l]of f.levels.entries())addOption(f.id,l.id,levelLabel(title(f),index+1));
         else if(f.modelId==='biqu-vault-main'&&e.machineId===VAULT_SOLO_MACHINE_ID){
           for(const [index,slot]of VAULT_SOLO_SLOTS.entries()){
             if(!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id&&p.attachment.surfaceId===slot.id))

@@ -10,7 +10,7 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {catalogSurface,prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=2e866a959c6a9496e061';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=30b076014ea0fae58a40';
+import {createLayoutUI} from './layout-ui.mjs?v=6a473e3c4b9f1bdc7901';
 import {setupLayoutLanguage} from './layout-language.mjs?v=053865bf9d95156f1699';
 import {proposePlacement} from './layout-placement.mjs?v=895f4f77274c2827585f';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,

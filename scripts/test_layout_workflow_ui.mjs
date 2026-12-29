@@ -168,7 +168,12 @@ test('shelf filter keeps a stable level through translation and intersects manua
   pick.value=level;pick.dispatch('change');
   const row=id=>f.find('[data-catalog-id="'+id+'"]');
   for(const lang of supportedLanguages){
-    f.ui.setLocale(createLayoutTranslator(lang));assert.equal(pick.value,level);
+    const translate=createLayoutTranslator(lang);
+    f.ui.setLocale(translate);assert.equal(pick.value,level);
+    for(const [i,board] of rack.levels.entries()){
+      const option=pick.options.find(o=>o.value===board.id);
+      assert.ok(option.textContent.startsWith(translate('layout.level',{number:i+1})+' · '));
+    }
     assert.match(f.find('#layout-support-size').textContent,/1156 × 546 × 377 mm/);
     assert.equal(row('unit-0').hidden,false);assert.equal(row('unit-1').hidden,true);
   }
@@ -183,6 +188,25 @@ test('shelf filter keeps a stable level through translation and intersects manua
   f.command('layout.catalog.findHere').click();assert.equal(pick.value,'top');
   f.command('layout.catalog.clear').click();assert.equal(pick.value,'');
   f.unchanged();return f;
+});
+
+test('placed printer and shelf search keep the same level first in narrow support menus',()=>{
+  const rack=createWhalenRack('whalen-cus48zb-sv',{id:'rack'});
+  const f=fixture('ja',null),parentId=rack.id,surfaceId=rack.levels[1].id;
+  const printer={id:'placed',machineId:catalog[0].id,configurationId:null,
+    attachment:{parentId,surfaceId,xMm:0,zMm:0,yawDeg:0}};
+  const state={...f.state,furniture:[rack],printers:[printer]};
+  for(const lang of supportedLanguages){
+    const t=createLayoutTranslator(lang);
+    f.ui.setLocale(t);f.ui.update(state,rack.id);
+    const label=f.find('#layout-catalog-support').options.find(o=>o.value===surfaceId).textContent;
+    f.ui.update(state,printer.id);
+    const support=f.find('#layout-support');
+    assert.equal(support.value,JSON.stringify([parentId,surfaceId]));
+    assert.equal(support.options.find(o=>o.selected).textContent,label);
+    assert.ok(label.startsWith(t('layout.level',{number:2})+' · '));
+  }
+  assert.deepEqual(f.actions,[]);return f;
 });
 
 test('Maximum size uses unrounded dimensions, selected desk, locale-safe input and bounded results',()=>{

@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1418481,
-      "sha256": "21fb8cea8e028a2991b9eb64ccecb2ff67602a877ff0dccc2ae35d70322f19e2"
+      "sha256": "ace03e30612716f42620f58e16caec842424aef119a418aa324708c3951c3656"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2635,8 +2635,8 @@
     },
     {
       "path": "scripts/test_layout_workflow_ui.mjs",
-      "bytes": 33262,
-      "sha256": "d0f9ba9a767442b8bae7f5cb255c2d75d4025b6f03403242b96bc6d4d86f092f"
+      "bytes": 34516,
+      "sha256": "5d1d22cec464f10cf9118811f9e487d1bc8d48f077b405c03b8ff1e1b844e879"
     },
     {
       "path": "scripts/test_led_brightness.mjs",
@@ -6321,12 +6321,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 12897,
-      "sha256": "a8108feb57681a678cd01aaf3163b9d4874b0642e98bbb623d8fc40a8f4938bf"
+      "sha256": "792edff461d420bc9748bf37fb5c2d0b9addd5f835ce843302da9b036e8935ee"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 61181,
-      "sha256": "c06dd61ca5b3cb1e01a2c725ca266766b6724301e4f4c82ad750e03c73f293b1"
+      "sha256": "e29a515465e8495ea26e1e15554e8ec6708521f53f35cc44b1a3dd245956eefd"
     },
     {
       "path": "site/layout/layout-array.mjs",
@@ -6605,8 +6605,8 @@
     },
     {
       "path": "site/layout/layout-ui.mjs",
-      "bytes": 141122,
-      "sha256": "30b076014ea0fae58a40d497d216c7f8fe29ee74db0e92c17def3c4b49089d89"
+      "bytes": 141223,
+      "sha256": "6a473e3c4b9f1bdc79016e4d7bf00fc5585c6058f0401c422617e9b2393edc34"
     },
     {
       "path": "site/layout/layout-wall-rotation.mjs",
