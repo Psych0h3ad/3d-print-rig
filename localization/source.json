@@ -16653,6 +16653,31 @@
       "kind": "message",
       "ja": "Cat Flap + Lift-Off 着脱式ヒンジ",
       "en": "Cat Flap + Lift-Off Hinges"
+    },
+    "assembly.workbench.part_search": {
+      "kind": "message",
+      "ja": "この工程の部品を検索",
+      "en": "Find a part in this step"
+    },
+    "assembly.workbench.part_search_hint": {
+      "kind": "message",
+      "ja": "名前、サイズ、部品ID",
+      "en": "Name, size or part ID"
+    },
+    "assembly.workbench.part_search_clear": {
+      "kind": "message",
+      "ja": "部品検索をクリア",
+      "en": "Clear part search"
+    },
+    "assembly.workbench.part_results": {
+      "kind": "template",
+      "ja": "{1} 点中 {0} 点",
+      "en": "{0} of {1} parts"
+    },
+    "ui.gcode_select_source_line": {
+      "kind": "message",
+      "ja": "入力欄でこの行を選択",
+      "en": "Select this line in the input"
     }
   }
 }

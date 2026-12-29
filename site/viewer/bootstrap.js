@@ -1,12 +1,12 @@
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
-import {machineAssetsAvailable,showMissingAssets} from './asset-availability.js?v=794ff9dc0893705d8dce';
-import {siboorMachine} from './siboor-catalog.mjs?v=1dcd3b3b8424b9192b41';
+import {machineAssetsAvailable,showMissingAssets} from './asset-availability.js?v=2eefe6a15f1e2bbcae30';
+import {siboorMachine} from './siboor-catalog.mjs?v=cfa9258ce693839d6eef';
 export async function mount(scope){
  const {id:machine,size}=siboorMachine();
  document.querySelector('h1').textContent='Trident / '+size;
  setupMachineNavigation(machine);
- if(await machineAssetsAvailable(machine))await (await import('./app.js?v=d66bf8e4d3a3f7396450')).mount(scope);
+ if(await machineAssetsAvailable(machine))await (await import('./app.js?v=a62d90efcd405c640760')).mount(scope);
  else await showMissingAssets();
 }

@@ -1,4 +1,4 @@
-import {assertSiboorIndexInput} from './trinity-alpha-siboor-r2.mjs?v=cf8a37aae22c1d4d8b8d';
+import {assertSiboorIndexInput} from './trinity-alpha-siboor-r2.mjs?v=ffded89832e800245fe0';
 import {contentSHA256} from './mount-validation.mjs';
 export function siboorMachine(href=location.href){
  const id=new URL(href).searchParams.get('machine')||'siboor_trident_350';

@@ -1,20 +1,20 @@
 import {machineChoices,selectMachineCandidate} from './machines.js?v=52194532becddcb79e8a';
-import {setupMachineFinder} from './machine-finder.mjs?v=82f566e19fa193d30c00';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
+import {setupMachineFinder} from './machine-finder.mjs?v=d52eadd03cc9ef65dfbe';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=6fbe98782af675303e07';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=9d35020c2c10940db156';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=52f3d3ce5f06ae1ab09c';
 ensureWorkspaceEntry(import.meta.url);
 import {setupDisplayPreferences,setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {WorkspaceMutationObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 // Shared presentation layer. Existing controls, IDs and CAD controllers stay intact.
-import {setupLanguage,originalText,messageSource,translate} from './i18n.mjs?v=de97f8f9ae46e42ad942';
+import {setupLanguage,originalText,messageSource,translate} from './i18n.mjs?v=65c5c470394d4bb213ab';
 import {normalizeLanguage,languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 import {printerWorkspaceURL,workspaceReturnKey,workspaceKindFor} from './workspace-return.mjs?v=563d2911a2aae38b4f67';
 import {setupWorkspaceSharing} from './workspace-share.mjs?v=36f449afd7a9a7773743';
 import {lockInspectorHorizontalScroll} from './workspace-scroll.mjs?v=workspace-belts-1';
-import {setupChoiceSearch} from './workspace-choices.mjs?v=8885d02b915d00ba29c4';
+import {setupChoiceSearch} from './workspace-choices.mjs?v=54c2dcdecb4a547792e6';
 import {setupMobileLayout} from './workspace-layout.mjs?v=738c040595ec99155ce2';
-import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=61e4f21dbcc12ec6b93e';
+import {workspaceSectionCategory,isPrimaryWorkspaceLink} from './workspace-sections.mjs?v=a85145d7f72ffe901323';
 const $ = selector => document.querySelector(selector);
 const node = (tag, className, text) => {
   const element = document.createElement(tag);

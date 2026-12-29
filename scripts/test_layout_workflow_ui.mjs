@@ -183,6 +183,78 @@ test('Maximum size uses unrounded dimensions, selected desk, locale-safe input a
   assert.deepEqual(f.actions,[]);f.unchanged();return f;
 });
 
+test('Standalone cable space is shared with placement and generic dimensions follow the picker',()=>{
+  const f=fixture('en',null,[...catalog,{id:'creality-k3',label:'Creality K3',widthMm:420,depthMm:450,heightMm:505},
+    {id:'snapmaker_u1_layout_reference',label:'U1',widthMm:583,depthMm:505,heightMm:555}]);
+  f.tab('add').click();f.command('layout.catalog.limits').click();
+  const select=f.find('#layout-machine'),dims=f.find('#layout-picker-dimensions');
+  select.value='source-printer';select.dispatch('change');assert.equal(dims.textContent,'200 × 200 × 300 mm');
+  const input=(id,v)=>{const n=f.find('#layout-max-'+id);n.value=v;n.dispatch('input')};
+  const k=f.find('[data-catalog-id="creality-k3"]'),u=f.find('[data-catalog-id="snapmaker_u1_layout_reference"]');
+  input('height','729');assert(k.hidden&&u.hidden);input('height','730');assert(k.hidden&&!u.hidden);
+  input('height','735');assert(!k.hidden&&!u.hidden);
+  assert.equal(k.querySelector('small').textContent,'420 × 515 × 735 mm');
+  input('depth','514');assert(k.hidden);f.unchanged();return f;
+});
+
+test('One envelope across desks, racks, printers and accessories with real default dimensions',()=>{
+  const f=fixture('ja','desk',[
+    {id:'sunlu-filadryer-s4',label:'SUNLU FilaDryer S4',category:'filament-dryer',component:'unit',variant:'s4',dimensionsMm:{width:458,depth:218,height:312}},
+    {id:'aux',category:'filament-system',label:'Feed unit',widthMm:458.001,depthMm:200,heightMm:300},
+    {id:'unrated',category:'air-purifier',label:'Filter',widthMm:210,depthMm:210},
+    ...catalog
+  ]);
+  const width=f.find('#layout-max-width'),depth=f.find('#layout-max-depth'),height=f.find('#layout-max-height');
+  const input=(n,v)=>{n.value=v;n.dispatch('input');};
+  const category=name=>f.find('[data-catalog-type="'+name+'"]').click();
+  const search=f.find('#layout-catalog-search'),toggle=f.command('layout.catalog.limits');
+  const desk=f.command('layout.addDesk'),shelf=f.command('layout.addShelf'),station=f.command('layout.station.bambu');
+  const vault=f.command('layout.addVaultMain'),dryer=f.command('layout.dryer.s4');
+  const aux=f.find('[data-catalog-id="aux"]'),filter=f.find('[data-catalog-id="unrated"]');
+  const printer=f.find('[data-catalog-id="source-printer"]');
+  f.tab('add').click();category('furniture');toggle.click();
+  assert.equal(toggle.parentNode.hidden,false);
+  assert.equal(f.find('[data-catalog-type="furniture"]').getAttribute('aria-pressed'),'true');
+  assert.equal(desk.querySelector('small').textContent,'1200 × 600 × 750 mm');
+  assert.equal(shelf.querySelector('small').textContent,'900 × 450 × 1800 mm');
+  assert.equal(station.querySelector('small').textContent,'422 × 477 × 571 mm');
+  assert.equal(vault.querySelector('small').textContent,'1061 × 280 × 1420 mm');
+  input(width,'１２００');input(depth,'600');input(height,'750');
+  assert(!desk.hidden&&shelf.hidden&&vault.hidden&&!station.hidden&&dryer.hidden&&printer.hidden);
+  input(width,'1199.999');assert(desk.hidden);
+  input(width,'４５８');input(height,'571');category('gear');
+  assert(!dryer.hidden&&aux.hidden&&filter.hidden&&station.hidden&&printer.hidden);
+  assert.equal(dryer.querySelector('small').textContent,'458 × 218 × 312 mm');
+  assert.equal(dryer.getAttribute('aria-describedby'),dryer.querySelector('small').id);
+  input(width,'458,001');assert(!aux.hidden);
+  assert.equal(aux.querySelector('small').textContent,'458.1 × 200 × 300 mm');
+  input(width,'458');category('all');
+  assert(!dryer.hidden&&!station.hidden&&!printer.hidden&&aux.hidden&&filter.hidden);
+  input(depth,'476.999');assert(station.hidden&&!dryer.hidden);
+  input(depth,'477');toggle.click();assert(f.find('#layout-max-size').hidden);
+  for(const lang of supportedLanguages){
+    f.ui.setLocale(createLayoutTranslator(lang));
+    assert(!station.hidden&&!dryer.hidden&&aux.hidden&&desk.hidden);
+    assert.equal(width.value,'458');assert.equal(height.value,'571');
+    assert.equal(f.command('layout.catalog.clear').parentNode.hidden,false);
+  }
+  input(search,'SUNLU');assert(!dryer.hidden&&station.hidden&&printer.hidden);
+  toggle.click();input(width,'-');assert(dryer.hidden);
+  assert.equal(width.getAttribute('aria-invalid'),'true');
+  f.command('layout.catalog.clear').click();category('gear');
+  assert(!dryer.hidden&&!filter.hidden&&!aux.hidden);
+  assert.equal(dryer.querySelector('small').hidden,true);
+  assert.equal(width.value,'');assert.equal(search.value,'');
+  assert.deepEqual(f.actions,[]);f.unchanged();
+  dryer.click();assert.deepEqual(f.actions.pop(),{type:'add',kind:'printer',machineId:'sunlu-filadryer-s4'});
+  category('furniture');input(search,'CUS48ZB-SV');
+  assert(!f.command('layout.addWhalen48').hidden&&f.command('layout.addWhalen77').hidden);
+  input(search,'');station.click();const action=f.actions.pop();
+  assert.equal(action.kind,'desk');assert.equal(action.copy.modelId,'station-bambu');
+  assert.deepEqual([action.copy.widthMm,action.copy.depthMm,action.copy.heightMm],[422,477,571]);
+  return f;
+});
+
 test('Localized VORON catalog names still match the original English variant',()=>{
   const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
   const f=fixture('ja',null,rows),search=f.find('#layout-catalog-search'),id='voron_trident_350';

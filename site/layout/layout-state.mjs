@@ -207,6 +207,25 @@ export function lidClearance(id,angle){
   if(typeof id!=='string'||!Object.hasOwn(lidTravel,id))return;
   return angle===0?[0,0,0]:lidTravel[id][lidAngles.indexOf(angle)-1]?.slice();
 }
+function operatingHeight(id){
+  return id===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:(id==='creality-k3'||id==='creality-k3-4')?735:0;
+}
+// Share the planner's cable/rear allowance for standalone equipment.
+// Do not apply a mounted profile or simulate any lid/door movement.
+export function standaloneEnvelope(entry){
+  const {id}=entry,minimum=operatingHeight(id);
+  if(!minimum)return;
+  const {width,depth,height}=entry.dimensionsMm??{};
+  const base={widthMm:width??entry.widthMm,depthMm:depth??entry.depthMm,heightMm:height??entry.heightMm};
+  if(!Object.values(base).every(n=>Number.isFinite(n)&&n>0))return;
+  base.footprintMm=entry.footprintMm??rectangle(base.widthMm,base.depthMm);
+  const m=printerEquipment({furniture:[]},{machineId:id,attachment:{}},{byId:{[id]:base}});
+  const span=i=>{
+    const values=m.footprintMm.map(p=>p[i]);
+    return Math.max(...values)-Math.min(...values);
+  };
+  return {width:Math.max(m.widthMm,span(0)),depth:Math.max(m.depthMm,span(1)),height:Math.max(m.heightMm,minimum)};
+}
 function printerEquipment(state, printer, machines) {
   let machine=machines.byId[printer.machineId];
   if(!machine)fail('UNKNOWN_MACHINE','machineId',{machineId:printer.machineId});
@@ -1103,7 +1122,7 @@ export function deriveScene(state, catalog = []) {
   const printers = state.printers.map(p => {
     const a = p.attachment, s = surfaceUnchecked(state, a.parentId, a.surfaceId), m = printerEquipment(state,p,machines);
     const local = rotateXZ([a.xMm, a.zMm], s.yawDeg), pose = {xMm: s.xMm + local[0], zMm: s.zMm + local[1], yawDeg: s.yawDeg + a.yawDeg};
-    const cableHeight=p.machineId===U1_LAYOUT_MACHINE_ID?U1_OPERATING_HEIGHT_MM:(p.machineId==='creality-k3'||p.machineId==='creality-k3-4')?735:0;
+    const cableHeight=operatingHeight(p.machineId);
     return {id: p.id, type: 'printer', machineId: p.machineId, configurationId: p.configurationId, ...pose,
       ...(p.topCover?{topCover:true}:{}),
       ...(p.lidAngle?{lidAngle:p.lidAngle}:{}),

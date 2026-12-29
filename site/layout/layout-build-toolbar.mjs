@@ -34,6 +34,12 @@ listen(button,'click',()=>{tab=index;refresh();run(kind);});
 listen(button,'keydown',event=>{
 if(disabled||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
 let next;if(event.key==='ArrowRight')next=(index+1)%buttons.length;else if(event.key==='ArrowLeft')next=(index+buttons.length-1)%buttons.length;
+else if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+// Use the rendered row break so resizing the workspace never leaves a stale column count.
+const columns=buttons.findIndex(button=>button.offsetTop>buttons[0].offsetTop);
+if(columns<1)return;
+next=(index+(event.key==='ArrowDown'?columns:-columns)+buttons.length)%buttons.length;
+}
 else if(event.key==='Home')next=0;else if(event.key==='End')next=buttons.length-1;else return;
 event.preventDefault();event.stopPropagation();tab=next;refresh();buttons[next].focus();
 });

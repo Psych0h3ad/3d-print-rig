@@ -3,8 +3,45 @@ import * as THREE from 'three';
 import {nozzlePoint} from './gcode-preview.mjs?v=b286fb69d375531c6e91';
 import {compileVirtualPrinter,createVirtualPlayback,virtualSettingsFromAdapter} from './virtual-printer-emulator.mjs?v=82f4d419283bf6313caf';
 
-import {moveLabels} from './locales/printer-actions.mjs?v=9b6a55439a16ee7c50ef';
+import {moveLabels,selectLineTitles} from './locales/printer-actions.mjs?v=2e4f351094a66a5aa6af';
 const displaySeconds=value=>value.toFixed(6).replace(/(\.\d{2}\d*?)0+$/,'$1');
+
+// Only the compiled input and its one-based line numbers identify the call
+// site. Expanded macro text and external source metadata need not match it.
+function inputLines(text,source){
+ if(typeof source!=='string'||!source)return null;
+ // A textarea normalizes a lone CR to LF, but the compiler does not.
+ if(/\r(?!\n)/.test(source))return null;
+ source=source.replace(/\r\n/g,'\n');
+ let first=0;
+ if(text!==source){
+  if(text.trim()!==source)return null;
+  first=text.lastIndexOf('\n',text.indexOf(source))+1;
+ }
+ const starts=[first];
+ for(let i=text.indexOf('\n',first);i>=0;i=text.indexOf('\n',i+1))starts.push(i+1);
+ return {text,starts};
+}
+
+// Measure soft wraps only on demand, without replacing the editor's value
+// (which would discard its undo history).
+function revealLine(input,start,end){
+ input.focus({preventScroll:true});
+ input.setSelectionRange(start,end,'backward');
+ if(start&&input.scrollHeight>input.clientHeight){
+  const probe=input.cloneNode(false),style=getComputedStyle(input);
+  probe.removeAttribute('id');probe.setAttribute('aria-hidden','true');probe.tabIndex=-1;
+  probe.style.cssText=`position:fixed;visibility:hidden;box-sizing:border-box;border:0;overflow:hidden;height:0;min-height:0;width:${input.clientWidth}px`;
+  for(const key of ['font','lineHeight','letterSpacing','padding','whiteSpace','overflowWrap','wordBreak','tabSize'])probe.style[key]=style[key];
+  probe.value='';input.after(probe);
+  try{
+   const empty=probe.scrollHeight;
+   probe.value=input.value.slice(0,start);
+   input.scrollTop=Math.max(0,probe.scrollHeight-empty-(input.clientHeight-empty)/2);
+  }finally{probe.remove()}
+ }else input.scrollTop=0;
+ input.scrollLeft=0;input.scrollIntoView({block:'nearest'});
+}
 
 export function displayedMachineLimits(){
  return Object.fromEntries(['X','Y','Z'].map(a=>{const input=document.querySelector('#'+a.toLowerCase());return [a,[Number(input.min),Number(input.max)]]}));
@@ -14,7 +51,7 @@ export function displayedMachineLimits(){
 export function setupGcodePanel({container,profile,adapter,scene,setPose,render,getPose=()=>adapter.getPose(),getLimits=()=>profile.display_limits_mm,toNozzle=xyz=>nozzlePoint(profile,xyz),pathOffset=()=>[0,0,0],getContext=()=>null,beforePlayback=()=>{},drawPath=true,idPrefix='',coordinateNote='XYZはビューアの表示座標（mm）です。到達範囲は現在のアダプター設定です。実機の原点・接触位置や連続クリアランスを保証しません。',getFirmwareSettings=()=>virtualSettingsFromAdapter({profile,initial:getPose(),limits:getLimits()})}){
  const panel=document.createElement('details');panel.id='gcodePanel';panel.innerHTML='<summary>G-code · オフライン仮想プリンター</summary><p class="foot">入力から移動と仮想状態を確認するプレビューです。実機には接続しません。</p><label for="gcodeText">G-code</label><textarea id="gcodeText" rows="9" spellcheck="false" aria-label="G-code"></textarea><div class="buttons"><button id="gcodeExample">矩形の例</button><button id="gcodeFile">ファイルを開く</button><button id="gcodeCompile" class="primary">軌跡を確認</button></div><input id="gcodeFileInput" type="file" accept=".gcode,.gco,.gc,.txt" hidden><details><summary>マクロと仮想設定</summary><label for="gcodeMacros">Klipperマクロ設定</label><textarea id="gcodeMacros" rows="8" spellcheck="false"></textarea><label for="gcodeSettings">開始位置・範囲・接触・ヒーター設定（JSON）</label><textarea id="gcodeSettings" rows="12" spellcheck="false"></textarea><button id="gcodeMeasured">ビューアの軸設定を読み直す</button><p class="foot">接触位置は根拠付きの設定が必要です。接触は位置の記録のみで、ホーミング・プローブ・ドックの経路を生成しません。温度待ちは仮想温度を目標値に合わせます。加熱時間と温度変化は再現しません。</p></details><div class="buttons"><button id="gcodePlay" disabled>再生</button><button id="gcodeStep" disabled>1行進む</button><button id="gcodeStart" disabled>開始位置</button><button id="gcodeSave" disabled>仮想状態を保存</button><button id="gcodeLoad">仮想状態を読み込む</button></div><input id="gcodeReplayFile" type="file" accept=".json" hidden><label for="gcodeSpeed">再生速度</label><select id="gcodeSpeed"><option value="1" selected>1×</option><option value="4">4×</option><option value="10">10×</option></select><label for="gcodeFrame">再生位置</label><input id="gcodeFrame" type="range" min="0" max="0" value="0" step="0.01" disabled aria-label="G-codeの再生時刻"><p id="gcodeTime" class="foot"></p>'+
   '<div class="buttons" data-i18n="off"><button type="button" id="gcodePrevMove" disabled></button><button type="button" id="gcodeNextMove" disabled></button></div>'+
-  '<p id="gcodeLine" class="foot"></p><p id="gcodeVirtualState" class="foot" aria-live="polite"></p><p id="gcodeStatus" class="status" aria-live="polite"></p><details><summary>イベントの記録</summary><ol id="gcodeEvents"></ol></details><details><summary>対応する命令</summary><p class="foot">座標プレビューの命令、設定付きG28/PROBE、ヒーター・ファンの仮想状態、ACTIVATE_EXTRUDER、SET_GCODE_VARIABLE、制限付きJinja式・if・for・setに対応。未対応の構文・命令で停止します。T番号は登録したマクロのみ。ツール切替は仮想イベントで、取り付けや交換経路の検証を意味しません。</p><pre id="gcodeCapabilities"></pre><a href="https://www.klipper3d.org/Command_Templates.html" target="_blank" rel="noopener">Klipperのマクロ仕様</a></details>';
+  '<button type="button" id="gcodeLine" class="foot" style="max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start" disabled hidden></button><p id="gcodeVirtualState" class="foot" aria-live="polite"></p><p id="gcodeStatus" class="status" aria-live="polite"></p><details><summary>イベントの記録</summary><ol id="gcodeEvents"></ol></details><details><summary>対応する命令</summary><p class="foot">座標プレビューの命令、設定付きG28/PROBE、ヒーター・ファンの仮想状態、ACTIVATE_EXTRUDER、SET_GCODE_VARIABLE、制限付きJinja式・if・for・setに対応。未対応の構文・命令で停止します。T番号は登録したマクロのみ。ツール切替は仮想イベントで、取り付けや交換経路の検証を意味しません。</p><pre id="gcodeCapabilities"></pre><a href="https://www.klipper3d.org/Command_Templates.html" target="_blank" rel="noopener">Klipperのマクロ仕様</a></details>';
  if(!/^[A-Za-z0-9_]*$/.test(idPrefix))throw Error('Invalid G-code panel ID prefix');
  if(idPrefix){panel.id=idPrefix+'gcodePanel';panel.innerHTML=panel.innerHTML.replace(/(id|for)="(gcode[^"]*)"/g,(_,a,id)=>a+'="'+idPrefix+id+'"')}
  const metadataLabel=document.createElement('label');metadataLabel.htmlFor=idPrefix+'gcodeMetadata';metadataLabel.textContent='入力の出典・座標系（JSON）';
@@ -25,11 +62,27 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  const controls=['gcodePlay','gcodeStep','gcodeStart','gcodeFrame','gcodeSave','gcodePrevMove','gcodeNextMove'];
  const prevMove=$('gcodePrevMove'),nextMove=$('gcodeNextMove'),moveEnds=[],moveCounts=[];
  const slider=$('gcodeFrame'),keyStep=Number(slider.step);
- function labelMoves(){
-  const labels=moveLabels[document.documentElement.lang]??moveLabels.en;
+ const input=$('gcodeText'),line=$('gcodeLine');
+ line.setAttribute('aria-controls',idPrefix+'gcodeText');
+ let lines=null,shownLine=0;
+ function labelControls(){
+  const lang=document.documentElement.lang,labels=moveLabels[lang]??moveLabels.en;
+  line.title=selectLineTitles[lang]??selectLineTitles.en;
+  line.setAttribute('aria-description',line.title);
   prevMove.textContent=labels[0];nextMove.textContent=labels[1];
  }
- labelMoves();workspaceListen(window,'rig-language-change',labelMoves);
+ labelControls();workspaceListen(window,'rig-language-change',labelControls);
+ function clearLine(){
+  lines=null;shownLine=0;line.disabled=true;line.hidden=true;line.textContent='';
+ }
+ line.onclick=()=>{
+  if(disposed||line.disabled||!lines||!valid())return;
+  if(input.value!==lines.text){invalidate();return}
+  // Freeze exactly what was displayed, even between frames or at equal times.
+  if(replay.playing)pause();
+  const start=lines.starts[shownLine-1],end=lines.starts[shownLine];
+  revealLine(input,start,end===undefined?lines.text.length:end-1);
+ };
  // Each cursor counts completed events. Keep the exact event boundary even
  // when the next instruction changes virtual state at the same timestamp.
  function indexMoves(events){
@@ -59,7 +112,7 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  }
  function pause(){replay?.pause();if(request)cancelAnimationFrame(request);request=0;$('gcodePlay').textContent='再生';document.body.dataset.gcodePlaying='false'}
  function clearPath(){for(const o of [...path.children]){path.remove(o);o.geometry.dispose();o.material.dispose()}render()}
- function invalidate(){generation++;pause();result=null;replay=null;context=null;clearPath();for(const id of controls)$(id).disabled=true;$('gcodeFrame').removeAttribute('aria-valuetext');$('gcodeStatus').textContent='現在の構成と位置から軌跡を再計算してください';for(const id of ['gcodeLine','gcodeTime','gcodeVirtualState','gcodeCapabilities','gcodeEvents'])$(id).textContent='';document.body.dataset.gcodeComplete='false'}
+ function invalidate(){generation++;pause();clearLine();result=null;replay=null;context=null;clearPath();for(const id of controls)$(id).disabled=true;$('gcodeFrame').removeAttribute('aria-valuetext');$('gcodeStatus').textContent='現在の構成と位置から軌跡を再計算してください';for(const id of ['gcodeTime','gcodeVirtualState','gcodeCapabilities','gcodeEvents'])$(id).textContent='';document.body.dataset.gcodeComplete='false'}
  function valid(){
   if(!result?.complete||!replay)return false;
   if(signature()!==context){invalidate();return false}
@@ -77,7 +130,9 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
   const time=displaySeconds(time_s)+' / '+displaySeconds(result.duration_s)+' s';
   updatePath(actual);slider.value=time_s;$('gcodeTime').textContent=time;slider.setAttribute('aria-valuetext',time);
   prevMove.disabled=moveTarget(true)===undefined;nextMove.disabled=moveTarget(false)===undefined;
-  $('gcodeLine').textContent=event?`${event.line}行目 · ${event.source?.macro?event.source.macro+':'+event.source.macro_line+' · ':''}${event.text} · E ${position[3].toFixed(3)} mm`:'開始位置';
+  shownLine=event?.line;
+  line.hidden=false;line.disabled=!Number.isSafeInteger(shownLine)||shownLine<1||lines?.starts[shownLine-1]===undefined;
+  line.textContent=event?`${event.line}行目 · ${event.source?.macro?event.source.macro+':'+event.source.macro_line+' · ':''}${event.text} · E ${position[3].toFixed(3)} mm`:'開始位置';
   $('gcodeVirtualState').textContent=`仮想ツール: ${state.active_tool} · ホーム済み: ${state.homed_axes.join('')||'—'} · ファン: ${(state.fan*100).toFixed(0)}%`+Object.entries(state.heaters).map(([name,h])=>` · ${name}: ${h.temperature_c.toFixed(1)} / ${h.target_c.toFixed(1)} °C`).join('');
   document.body.dataset.gcodeTime=time_s.toFixed(6);render();
  }
@@ -92,8 +147,11 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
   if(records.length>200){const li=document.createElement('li');li.textContent='イベント一覧は先頭200件を表示します。再生には全件を含みます。';$('gcodeEvents').append(li)}
   $('gcodeStatus').classList.toggle('notice',!!program.error);$('gcodeStatus').textContent=program.error?`${program.error.line}行目で停止：${program.error.source?.macro?program.error.source.macro+':'+program.error.source.macro_line+' · ':''}${program.error.message}。修正後に再計算してください。`:`${program.events.length}命令 · 送り速度による概算 ${program.duration_s.toFixed(1)}秒`+(program.time_excludes_thermal_waits?' · 温度待ちの時間は含みません':'');document.body.dataset.gcodeComplete=String(program.complete);
   indexMoves(replay?program.events:[]);
-  if(replay)present(cursor?replay.restore(cursor):replay.reset());
-  else{$('gcodeFrame').removeAttribute('aria-valuetext');$('gcodeTime').textContent=''}
+  clearLine();
+  if(replay){
+   lines=inputLines(input.value,program.source_text);
+   present(cursor?replay.restore(cursor):replay.reset());
+  }else{slider.removeAttribute('aria-valuetext');$('gcodeTime').textContent='';$('gcodeVirtualState').textContent=''}
  }
  function checkedSettings(value){
   const limits=getLimits();if((value?.motion_enabled??true)!==(measured().motion_enabled??true))throw Error('XYZ binding capability cannot be changed in virtual settings');if(!value?.limits||['X','Y','Z'].some(a=>!Array.isArray(value.limits[a])||value.limits[a][0]<limits[a][0]||value.limits[a][1]>limits[a][1]))throw Error('仮想範囲は現在のビューア軸範囲内に設定してください');return value;
@@ -155,6 +213,6 @@ export function setupGcodePanel({container,profile,adapter,scene,setPose,render,
  workspaceListen(document,'input',e=>{if(e.target.matches?.(nativeInputs))externalChange(e)});
  workspaceListen(document,'click',e=>{if(e.target.closest?.('[role="tab"]'))pause();if(e.target.closest?.(nativeButtons))externalChange(e)});
  workspaceListen(document,'change',e=>{if(e.target.matches?.(nativeInputs)||e.target.closest?.('#configurationControls,#changerBank')||e.target.matches?.('[data-mod]'))externalChange(e)});
- workspaceListen(panel,'toggle',()=>{if(!panel.open)pause()});workspaceListen(document,'visibilitychange',()=>{if(document.hidden)pause()});workspaceListen(window,'pagehide',pause);onWorkspaceDispose(()=>{disposed=true;generation++;pause();clearPath();scene.remove(path)});
+ workspaceListen(panel,'toggle',()=>{if(!panel.open)pause()});workspaceListen(document,'visibilitychange',()=>{if(document.hidden)pause()});workspaceListen(window,'pagehide',pause);onWorkspaceDispose(()=>{disposed=true;generation++;pause();clearLine();clearPath();scene.remove(path)});
  return {invalidate,pause,updatePath,seekTime,capture,restore,get result(){return result},get playing(){return replay?.playing??false}};
 }

@@ -1,4 +1,4 @@
-import {monolithHeadCatalog} from './monolith-head-model.mjs?v=90c00043527ebe2062f1';
+import {monolithHeadCatalog} from './monolith-head-model.mjs?v=3987e1c4187b0846c9a5';
 import {translatedProbeFit} from './probe-checks.js?v=0f70f5c099338db857e7';
 
 const clone=value=>JSON.parse(JSON.stringify(value));

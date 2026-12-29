@@ -31,6 +31,8 @@ main,footer{max-width:1440px;margin:auto;padding:0 44px}.gallery-intro{display:g
 #gallerySaveNotice {margin:0;font-size:13px;color:var(--error)}
 #gallerySaveNotice:not(:empty) {margin-bottom:14px}
 .machine-grid>li {position:relative}
+.machine-grid :is(a,button),#galleryEmptyReset {scroll-margin-block:12px}
+.machine-grid>li:focus-within .machine-card {border-color:var(--accent)}
 .machine-save {
   position:absolute;top:8px;right:8px;width:44px;padding:0;border-radius:50%;
 }

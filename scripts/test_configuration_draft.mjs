@@ -67,6 +67,13 @@ function checkEditor(wide){
  const tray=get('configurationDraft'),review=tray.querySelector('details'),summary=review.querySelector('summary');
  const list=review.querySelector('ul'),row=id=>review.querySelector('[aria-controls="'+id+'Config"]');
  const apply=get('applyConfiguration'),discard=get('discardConfiguration'),undo=get('configurationOverview').querySelector('button');
+ const locate=tray.querySelector('[aria-controls="'+list.id+'"]');
+ const back=id=>get(id+'ChoiceHelp').parentElement.querySelector('button');
+ const press=(key,options={})=>{
+  const event=Object.assign(new Event('keydown',{cancelable:true}),{key},options);
+  for(const listener of review.listeners.get('keydown'))listener(event);
+  return event.defaultPrevented;
+ };
  render();
  assert.equal(tray.hidden,true);assert.equal(save.disabled,false);assert.equal(undo.hidden,false);
  staged.choose('toolhead','xol');render();
@@ -79,6 +86,12 @@ function checkEditor(wide){
  assert.equal(target.getAttribute('aria-describedby'),'safetyNote extruderChoiceHelp');
  assert.match(get('extruderChoiceHelp').textContent,/Companion change.*CW2→Sherpa/);
  assert.equal(get('hotendChoiceHelp').hidden,true);
+ assert.equal(back('extruder').getAttribute('aria-controls'),list.id);
+ assert.match(back('extruder').textContent,/2 changes/);assert.ok(back('hotend').disabled);
+ assert.equal(row('toolhead').getAttribute('aria-current'),'true');
+ assert.equal(row('extruder').getAttribute('aria-current'),'false');
+ assert.ok(!locate.hidden&&!locate.disabled);assert.match(locate.getAttribute('aria-label'),/2 changes.*Xol/);
+ assert.ok(!review.contains(apply)&&!review.contains(discard),'Actions remain outside the scrolling disclosure');
 
  // Passing through the installed option with the same picker must not reset a manual toggle.
  const picker=get('toolheadConfig');picker.focus();review.open=!wide;
@@ -99,15 +112,31 @@ function checkEditor(wide){
  assert.equal(review.open,true);assert.equal(list.scrollTop,38);
  assert.equal(list.firstChild.firstChild,head);assert.match(summary.textContent,/Revo→Rapido/);
  assert.equal(doc.activeElement,hotend);assert.equal(hotend.scrolled.block,'nearest');
+ // The latest edit is last in a scrolled list. Neither touch nor keyboard navigation may reorder it.
+ const nozzle=row('hotend');
+ review.open=false;locate.click();
+ assert.ok(review.open);assert.equal(doc.activeElement,nozzle);assert.equal(nozzle.scrolled.block,'nearest');
+ assert.equal(nozzle.scrolled.container,'nearest');assert.equal(nozzle.getAttribute('aria-current'),'true');
+ assert.equal(head.getAttribute('aria-current'),'false');assert.equal(list.firstChild.firstChild,head);
+ assert.ok(press('Escape'));assert.equal(doc.activeElement,summary);
+ assert.equal(press('ArrowDown',{altKey:true}),false);assert.equal(review.open,false);
+ assert.ok(press('ArrowDown'));assert.equal(doc.activeElement,nozzle);assert.ok(review.open);
+ assert.ok(press('ArrowUp'));assert.equal(doc.activeElement,companion);
+ assert.ok(press('Home'));assert.equal(doc.activeElement,head);
+ assert.ok(press('ArrowDown'));assert.equal(doc.activeElement,companion);
+ assert.ok(press('End'));assert.equal(doc.activeElement,nozzle);
+ assert.equal(press('Tab'),false);assert.equal(press('Enter'),false);
+ target.disabled=true;render();
+ assert.ok(press('ArrowUp'));assert.equal(doc.activeElement,head);
+ assert.ok(press('ArrowDown'));assert.equal(doc.activeElement,nozzle);
+ target.disabled=false;render();assert.deepEqual(calls,[]);assert.equal(staged.current,c);
  companion.focus();render();
  assert.equal(row('extruder'),companion);assert.equal(doc.activeElement,companion);assert.ok(list.contains(companion));
  row('hotend').focus();staged.choose('hotend','revo');render();
  assert.equal(row('hotend'),null);assert.equal(doc.activeElement,summary);
  assert.equal(list.scrollTop,38);assert.equal(review.open,true);
  companion.focus();
- const escape=new Event('keydown',{cancelable:true});escape.key='Escape';
- for(const listener of review.listeners.get('keydown'))listener(escape);
- assert.ok(escape.defaultPrevented&&!review.open);assert.equal(doc.activeElement,summary);
+ assert.ok(press('Escape')&&!review.open);assert.equal(doc.activeElement,summary);
  assert.deepEqual(calls,[]);assert.equal(staged.current,b);
 
  review.open=true;panel.hidden=true;root.open=false;target.parentElement.open=false;
@@ -115,6 +144,12 @@ function checkEditor(wide){
  assert.equal(panel.hidden,false);assert.ok(root.open&&target.parentElement.open);
  assert.equal(doc.activeElement,target);assert.equal(target.scrolled.block,'center');
  assert.equal(review.open,wide);assert.deepEqual(calls,[]);assert.equal(staged.current,b);
+ // Return to the companion itself, even when the preview still points at the direct edit.
+ const returnToCompanion=back('extruder');
+ returnToCompanion.focus();returnToCompanion.click();
+ assert.ok(review.open);assert.equal(doc.activeElement,companion);assert.equal(companion.scrolled.block,'nearest');
+ assert.match(summary.textContent,/SB→Xol/);assert.equal(staged.current,b);
+ companion.click();assert.equal(doc.activeElement,target);assert.equal(review.open,wide);
  review.open=false;staged.choose('hotend','rapido');render();
  assert.equal(review.open,false,'A user collapse survives cumulative edits');
  assert.match(summary.textContent,/3 changes.*Companion change 1.*Revo→Rapido/);
@@ -123,6 +158,8 @@ function checkEditor(wide){
  assert.equal(row('extruder'),companion);assert.match(companion.getAttribute('aria-label'),/連動変更/);
  assert.match(row('extruder').textContent,/連動変更.*CW2→Sherpa/);
  assert.equal(staged.current,c);
+ assert.equal(back('extruder'),returnToCompanion);assert.match(returnToCompanion.getAttribute('aria-label'),/変更 3項目/);
+ assert.match(locate.getAttribute('aria-label'),/変更 3項目.*選択中.*Rapido/);
  // Explicitly selecting the companion clears its automatic flag without changing the assembly.
  assert.equal(staged.choose('extruder','sherpa'),true);render();
  assert.equal(staged.current,c);assert.doesNotMatch(review.textContent,/連動変更/);
@@ -132,10 +169,14 @@ function checkEditor(wide){
  assert.equal(review.open,false);assert.equal(list.scrollTop,38);assert.equal(doc.activeElement,target);
  assert.equal(target.scrolled.block,'nearest');
 
+ returnToCompanion.click();
+ assert.ok(review.open);assert.equal(doc.activeElement,companion);assert.equal(companion.getAttribute('aria-current'),'true');
+ companion.click();assert.equal(doc.activeElement,target);
  const stale=row('hotend');
  render(true);
  assert.ok(apply.disabled&&discard.disabled&&save.disabled&&row('hotend').disabled);
- stale.click();apply.click();discard.click();
+ assert.ok(locate.disabled&&returnToCompanion.disabled);
+ locate.click();returnToCompanion.click();stale.click();apply.click();discard.click();
  assert.equal(doc.activeElement,target);assert.deepEqual(calls,[]);
  render();assert.equal(apply.disabled,false);assert.equal(staged.pending,true);
  discard.click();assert.deepEqual(calls,['discard']);
@@ -143,16 +184,49 @@ function checkEditor(wide){
  assert.equal(tray.hidden,true);assert.equal(row('hotend'),null);assert.equal(save.disabled,false);
  assert.equal(get('extruderChoiceHelp').hidden,true);assert.equal(get('extruderChoiceHelp').textContent,'');
  assert.ok(!target.className.includes('configuration-changed'));
- stale.click();assert.equal(doc.activeElement,target);
+ assert.ok(locate.hidden&&returnToCompanion.disabled);
+ locate.click();returnToCompanion.click();stale.click();assert.equal(doc.activeElement,target);
  undo.click();assert.deepEqual(calls,['discard','undo']);
 
  staged.reset(c);staged.choose('hotend','revo');render(false,c);
  assert.equal(review.open,wide);assert.match(summary.textContent,/Rapido→Revo/);
+ assert.ok(locate.hidden&&!back('hotend').disabled);
  assert.doesNotMatch(summary.textContent,/連動変更/);
  staged.invalidateApplied();render(false,null);
  assert.ok(!tray.hidden&&review.hidden&&discard.disabled&&save.disabled&&!apply.disabled);
  assert.equal(review.querySelectorAll('li').length,0);assert.equal(apply.textContent,'CADを再読み込み');
  apply.click();assert.deepEqual(calls,['discard','undo','apply']);
+
+ // Simulate a short list with a tall first row and verify that neither end of the name is skipped.
+ staged.reset(a);staged.choose('toolhead','xol');
+ const longName='Xol'+'ExtendedName'.repeat(14);
+ const changes=staged.changes.map(change=>change.key==='toolhead'?{...change,to:longName}:change);
+ const longDraft={pending:true,current:b,changes};
+ editor.update({actual:a,draft:longDraft,busy:false,canUndo:true});
+ const tall=row('toolhead');
+ Object.defineProperties(list,{clientTop:{value:1},clientHeight:{value:60}});
+ Object.defineProperty(tall,'offsetHeight',{value:150});
+ list.scrollTop=0;list.getBoundingClientRect=()=>({top:100});
+ tall.getBoundingClientRect=()=>({top:101-list.scrollTop});
+ locate.click();
+ assert.equal(doc.activeElement,tall);assert.equal(tall.scrolled.block,'start');
+ assert.ok(tall.textContent.includes(longName)&&locate.getAttribute('aria-label').includes(longName));
+ assert.ok(press('ArrowDown'));assert.equal(doc.activeElement,tall);assert.equal(list.scrollTop,48);
+ assert.ok(press('ArrowUp'));assert.equal(doc.activeElement,tall);assert.equal(list.scrollTop,0);
+ press('ArrowDown');press('ArrowDown');
+ assert.equal(doc.activeElement,tall);assert.equal(list.scrollTop,90);
+ assert.ok(press('ArrowDown'));assert.equal(doc.activeElement,row('extruder'));
+ assert.ok(press('Home'));assert.equal(doc.activeElement,tall);
+ for(const lang of ['ja','en','es','ko','ru','de','zh-CN','zh-TW']){
+  doc.documentElement.lang=lang;view.dispatchEvent(new Event('rig-language-change'));
+  assert.equal(doc.activeElement,tall);assert.equal(row('toolhead'),tall);
+  assert.ok(locate.getAttribute('aria-label').startsWith(back('toolhead').textContent));
+  assert.ok(tall.getAttribute('aria-label').includes(longName));
+ }
+ back('extruder').focus();
+ editor.update({actual:a,draft:{...longDraft,changes:changes.slice(0,1)},busy:false,canUndo:true});
+ assert.equal(doc.activeElement,summary);assert.ok(locate.hidden&&back('extruder').disabled);
+ assert.deepEqual(calls,['discard','undo','apply']);
 }
 const previousDocument=globalThis.document,previousWindow=globalThis.window;
 try{checkEditor(true);checkEditor(false)}
@@ -160,4 +234,4 @@ finally{
  if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
  if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
 }
-console.log('Configuration tray: comparisons, linked choices, control navigation, language changes, busy state and retry passed.');
+console.log('Configuration tray: comparisons, linked choices, review navigation, tall rows, language changes, busy state and retry passed.');

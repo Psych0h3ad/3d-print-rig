@@ -1,4 +1,4 @@
-import {setupGcodePanel} from './gcode-panel.js?v=fb9226053812b149b392';
+import {setupGcodePanel} from './gcode-panel.js?v=3739aed2be4148c50520';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
@@ -11,7 +11,7 @@ import {loadCrossant,disposeCrossant} from './crossant-loader.mjs?v=2f9fde96818e
 import {crossantSchema,crossantGroups,validateCrossantState} from './crossant-state.mjs?v=92bcc54e0fa49212ee08';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=f653da71fe206f593fd4';
+import {setupPublicInfo} from './public-info.js?v=56abb30f80087d8c91cd';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 export async function mount(scope){
 const $=id=>document.getElementById(id),stage=$('stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));

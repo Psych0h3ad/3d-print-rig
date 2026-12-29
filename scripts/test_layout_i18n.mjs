@@ -25,6 +25,34 @@ for (const language of supportedLanguages) {
     assert(!/\p{Extended_Pictographic}/u.test(text), 'Emoji in UI: ' + key);
     rendered++;
   }
+
+  // Check the actual catalog arguments even if every translation changes together.
+  const label = key => {
+    const text = t('layout.' + key, {}, language).trim();
+    assert.doesNotMatch(text, /[{}]/u, language + ' ' + key);
+    return text;
+  };
+  for (const key of ['find', 'limits', 'desk', 'limitHint', 'limitError', 'clear']) label('catalog.' + key);
+  assert.match(label('catalog.dimensions'), /mm|мм|毫米/u, language + ' catalog units');
+  const size = t('layout.machineSize', {width: 422, depth: 477, height: 571}, language);
+  assert.deepEqual(size.match(/[0-9]+/gu), ['422', '477', '571'], language + ' width, depth, height order');
+  // Dryer and station keys are assembled at runtime and escape the literal-key scan.
+  for (const keys of [
+    ['width', 'depth', 'height'],
+    ['browser.all', 'browser.printers', 'catalog.furniture', 'catalog.gear'],
+    ['station.panda', 'station.naked', 'station.bambu', 'station.enclosed', 'station.frame'],
+    ['dryer.s4', 'dryer.polyphemus', 'dryer.drywise', 'dryer.x4', 'dryer.ht',
+      'bqdry.solo', 'bqdry.duo', 'bqdry.addSoloContainer']
+  ]) {
+    assert.equal(new Set(keys.map(label)).size, keys.length, language + ' duplicate labels in ' + keys.join(', '));
+  }
+  const countKey = 'layout.catalog.count';
+  assert.deepEqual(placeholders(messages[language][countKey]), ['count'], language + ' ' + countKey);
+  for (const count of [0, 12]) {
+    const result = t(countKey, {count}, language);
+    assert.equal(result, messages[language][countKey].replace('{count}', String(count)));
+    assert.doesNotMatch(result, /[{}]/u, language + ' ' + countKey);
+  }
 }
 
 const consumers = [], used = new Set(), missing = [];

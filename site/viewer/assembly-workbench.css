@@ -45,6 +45,14 @@ body[data-assembly-stage] #assemblyControls { padding:0;margin:0;border:0; }
 @media(max-width:680px) { .assembly-active-banner { grid-column:1/-1; }.ui-workspace .assembly-search { font-size:16px; }.ui-workspace .assembly-workbench button { min-height:44px; } }
 
 .assembly-part-summary,.assembly-part-note {font-size:11px;line-height:1.7;color:var(--muted);font-variant-numeric:tabular-nums;}
+.assembly-part-search {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;}
+.assembly-part-search-heading {flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;min-width:0;overflow-wrap:anywhere;}
+.ui-workspace .assembly-part-search label {width:auto;margin:0;}
+.assembly-part-count {font-size:11px;line-height:1.6;font-variant-numeric:tabular-nums;color:var(--muted);}
+.ui-workspace .assembly-part-search input {flex:1 1 130px;min-width:0;}
+.assembly-part-search input::-webkit-search-cancel-button {-webkit-appearance:none;}
+.ui-workspace .assembly-part-search button {width:auto;max-width:100%;min-height:40px;margin:0;padding:6px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere;}
+.assembly-part-search input,.assembly-part-row > :is(input,button) {scroll-margin-top:100px;}
 .assembly-part-tools {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
 .ui-workspace .assembly-part-tools button {min-height:34px;margin:0;padding:6px 9px;font-size:11px;}
 .assembly-part-tools button[aria-pressed=true] {border-color:var(--assembly-accent);background:color-mix(in srgb,var(--assembly-accent) 9%,transparent);}

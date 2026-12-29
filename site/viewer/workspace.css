@@ -1,5 +1,5 @@
 @import url('./theme-toggle.css?v=4e62a8462e0b9ed5c665');
-@import url('./configuration-editor.css?v=82e7bf56e39f4b129f09');
+@import url('./configuration-editor.css?v=7659ded426d01eb06abd');
 /* Shared workbench shell; CAD scene and rendering colors remain controller-owned. */
 body.ui-workspace {
   --paper: #fff;

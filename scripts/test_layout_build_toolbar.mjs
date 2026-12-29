@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 import {createLayoutBuildToolbar} from '../site/layout/layout-build-toolbar.mjs';
-import {createLayoutTranslator} from '../site/layout/layout-i18n.mjs';
+import {createLayoutTranslator,supportedLanguages} from '../site/layout/layout-i18n.mjs';
 
 const doc=new TestDocument(),container=doc.createElement('nav'),actions=[];
 doc.body.append(container);
@@ -32,17 +33,57 @@ for(const state of [{busy:true},{roomEditing:true}]){
   assert.equal(key('5').handled,false);assert.equal(key('8').handled,false);assert.equal(actions.length,before);
 }
 toolbar.setState({});
-const first=button('select');for(const fn of first.listeners.get('keydown'))fn({key:'ArrowRight',preventDefault(){},stopPropagation(){}});
-assert.equal(doc.activeElement,button('printer'));assert.equal(button('printer').tabIndex,0);assert.equal(first.tabIndex,-1);
-const last=button('vent');for(const fn of last.listeners.get('keydown'))fn({key:'ArrowRight',preventDefault(){},stopPropagation(){}});
-assert.equal(doc.activeElement,first);assert.equal(first.tabIndex,0);assert.equal(last.tabIndex,-1);
-for(const fn of first.listeners.get('keydown'))fn({key:'End',preventDefault(){},stopPropagation(){}});
-assert.equal(doc.activeElement,last);assert.equal(last.tabIndex,0);
-for(const language of ['en','ja','es','ko','ru','de']){
-  toolbar.setLocale(createLayoutTranslator(language));
-  assert.equal(button('vent').getAttribute('aria-label'),createLayoutTranslator(language)('layout.openings.vent'));
-  assert.equal(button('vent').title,`${createLayoutTranslator(language)('layout.openings.vent')} (8)`);
-  for(const b of container.querySelectorAll('button')){assert(b.getAttribute('aria-label'));assert(!b.textContent.includes('layout.'));assert.equal(b.querySelector('svg').getAttribute('aria-hidden'),'true');}
+const buttons=container.querySelectorAll('button'),first=button('select'),last=button('vent');
+const css=readFileSync(new URL('../site/layout/layout-build-toolbar.css',import.meta.url),'utf8').replace(/\s+/g,'');
+assert(css.includes('container:layout-tools/inline-size;'));
+assert.match(css,/display:grid;[^}]*grid-template-columns:repeat\(8,minmax\(44px,1fr\)\);[^}]*gap:3px/);
+assert.match(css,/@containerlayout-tools\(width<373px\)\{[^}]*grid-template-columns:repeat\(4,minmax\(44px,1fr\)\)/);
+assert.match(css,/min-height:48px/);
+
+// The DOM fixture has no layout engine. Simulate the two possible row arrangements.
+let columns=8;
+buttons.forEach((b,i)=>Object.defineProperty(b,'offsetTop',{get:()=>Math.floor(i/columns)*51}));
+function navigate(from,key,to){
+  let prevented=false,stopped=false;
+  for(const fn of from.listeners.get('keydown'))fn({key,preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
+  assert.equal(prevented,!!to);assert.equal(stopped,!!to);
+  if(to){
+    assert.equal(doc.activeElement,to);assert.equal(to.tabIndex,0);assert.equal(from.tabIndex,-1);
+    assert.equal(buttons.filter(b=>b.tabIndex===0).length,1);
+  }
+}
+const actionCount=actions.length;
+navigate(first,'ArrowRight',button('printer'));
+navigate(button('printer'),'Home',first);
+navigate(first,'ArrowLeft',last);
+navigate(last,'ArrowRight',first);
+navigate(first,'End',last);
+navigate(last,'ArrowUp');
+columns=4;
+navigate(last,'ArrowUp',button('shelf'));
+navigate(button('shelf'),'ArrowDown',last);
+navigate(last,'Home',first);
+navigate(first,'ArrowDown',button('window'));
+navigate(button('window'),'ArrowLeft',button('shelf'));
+navigate(button('shelf'),'ArrowRight',button('window'));
+columns=8;
+navigate(button('window'),'ArrowDown');
+assert.equal(doc.activeElement,button('window'));assert.equal(actions.length,actionCount);
+
+const languages=supportedLanguages;
+assert.equal(languages.length,8);
+for(const language of languages){
+  const t=createLayoutTranslator(language);
+  toolbar.setLocale(t);
+  for(const [index,b]of buttons.entries()){
+    const label=b.querySelector('[data-tool-label]'),text=t(label.dataset.toolLabel);
+    assert(text&&!text.includes('layout.'));assert.equal(label.textContent,text);
+    assert.equal(b.getAttribute('aria-label'),text);assert.equal(b.title,`${text} (${index+1})`);
+    assert.equal(b.getAttribute('aria-keyshortcuts'),String(index+1));
+    assert.equal(b.querySelector('kbd').textContent,String(index+1));
+    assert.equal(b.querySelector('svg').getAttribute('aria-hidden'),'true');
+  }
+  assert.equal(last.getAttribute('aria-label'),t('layout.openings.vent'));
 }
 toolbar.dispose();const before=actions.length;assert.equal(key('1').handled,false);first.click();assert.equal(actions.length,before);assert(container.hidden&&!container.children.length);
-console.log(JSON.stringify({passed:true,scene_tools:8,languages:6,normal_commands:true,busy_and_text_shortcut_guards:true,roving_focus:true,scope:'Build-toolbar DOM transactions; application/browser and actual catalog placement checked separately.'}));
+console.log(JSON.stringify({passed:true,scene_tools:8,languages:languages.length,normal_commands:true,busy_and_text_shortcut_guards:true,roving_focus:true,scope:'Build-toolbar DOM transactions; application/browser and actual catalog placement checked separately.'}));

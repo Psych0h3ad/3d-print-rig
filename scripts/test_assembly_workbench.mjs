@@ -47,7 +47,7 @@ console.log(JSON.stringify({passed:true,scope:'Index/checklist/DOM component fix
  console.log(JSON.stringify({passed:true,scope:'Individual source fastener records, exact-name occurrence counts, source/unknown/duplicate/sparse controls, v1 migration with preserved old storage, independent stage checks, checkbox/3D-selection focus and hidden-source UI controls.'}));
 }
 
-// Current-index search must rerender source items even without matchParts.
+// Stage discovery and the current part list have independent queries, without matchParts.
 {
 const h=n=>n.repeat(64),manifest={machine_id:'search-control',parts:[{key:'source-m2',name:'M2x6 FHCS',source:{assembly_path:['XY joint']}},{key:'source-block',name:'MGN7H carriage',source:{assembly_path:['Y rail']}}]},spec={model_sha256:h('a'),manifest_sha256:h('b'),parts:2,manual:{sha256:h('d'),revision:'pinned',pages:50,url:'https://example.test/manual.pdf'},stages:[{id:'prep',title:'Preparation',page_start:1,page_end:2,part_keys:[]},{id:'install',title:'Fit gantry',page_start:3,page_end:4,part_keys:['source-m2','source-block']}]};
 const index=createAssemblyIndex({manifest,machine:spec,receipts:{'model.glb':h('a'),'assembly_manifest.json':h('b'),'assembly_stages.json':h('c')}});assert.equal(index.matchParts,undefined,'Use the current actual index API that exposed the defect');
@@ -55,14 +55,108 @@ const doc=new TestDocument(),container=doc.createElement('div');doc.body.append(
 const state=i=>({index:i,visible_keys:i?['source-m2','source-block']:[],added:i?2:0,visible_count:i?2:0,manual_text:'Official manual'}),memory=new Map();let ui;ui=createAssemblyWorkbench({container,index,legacy,storage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)},format:(key,values)=>key.split('.').at(-1),translate:x=>x,onStage:i=>ui.update(state(i)),onFocusPart:()=>{},download:()=>{}});ui.activate();ui.update(state(0));
 const partsNode=()=>Array.from(container.querySelectorAll('div')).find(n=>n.className==='assembly-parts');
 assert.equal(partsNode().textContent,'no_items');
-const search=container.querySelector('#assemblyWorkbenchSearch');search.focus();search.value='gantry';search.dispatch('input');container.querySelector('[data-stage="install"]').click();
-assert.equal(container.querySelectorAll('[data-part]').length,0);assert.equal(partsNode().textContent,'no_matching_items');assert.equal(doc.activeElement,search);const initial=ui.snapshot();
+const stageSearch=container.querySelector('#assemblyWorkbenchSearch'),search=container.querySelector('#assemblyPartSearch');
+stageSearch.focus();stageSearch.value='gantry';stageSearch.dispatch('input');container.querySelector('[data-stage="install"]').click();
+assert.equal(container.querySelectorAll('[data-part]').length,2,'A stage title need not appear in any part name');
+assert.equal(doc.activeElement,stageSearch);assert.equal(search.value,'');const initial=ui.snapshot();
+search.focus();search.value='gantry';search.dispatch('input');
+assert.equal(container.querySelectorAll('[data-part]').length,0);assert.equal(partsNode().textContent,'no_matching_items');assert.equal(doc.activeElement,search);
 search.value='';search.dispatch('input');assert.equal(container.querySelectorAll('[data-part]').length,2);assert.equal(doc.activeElement,search);assert.deepEqual(ui.snapshot(),initial,'Filtering never fabricates progress or changes stage');
 search.value='M2x6';search.dispatch('input');assert.deepEqual(Array.from(container.querySelectorAll('[data-part]')).map(n=>n.dataset.part),['source-m2']);assert.equal(doc.activeElement,search);
+assert.equal(stageSearch.value,'gantry');assert(container.querySelector('[data-stage="install"]'));
+stageSearch.value='carriage';stageSearch.dispatch('input');assert(container.querySelector('[data-stage="install"]'));
+assert.deepEqual(Array.from(container.querySelectorAll('[data-part]'),n=>n.dataset.part),['source-m2']);
 search.value='unmatched';search.dispatch('input');assert.equal(partsNode().textContent,'no_matching_items');search.value='';search.dispatch('input');
 const find=key=>Array.from(container.querySelectorAll('button')).find(n=>n.textContent===key);find('hardware_filter').click();assert.deepEqual(Array.from(container.querySelectorAll('[data-part]')).map(n=>n.dataset.part),['source-m2']);find('hardware_filter').click();assert.equal(container.querySelectorAll('[data-part]').length,2);
 find('remaining_filter').click();const screw=container.querySelector('[data-part-check="source-m2"]');screw.checked=true;screw.dispatch('change');search.focus();search.value='M2x6';search.dispatch('input');assert.equal(partsNode().textContent,'no_matching_items');search.value='';search.dispatch('input');assert.deepEqual(Array.from(container.querySelectorAll('[data-part]')).map(n=>n.dataset.part),['source-block']);assert.deepEqual(ui.snapshot().checked_parts,['source-m2']);assert.deepEqual(ui.snapshot().checked_stages,[]);
-ui.update(state(0));assert.equal(partsNode().textContent,'no_items');ui.deactivate();ui.dispose();
+search.value='rail';search.dispatch('input');ui.update(state(1));assert.equal(search.value,'rail');
+ui.update(state(0));assert.equal(partsNode().textContent,'no_items');assert.equal(search.value,'');assert.equal(stageSearch.value,'carriage');
+ui.update(state(1));assert.deepEqual(Array.from(container.querySelectorAll('[data-part]'),n=>n.dataset.part),['source-block']);
+ui.deactivate();ui.dispose();
+}
+
+// Duplicate labels span pages. The last source occurrence is not currently displayed.
+{
+ const bolts=Array.from({length:42},(_,i)=>({
+  key:'bolt-'+String(i+1).padStart(2,'0'),name:'M3x8 BHCS',source:{assembly_path:['Left rail','Fasteners']}
+ }));
+ const parts=[{key:'rail',name:'MGN7H carriage'},{key:'other',name:'M2x6 FHCS'},...bolts];
+ const source={...manifest,machine_id:'search-many',parts},original=clone(source);
+ const stage={...machine.stages[1],part_keys:parts.map(p=>p.key)};
+ const ix=build(source,{...machine,parts:parts.length,stages:[stage]});
+ const d=new TestDocument(),c=d.createElement('div'),controls={};d.body.append(c);d.defaultView=d.createElement('div');
+ for(const k of ['select','previous','next','focus','note','manual','finish'])controls[k]=d.createElement(k==='select'?'select':'button');
+ const opt=d.createElement('option');opt.value='0';controls.select.append(opt);
+ const writes=[],focus=[],emphasis=[];let locale='';
+ const view=createAssemblyWorkbench({container:c,index:ix,legacy:controls,
+  storage:{getItem:()=>null,setItem:(k,v)=>writes.push(JSON.parse(v))},
+  format:(id,values)=>locale+[id.split('.').at(-1),...values].join(' '),translate:t=>t,
+  onStage:()=>assert.fail('Part search must not navigate'),onFocusPart:key=>focus.push(key),onEmphasis:v=>emphasis.push(v)
+ });
+ view.activate();view.update({index:0,added:44,visible_count:43,visible_keys:stage.part_keys.slice(0,-1),manual_text:'Manual'});
+ const before=view.snapshot();let calls=emphasis.length;
+ const search=c.querySelector('#assemblyPartSearch'),count=c.querySelector('#assemblyPartSearchCount');
+ const button=name=>Array.from(c.querySelectorAll('button')).find(n=>n.textContent===name);
+ const clear=button('part_search_clear'),next=button('next_part'),hardware=button('hardware_filter'),remaining=button('remaining_filter');
+ const rows=()=>Array.from(c.querySelectorAll('[data-part]'),n=>n.dataset.part);
+ const query=value=>{search.focus();search.value=value;search.dispatch('input')};
+ const press=(key,extra={})=>{
+  const listeners=search.listeners.get('keydown');assert(listeners?.size||listeners?.length);
+  for(const fn of listeners)fn({type:'keydown',target:search,key,preventDefault(){},stopPropagation(){},...extra});
+ };
+ assert.equal(search.getAttribute('aria-describedby'),count.id);assert.equal(count.getAttribute('aria-live'),'polite');
+ assert(clear.disabled);assert.equal(search.placeholder,'part_search_hint');
+ view.select('rail');
+ query('Ｍ３ × ８  left');assert.equal(d.activeElement,search);assert.equal(count.textContent,'part_results 42 44');
+ assert.deepEqual(rows(),bolts.slice(0,40).map(p=>p.key));assert(!clear.disabled);
+ const more=button('more 2');more.focus();more.click();
+ assert.equal(rows().length,42);assert.equal(d.activeElement.dataset.partCheck,'bolt-41');
+ query('bolt-41');assert.deepEqual(rows(),['bolt-41']);assert.equal(count.textContent,'part_results 1 44');
+ const match=c.querySelector('[data-part="bolt-41"]');
+ assert.equal(match.querySelector('span').textContent,'source_quantity 41 42');
+ assert.equal(match.querySelector('small').textContent,'bolt-41');
+ assert.equal(emphasis.length,calls);
+ locale='de ';d.defaultView.dispatch('rig-language-change');
+ assert.equal(search.placeholder,'de part_search_hint');assert.equal(count.textContent,'de part_results 1 44');
+ assert.equal(search.value,'bolt-41');assert.equal(d.activeElement,search);assert.deepEqual(rows(),['bolt-41']);
+ locale='';d.defaultView.dispatch('rig-language-change');calls=emphasis.length;
+ query('bolt-42');assert(next.disabled);assert(c.querySelector('[data-part-check="bolt-42"]').disabled);
+ assert.equal(c.querySelector('[data-part="bolt-42"]').querySelector('small').textContent,'bolt-42 · not_displayed');
+ query('absent');assert.equal(count.textContent,'part_results 0 44');assert(next.disabled);
+ clear.focus();clear.click();assert.equal(d.activeElement,search);assert.equal(search.value,'');assert(clear.disabled);
+ assert.equal(c.querySelector('[data-part="rail"]').getAttribute('aria-pressed'),'true');
+ assert.equal(rows().length,40);assert.equal(count.textContent,'');
+ assert.deepEqual(focus,[]);assert.equal(emphasis.length,calls);assert.deepEqual(writes,[before]);
+
+ // IME candidates cannot move focus, clear a query or replace the committed results.
+ query('other');search.dispatch('compositionstart');search.value='Ｍ３';search.dispatch('input');
+ press('Enter');press('Escape');assert.equal(d.activeElement,search);assert.equal(search.value,'Ｍ３');
+ assert.deepEqual(rows(),['other']);search.value='Ｍ３ｘ８';search.dispatch('compositionend');
+ assert.equal(count.textContent,'part_results 42 44');press('Enter',{isComposing:true});press('Escape',{keyCode:229});
+ assert.equal(search.value,'Ｍ３ｘ８');assert.equal(d.activeElement,search);
+ hardware.click();remaining.click();query('m3 x 8');press('Enter');
+ assert.equal(d.activeElement.dataset.partCheck,'bolt-01');assert.deepEqual(focus,[]);assert.deepEqual(writes,[before]);
+ const box=d.activeElement;box.checked=true;box.dispatch('change');
+ assert.equal(d.activeElement.dataset.partCheck,'bolt-02');assert.equal(count.textContent,'part_results 41 44');
+ const checked={...before,checked_parts:['bolt-01']};
+ assert.deepEqual(view.snapshot(),checked);assert.deepEqual(writes,[before,checked]);
+ assert.deepEqual(emphasis.at(-1).currentKeys,stage.part_keys);
+ view.select('bolt-40');next.click();assert.deepEqual(focus,['bolt-41']);
+ next.click();assert.deepEqual(focus,['bolt-41','bolt-02'],'Wrap within unchecked, displayed matches only');
+ query('bolt-01');assert(next.disabled);assert.deepEqual(rows(),[]);
+ press('Escape');assert.equal(search.value,'');assert.equal(d.activeElement,search);
+ assert.equal(count.textContent,'part_results 42 44');assert.equal(hardware.getAttribute('aria-pressed'),'true');
+ assert.equal(remaining.getAttribute('aria-pressed'),'true');assert(!rows().includes('rail'));
+ remaining.click();query('bolt-01 ');assert(c.querySelector('[data-part-check="bolt-01"]').checked);
+ assert.deepEqual(view.snapshot(),checked);assert.deepEqual(writes,[before,checked]);assert.deepEqual(source,original);
+ query('M3x8');remaining.click();view.select('bolt-03');
+ const middle=c.querySelector('[data-part-check="bolt-03"]');
+ middle.checked=true;middle.dispatch('change');next.click();
+ assert.equal(focus.at(-1),'bolt-04','Next continues after the checked bolt even when it disappears');
+ const sixth=c.querySelector('[data-part-check="bolt-06"]');
+ sixth.checked=true;sixth.dispatch('change');next.click();
+ assert.equal(focus.at(-1),'bolt-07','Direct checkbox takes precedence over a different 3D selection');
+ view.deactivate();view.dispose();
 }
 
 // Stage review is a view of the official sequence, independent of part review.
@@ -80,6 +174,8 @@ ui.update(state(0));assert.equal(partsNode().textContent,'no_items');ui.deactiva
   onStage:i=>{requests.push(i);if(reject)return false;view.update(state(i))}
  });
  view.activate();view.update(state(view.resumeIndex()));
+ const initialWrites=writes.length;view.update(state(view.resumeIndex()));
+ assert.equal(writes.length,initialWrites,'A refresh without navigation must not overwrite a second tab');
  const filter=c.querySelector('#assemblyStageProgress').parentNode.querySelector('button');
  const list=c.querySelector('#assemblyStageResults'),ids=()=>Array.from(list.children,n=>n.dataset.stage);
  const matches=c.querySelector('#assemblySearchCount');
@@ -127,7 +223,7 @@ ui.update(state(0));assert.equal(partsNode().textContent,'no_items');ui.deactiva
  assert.equal(c.querySelector('#assemblyStageProgress').textContent,'progress 3 3');
  assert.equal(filter.disabled,false,'The active filter can still be turned off when every stage is checked');
  assert(shortcut.hidden&&shortcut.disabled);
- button('clear').click();assert.deepEqual(ids(),['prep','frame','drive']);
+ button('clear').click();button('clear').click();assert.deepEqual(ids(),['prep','frame','drive']);
  button('undo').click();assert(list.hidden);assert.deepEqual(view.snapshot().checked_parts,['p1']);
  filter.click();assert(filter.disabled);view.importProgress(initial);assert(!filter.disabled);
  filter.click();assert.deepEqual(ids(),['prep','drive']);assert.deepEqual(view.snapshot(),initial);

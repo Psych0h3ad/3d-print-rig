@@ -1,4 +1,4 @@
-import {createRoomPolygon} from './layout-state.mjs?v=42580aafc20640b30162';
+import {createRoomPolygon} from './layout-state.mjs?v=713c44831e8acdfad1d7';
 const NS='http://www.w3.org/2000/svg',clone=p=>p.map(q=>q.slice());
 const labels={
   en:['Floor area','Perimeter','Corner','Previous corner','Next corner'],
@@ -30,7 +30,7 @@ export async function openRoomEditor({room,file,t}){
     const {parseFloorplanSVG}=await import('./layout-svg.mjs?v=3adfeddb419a789e2fe4');imported=await parseFloorplanSVG(await file.text());
     if(!imported?.candidates?.length)throw Object.assign(Error('No closed room outline'),{code:'SVG_NO_OUTLINE'});
   }
-  if(!document.querySelector('[data-layout-room-editor-style]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./layout-room-editor.css?v=110b89894669d75dd0bb',import.meta.url).href;link.dataset.layoutRoomEditorStyle='';document.head.append(link);}
+  if(!document.querySelector('[data-layout-room-editor-style]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./layout-room-editor.css?v=f45653198d7a6e50faa9',import.meta.url).href;link.dataset.layoutRoomEditorStyle='';document.head.append(link);}
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');dialog.className='layout-room-editor';
     const el=(tag,text,className)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(className)n.className=className;return n;};
@@ -61,7 +61,17 @@ export async function openRoomEditor({room,file,t}){
     const snapshot=()=>({points:clone(points),mode,selected,view:{...view},scaleConfirmed});
     const save=(before=snapshot())=>{past.push(before);if(past.length>60)past.shift();future.length=0;error.textContent='';};
     function history(from,to){
-      if(hold||!from.length||pointers.size)return;
+      if(hold||pointers.size)return;
+      commitField();
+      // Give touch keyboards without Escape a way to discard a bad entry
+      // without undoing the drag that preceded it.
+      if(invalidEntry()){
+        if(from===past){
+          for(const input of coordinates)if(!valid(input))restoreCoordinate(input);
+        }
+        return;
+      }
+      if(!from.length)return;
       to.push(snapshot());({points,selected,mode,view,scaleConfirmed}=from.pop());
       if(confirmScaleCheckbox)confirmScaleCheckbox.checked=scaleConfirmed;
       applyButton.disabled=!scaleConfirmed;
@@ -71,7 +81,7 @@ export async function openRoomEditor({room,file,t}){
       const focused=document.activeElement;
       if(focused===width||focused===xInput||focused===zInput)focused.blur();
     }
-    const setMode=value=>{if(!hold&&!pointers.size){mode=value;draw();}};
+    const setMode=value=>{if(!hold&&!pointers.size&&readyForCorner()){mode=value;draw();}};
     const undo=tool('undo',()=>history(past,future)),redo=tool('redo',()=>history(future,past));
     const lang=document.documentElement?.lang||'en';
     const [areaLabel,perimeterLabel,cornerLabel,prevLabel,nextLabel]=labels[lang]||labels.en;
@@ -83,22 +93,28 @@ export async function openRoomEditor({room,file,t}){
       box.append(el('span',label),value);parent.append(box);return value;
     };
     const area=reading(summary,areaLabel),perimeter=reading(summary,perimeterLabel);
-    const previous=tool('previous',()=>selectCorner(-1),null,prevLabel),next=tool('next',()=>selectCorner(1),null,nextLabel);
+    const previous=tool('previous',()=>stepCorner(-1),null,prevLabel),next=tool('next',()=>stepCorner(1),null,nextLabel);
     nav.append(previous);
-    const counter=reading(nav,cornerLabel);counter.setAttribute('aria-live','polite');
-    nav.append(next);summary.append(nav);
+    const cornerField=el('div',null,'room-editor-reading'),counter=el('strong');
+    counter.setAttribute('aria-live','polite');
+    const picker=el('select');picker.setAttribute('aria-label',cornerLabel);
+    picker.addEventListener('change',()=>{
+      selectCorner(Number(picker.value));
+      picker.value=String(selected);
+    });
+    cornerField.append(el('span',cornerLabel),counter,picker);
+    nav.append(cornerField,next);summary.append(nav);
     header.append(tool('close',()=>dialog.close(),'common.close'),title,undo,redo,summary);
     buttons.edit=tool('edit',()=>setMode('edit'),'layout.roomEditor.move');
     buttons.add=tool('add',()=>setMode('add'));
     buttons.pan=tool('pan',()=>setMode('pan'));
-    const fresh=button('layout.roomEditor.new',()=>{if(hold||pointers.size||!points.length)return;save();points=[];selected=-1;setMode('draw');});
-    toolbar.append(buttons.edit,buttons.add,buttons.pan,tool('fit',()=>{frame();draw();}));
+    const fresh=button('layout.roomEditor.new',()=>{if(hold||pointers.size||!points.length||!readyForCorner())return;save();points=[];selected=-1;mode='draw';draw();});
+    toolbar.append(buttons.edit,buttons.add,buttons.pan,tool('fit',()=>{if(hold||pointers.size)return;frame();draw(true);}));
     const controls=el('div',null,'room-editor-controls');
     const field=(key,value)=>{const label=el('label'),span=el('span',t(key)),input=el('input');input.type='number';input.inputMode='decimal';input.step='any';input.required=true;input.value=String(value);label.append(span,input);controls.append(label);return input;};
     const currentBounds=bounds(points),width=field('layout.roomEditor.width',currentBounds.maxX-currentBounds.minX);width.min='30';width.max='100000';
     if(file){const label=el('label',null,'room-editor-scale-confirm');confirmScaleCheckbox=el('input');confirmScaleCheckbox.type='checkbox';label.append(confirmScaleCheckbox,el('span',t('layout.roomEditor.confirmScale')));controls.append(label);confirmScaleCheckbox.addEventListener('change',()=>{scaleConfirmed=confirmScaleCheckbox.checked&&width.checkValidity()&&Number.isFinite(width.valueAsNumber);applyButton.disabled=!scaleConfirmed;updateSummary();});}
-    const xInput=field('layout.roomEditor.x',0),zInput=field('layout.roomEditor.z',0),remove=tool('remove',()=>{if(hold||pointers.size||selected<0)return;if(points.length<=3){error.textContent=t('layout.roomEditor.minimum');return;}save();points.splice(selected,1);selected=-1;draw();});controls.append(remove);
-    for(const input of [xInput,zInput]){input.min='-1000000';input.max='1000000';input.inputMode='text';}
+    const xInput=field('layout.roomEditor.x',0),zInput=field('layout.roomEditor.z',0),remove=tool('remove',()=>{if(hold||pointers.size||selected<0||!readyForCorner())return;if(points.length<=3){error.textContent=t('layout.roomEditor.minimum');return;}save();points.splice(selected,1);selected=-1;draw();});controls.append(remove);
     const hint=el('p',null,'room-editor-hint'),strip=el('div',null,'room-editor-strip');
     const pad=el('div',null,'room-editor-pad');
     pad.setAttribute('role','group');pad.setAttribute('aria-label',t('layout.touch.precision'));
@@ -109,7 +125,7 @@ export async function openRoomEditor({room,file,t}){
       stepButton.setAttribute('aria-label',t('layout.touch.distance')+' '+stepButton.textContent);
     }
     showStep();
-    stepButton.addEventListener('click',()=>{if(!hold){increment=increment===100?1:increment*10;showStep();}});
+    stepButton.addEventListener('click',()=>{if(!hold&&!pointers.size){increment=increment===100?1:increment*10;showStep();}});
     function nudge(axis,sign){
       const point=points[selected],next=point[axis]+sign*increment;
       if(Math.abs(next)>1000000)return;
@@ -122,8 +138,8 @@ export async function openRoomEditor({room,file,t}){
       else if(points[selected].some((v,i)=>v!==before.points[selected][i]))save(before);
       draw();
     }
-    for(const [name,axis,sign]of [['left',0,-1],['up',1,-1],['down',1,1],['right',0,1]]){
-      if(name==='down')pad.append(stepButton);
+    for(const [name,axis,sign]of [['left',0,-1],['right',0,1],['up',1,-1],['down',1,1]]){
+      if(name==='up')pad.append(stepButton);
       const b=tool(name,event=>{
         if(event.detail!==0||hold||pointers.size||selected<0||!readyForCorner())return;
         const before=snapshot();nudge(axis,sign);
@@ -138,8 +154,19 @@ export async function openRoomEditor({room,file,t}){
         const repeat=()=>{if(hold){nudge(axis,sign);hold.timer=setTimeout(repeat,105);}};
         hold.timer=setTimeout(repeat,350);
       });
+      // Capture keeps repeating even off the button. Allow a little finger drift,
+      // then roll back the whole press, including any scrolling of the view.
+      function slipped(event){
+        if(event.pointerType!=='touch')return false;
+        const r=b.getBoundingClientRect(),margin=12;
+        return event.clientX<r.left-margin||event.clientX>r.right+margin||
+          event.clientY<r.top-margin||event.clientY>r.bottom+margin;
+      }
+      b.addEventListener('pointermove',event=>{
+        if(hold?.id===event.pointerId&&slipped(event))stopHold(true);
+      });
       for(const kind of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(kind,event=>{
-        if(hold?.id===event.pointerId)stopHold(kind!=='pointerup');
+        if(hold?.id===event.pointerId)stopHold(kind!=='pointerup'||slipped(event));
       });
       b.addEventListener('contextmenu',event=>event.preventDefault());
       pad.append(b);
@@ -160,10 +187,28 @@ export async function openRoomEditor({room,file,t}){
     }
     const draftRoom=()=>createRoomPolygon({polygonMm:points,wallHeightMm:room.wallHeightMm});
     const valid=input=>input.checkValidity()&&Number.isFinite(input.valueAsNumber);
-    const badCoordinate=()=>[xInput,zInput].find(input=>!input.disabled&&!valid(input));
-    let measured;
+    const coordinates=[xInput,zInput];
+    const badCoordinate=()=>coordinates.find(input=>!input.disabled&&!valid(input));
+    const invalidEntry=()=>selected>=0&&coordinates.some((input,i)=>input.valueAsNumber!==points[selected][i]&&!valid(input));
+    function restoreCoordinate(input){
+      input.value=String(points[selected][coordinates.indexOf(input)]);
+      if(!badCoordinate()&&error.textContent===t('layout.roomEditor.coordinateError'))error.textContent='';
+      updateSummary();
+    }
+    let measured,pickerCount=-1;
     function updateSummary(){
-      previous.disabled=next.disabled=mode==='draw'||!points.length;
+      const pending=invalidEntry();
+      undo.disabled=!past.length&&!pending;redo.disabled=!future.length||pending;
+      previous.disabled=next.disabled=picker.disabled=mode==='draw'||!points.length;
+      if(pickerCount!==points.length){
+        pickerCount=points.length;
+        const blank=el('option','—');blank.value='-1';blank.disabled=true;
+        picker.replaceChildren(blank);
+        for(let i=0;i<pickerCount;i++){
+          const option=el('option',cornerLabel+' '+(i+1));option.value=String(i);picker.append(option);
+        }
+      }
+      if(picker.value!==String(selected))picker.value=String(selected);
       const position=(selected<0?'—':selected+1)+' / '+points.length;
       if(counter.textContent!==position)counter.textContent=position;
       // Pan, zoom and selection changes reuse the last geometry check.
@@ -180,18 +225,24 @@ export async function openRoomEditor({room,file,t}){
     for(const input of [width,xInput,zInput])input.addEventListener('input',updateSummary);
     function readyForCorner(){
       commitField();
-      return !badCoordinate()&&(scaleConfirmed||valid(width));
+      if(badCoordinate()){error.textContent=t('layout.roomEditor.coordinateError');return false;}
+      // A new outline can still have zero width after the first point.
+      return mode==='draw'||scaleConfirmed||valid(width);
     }
-    function selectCorner(direction){
-      if(hold||pointers.size||mode==='draw'||!points.length||!readyForCorner())return;
-      selected=selected<0?(direction>0?0:points.length-1):(selected+direction+points.length)%points.length;
-      mode='edit';revealCorner();draw();
+    function stepCorner(direction){
+      const start=selected<0?(direction>0?-1:0):selected;
+      selectCorner((start+direction+points.length)%points.length);
+    }
+    function selectCorner(index){
+      if(hold||pointers.size||mode==='draw'||!Number.isInteger(index)||index<0||index>=points.length||!readyForCorner())return;
+      selected=index;mode='edit';revealCorner();draw();
     }
     function revealCorner(){
       // The SVG may show more than the viewBox on its letterboxed axis.
       const unit=units(),[x,z]=points[selected];
       const shift=(delta,span)=>{
-        const limit=span/2-Math.min(32*unit,span/4);
+        const margin=Math.min(32*unit,Math.max(19*unit,span/4));
+        const limit=Math.max(0,span/2-margin);
         return delta-Math.max(-limit,Math.min(limit,delta));
       };
       view.x+=shift(x-view.x-view.w/2,svg.clientWidth*unit||view.w);
@@ -243,7 +294,6 @@ export async function openRoomEditor({room,file,t}){
       // A keyboard or error message resizes the canvas. Do not replace
       // in-progress or invalid numbers with the last accepted coordinates.
       if(repaintOnly)return;
-      undo.disabled=!past.length;redo.disabled=!future.length;
       dialog.dataset.mode=mode;
       pad.hidden=mode!=='edit'||selected<0;hint.hidden=!pad.hidden;
       const nextHint=t('layout.roomEditor.touch.'+mode);
@@ -264,8 +314,14 @@ export async function openRoomEditor({room,file,t}){
       return [p.x,p.y];
     }
     const snap=v=>Math.round(v/10)*10;
-    function nearest(p,radius){
-      let best=-1,distance=radius*units();
+    function nearest(p,touch){
+      const unit=units();
+      // A crowded handle painted on top must also receive the drag.
+      if(touch&&mode==='edit'&&selected>=0){
+        const [x,z]=points[selected];
+        if(Math.hypot(x-p[0],z-p[1])<=12*unit)return selected;
+      }
+      let best=-1,distance=(touch?25:13)*unit;
       points.forEach(([x,z],i)=>{
         const d=Math.hypot(x-p[0],z-p[1]);if(d<distance||d===distance&&i===selected&&mode==='edit'){best=i;distance=d;}
       });
@@ -282,21 +338,42 @@ export async function openRoomEditor({room,file,t}){
     width.addEventListener('change',()=>{
       const value=width.valueAsNumber,b=points.length?bounds(points):null,old=b?.maxX-b?.minX;
       if(!Number.isFinite(value)||value<30||value>100000||!old){scaleConfirmed=false;if(confirmScaleCheckbox)confirmScaleCheckbox.checked=false;applyButton.disabled=true;error.textContent=t('layout.roomEditor.scaleError');updateSummary();return;}
-      save();scaleConfirmed=true;if(confirmScaleCheckbox)confirmScaleCheckbox.checked=true;applyButton.disabled=false;const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,scale=value/old;points=points.map(p=>[cx+(p[0]-cx)*scale,cz+(p[1]-cz)*scale]);frame();draw();
-    });
-    for(const [index,input]of [xInput,zInput].entries())input.addEventListener('change',()=>{
-      if(selected<0)return;
-      if(!valid(input)){
+      if(invalidEntry()){
+        width.value=String(Math.round(old*10)/10);
         error.textContent=t('layout.roomEditor.coordinateError');updateSummary();return;
       }
-      if(points[selected][index]!==input.valueAsNumber){
-        save();points[selected][index]=input.valueAsNumber;
-      }
-      error.textContent=badCoordinate()?t('layout.roomEditor.coordinateError'):'';
-      revealCorner();draw(true);
-      undo.disabled=!past.length;redo.disabled=!future.length;
-      updateWidth();updateSummary();
+      save();scaleConfirmed=true;if(confirmScaleCheckbox)confirmScaleCheckbox.checked=true;applyButton.disabled=false;const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,scale=value/old;points=points.map(p=>[cx+(p[0]-cx)*scale,cz+(p[1]-cz)*scale]);frame();draw();
     });
+    for(const [index,input]of coordinates.entries()){
+      input.min='-1000000';input.max='1000000';input.inputMode='text';
+      input.enterKeyHint=index===0?'next':'done';
+      function commitCoordinate(){
+        if(selected<0)return false;
+        if(!valid(input)){
+          error.textContent=t('layout.roomEditor.coordinateError');updateSummary();return false;
+        }
+        if(points[selected][index]!==input.valueAsNumber){
+          save();points[selected][index]=input.valueAsNumber;
+        }
+        error.textContent=badCoordinate()?t('layout.roomEditor.coordinateError'):'';
+        revealCorner();draw(true);
+        updateWidth();updateSummary();
+        return true;
+      }
+      input.addEventListener('change',commitCoordinate);
+      input.addEventListener('focus',()=>{
+        if(selected>=0&&!drag&&!hold){revealCorner();draw(true);}
+      });
+      input.addEventListener('keydown',event=>{
+        if(event.isComposing||selected<0||!['Enter','Escape'].includes(event.key))return;
+        event.preventDefault();event.stopPropagation();
+        if(event.key==='Escape'){
+          restoreCoordinate(input);input.blur();
+        }else if(commitCoordinate()){
+          if(index===0)zInput.focus();else input.blur();
+        }
+      });
+    }
     function place(p,vertex){
       if(mode==='draw'&&vertex===0&&points.length>=3){save();mode='edit';selected=0;draw();return;}
       if(points.length>=32){error.textContent=t('layout.roomEditor.maximum');return;}
@@ -320,31 +397,37 @@ export async function openRoomEditor({room,file,t}){
     function zoom(start,anchor,ratio,dx=0,dz=0){
       const w=Math.min(500000,Math.max(100,start.w*ratio)),k=w/start.w;
       view={x:anchor[0]+(start.x-anchor[0]-dx)*k,z:anchor[1]+(start.z-anchor[1]-dz)*k,w,h:start.h*k};
-      draw();
+      draw(true);
     }
     svg.addEventListener('pointerdown',event=>{
       if(hold||event.button!==0||pointers.size>=2)return;
-      commitField();
+      const editable=!pointers.size&&readyForCorner(),touch=event.pointerType==='touch';
+      if(!editable&&!touch)return;
       const p=world(event);if(!p)return;
-      const touch=event.pointerType==='touch',vertex=nearest(p,touch?25:13);
+      const vertex=nearest(p,touch);
       if(!touch&&(mode==='draw'||mode==='add')){place(p,vertex);return;}
       pointers.set(event.pointerId,event);svg.setPointerCapture(event.pointerId);
       if(pointers.size===2){
-        if(drag?.before)({points,selected,mode}=drag.before);
+        const rollback=drag?.view||{...view},before=drag?.before;
+        if(before)({points,selected,mode}=before);
         const start=pair();
-        drag={kind:'pinch',start,anchor:world(start),view:{...view},unit:units()};
-        draw();return;
+        drag={kind:'pinch',start,anchor:world(start),view:{...view},unit:units(),rollback};
+        draw(!before);return;
       }
-      drag={kind:mode,start:event,unit:units(),view:{...view},p,vertex,touch,moved:false};
-      if(mode==='edit'){
-        drag.before=snapshot();selected=vertex;
-        drag.kind=vertex>=0?'corner':touch?'pan':'clear';
-        draw();
+      drag={kind:editable?mode:'pan',start:event,unit:units(),view:{...view},p,vertex,touch,moved:false};
+      if(editable&&mode==='edit'){
+        if(vertex>=0){
+          drag.before=snapshot();drag.kind='corner';selected=vertex;draw();
+        }else{
+          // Defer clearing the selection until a background tap is confirmed.
+          drag.kind=touch?'pan':'clear';drag.clear=true;
+        }
       }
     });
     svg.addEventListener('pointermove',event=>{
-      if(!drag||!pointers.has(event.pointerId))return;
+      if(!pointers.has(event.pointerId))return;
       pointers.set(event.pointerId,event);
+      if(!drag)return;
       const {kind,start,unit}=drag,at=kind==='pinch'?pair():event;
       const dx=at.clientX-start.clientX,dz=at.clientY-start.clientY;
       if(kind==='pinch'){zoom(drag.view,drag.anchor,start.gap/at.gap,dx*unit,dz*unit);return;}
@@ -366,45 +449,54 @@ export async function openRoomEditor({room,file,t}){
           return snap(value);
         });
       }else return;
-      draw();
+      draw(kind==='pan');
     });
+    function rollbackGesture(gesture){
+      if(!gesture)return;
+      if(gesture.before)({points,selected,mode}=gesture.before);
+      view=gesture.rollback||gesture.view;
+      draw(!gesture.before);
+    }
     function finish(event,type){
       if(!pointers.delete(event.pointerId))return;
       const gesture=drag;drag=null;
       if(svg.hasPointerCapture(event.pointerId))svg.releasePointerCapture(event.pointerId);
       if(!gesture)return;
-      if(type!=='pointerup'){
-        if(gesture.before)({points,selected,mode}=gesture.before);
-        view=gesture.view;draw();return;
-      }
+      if(type!=='pointerup'){rollbackGesture(gesture);return;}
       if(gesture.kind==='corner'){
         const i=gesture.vertex;
         if(points[i].some((v,a)=>v!==gesture.before.points[i][a]))save(gesture.before);
+        revealCorner();draw();
+      }else if(gesture.clear&&!gesture.moved){
+        selected=-1;draw();
       }else if(gesture.kind==='draw'||gesture.kind==='add'){
         if(!gesture.moved)place(gesture.p,gesture.vertex);
       }
-      draw();
     }
     for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,event=>finish(event,type));
     svg.addEventListener('wheel',event=>{
-      event.preventDefault();if(pointers.size)return;
+      event.preventDefault();if(hold||pointers.size)return;
       zoom(view,[view.x+view.w/2,view.z+view.h/2],event.deltaY>0?1.12:1/1.12);
     },{passive:false});
     svg.addEventListener('keydown',event=>{if(hold||pointers.size)return;if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();remove.click();}if(event.key==='Enter'&&mode==='draw'&&points.length>=3){event.preventDefault();save();mode='edit';draw();}});
     const interrupt=()=>{
       stopHold(true);
-      if(drag||pointers.size){
-        if(drag?.before)({points,selected,mode}=drag.before);
-        pointers.clear();drag=null;draw();
-      }
+      const gesture=drag;drag=null;
+      for(const id of pointers.keys())if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
+      pointers.clear();rollbackGesture(gesture);
     };
     globalThis.addEventListener?.('blur',interrupt);
     dialog.addEventListener('pointerdown',e=>{
-      if(hold&&hold.id!==e.pointerId){e.preventDefault();e.stopPropagation();}
+      if((hold&&hold.id!==e.pointerId)||(pointers.size&&!svg.contains(e.target))){
+        e.preventDefault();e.stopPropagation();
+        dialog.setPointerCapture(e.pointerId);
+        interrupt();
+      }
     },true);
     const footer=el('div',null,'room-editor-footer');
     const applyButton=button('layout.roomEditor.apply',()=>{
       if(hold||pointers.size)return;
+      commitField();
       if(file&&!scaleConfirmed){error.textContent=t('layout.roomEditor.confirmScale');return;}
       if(badCoordinate()){error.textContent=t('layout.roomEditor.coordinateError');return;}
       if(!valid(width)){error.textContent=t('layout.roomEditor.scaleError');return;}
@@ -424,7 +516,10 @@ export async function openRoomEditor({room,file,t}){
     dialog.append(header,intro,stage,panel,error,footer);
     if(!file)dialog.append(notice);
     document.body.append(dialog);
-    const observer=globalThis.ResizeObserver?new ResizeObserver(()=>draw(true)):null;
+    const observer=globalThis.ResizeObserver?new ResizeObserver(()=>{
+      if(!drag&&!hold&&selected>=0&&(mode==='edit'||coordinates.includes(document.activeElement)))revealCorner();
+      draw(true);
+    }):null;
     const viewport=globalThis.visualViewport;
     function fitViewport(){
       const small=viewport.scale===1&&globalThis.matchMedia('(max-width: 760px), (pointer: coarse)').matches;

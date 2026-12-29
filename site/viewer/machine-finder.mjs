@@ -1,6 +1,6 @@
-import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=d1ebf11110139c2475e8';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=33b25b0ee9264b055269';
 
-import {searchLabels} from './locales/printer-actions.mjs?v=9b6a55439a16ee7c50ef';
+import {searchLabels} from './locales/printer-actions.mjs?v=2e4f351094a66a5aa6af';
 const compact = s => String(s).normalize('NFKC').toLowerCase().replace(/[\s_·.-]/gu,'');
 
 export function setupMachineFinder({document,window,content,select,machines,pick,listen,translate}){

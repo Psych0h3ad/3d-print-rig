@@ -1,7 +1,7 @@
-import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=d1ebf11110139c2475e8';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=3354412316f5a83c3880';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=3f71d5241a443b384e81';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=9d35020c2c10940db156';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=33b25b0ee9264b055269';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=6fbe98782af675303e07';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=07284ad05f4e338310bf';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=52f3d3ce5f06ae1ab09c';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
@@ -94,7 +94,13 @@ export function preferredPrinterURL(current, remembered, language = 'en') {
   } catch { return fallback.href; }
 }
 
-export function createMachineCard(row, {document, current, language, translate, message, onFavorite}) {
+export function createMachineCard(row, options) {
+  const card = buildMachineCard(row, options);
+  card.localize(options.language);
+  return card.item;
+}
+
+function buildMachineCard(row, {document, current, translate, message, onFavorite}) {
   const make = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -102,65 +108,128 @@ export function createMachineCard(row, {document, current, language, translate, 
     return element;
   };
   const item = make('li'), card = make('a', undefined, 'machine-card');
-  card.href = galleryMachineURL(row, current, language); card.dataset.machine = row.id;
+  card.dataset.machine = row.id;
   card.dataset.i18n = 'off';
   const preview = make('div', undefined, 'machine-preview'), image = make('img');
   image.loading = 'lazy'; image.decoding = 'async'; image.width = row.width; image.height = row.height;
-  const title = galleryLabel(row, translate, language);
-  image.alt = message('gallery.thumbnail_alt', {0: title});
-  image.src = galleryThumbnailURL(row, current);
+  let error;
+  function showError() {
+    error.textContent = message('gallery.preview_error');
+    error.setAttribute('aria-label', image.alt + ' · ' + error.textContent);
+  }
   image.addEventListener('error', () => {
-    image.hidden = true;
-    const error = make('span', message('gallery.preview_error'), 'preview-error');
-    error.setAttribute('role', 'img'); error.setAttribute('aria-label', image.alt + ' · ' + message('gallery.preview_error'));
+    error = make('span', undefined, 'preview-error');
+    error.setAttribute('role', 'img');
+    showError();
     preview.replaceChildren(error);
   }, {once: true});
   preview.append(image);
-  const info = make('div', undefined, 'machine-info');
-  info.append(make('span', row.familyLabel, 'machine-family'), make('h3', title));
+  const info = make('div', undefined, 'machine-info'), heading = make('h3'), vendor = make('span');
+  info.append(make('span', row.familyLabel, 'machine-family'), heading);
   const details = make('p', undefined, 'machine-details');
-  details.append(make('span', translate(row.vendorLabel, language)), make('span', row.size + ' mm', 'machine-size'));
-  const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon');
-  arrow.setAttribute('aria-hidden', 'true'); open.append(make('span', message('gallery.open')), arrow);
+  details.append(vendor, make('span', row.size + ' mm', 'machine-size'));
+  const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon'), label = make('span');
+  arrow.setAttribute('aria-hidden', 'true'); open.append(label, arrow);
   info.append(details, open); card.append(preview, info); item.append(card);
   const pin = make('button', undefined, 'machine-save');
   pin.type = 'button'; pin.dataset.i18n = 'off'; pin.setAttribute('data-favorite', row.id);
-  pin.setAttribute('aria-label', favoriteText[language].saved + ' · ' + title);
   pin.setAttribute('aria-pressed', 'false');
   pin.append(bookmark(document));
   if (onFavorite) pin.addEventListener('click', () => onFavorite(row.id));
   else pin.disabled = true;
   item.append(pin);
-  const tools = machineTools(row.id);
-  const action = (label, target, kind) => {
-    const link = make('a', label, 'source-map-link');
+  const tools = machineTools(row.id), actions = [];
+  const action = (kind, target, labelFor) => {
+    const link = make('a', undefined, 'source-map-link');
     const url = new URL(target, current);
     if (new URL(current).searchParams.getAll('analytics').includes('off')) url.searchParams.set('analytics', 'off');
-    link.href = languageURL(url.href, language);
     link.dataset.i18n = 'off';
     link.dataset.tool = kind;
-    link.setAttribute('aria-label', label + ' · ' + title);
+    actions.push({link, url, labelFor});
     item.append(link);
   };
   const id = encodeURIComponent(row.id);
-  if (tools.assembly) action(translate('Start interactive assembly', language),
-    (row.id.startsWith('voron_v02') ? './v0.html?assembly=1&machine=' : './source-map.html?view=assembly&machine=') + id, 'assembly');
-  if (tools.map) action(translate('Source part map', language), './source-map.html?machine=' + id, 'map');
-  action(layoutText('nav.layout', {}, language), '../layout/?catalog=' + id, 'layout');
-  return item;
+  if (tools.assembly) action('assembly',
+    (row.id.startsWith('voron_v02') ? './v0.html?assembly=1&machine=' : './source-map.html?view=assembly&machine=') + id,
+    language => translate('Start interactive assembly', language));
+  if (tools.map) action('map', './source-map.html?machine=' + id, language => translate('Source part map', language));
+  action('layout', '../layout/?catalog=' + id, language => layoutText('nav.layout', {}, language));
+
+  // Localize cached cards on demand, including any failed preview, without touching src.
+  let renderedLanguage;
+  function localize(language = 'en') {
+    if (renderedLanguage === language) return;
+    const title = galleryLabel(row, translate, language);
+    card.href = galleryMachineURL(row, current, language);
+    heading.textContent = title;
+    vendor.textContent = translate(row.vendorLabel, language);
+    label.textContent = message('gallery.open');
+    image.alt = message('gallery.thumbnail_alt', {0: title});
+    if (!renderedLanguage) image.src = galleryThumbnailURL(row, current);
+    if (error) showError();
+    pin.setAttribute('aria-label', favoriteText[language].saved + ' · ' + title);
+    for (const {link, url, labelFor} of actions) {
+      link.href = languageURL(url.href, language);
+      link.textContent = labelFor(language);
+      link.setAttribute('aria-label', link.textContent + ' · ' + title);
+    }
+    renderedLanguage = language;
+  }
+  return {item, pin, localize};
+}
+
+// The URL still owns public family/tool filters. Only the originating history
+// entry can supply a private search, saved-only mode and return position.
+function readReturn(window, url) {
+  try {
+    const navigation = window.performance?.getEntriesByType?.('navigation')?.[0];
+    if (navigation && navigation.type !== 'back_forward') return;
+    const view = window.history.state?.machineGallery;
+    if (view?.path === url.pathname && view.family === (url.searchParams.get('family') || '')
+      && view.tool === (url.searchParams.get('tool') || '') && typeof view.query === 'string'
+      && typeof view.savedOnly === 'boolean') return view;
+  } catch {} // History may be unavailable in a restricted frame.
+}
+
+function replaceEntry(window, url, view) {
+  try {
+    if (url.searchParams.has('q')) url.searchParams.delete('q');
+    const previous = window.history.state;
+    let next = previous;
+    if (previous == null || Object.getPrototypeOf(previous) === Object.prototype) {
+      if (view && view !== previous?.machineGallery) next = {...previous, machineGallery: view};
+      else if (!view && previous?.machineGallery) {
+        next = {...previous};
+        delete next.machineGallery;
+      }
+    }
+    if (next !== previous || url.href !== window.location.href) window.history.replaceState(next, '', url);
+  } catch {} // Filtering and ordinary link navigation still work.
+}
+
+const actionOf = node => node.dataset.tool || (node.hasAttribute('data-favorite') ? 'favorite' : 'machine');
+function cardAction(item, action) {
+  if (item) return [...item.children].find(node => actionOf(node) === action) || item.children[0];
 }
 
 export async function mountGallery({document = globalThis.document, window = globalThis.window, fetcher = globalThis.fetch, services} = {}) {
+  const initial = new URL(window.location.href), query = initial.searchParams;
+  const legacySearch = query.get('q');
+  let pending = legacySearch === null ? readReturn(window, initial) : null;
+  replaceEntry(window, initial, null);
+  const $ = id => document.getElementById(id), search = $('machineSearch'), family = $('machineFamily'), grid = $('machineGrid');
+  search.autocomplete = family.autocomplete = 'off';
+  let term = legacySearch ?? pending?.query ?? '', composing = false;
+  search.value = term;
+  let requestedFamily = query.get('family') || '';
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=de97f8f9ae46e42ad942'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=65c5c470394d4bb213ab'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
-  const $ = id => document.getElementById(id), lang = setupLanguage({document, window});
+  const lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});
   setupUsageStatistics(document.querySelector('footer > div'), {document, window});
   const theme = setupHeaderThemeToggle(document.querySelector('.header-actions'));
   const message = (id, values = {}) => formatMessage(id, values, lang.language);
-  const query = new URL(window.location.href).searchParams;
-  $('machineSearch').value = query.get('q') || ''; let requestedFamily = query.get('family') || '';
   let rows = [], state = 'loading', sequence = 0;
   const tools = [
     ['', 'galleryAll', 'support.all'],
@@ -172,7 +241,7 @@ export async function mountGallery({document = globalThis.document, window = glo
   const cards = new Map();
   const savedFilter = $('gallerySaved'), savedLabel = document.createElement('span'), savedCount = document.createElement('span');
   savedFilter.replaceChildren(bookmark(document), savedLabel, savedCount);
-  let favorites = readFavorites(window, registered) ?? new Set(), temporary = false, savedOnly = false;
+  let favorites = readFavorites(window, registered) ?? new Set(), temporary = false, savedOnly = pending?.savedOnly ?? false;
   function toggleFavorite(id) {
     const remove = favorites.has(id);
     const latest = !temporary && readFavorites(window, registered);
@@ -180,21 +249,21 @@ export async function mountGallery({document = globalThis.document, window = glo
     if (remove) favorites.delete(id); else favorites.add(id);
     if (!latest) temporary = true;
     else try { window.localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { temporary = true; }
-    render({updateURL: false});
+    render();
   }
   function syncFavorites() {
     const latest = !temporary && readFavorites(window, registered);
-    if (latest) { favorites = latest; render({updateURL: false}); }
+    if (latest) { favorites = latest; render(); }
   }
   savedFilter.addEventListener('click', () => {
     savedOnly = !savedOnly;
-    render({updateURL: false});
+    filtersChanged();
   });
   for (const [key, id] of tools) {
     $(id).addEventListener('click', () => {
       if (state !== 'ready' || key === tool) return;
       tool = key;
-      render();
+      filtersChanged();
     });
   }
   function links() {
@@ -203,19 +272,23 @@ export async function mountGallery({document = globalThis.document, window = glo
     $('workspacePrinterLink').href = preferredPrinterURL(window.location.href, remembered, lang.language);
     theme.setAttribute('aria-label', message('ui.dark_mode')); theme.title = message('ui.dark_mode');
     document.querySelector('[data-gallery-nav]').setAttribute('aria-label', message('text.1085'));
-    $('machineSearch').placeholder = message('gallery.search_placeholder');
+    search.placeholder = message('gallery.search_placeholder');
     if (state !== 'ready') for (const [, id, label] of tools) $(id).textContent = message(label);
     document.title = message('ui.machines') + ' · 3D Print Rig';
   }
-  function setURL() {
+  function updateEntry() {
     const url = new URL(window.location.href);
-    for (const [key, value] of [['q', $('machineSearch').value.trim()], ['family', $('machineFamily').value], ['tool', tool]]) {
+    for (const [key, value] of [['family', family.value], ['tool', tool]]) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
-    window.history.replaceState(null, '', url);
+    replaceEntry(window, url, pending);
   }
-  function render({updateURL = true} = {}) {
-    links();
+  function filtersChanged() {
+    pending = null;
+    updateEntry();
+    render();
+  }
+  function render() {
     const copy = favoriteText[lang.language];
     savedLabel.textContent = copy.saved;
     savedCount.textContent = String(favorites.size);
@@ -223,7 +296,7 @@ export async function mountGallery({document = globalThis.document, window = glo
     if (temporary && $('gallerySaveNotice').textContent !== copy.temporary) $('gallerySaveNotice').textContent = copy.temporary;
     if (state !== 'ready') { $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error'); return; }
     const pool = savedOnly ? rows.filter(row => favorites.has(row.id)) : rows;
-    const candidates = filterMachines(pool, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
+    const candidates = filterMachines(pool, {query: term, family: family.value, language: lang.language, translate});
     let filtered = candidates;
     for (const [key, id, label] of tools) {
       const group = key ? candidates.filter(row => machineTools(row.id)[key]) : candidates;
@@ -235,79 +308,171 @@ export async function mountGallery({document = globalThis.document, window = glo
       $(id).setAttribute('aria-pressed', String(key === tool));
     }
     const visible = filtered.map(row => {
-      if (!cards.has(row.id)) cards.set(row.id, createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message, onFavorite: toggleFavorite}));
-      const item = cards.get(row.id), pin = item.querySelector('[data-favorite]'), saved = favorites.has(row.id);
+      if (!cards.has(row.id)) cards.set(row.id, buildMachineCard(row, {document, current: window.location.href, translate, message, onFavorite: toggleFavorite}));
+      const {item, pin, localize} = cards.get(row.id), saved = favorites.has(row.id);
+      localize(lang.language);
       if (pin.getAttribute('aria-pressed') !== String(saved)) pin.setAttribute('aria-pressed', String(saved));
       const title = saved ? copy.remove : copy.save;
       if (pin.title !== title) pin.title = title;
       return item;
     });
+    const active = document.activeElement;
     $('galleryEmpty').hidden = visible.length !== 0;
     if (!visible.length) {
       $('galleryEmptyTitle').textContent = savedOnly ? (favorites.size ? copy.none : copy.empty) : message('gallery.empty_title');
       $('galleryEmptyHint').hidden = savedOnly && favorites.size > 0;
       $('galleryEmptyHint').textContent = savedOnly ? copy.hint : message('gallery.empty');
     }
-    // Keep focus and thumbnails in place unless the list actually changes.
-    const grid = $('machineGrid');
-    if (grid.children.length !== visible.length || visible.some((item, i) => item !== grid.children[i])) {
-      const active = document.activeElement;
-      const index = [...grid.children].findIndex(item => item.contains(active));
-      grid.replaceChildren(...visible);
-      if (index >= 0) {
-        const neighbor = visible[Math.min(index, visible.length - 1)];
-        const target = grid.contains(active) ? active : neighbor?.querySelector('[data-favorite]') ?? $('galleryEmptyReset');
-        target.focus();
-      }
+    // Every filter preserves catalog order. Never detach a surviving card.
+    const keep = new Set(visible);
+    let removed = -1;
+    [...grid.children].forEach((item, index) => {
+      if (keep.has(item)) return;
+      if (item.contains(active)) removed = index;
+      grid.removeChild(item);
+    });
+    visible.forEach((item, index) => {
+      if (item !== grid.children[index]) grid.insertBefore(item, grid.children[index] ?? null);
+    });
+    if (removed >= 0) {
+      const neighbor = visible[Math.min(removed, visible.length - 1)];
+      (cardAction(neighbor, actionOf(active)) ?? $('galleryEmptyReset')).focus();
+    } else if (active === $('galleryEmptyReset') && visible.length) {
+      visible[0].children[0].focus();
     }
     const status = message('gallery.count', {0: filtered.length, 1: rows.length});
     if ($('galleryStatus').textContent !== status) $('galleryStatus').textContent = status;
-    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value && !tool && !savedOnly;
-    if (updateURL) setURL();
+    $('galleryReset').disabled = !term && !family.value && !tool && !savedOnly;
   }
   function families() {
-    const selected = $('machineFamily').value || requestedFamily;
+    const selected = requestedFamily ?? family.value;
     const all = document.createElement('option'); all.value = ''; all.textContent = message('gallery.all_families');
-    $('machineFamily').replaceChildren(all); $('machineFamily').dataset.i18n = 'off';
-    for (const [id, label] of [...new Map(rows.map(row => [row.family, row.familyLabel]))].sort((a, b) => a[1].localeCompare(b[1]))) {
-      const option = document.createElement('option'); option.value = id; option.textContent = label; $('machineFamily').append(option);
+    family.replaceChildren(all); family.dataset.i18n = 'off';
+    const options = new Map(rows.map(row => [row.family, row.familyLabel]));
+    for (const [id, label] of [...options].sort((a, b) => a[1].localeCompare(b[1]))) {
+      const option = document.createElement('option'); option.value = id; option.textContent = label; family.append(option);
     }
-    $('machineFamily').value = selected;
-    if (!$('machineFamily').value) $('machineFamily').value = '';
-    requestedFamily = '';
+    family.value = options.has(selected) ? selected : '';
+    requestedFamily = null;
   }
+  // Write on departure, not on every keystroke or scroll. A click identifies
+  // the exact link even in browsers that leave focus elsewhere on touch.
+  const focusIds = [...controls, 'galleryEmptyReset'];
+  function remember(target, leavingCard = false) {
+    if (state !== 'ready') return;
+    const index = [...grid.children].findIndex(item => item.contains(target));
+    pending = {path: new URL(window.location.href).pathname, query: term, family: family.value, tool, savedOnly, y: window.scrollY};
+    if (index >= 0) {
+      pending.id = grid.children[index].children[0].dataset.machine;
+      pending.index = index;
+      pending.action = actionOf(target);
+      pending.top = target.getBoundingClientRect().top;
+    } else {
+      pending.control = focusIds.find(id => $(id) === target);
+      if (target === search) pending.selection = [search.selectionStart, search.selectionEnd, search.selectionDirection];
+    }
+    // Keep ordinary departures and arbitrary unmatched input in memory only.
+    // Only a matching, explicitly followed card has a one-use return entry.
+    if (leavingCard && index >= 0) updateEntry();
+  }
+  function restore(persisted = false) {
+    if (state !== 'ready' || !pending) return;
+    const view = pending, active = document.activeElement;
+    pending = null;
+    updateEntry();
+    if (!persisted && active && active !== document.body) return;
+    // Wait for the filtered grid and native history scrolling. A changed
+    // column count or saved list can move the same link by several rows.
+    window.requestAnimationFrame(() => {
+      if (active !== document.activeElement || term !== view.query || savedOnly !== view.savedOnly
+        || family.value !== view.family || tool !== view.tool) return;
+      let target, y = view.y;
+      if (registered.has(view.id) && Number.isInteger(view.index) && view.index >= 0) {
+        const item = cards.get(view.id)?.item;
+        const neighbor = grid.children[Math.min(view.index, grid.children.length - 1)];
+        target = cardAction(item && grid.contains(item) ? item : neighbor, view.action) ?? $('galleryEmptyReset');
+        const rect = target.getBoundingClientRect();
+        const top = Number.isFinite(view.top) && view.top < window.innerHeight && view.top + rect.height > 0
+          ? view.top : Math.max(0, (window.innerHeight - rect.height) / 2);
+        y = window.scrollY + rect.top - top;
+      } else if (focusIds.includes(view.control)) {
+        target = $(view.control);
+      }
+      target?.focus({preventScroll: true});
+      if (target === search && Array.isArray(view.selection)) {
+        const [start, end, direction] = view.selection;
+        if (Number.isInteger(start) && Number.isInteger(end)) search.setSelectionRange(start, end, direction);
+      }
+      if (Number.isFinite(y) && y !== window.scrollY) window.scrollTo({top: y, behavior: 'instant'});
+    });
+  }
+  grid.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a');
+    if (link && (!link.target || link.target === '_self') && grid.contains(link)) remember(link, true);
+  });
+  window.addEventListener('pagehide', () => { if (!pending) remember(document.activeElement); });
+
   async function load() {
     const request = ++sequence; state = 'loading';
-    $('galleryError').hidden = true; $('galleryEmpty').hidden = true; $('machineGrid').setAttribute('aria-busy', 'true');
-    controls.forEach(id => { $(id).disabled = true; }); $('galleryRetry').disabled = true; render({updateURL: false});
+    $('galleryError').hidden = true; $('galleryEmpty').hidden = true; grid.setAttribute('aria-busy', 'true');
+    controls.forEach(id => { $(id).disabled = true; }); $('galleryRetry').disabled = true; render();
     try {
       const response = await fetcher(galleryIndexPath, {cache: 'no-cache'});
       if (!response.ok) throw Error('Machine index unavailable');
       const next = validateGallery(await response.json());
       if (request !== sequence) return;
-      cards.clear(); rows = next; state = 'ready'; families(); controls.forEach(id => { $(id).disabled = false; }); render();
+      cards.clear(); rows = next; state = 'ready';
+      search.value = term; families();
+      controls.forEach(id => { $(id).disabled = false; });
+      render(); if (!pending) updateEntry();
     } catch (error) {
       if (request !== sequence) return;
-      state = 'error'; $('machineGrid').replaceChildren(); $('galleryError').hidden = false; render({updateURL: false});
+      state = 'error'; grid.replaceChildren(); $('galleryError').hidden = false; render();
       console.warn('Machine collection unavailable.', error);
     } finally {
-      if (request === sequence) { $('machineGrid').setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
+      if (request === sequence) { grid.setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
     }
+    restore();
   }
-  function reset() { savedOnly = false; tool = ''; $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
+  function reset() {
+    composing = false; savedOnly = false; tool = '';
+    term = ''; search.value = ''; family.value = '';
+    search.focus();
+    filtersChanged();
+  }
+  function applySearch(event) {
+    if (composing || event.isComposing || term === search.value) return;
+    term = search.value;
+    filtersChanged();
+  }
+  search.addEventListener('compositionstart', () => { composing = true; });
+  search.addEventListener('compositionend', event => { composing = false; applySearch(event); });
+  search.addEventListener('input', applySearch);
   $('galleryFilters').addEventListener('submit', event => {
     event.preventDefault();
-    if (document.activeElement === $('machineSearch')) $('machineSearch').blur();
+    if (!composing && !event.isComposing && document.activeElement === search) grid.children[0]?.children[0].focus();
   });
-  $('machineSearch').addEventListener('input', () => render()); $('machineFamily').addEventListener('change', () => render());
+  family.addEventListener('change', filtersChanged);
   $('galleryReset').addEventListener('click', reset); $('galleryEmptyReset').addEventListener('click', reset); $('galleryRetry').addEventListener('click', load);
-  window.addEventListener('rig-language-change', () => { cards.clear(); if (state === 'ready') families(); render({updateURL: false}); });
+  window.addEventListener('rig-language-change', () => { links(); if (state === 'ready') families(); render(); });
   window.addEventListener('storage', event => {
     if (event.key === displayKey) applyDisplay();
     if (event.key === favoriteKey || event.key === null) syncFavorites();
   });
-  window.addEventListener('pageshow', event => { links(); if (event.persisted) syncFavorites(); });
-  links(); await lang.ready; await load();
+  window.addEventListener('pageshow', event => {
+    links();
+    if (event.persisted) {
+      // A browser can reset autocomplete-off controls even on a cached page.
+      if (pending && state === 'ready') {
+        if (search.value !== term) search.value = term;
+        family.value = pending.family;
+      }
+      syncFavorites();
+      restore(true);
+    }
+  });
+  await lang.ready; links(); await load();
 }
 
 if (typeof document !== 'undefined' && document.body?.hasAttribute('data-machines-gallery')) await mountGallery();

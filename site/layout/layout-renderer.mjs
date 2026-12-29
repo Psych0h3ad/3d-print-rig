@@ -10,13 +10,13 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=42580aafc20640b30162';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=713c44831e8acdfad1d7';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
 import {planGaps} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=9d5d3d9eba8d248aa444';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=09c7201baee44e845dd0';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=d1a26aa16aa0457e7038';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createStationCache,getStation} from './layout-stations.mjs?v=335a844135abf6961846';
