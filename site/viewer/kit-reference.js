@@ -1,6 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
-import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
-import {setupReferenceHead} from './afterburner-reference.mjs?v=06db12665392bd808c68';
+import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=b1c8e297c7cab165c2fc';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -10,12 +10,12 @@ import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b41';
-import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupGrid} from './grid-control.js?v=workspace-belts-1';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
+import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=254b12df71d0eebb8fca';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=5c474334d2573f052ef3';
 export async function mount(scope){
 const $=s=>document.querySelector(s),id='fysetc_v24_250_pro',stage=$('#stage');
 setupMachineNavigation(id);setupPublicInfo({includeDownloads:false});

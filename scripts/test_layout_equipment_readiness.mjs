@@ -87,7 +87,8 @@ await test('failed startup exposes retry, saved-plan export and empty-layout rec
   assert.equal(status.hidden,true);assert.equal(status.textContent,'');assert.equal(Object.hasOwn(status,'_layoutMessage'),false);
 });
 assert.match(source,/state=startEmpty\?createDefaultLayout\(\):makeDefault\(\);/);
-assert.match(source,/if\(!startEmpty\)try\{const saved=readSavedLayout\(\)/);
+assert.match(source,/if\(!startEmpty\)try\{\s*const saved=readLayoutRecord\(\);/);
+assert.match(source,/state=parseLayout\(saved\.text,catalog\);savedLayout=saved;/);
 assert.match(source,/if\(!await ensureEquipmentPreview\(state\)\|\|disposed\)return;/);
 assert.match(source,/if\(!await ensureEquipmentPreview\(next\)/);
 assert.match(source,/if\(needsEquipmentPreview\(spec\)&&!isLayoutEquipmentPreviewPrepared\(spec\)\)/);

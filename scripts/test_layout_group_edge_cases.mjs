@@ -60,9 +60,15 @@ function replay(initial,{library=[],storageFailure=false}={}){
     let state=deps.initial,catalog=deps.catalog,rows=deps.rows,selected=null,busy=false,roomEditing=false,disposed=false,operation=null,renderURL=null;
     let placement=null,lastPlacementTarget=null,interactionGeneration=0,nextId=1,groupLibrary=deps.library,storageFailure=deps.storageFailure,clipboardText='';
     const past=[],future=[],writes=[],updates=[],libraries=[],views=[],errors=[],status={hidden:true,textContent:'',dataset:{}};
-    const maxFileBytes=2*1024*1024,storageKey='3d-print-rig-layout-v1',groupLibraryKey='3d-print-rig-layout-sets-v1';
+    const maxFileBytes=2*1024*1024,storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',groupLibraryKey='3d-print-rig-layout-sets-v1';
+    let savedLayout=null,savedGroupLibrary=groupLibrary.length?JSON.stringify(groupLibrary):null;
+    const records=new Map();
+    if(savedGroupLibrary!==null)records.set(groupLibraryKey,savedGroupLibrary);
     const document={body:{dataset:{}}},$=selector=>selector==='#layout-status'?status:null;
-    const language={t:deps.translate},localStorage={setItem(key,value){if(storageFailure)throw Error('Storage blocked');writes.push({key,value});}};
+    const language={t:deps.translate},localStorage={
+      getItem:key=>records.get(key)??null,
+      setItem(key,value){if(storageFailure)throw Error('Storage blocked');records.set(key,value);writes.push({key,value});}
+    };
     const ui={update(next,id,issues){updates.push({state:next,id,issues});},setStatus(value){if(value.error)errors.push(value.message);},setGroupLibrary(items){libraries.push(items);}};
     const view={setState(){},setPlacement(){},refreshPlacement(){return true;},view(mode){views.push(mode);},canvas:{focus(){}}};
     ${lifecycle}

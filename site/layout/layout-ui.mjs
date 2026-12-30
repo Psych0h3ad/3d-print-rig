@@ -1,13 +1,13 @@
 import {BIQU_VAULTS,getBiquVault,getVaultSoloSlot,VAULT_SOLO_MACHINE_ID,VAULT_SOLO_SLOTS} from './layout-biqu-vault.mjs?v=81d1f88f5c62c6b9902e';
 import {planGaps, gapDirections, gapMove} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
-import {LIMITS,createBiquVault,lidAngles,lidClearance} from './layout-state.mjs?v=42580aafc20640b30162';
+import {LIMITS,catalogSurface,createBiquVault,createDesk,createShelf,createPopStation,standaloneEnvelope,lidAngles,lidClearance} from './layout-state.mjs?v=2e866a959c6a9496e061';
 // Presentation only. The application owns state, history, files and model loading.
-import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=42580aafc20640b30162';
+import {createRoomRect,createRoomL,createRoomPolygon,resolvePrinterEquipment,createWhalenRack} from './layout-state.mjs?v=2e866a959c6a9496e061';
 import {STATIONS,getStation,createStation} from './layout-stations.mjs?v=335a844135abf6961846';
 import {WHALEN_RACKS,getWhalenRack,canSplitWhalen,WHALEN_LINER} from './layout-whalen-racks.mjs?v=6b81acfba415a2ff19c5';
 import {WALL_FINISHES,FLOOR_FINISHES,DEFAULT_ROOM_APPEARANCE} from './layout-finishes.mjs?v=001b62f9728770a12303';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
-import {alignmentTargets} from './layout-groups.mjs?v=09c7201baee44e845dd0';
+import {alignmentTargets} from './layout-groups.mjs?v=0a2f13ff80cc207545b0';
 const PRINTER_VIEWER_PAGES=new Set(['','index.html','annex.html','community.html','crossant.html','custom-voron.html','kit-reference.html','micron.html','positron.html','ratrig.html','remorph.html','trident.html','v0.html','v24-reference.html','v24.html']);
 // Keep the user's affiliate URL exact; imported plan fields never supply this URL.
 const POPSTATION_AFFILIATE_URL='https://psych0h3ad.link/lxbhIoR';
@@ -20,10 +20,14 @@ export function printerSourcesURL(row,href,language='en'){
     const current=new URL(href),base=new URL('../viewer/',current),url=new URL(full.page,base);
     if(!['http:','https:'].includes(current.protocol)||url.origin!==current.origin||url.username||url.password||url.search||url.hash||!url.pathname.startsWith(base.pathname))return null;
     if(!PRINTER_VIEWER_PAGES.has(url.pathname.slice(base.pathname.length)))return null;
-    url.searchParams.set('machine',row.id);url.searchParams.set('lang',language||'en');return url.href;
+    url.searchParams.set('machine',row.id);url.searchParams.set('lang',language||'en');
+    if(current.searchParams.getAll('analytics').includes('off'))url.searchParams.set('analytics','off');
+    return url.href;
   }catch{return null;}
 }
 const PATHS = {
+  bookmark:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
+  measure:'M3 7h18v10H3zM7 7v5m5-5v3m5-3v5',
   frame:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 9h8v6H8z',
   alignxmin:'M3 3v18M6 6h14v4H6zM6 14h9v4H6z',
   alignxcenter:'M12 2v4m0 4v4m0 4v4M3 6h18v4H3zM7 14h10v4H7z',
@@ -511,7 +515,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   choices.setAttribute('role','group');choices.dataset.layoutLabel='layout.browser.filters';
   choices.setAttribute('aria-label',tr('layout.browser.filters'));
   for(const [type,key]of Object.entries(categoryKeys)){
-    const pick=button(key,()=>{category=type;populateMachines();});
+    const pick=button(key,()=>{
+      if(type!=='printers')savedOnly=false;
+      if(type==='furniture')chooseSupport('');
+      if(galleryMachine&&type!=='printers'){galleryMachine=null;search.value='';}
+      category=type;populateMachines();
+    });
     pick.dataset.catalogType=type;typeButtons.set(type,pick);choices.append(pick);
   }
   const hint=copy(el('p','layout-help layout-catalog-hint'),'layout.catalog.hint');
@@ -523,22 +532,163 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   const brands=new Map(),results=new Map(),gearButtons=new Map();
   const capacity=el('p','layout-help');capacity.id='layout-capacity';
   const touchHint=copy(el('p','layout-help layout-touch-add'),'layout.touch.add');
-  addSection.append(search,choices,hint,touchHint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
+  // Keep these filters outside the plan and its history. The gallery owns the saved IDs.
+  const favoritesKey='3d-print-rig:favorite-machines:v1';
+  function readFavorites(){
+    try{
+      const raw=doc.defaultView?.localStorage?.getItem(favoritesKey);
+      const saved=raw&&raw.length<=32768?JSON.parse(raw):null;
+      if(Array.isArray(saved))return new Set(saved.filter(id=>byMachine.get(id)?.fullScene?.machineId===id));
+    }catch{}
+    return new Set();
+  }
+  let favorites=readFavorites(),savedOnly=false;
+  const extraFilters=el('div','layout-catalog-tools');
+  const savedFilter=button('layout.catalog.saved',()=>{
+    category='printers';savedOnly=!savedOnly;
+    if(galleryMachine){galleryMachine=null;search.value='';}
+    populateMachines();
+  },'bookmark');
+  const sizeBox=el('div','layout-catalog-limits'),sizeFields=el('div','layout-limit-fields');
+  sizeBox.id='layout-max-size';sizeBox.hidden=true;
+  const sizeToggle=button('layout.catalog.limits',()=>{
+    sizeBox.hidden=!sizeBox.hidden;populateMachines();
+  },'measure');
+  sizeToggle.setAttribute('aria-controls',sizeBox.id);
+  const dimensions=['width','depth','height'],envelopes=new Map();
+  for(const m of byMachine.values()){
+    const size=standaloneEnvelope(m);
+    if(size)envelopes.set(m,size);
+  }
+  const limits=dimensions.map(axis=>{
+    const label=el('label'),input=el('input');
+    input.type='text';input.inputMode='decimal';input.autocomplete='off';input.id='layout-max-'+axis;
+    input.setAttribute('aria-describedby','layout-size-description');
+    label.append(copy(el('span'),'layout.'+axis),input);sizeFields.append(label);
+    listen(input,'input',populateMachines);
+    listen(input,'keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();}});
+    return input;
+  });
+  const supportField=el('label','layout-catalog-surface'),supportSelect=el('select'),supportInfo=el('small');
+  supportField.hidden=true;supportSelect.id='layout-catalog-support';supportInfo.id='layout-support-size';
+  supportSelect.setAttribute('aria-describedby',supportInfo.id);
+  supportField.append(copy(el('span'),'layout.support'),supportSelect,supportInfo);
+  // Keep the level visible when a narrow select clips a long rack name.
+  const levelLabel=(name,number)=>tr('layout.level',{number})+' · '+name;
+  const sidewaysItems=new Set();
+  let supportPick=null,supportKey='';
+  function chooseSupport(surfaceId){
+    supportPick=surfaceId?catalogSurface(state,selectedId,surfaceId):null;
+    supportSelect.value=supportPick?.surfaceId??'';
+    supportInfo.hidden=!supportPick;
+    if(!supportPick)return;
+    if(category==='furniture')category='all';
+    const size=dimensions.map(axis=>Math.floor(supportPick[axis]*10)/10).join(' × ')+' mm';
+    supportInfo.textContent=tr('layout.catalog.clearSize',{size});
+  }
+  listen(supportSelect,'change',()=>{chooseSupport(supportSelect.value);populateMachines();});
+  function syncSupport(force=false){
+    const parent=state?.furniture.find(f=>f.id===selectedId&&(f.type==='shelf'||(f.type==='desk'&&!f.modelId)));
+    const key=parent?JSON.stringify([parent,title(parent),state.room.wallHeightMm]):'';
+    if(!force&&key===supportKey)return;
+    supportKey=key;
+    const previous=supportPick;
+    supportField.hidden=!parent;
+    const empty=el('option','',tr('layout.catalog.noSurface'));empty.value='';
+    supportSelect.replaceChildren(empty);
+    if(parent){
+      const name=title(parent);
+      for(const [i,level]of (parent.levels??[{id:'top'}]).entries()){
+        const option=el('option','',parent.levels?levelLabel(name,i+1):name);
+        option.value=level.id;supportSelect.append(option);
+      }
+    }
+    chooseSupport(parent&&previous?.parentId===parent.id?previous.surfaceId:'');
+    if(previous&&!force)populateMachines();
+  }
+  function findForSupport(parent){
+    if(status.busy||selectedId!==parent.id)return;
+    search.value='';galleryMachine=null;category='all';resetSizeFilters();
+    chooseSupport(parent.levels?.at(-1).id??'top');populateMachines();
+    revealSheet();onReveal();showPanel('add');panelHost.scrollTop=0;
+    supportSelect.focus({preventScroll:true});
+  }
+  function addFromCatalog(machineId){
+    const action={type:'add',kind:'printer',machineId};
+    if(supportPick){
+      const {parentId,surfaceId,yawDeg}=supportPick;
+      Object.assign(action,{parentId,surfaceId,yawDeg:yawDeg+(sidewaysItems.has(machineId)?90:0),fromSurface:true});
+    }
+    emit(action);
+  }
+  const deskDimensions=button('layout.catalog.desk',()=>{
+    const d=selectedDesk();
+    if(!d)return;
+    limits[0].value=String(d.widthMm);limits[1].value=String(d.depthMm);populateMachines();
+  },'desk');
+  function selectedDesk(){return state?.furniture.find(f=>f.id===selectedId&&f.type==='desk'&&!f.modelId);}
+  const sizeDescription=copy(el('span'),'layout.catalog.dimensions');sizeDescription.id='layout-size-description';
+  sizeBox.append(sizeDescription,sizeFields,deskDimensions,copy(el('p','layout-help'),'layout.catalog.limitHint'));
+  const outcome=el('div','layout-catalog-outcome'),foundLabel=el('span');
+  foundLabel.setAttribute('role','status');foundLabel.setAttribute('aria-atomic','true');
+  const clearFilters=button('layout.catalog.clear',()=>{
+    search.value='';galleryMachine=null;resetSizeFilters();populateMachines();sizeToggle.focus({preventScroll:true});
+  });
+  function resetSizeFilters(){
+    chooseSupport('');
+    for(const input of limits)input.value='';
+    savedOnly=false;sizeBox.hidden=true;
+  }
+  function readLimit(input){
+    const value=input.value.trim().normalize('NFKC').replace(',','.');
+    const max=value===''?Infinity:Number(value);
+    const invalid=!!value&&(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||!Number.isFinite(max)||max<=0);
+    input.setAttribute('aria-invalid',String(invalid));
+    return invalid?NaN:max;
+  }
+  function refreshFavorites(){
+    const ids=readFavorites();
+    if(ids.size===favorites.size&&[...ids].every(id=>favorites.has(id)))return;
+    favorites=ids;
+    if(savedOnly)populateMachines();
+    else savedFilter.hidden=!favorites.size||!['all','printers'].includes(category);
+  }
+  function favoritesChanged(event){if(event.key===favoritesKey||event.key===null)refreshFavorites();}
+  doc.defaultView?.addEventListener?.('storage',favoritesChanged);
+  doc.defaultView?.addEventListener?.('pageshow',refreshFavorites);
+  const sizeSummary=el('span','layout-size-summary');
+  extraFilters.append(sizeToggle,savedFilter,sizeSummary);outcome.append(foundLabel,clearFilters);
+  addSection.append(search,choices,supportField,extraFilters,sizeBox,outcome,hint,touchHint,capacity,brandList,furnitureHeading,furnitureAdd,gearHeading,gear,matches,catalogEmpty);
   function placeButton(key,select){
-    const b=button(key,()=>{if(byMachine.has(select.value))emit({type:'add',kind:'printer',machineId:select.value});},'plus');
+    const b=button(key,()=>{if(byMachine.has(select.value))addFromCatalog(select.value);},'plus');
     b.classList.add('layout-place-button');b.dataset.layoutTooltip=key;b.title=tr(key);
     copy(b.querySelector('span'),'layout.catalog.place');
     return b;
   }
-  function addGear(m,key){
-    const b=button(key,()=>emit({type:'add',kind:'printer',machineId:m.id}),'dryer');
-    gearButtons.set(m.id,b);gear.append(b);
+  // Use the same initial sizes as placement. Editable desks and shelves
+  // are compared at their starting size, never at a selected item's pose.
+  const fixedSizes=new Map();
+  function addSizedButton(group,b,source){
+    const size=el('small','layout-item-size',catalogSize(source));
+    size.id='layout-item-size-'+fixedSizes.size;
+    size.hidden=true;
+    b.append(size);group.append(b);fixedSizes.set(b,{source,size,label:b.querySelector('span')});
   }
-  furnitureAdd.append(button('layout.addDesk',()=>emit({type:'add',kind:'desk'}),'desk'),button('layout.addShelf',()=>emit({type:'add',kind:'shelf'}),'shelf'));
-  furnitureAdd.append(button('layout.addBiquPopStation',()=>emit({type:'add',kind:'popstation_mini'}),'popstation_mini'));
-  for(const [i,rack]of BIQU_VAULTS.entries())furnitureAdd.append(button(i?'layout.addVaultExpansion':'layout.addVaultMain',()=>emit({type:'add',kind:'storage',copy:createBiquVault(rack.id)}),'shelf'));
-  for(const station of STATIONS)furnitureAdd.append(button('layout.station.'+station.key,()=>emit({type:'add',kind:'desk',copy:createStation(station.id)}),'desk'));
-  for(const [i,rack]of WHALEN_RACKS.entries())furnitureAdd.append(button(i?'layout.addWhalen77':'layout.addWhalen48',()=>emit({type:'add',kind:'shelf',copy:createWhalenRack(rack.id)}),'shelf'));
+  function addGear(m,key){
+    const b=button(key,()=>addFromCatalog(m.id),'dryer');
+    gearButtons.set(m.id,b);
+    addSizedButton(gear,b,m);
+  }
+  function furniture(key,kind,source,makeCopy){
+    const b=button(key,()=>emit(makeCopy?{type:'add',kind,copy:makeCopy()}:{type:'add',kind}),kind==='storage'?'shelf':kind);
+    addSizedButton(furnitureAdd,b,source);
+  }
+  furniture('layout.addDesk','desk',createDesk());
+  furniture('layout.addShelf','shelf',createShelf());
+  furniture('layout.addBiquPopStation','popstation_mini',createPopStation());
+  for(const [i,rack]of BIQU_VAULTS.entries())furniture(i?'layout.addVaultExpansion':'layout.addVaultMain','storage',rack,()=>createBiquVault(rack.id));
+  for(const station of STATIONS)furniture('layout.station.'+station.key,'desk',station,()=>createStation(station.id));
+  for(const [i,rack]of WHALEN_RACKS.entries())furniture(i?'layout.addWhalen77':'layout.addWhalen48','shelf',rack,()=>createWhalenRack(rack.id));
   for(const dryer of machines.filter(row=>row.category==='filament-dryer'&&['unit','assembled'].includes(row.component))){
     const label=dryer.component==='unit'?`layout.dryer.${dryer.variant}`:`layout.bqdry.${dryer.variant}`;
     addGear(dryer,label);
@@ -552,8 +702,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     select.id='layout-'+family;select.setAttribute('aria-label',title);
     brands.set(family,{select,options,bar});
     for(const m of options){
-      const label=machineLabel(m);
-      const opt=el('option','',family==='voron'&&/_(printed|120|250|300|350)$/.test(m.id)?label.split(' · ')[0]:label);
+      const opt=el('option');
       opt.value=m.id;select.append(opt);
     }
     const dims=el('small','layout-picker-size'),field=el('div','layout-picker-field');
@@ -572,78 +721,166 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   machineSelect.id = 'layout-machine'; machineSelect.setAttribute('aria-label',tr('layout.choosePrinter'));
   const addMachine=placeButton('layout.addPrinter',machineSelect);
   function catalogSize(m){
-    const d=m.dimensionsMm;
-    if(!d)return '';
-    return [d.width,d.depth,d.height].map(mm=>Number(mm.toFixed(1))).join(' × ')+' mm';
+    const dims=dimensions.map(axis=>itemDimension(m,axis));
+    const turned=sidewaysItems.has(m.id);
+    if(turned)[dims[0],dims[1]]=[dims[1],dims[0]];
+    return dims.every(mm=>Number.isFinite(mm)&&mm>0)?dims.map(mm=>Math.ceil(mm*10)/10).join(' × ')+' mm'+(turned?' · 90°':''):'';
   }
-  function populateMachines() {
-    const old=machineSelect.value,tokens=normalizeSearch(search.value).split(' ').filter(Boolean);
-    const includes=text=>tokens.every(token=>normalizeSearch(text).includes(token));
-    const visible=type=>category==='all'||category===type;
-    for(const [type,b]of typeButtons)b.setAttribute('aria-pressed',String(category===type));
-    brandList.hidden=!!tokens.length||!visible('printers');
+  function itemDimension(m,axis){
+    return envelopes.get(m)?.[axis]??m.dimensionsMm?.[axis]??m[axis+'Mm'];
+  }
+  const noPrinters=el('option');noPrinters.value='';
+  let visibleResults=new Set(),listedOptions=new Set(),brandsPrintersOnly=null;
+  function refreshCatalogText(){
+    noPrinters.textContent=tr('layout.noPrinters');
+    for(const item of results.values()){
+      const m=item.machine,label=machineLabel(m);
+      const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
+      item.name.textContent=item.option.textContent=label;
+      item.searchText=compactSearch([label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':''].join(' '));
+    }
+    for(const {options,select}of brands.values()){
+      const opts=select.options;
+      for(const [i,m]of options.entries())opts[i].textContent=machineLabel(m);
+    }
+    if(galleryMachine)search.value=machineLabel(byMachine.get(galleryMachine));
+  }
+  function updateBrands(printersOnly){
+    if(brandsPrintersOnly===printersOnly)return;
+    brandsPrintersOnly=printersOnly;
     for(const {bar,options,select,showDimensions}of brands.values()){
-      bar.hidden=category==='printers'&&!options.some(m=>!isEquipment(m));
+      const first=options.find(m=>!isEquipment(m)),opts=select.options;
+      bar.hidden=printersOnly&&!first;
       for(const [index,m]of options.entries()){
-        const opt=select.options[index];
-        opt.hidden=category==='printers'&&isEquipment(m);
-        if(opt.hidden&&m.id===select.value&&!bar.hidden)select.value=options.find(v=>!isEquipment(v)).id;
-        if(m.variant==='k3-4')opt.textContent=machineLabel(m);
+        const hidden=printersOnly&&isEquipment(m);
+        if(opts[index].hidden!==hidden)opts[index].hidden=hidden;
+        if(hidden&&m.id===select.value&&first)select.value=first.id;
       }
       showDimensions();
     }
-    let found=0,tools=0,tables=0;
-    for(const b of furnitureAdd.children){
-      b.hidden=!visible('furniture')||!includes(b.textContent+' '+b.dataset.layoutCommand);
-      if(!b.hidden)tables++;
+  }
+  function updateMachineOptions(next){
+    if(!next.size)next.add(noPrinters);
+    // Removing options preserves catalog order. Only the suffix starting at
+    // the first restored option needs to be appended in order.
+    const tail=[];
+    for(const o of next)if(tail.length||!listedOptions.has(o))tail.push(o);
+    if(!tail.length&&next.size===listedOptions.size)return;
+    const old=machineSelect.value;
+    for(const o of listedOptions)if(!next.has(o))o.remove();
+    if(tail.length)machineSelect.append(...tail);
+    listedOptions=next;
+    const value=next.has(results.get(old)?.option)?old:machineSelect.options[0].value;
+    if(machineSelect.value!==value)machineSelect.value=value;
+  }
+  function populateMachines() {
+    const tokens=normalizeSearch(search.value).split(' ').filter(Boolean);
+    const matchesTokens=text=>tokens.every(token=>text.includes(token));
+    const includes=text=>!tokens.length||matchesTokens(compactSearch(text));
+    const max=limits.map(readLimit),invalid=max.some(Number.isNaN);
+    const limited=max.some(v=>v!==Infinity);
+    const filtered=limited||savedOnly||!!supportPick;
+    const showRows=!!tokens.length||filtered;
+    const previousTurns=new Set(sidewaysItems);sidewaysItems.clear();
+    const fits=(m,turn)=>dimensions.every((axis,i)=>{
+      const limit=supportPick?Math.min(max[i],supportPick[axis]):max[i];
+      if(limit===Infinity)return true;
+      const mm=itemDimension(m,turn&&i<2?dimensions[1-i]:axis);
+      return Number.isFinite(mm)&&mm>0&&mm<=limit;
+    });
+    const eligible=m=>{
+      if(!filtered)return true;
+      if(savedOnly&&!favorites.has(m.id))return false;
+      if(fits(m,false))return true;
+      if(!supportPick||!fits(m,true))return false;
+      sidewaysItems.add(m.id);return true;
+    };
+    function refreshTurn(m,node){
+      if(node&&previousTurns.has(m.id)!==sidewaysItems.has(m.id))node.textContent=catalogSize(m);
+    }
+    const visible=type=>category==='all'||category===type;
+    sizeSummary.hidden=!sizeBox.hidden||!limited||invalid;
+    if(!sizeSummary.hidden)sizeSummary.textContent=dimensions.flatMap((axis,i)=>
+      max[i]===Infinity?[]:[tr('layout.'+axis)+' ≤ '+max[i]]).join(' · ')+' mm';
+    sizeToggle.setAttribute('aria-expanded',String(!sizeBox.hidden));
+    sizeToggle.dataset.limited=String(limited);
+    savedFilter.hidden=!visible('printers')||(!favorites.size&&!savedOnly);
+    savedFilter.setAttribute('aria-pressed',String(savedOnly));
+    deskDimensions.hidden=!selectedDesk();
+    for(const [type,b]of typeButtons)b.setAttribute('aria-pressed',String(category===type));
+    brandList.hidden=showRows||!visible('printers');
+    updateBrands(category==='printers');
+    let tools=0,tables=0;
+    const detail=limited||!!supportPick||!sizeBox.hidden;
+    furnitureAdd.dataset.sized=gear.dataset.sized=String(detail);
+    for(const [b,{source,size,label}]of fixedSizes){
+      const table=b.parentNode===furnitureAdd;
+      const key=table?[label.textContent,b.dataset.layoutCommand,source.id,source.model].join(' '):[machineLabel(source),source.id,label.textContent].join(' ');
+      b.hidden=(table&&!!supportPick)||!visible(table?'furniture':'gear')||!eligible(source)||!includes(key);
+      refreshTurn(source,size);
+      if(b.hidden)continue;
+      if(table)tables++;else tools++;
+      const hide=!detail||!size.textContent;
+      if(size.hidden!==hide){
+        size.hidden=hide;
+        if(hide)b.removeAttribute('aria-describedby');
+        else b.setAttribute('aria-describedby',size.id);
+      }
     }
     furnitureHeading.hidden=furnitureAdd.hidden=!tables;
-    for(const [id,b]of gearButtons){
-      const m=byMachine.get(id);
-      b.hidden=!visible('gear')||!includes([machineLabel(m),id,b.textContent].join(' '));
-      if(!b.hidden)tools++;
-    }
     gear.hidden=!tools;
-    gearHeading.hidden=!tools&&(!!tokens.length||!visible('gear')||!machines.some(m=>isEquipment(m)&&results.has(m.id)));
-    machineSelect.replaceChildren();
+    let hasAccessory=false;
     const showKits=tokens.some(t=>'perch'.includes(t)||t==='panda'||t==='biqu');
-    for (const m of [...machines,...perches]) {
-      const accessory=isEquipment(m);
-      if(accessory&&(!results.has(m.id)||gearButtons.has(m.id)))continue;
-      const label = machineLabel(m);
-      const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
-      const text=[label,m.id,alias,m.perch?'BIQU':''].join(' '),hit=(!m.perch||showKits)
-        &&(galleryMachine ? m.id===galleryMachine : includes(text))&&visible(accessory?'gear':'printers');
-      const item=results.get(m.id);
-      if(item){
-        item.button.hidden=!hit||(!tokens.length&&!accessory);
-        if(!item.button.hidden){item.name.textContent=label;found++;}
-      }
-      if(!hit||(!tokens.length&&accessory))continue;
-      const o=el('option','',label);o.value=m.id;machineSelect.append(o);
+    const shown=new Set(),options=new Set();
+    for(const item of galleryMachine?[results.get(galleryMachine)]:results.values()){
+      const {machine:m,accessory}=item;
+      if((m.perch&&!showKits)||!visible(accessory?'gear':'printers')||!eligible(m))continue;
+      if(!galleryMachine&&!matchesTokens(item.searchText))continue;
+      if(accessory)hasAccessory=true;
+      if(showRows||accessory)shown.add(item.button);
+      if(tokens.length||!accessory)options.add(item.option);
     }
-    matches.hidden=!found;addSection.dataset.searching=String(!!tokens.length);
-    if ([...machineSelect.options].some(o=>o.value===old)) machineSelect.value=old;
-    printerAdd.hidden=allHeading.hidden=!machineSelect.options.length;
-    catalogEmpty.hidden=!!(found+tools+tables)||(!brandList.hidden&&!!machineSelect.options.length);
-    if (!machineSelect.options.length) { const o=el('option','',tr('layout.noPrinters'));o.value='';machineSelect.append(o); }
+    if(previousTurns.size||sidewaysItems.size)for(const item of results.values())refreshTurn(item.machine,item.size);
+    for(const b of visibleResults)if(!shown.has(b))b.hidden=true;
+    for(const b of shown)if(!visibleResults.has(b))b.hidden=false;
+    visibleResults=shown;
+    gearHeading.hidden=!tools&&(!hasAccessory||showRows);
+    const found=shown.size+tables+tools;
+    matches.hidden=!shown.size;addSection.dataset.searching=String(showRows);
+    outcome.hidden=!showRows;
+    if(!outcome.hidden)copy(foundLabel,invalid?'layout.catalog.limitError':'layout.catalog.count',{count:found});
+    hint.hidden=filtered;
+    printerAdd.hidden=allHeading.hidden=!options.size;
+    catalogEmpty.hidden=filtered||!!found||(!brandList.hidden&&!!options.size);
+    updateMachineOptions(options);refreshPickerSize();
     addMachine.disabled = status.busy || !byMachine.has(machineSelect.value);
   }
   function normalizeSearch(text){return text.normalize('NFKC').toLowerCase().replace(/[-_.·・\s]+/g,' ').trim();}
-  printerAdd.append(machineSelect,addMachine);brandList.append(allHeading,printerAdd);
+  // Query tokens have no spaces, so compact text also covers every literal hit.
+  function compactSearch(text){return normalizeSearch(text).replaceAll(' ','');}
+  const pickerSize=el('small','layout-picker-size'),pickerField=el('div','layout-picker-field');
+  function refreshPickerSize(){
+    const current=byMachine.get(machineSelect.value);
+    const text=current?catalogSize(current):'';
+    if(pickerSize.textContent!==text)pickerSize.textContent=text;
+  }
+  pickerSize.id='layout-picker-dimensions';machineSelect.setAttribute('aria-describedby',pickerSize.id);
+  listen(machineSelect,'change',refreshPickerSize);
+  pickerField.append(machineSelect,pickerSize);printerAdd.append(pickerField,addMachine);brandList.append(allHeading,printerAdd);
   for(const m of [...machines,...perches]){
     if(gearButtons.has(m.id)||m.category==='filament-dryer')continue;
-    const b=el('button','layout-catalog-result'),name=el('span','',machineLabel(m));
-    b.type='button';b.dataset.catalogId=m.id;
-    b.append(icon(isEquipment(m)?'dryer':'printer'),name);
-    if(m.dimensionsMm)b.append(el('small','',catalogSize(m)));
+    const b=el('button','layout-catalog-result'),name=el('span'),option=el('option'),accessory=isEquipment(m);
+    b.type='button';b.dataset.catalogId=m.id;b.hidden=true;option.value=m.id;
+    b.append(icon(accessory?'dryer':'printer'),name);
+    const sizeText=catalogSize(m),size=sizeText?el('small','',sizeText):null;if(size)b.append(size);
     b.append(copy(el('strong'),'layout.catalog.place'));
-    listen(b,'click',()=>emit({type:'add',kind:'printer',machineId:m.id}));
-    results.set(m.id,{button:b,name});matches.append(b);
+    listen(b,'click',()=>addFromCatalog(m.id));
+    results.set(m.id,{machine:m,accessory,button:b,name,option,size});matches.append(b);
   }
+  refreshCatalogText();
   listen(search,'input',()=>{galleryMachine=null;populateMachines();});
   listen(search,'keydown',event=>{
-    if(event.key!=='Enter'||event.isComposing||!search.value.trim()||status.busy)return;
+    if(event.key!=='Enter'||event.isComposing||event.repeat||!search.value.trim()||status.busy)return;
     const targets=[...matches.children,...furnitureAdd.children,...gear.children].filter(b=>!b.hidden);
     if(targets.length===1){event.preventDefault();targets[0].click();}
   });
@@ -802,7 +1039,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(disposed||status.busy||!panels.has(name))return;
     if(openingTool&&name!=='room')emit({type:'room-opening-select'});
     toggleActions(false);
-    if(name==='add')raiseCatalog();
+    if(name==='add'){refreshFavorites();raiseCatalog();}
     else if(autoRaised)setSheet('normal');
     const changed=name!==activePanel;
     if(changed)panelScrolls.set(activePanel,panelHost.scrollTop||0);
@@ -818,6 +1055,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
 
   function machineLabel(m) {
+    if(m?.id?.startsWith('voron_')&&m.label){
+      const [model,variant]=m.label.split(' · ');
+      const key=({'standard printed assembly':'printed','R2 standard printed assembly':'r2',
+        'LDO CNC AWD reference':'ldo','Half Z':'half',Custom:'custom'})[variant];
+      if(key)return model+' · '+tr('layout.catalog.'+key);
+    }
     if(m?.id==='creality-k3-4')return tr('layout.k3.loaded');
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
@@ -1420,7 +1663,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
         if(f.type==='desk')addOption(f.id,'top',tr('layout.deskTop',{name:title(f)}));
         else if(f.type==='popstation_mini'){
           if(e.machineId==='snapmaker_u1_layout_reference'&&!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id))addOption(f.id,'top',title(f));
-        }else if(f.type==='shelf')for(const [index,l]of f.levels.entries())addOption(f.id,l.id,tr('layout.shelfBoard',{name:title(f),number:index+1}));
+        }else if(f.type==='shelf')for(const [index,l]of f.levels.entries())addOption(f.id,l.id,levelLabel(title(f),index+1));
         else if(f.modelId==='biqu-vault-main'&&e.machineId===VAULT_SOLO_MACHINE_ID){
           for(const [index,slot]of VAULT_SOLO_SLOTS.entries()){
             if(!state.printers.some(p=>p.id!==e.id&&p.attachment.parentId===f.id&&p.attachment.surfaceId===slot.id))
@@ -1513,7 +1756,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const link=el('a','layout-printer-source-link');link.href='https://github.com/Psych0h3ad/3d-print-rig/blob/main/docs/LAYOUT_EQUIPMENT.md';link.target='_blank';link.rel='noopener noreferrer';
       link.append(icon('source'),copy(el('span'),'layout.equipmentSources'));editor.append(link);
     }
-    const position=el('div');position.append(copy(el('p','layout-position-label'),isPrinter&&e.attachment.parentId!==null?'layout.surfacePosition':'layout.floorPosition'));
+    const position=el('div');
+    if(e.type==='shelf'||(e.type==='desk'&&!e.modelId)){
+      const find=button('layout.catalog.findHere',()=>findForSupport(e),'measure');
+      find.classList.add('layout-find-here');position.append(find);
+    }
+    position.append(copy(el('p','layout-position-label'),isPrinter&&e.attachment.parentId!==null?'layout.surfacePosition':'layout.floorPosition'));
     const pose=el('div','layout-fields');position.append(pose);editor.append(position);
     for(const [key,prop,unit]of [['layout.positionX','xMm','mm'],['layout.positionZ','zMm','mm'],['layout.rotation','yawDeg','°']]){
       const field=numberField(pose,key,prop,{unit,action:v=>patchEntity(e,{[isPrinter?'attachment':'pose']:{[prop]:v}})});
@@ -1694,6 +1942,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(disposed)return;
     const previousSelection=selectedId;
     state=next;selectedId=typeof selection==='object'?selection?.id:selection;currentIssues=Array.isArray(issues)?issues:[];
+    deskDimensions.hidden=!selectedDesk();syncSupport();
     if(selectedId!==previousSelection&&selected()){openingId=null;if(status.busy)pendingSelectionPanel=true;else{showPanel('selection');panelHost.scrollTop=0;}}
     copy(capacity,'layout.capacity',{count:state.printers.length,max:LIMITS.maxPrinters});
     refreshList();refreshFarm();filterObjects();buildEditor();refreshOpenings();refreshValues();refreshIssues();refreshStatus();
@@ -1724,6 +1973,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     for(const n of root.querySelectorAll('[data-layout-tooltip]'))n.title=tr(n.dataset.layoutTooltip);
     search.placeholder=tr('layout.catalog.find');search.setAttribute('aria-label',search.placeholder);machineSelect.setAttribute('aria-label',tr('layout.choosePrinter'));actions.setAttribute('aria-label',tr('layout.planActions'));
     objectSearch.placeholder=tr('layout.browser.search');objectSearch.setAttribute('aria-label',tr('layout.browser.search'));
+    refreshCatalogText();syncSupport(true);
     listKey='';farmKey='';libraryKey='';editorKey=null;openingListKey='';openingEditorKey=null;openingWallsKey='';populateMachines();refreshLibrary();if(state)update(state,selectedId,currentIssues);else refreshStatus();
     [...editor.querySelectorAll('[data-arrange-tools]')].forEach((box,i)=>{
       const draft=arrangements[i];if(!draft)return;
@@ -1735,7 +1985,12 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(draft){const replacement=[...root.querySelectorAll('input,textarea')].find(n=>n.id===draft.id);if(replacement){replacement.value=draft.value;replacement._dirty=true;replacement.focus({preventScroll:true});}}
     releaseDetachedControls();
   }
-  function dispose(){if(disposed)return;disposed=true;for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;}
+  function dispose(){
+    if(disposed)return;disposed=true;
+    doc.defaultView?.removeEventListener?.('storage',favoritesChanged);
+    doc.defaultView?.removeEventListener?.('pageshow',refreshFavorites);
+    for(const remove of cleanups)remove();fields.clear();pickedRoots.clear();root.remove();state=null;
+  }
   function focusObjectSearch(){if(disposed||status.busy)return false;revealSheet();onReveal();setBrowserExpanded(true);objectSearch.focus();objectSearch.select?.();return true;}
   function focusGap(side){
     const input=fields.get('gap-'+side);
@@ -1753,7 +2008,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(machineId!==undefined){
       const m=byMachine.get(machineId);
       if(!m||!results.has(machineId)||isEquipment(m))return false;
-      galleryMachine=machineId;category='printers';search.value=machineLabel(m);
+      resetSizeFilters();galleryMachine=machineId;category='printers';search.value=machineLabel(m);
       populateMachines();
     }else if(!['all','printers'].includes(category)){
       category='all';populateMachines();
@@ -1783,5 +2038,5 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     setOpeningTool,openingPlacementContainer,
     clearOpeningSelection,
     setOpeningSelection(id){if(disposed||status.busy)return;openingId=id;refreshOpenings();refreshOpeningValues();refreshStatus();if(selectedOpening())revealOpening();releaseDetachedControls();},
-    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,focusGap,openPrinterCatalog,dispose});
+    getPickedRootIds:()=>[...pickedRoots],setPickedRootIds,focusObjectSearch,focusSelection,focusGap,openPrinterCatalog,catalogName:id=>machineLabel(byMachine.get(id)),dispose});
 }

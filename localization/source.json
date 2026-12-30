@@ -16593,6 +16593,101 @@
       "kind": "message",
       "ja": "標準ヘッドの配線とPTFE経路を重ねる",
       "en": "Show stock cable and PTFE paths"
+    },
+    "gallery.favorite_saved": {
+      "kind": "message",
+      "ja": "お気に入り",
+      "en": "Saved"
+    },
+    "gallery.favorite_save": {
+      "kind": "message",
+      "ja": "お気に入りに追加",
+      "en": "Save printer"
+    },
+    "gallery.favorite_remove": {
+      "kind": "message",
+      "ja": "お気に入りから削除",
+      "en": "Remove from saved printers"
+    },
+    "gallery.favorite_empty": {
+      "kind": "message",
+      "ja": "お気に入りはまだありません",
+      "en": "No saved printers yet"
+    },
+    "gallery.favorite_hint": {
+      "kind": "message",
+      "ja": "機種のブックマークを押すと、お気に入りに追加できます。",
+      "en": "Select the bookmark on a printer to save it."
+    },
+    "gallery.favorite_none": {
+      "kind": "message",
+      "ja": "条件に合うお気に入りはありません",
+      "en": "No saved printers match these filters"
+    },
+    "gallery.favorite_temporary": {
+      "kind": "message",
+      "ja": "このページを離れると、お気に入りの変更は失われます。",
+      "en": "Changes to saved printers will be lost when you leave this page."
+    },
+    "gallery.find_printer": {
+      "kind": "message",
+      "ja": "機種名で検索",
+      "en": "Find a printer"
+    },
+    "ui.gcode_previous_move": {
+      "kind": "message",
+      "ja": "前の移動",
+      "en": "Previous move"
+    },
+    "ui.gcode_next_move": {
+      "kind": "message",
+      "ja": "次の移動",
+      "en": "Next move"
+    },
+    "ui.lift_off_tophat_hinges": {
+      "kind": "message",
+      "ja": "Lift-Off 着脱式トップハットヒンジ",
+      "en": "Lift-Off Tophat Hinges"
+    },
+    "ui.cat_flap_lift_off_hinges": {
+      "kind": "message",
+      "ja": "Cat Flap + Lift-Off 着脱式ヒンジ",
+      "en": "Cat Flap + Lift-Off Hinges"
+    },
+    "assembly.workbench.part_search": {
+      "kind": "message",
+      "ja": "この工程の部品を検索",
+      "en": "Find a part in this step"
+    },
+    "assembly.workbench.part_search_hint": {
+      "kind": "message",
+      "ja": "名前、サイズ、部品ID",
+      "en": "Name, size or part ID"
+    },
+    "assembly.workbench.part_search_clear": {
+      "kind": "message",
+      "ja": "部品検索をクリア",
+      "en": "Clear part search"
+    },
+    "assembly.workbench.part_results": {
+      "kind": "template",
+      "ja": "{1} 点中 {0} 点",
+      "en": "{0} of {1} parts"
+    },
+    "ui.gcode_select_source_line": {
+      "kind": "message",
+      "ja": "入力欄でこの行を選択",
+      "en": "Select this line in the input"
+    },
+    "ui.gcode_move_number": {
+      "kind": "message",
+      "ja": "移動番号",
+      "en": "Move number"
+    },
+    "gallery.return_position": {
+      "kind": "message",
+      "ja": "前の位置に戻る",
+      "en": "Back to previous position"
     }
   }
 }

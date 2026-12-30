@@ -22,6 +22,13 @@ consume('layout/layout-groups.mjs');consume('layout/layout-group-data.mjs');
 const P=await import(pathToFileURL(path.join(site,'layout/layout-svg.mjs')));
 const E=await import(pathToFileURL(path.join(site,'layout/layout-room-editor.mjs')));
 const key=n=>'layout.roomEditor.'+n;
+const roomTool=(e,name)=>e.all().find(b=>b.dataset.roomTool===name);
+const cornerPicker=e=>e.all().find(n=>n.tagName==='select'&&n.parent.className==='room-editor-reading');
+function pickCorner(e,index){
+  const picker=cornerPicker(e);picker.value=String(index);picker.emit('change');
+}
+const touchCanvas=e=>(type,id,x,y)=>e.svg.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});
+const readings=e=>e.all().filter(n=>n.className==='room-editor-reading').map(n=>n.children[1].textContent);
 const L=[[0,0],[600,0],[600,150],[250,150],[250,400],[0,400]];
 const cat=S.createCatalog([{id:'fixture-machine',widthMm:200,depthMm:150,heightMm:300}]);
 const initial=S.createDefaultLayout({room:S.createRoomRect({widthMm:4000,depthMm:3000}),printers:[{id:'p',machineId:'fixture-machine',configurationId:'preserved-id',attachment:{parentId:null,surfaceId:'floor',xMm:-1000,zMm:-500,yawDeg:30}}]},cat);
@@ -83,7 +90,12 @@ await test('normal-source-resources-and-lazy-full-model-boundary',async()=>{
 await test('real-app-import-scaled-L-Apply-JSON-and-parent-history',async()=>{
   makeL();const {engine:a,trace}=engine(),pending=a.act({type:'import-svg',file:svgFile}),editor=await dialogReady();assert.equal(a.isEditing(),true);
   const apply=editor.button(key('apply'));assert.equal(apply.disabled,true);apply.click();apply.emit('click');assert.equal(editor.dialog.open,true);assert.equal(a.getState(),initial);assert.equal(a.history().past,0);
-  editor.change(key('width'),6000);assert.equal(apply.disabled,false);apply.click();await pending;
+  const confirm=editor.all().find(n=>n.type==='checkbox');
+  assert.deepEqual(readings(editor).slice(0,2),['—','—']);
+  confirm.checked=true;confirm.emit('change');assert.deepEqual(readings(editor).slice(0,2),['6.778 m²','13.333 m']);
+  confirm.checked=false;confirm.emit('change');assert.deepEqual(readings(editor).slice(0,2),['—','—']);
+  editor.change(key('width'),6000);assert.deepEqual(readings(editor).slice(0,2),['15.25 m²','20 m']);
+  assert.equal(apply.disabled,false);apply.click();await pending;
   const expected=[[-3000,-2000],[3000,-2000],[3000,-500],[-500,-500],[-500,2000],[-3000,2000]];
   const applied=structuredClone(a.getState().room.polygonMm);assert.equal(applied.length,expected.length);
   for(let i=0;i<expected.length;i++)for(let axis=0;axis<2;axis++)assert.ok(Math.abs(applied[i][axis]-expected[i][axis])<=16*Number.EPSILON*Math.max(1,Math.abs(expected[i][axis])),'Uniform scaling arithmetic mismatch');
@@ -118,9 +130,99 @@ await test('real-editor-drag-draft-Undo-and-pointer-cancel-retain-original',asyn
   e.button(key('undo')).click();assert.deepEqual(e.points(),original);e.press(-2000,-1500,e.svg.children.find(n=>n.tagName==='circle'));e.svg.emit('pointermove',{clientX:-1600,clientY:-1100});e.svg.emit('pointercancel');assert.deepEqual(e.points(),original);
   e.button('common.close').click();await pending;assert.equal(a.getState(),initial);
 });
+await test('live-area-and-perimeter-follow-drag-cancel-and-closed-outline-only',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const dimensions=()=>readings(e).slice(0,2);
+  assert.deepEqual(dimensions(),['12 m²','14 m']);
+  e.press(-2000,-1500);e.svg.emit('pointermove',{clientX:-1000,clientY:-1500});
+  assert.deepEqual(dimensions(),['10.5 m²','13.162 m']);
+  roomTool(e,'next').click();assert.equal(readings(e)[2],'1 / 4');
+  e.svg.emit('pointercancel');assert.deepEqual(dimensions(),['12 m²','14 m']);
+  e.button(key('new')).click();assert.deepEqual(dimensions(),['—','—']);
+  for(const p of [[0,0],[0,3000],[4000,0]])e.press(...p);
+  assert.ok(roomTool(e,'previous').disabled&&roomTool(e,'next').disabled);
+  assert.deepEqual(dimensions(),['—','—']);
+  e.press(0,0);assert.deepEqual(readings(e),['6 m²','12 m','1 / 3']);
+  e.button(key('undo')).click();assert.deepEqual(dimensions(),['—','—']);
+  e.button(key('redo')).click();assert.deepEqual(dimensions(),['6 m²','12 m']);
+  e.change(key('x'),4000);assert.deepEqual(dimensions(),['—','—']);
+  e.change(key('x'),0);assert.deepEqual(dimensions(),['6 m²','12 m']);
+  e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+});
+await test('corner-navigation-wraps-pans-without-zoom-and-preserves-history',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const tool=name=>roomTool(e,name),view=()=>e.svg.attributes.viewBox.split(' ').map(Number);
+  const start=e.points(),fit=view();
+  tool('previous').click();assert.equal(readings(e)[2],'4 / 4');
+  tool('next').click();assert.equal(readings(e)[2],'1 / 4');assert.deepEqual(view(),fit);
+  // A short landscape canvas has extra visible space on the horizontal axis.
+  e.svg.clientWidth=300;e.svg.clientHeight=160;
+  e.svg.getScreenCTM=()=>({a:Math.min(300/view()[2],160/view()[3])});
+  for(let i=0;i<8;i++)e.svg.emit('wheel',{deltaY:-1});
+  const zoom=view().slice(2);
+  function visible(i){
+    const [x,z,w,h]=view(),scale=e.svg.getScreenCTM().a,[px,pz]=e.points()[i];
+    assert.deepEqual([w,h],zoom);
+    assert.ok(Math.abs(px-x-w/2)*scale<=150-19&&Math.abs(pz-z-h/2)*scale<=80-19);
+    assert.equal(e.field(key('x')).valueAsNumber,px);assert.equal(e.field(key('z')).valueAsNumber,pz);
+    assert.equal(e.svg.children.at(-1).textContent,String(i+1));
+  }
+  tool('pan').click();tool('next').click();visible(1);assert.equal(e.dialog.dataset.mode,'edit');
+  tool('previous').click();visible(0);
+  assert.deepEqual(e.points(),start);assert.ok(tool('undo').disabled);
+  const before=view();
+  tool('left').emit('pointerdown');tool('next').click();assert.equal(readings(e)[2],'1 / 4');
+  assert.deepEqual(readings(e).slice(0,2),['12.015 m²','14.01 m']);
+  tool('left').emit('pointercancel');assert.deepEqual(view(),before);assert.deepEqual(e.points(),start);
+  e.change(key('x'),-5600);visible(0);
+  tool('undo').click();assert.deepEqual(e.points(),start);
+  tool('next').click();visible(1);assert.ok(tool('undo').disabled&&!tool('redo').disabled);
+  e.button('common.close').click();await pending;assert.equal(a.getState(),initial);assert.deepEqual(trace.saved,[]);
+});
+await test('number-picker-targets-frontmost-touch-handle-without-changing-history',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const start=e.points(),picker=cornerPicker(e),touch=touchCanvas(e),tool=k=>roomTool(e,k);
+  assert.equal(picker.children.length,5);
+  tool('pan').click();pickCorner(e,2);
+  assert.equal(e.dialog.dataset.mode,'edit');assert.equal(readings(e)[2],'3 / 4');
+  assert.equal(e.field(key('x')).valueAsNumber,2000);assert.equal(e.field(key('z')).valueAsNumber,1500);
+  assert.ok(tool('undo').disabled);
+  // Corner 3 covers corner 4 at this scale. The visible number owns the drag.
+  e.change(key('x'),-1992);
+  touch('pointerdown',1,-2000,1500);touch('pointermove',1,-1920,1500);
+  pickCorner(e,0);assert.equal(picker.value,'2');
+  touch('pointerup',1,-1920,1500);
+  assert.deepEqual(e.points()[2],[-1910,1500]);assert.deepEqual(e.points()[3],start[3]);
+  tool('undo').click();tool('undo').click();pickCorner(e,3);
+  assert.deepEqual(e.points(),start);assert.ok(tool('undo').disabled&&!tool('redo').disabled);
+  tool('remove').click();assert.equal(picker.children.length,4);assert.equal(picker.value,'-1');
+  tool('undo').click();assert.equal(picker.children.length,5);assert.equal(picker.value,'3');
+  e.button(key('new')).click();assert.ok(picker.disabled);pickCorner(e,2);
+  assert.equal(e.dialog.dataset.mode,'draw');assert.equal(picker.value,'-1');
+  e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+});
+await test('background-pan-keeps-selection-and-interrupted-pinch-restores-start-view',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const touch=touchCanvas(e),view=()=>e.svg.attributes.viewBox,fit=view(),start=e.points();
+  pickCorner(e,1);
+  touch('pointerdown',1,0,0);touch('pointermove',1,100,50);touch('pointerup',1,100,50);
+  const panned=view();assert.notEqual(panned,fit);assert.equal(readings(e)[2],'2 / 4');
+  for(const [x,y,stop]of [[0,0,'pointercancel'],[-2000,-1500,'lostpointercapture']]){
+    touch('pointerdown',2,x,y);touch('pointermove',2,x+80,y+30);
+    touch('pointerdown',3,240,100);touch('pointermove',3,350,120);
+    assert.equal(readings(e)[2],'2 / 4');assert.deepEqual(e.points(),start);
+    assert.notEqual(view(),panned);
+    touch(stop,3,350,120);touch('pointermove',2,100,200);touch('pointerup',2,100,200);
+    assert.equal(view(),panned);assert.deepEqual(e.points(),start);assert.equal(cornerPicker(e).value,'1');
+    assert.ok(roomTool(e,'undo').disabled);
+  }
+  touch('pointerdown',4,0,0);touch('pointerup',4,0,0);
+  assert.equal(cornerPicker(e).value,'-1');assert.ok(e.field(key('x')).disabled);
+  e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+});
 await test('touch-pick-offset-drag-and-pinch-are-transactional',async()=>{
   const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
-  const touch=(type,id,x,y)=>e.svg.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});
+  const touch=touchCanvas(e);
   const start=e.points(),undo=e.button(key('undo')),redo=e.button(key('redo'));
   touch('pointerdown',1,-1980,-1498);
   touch('pointerup',1,-1980,-1498);
@@ -154,7 +256,7 @@ await test('touch-corner-step-buttons-and-cancel-preserve-history',async()=>{
   const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady(),start=e.points();
   e.svg.emit('pointerdown',{pointerType:'touch',clientX:2000,clientY:1500});
   e.svg.emit('pointerup');
-  const control=k=>e.all().find(b=>b.dataset.roomTool===k);
+  const control=k=>roomTool(e,k);
   control('step').click();control('step').click();
   assert.equal(control('step').textContent,'1 mm');
   control('up').emit('pointerdown');control('up').emit('pointerup');
@@ -168,6 +270,68 @@ await test('touch-corner-step-buttons-and-cancel-preserve-history',async()=>{
   assert.deepEqual(a.getState().room.polygonMm[2],[2000,1499]);
   assert.equal(trace.saved.length,1);
 });
+await test('drag-release-resize-and-sliding-off-repeat-keep-corner-in-view',async()=>{
+  const previous=globalThis.ResizeObserver;
+  let resize;
+  globalThis.ResizeObserver=class{constructor(callback){resize=callback;}observe(){}disconnect(){}};
+  try{
+    const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+    const touch=touchCanvas(e),start=e.points(),tool=name=>roomTool(e,name);
+    // The fixture maps a pointer pixel to one millimetre.
+    e.svg.clientWidth=280;e.svg.clientHeight=140;
+    const visible=()=>{
+      const [x,z,w,h]=e.svg.attributes.viewBox.split(' ').map(Number),[px,pz]=e.points()[1];
+      assert.ok(Math.abs(px-x-w/2)<=e.svg.clientWidth/2-19);
+      assert.ok(Math.abs(pz-z-h/2)<=e.svg.clientHeight/2-19);
+    };
+    touch('pointerdown',1,2000,-1500);touch('pointermove',1,2400,-1700);touch('pointerup',1,2400,-1700);
+    assert.deepEqual(e.points()[1],[2400,-1700]);visible();
+    e.svg.clientWidth=150;e.svg.clientHeight=56;resize();visible();
+    const before=e.points(),view=e.svg.attributes.viewBox,right=tool('right');
+    right.getBoundingClientRect=()=>({left:50,right:94,top:0,bottom:44});
+    const press=(type,clientX)=>right.emit(type,{pointerId:3,pointerType:'touch',clientX,clientY:20});
+    press('pointerdown',75);assert.equal(e.points()[1][0],2410);
+    press('pointermove',125);press('pointerup',125);
+    assert.deepEqual(e.points(),before);assert.equal(e.svg.attributes.viewBox,view);
+    press('pointerdown',75);press('pointerup',125);
+    assert.deepEqual(e.points(),before);assert.equal(e.svg.attributes.viewBox,view);
+    tool('undo').click();assert.deepEqual(e.points(),start);assert.ok(tool('undo').disabled);
+    e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+  }finally{if(previous===undefined)delete globalThis.ResizeObserver;else globalThis.ResizeObserver=previous;}
+});
+await test('coordinate-keys-and-invalid-input-survive-picker-zoom-and-touch',async()=>{
+  const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
+  const touch=touchCanvas(e),tool=k=>roomTool(e,k),x=e.field(key('x')),z=e.field(key('z'));
+  const press=(field,key)=>field.emit('keydown',{key,preventDefault(){},stopPropagation(){}});
+  let advanced=0,finished=0;
+  z.focus=()=>advanced++;z.blur=()=>finished++;x.blur=()=>{};
+  pickCorner(e,0);
+  x.value='-1999.25';x.emit('input');press(x,'Enter');x.emit('change');
+  assert.equal(advanced,1);assert.deepEqual(e.points()[0],[-1999.25,-1500]);
+  z.value='-1499.5';z.emit('input');press(z,'Enter');z.emit('change');
+  assert.equal(finished,1);assert.deepEqual(e.points()[0],[-1999.25,-1499.5]);
+  tool('undo').click();assert.deepEqual(e.points()[0],[-1999.25,-1500]);
+  const before=e.points(),metrics=readings(e);
+  x.value='';x.emit('input');press(x,'Enter');assert.equal(advanced,1);
+  pickCorner(e,3);tool('next').click();tool('remove').click();tool('pan').click();
+  e.change(key('width'),5000);assert.equal(tool('redo').disabled,true);
+  e.svg.emit('wheel',{deltaY:-1});tool('fit').click();
+  touch('pointerdown',1,2000,1500);touch('pointermove',1,1800,1500);
+  touch('pointerdown',2,200,0);touch('pointermove',2,400,0);
+  touch('pointerup',2,400,0);touch('pointerup',1,1800,1500);
+  assert.equal(x.value,'');assert.equal(cornerPicker(e).value,'0');
+  assert.deepEqual(e.points(),before);assert.deepEqual(readings(e),['—','—','1 / 4']);
+  e.button(key('apply')).click();assert.equal(e.dialog.open,true);
+  press(x,'Escape');assert.equal(e.dialog.open,true);assert.equal(x.valueAsNumber,-1999.25);
+  assert.deepEqual(readings(e),metrics);assert.ok(!tool('redo').disabled);
+  e.change(key('z'),1000001);tool('undo').click();
+  assert.equal(z.valueAsNumber,-1500);assert.deepEqual(e.points(),before);
+  assert.ok(!tool('redo').disabled);assert.deepEqual(readings(e),metrics);
+  tool('undo').click();assert.ok(tool('undo').disabled);
+  e.change(key('x'),'');assert.ok(!tool('undo').disabled);
+  tool('undo').click();assert.equal(x.valueAsNumber,-2000);assert.ok(tool('undo').disabled);
+  e.button('common.close').click();await pending;assert.deepEqual(trace.saved,[]);
+});
 await test('outline-resize-keeps-invalid-coordinate-until-corrected',async()=>{
   const previous=globalThis.ResizeObserver;
   let resize;
@@ -176,11 +340,13 @@ await test('outline-resize-keeps-invalid-coordinate-until-corrected',async()=>{
     const {engine:a,trace}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();
     const start=e.points();
     e.press(2000,-1500);e.svg.emit('pointerup');
-    e.change(key('x'),1000001);resize();
+    e.change(key('x'),1000001);resize();roomTool(e,'next').click();
+    assert.deepEqual(readings(e),['—','—','2 / 4']);
     assert.equal(e.field(key('x')).valueAsNumber,1000001);
     e.button(key('apply')).click();
     assert.equal(e.dialog.open,true);assert.deepEqual(trace.saved,[]);assert.deepEqual(e.points(),start);
-    e.change(key('x'),2100);resize();e.button(key('apply')).click();await pending;
+    e.change(key('x'),2100);resize();assert.deepEqual(readings(e),['12.15 m²','14.102 m','2 / 4']);
+    e.button(key('apply')).click();await pending;
     assert.equal(a.getState().room.polygonMm[1][0],2100);
   }finally{if(previous===undefined)delete globalThis.ResizeObserver;else globalThis.ResizeObserver=previous;}
 });
@@ -209,6 +375,7 @@ await test('invalid-width-checkbox-never-enables-Apply-and-valid-bounds-remain-u
 });
 await test('self-crossing-edit-and-empty-number-cannot-commit',async()=>{
   const {engine:a}=engine(),pending=a.act({type:'edit-room'}),e=await dialogReady();e.button(key('new')).click();for(const p of [[0,0],[1000,1000],[0,1000],[1000,0]])e.press(...p);
+  e.press(0,0);assert.deepEqual(readings(e),['—','—','1 / 4']);
   e.button(key('apply')).click();assert.equal(e.dialog.open,true);assert.equal(a.getState(),initial);e.button('common.close').click();await pending;
   const next=a.act({type:'edit-room'}),f=await dialogReady();f.change(key('width'),'');f.button(key('apply')).emit('click');assert.equal(f.dialog.open,true);assert.equal(a.getState(),initial);f.button('common.close').click();await next;
 });
@@ -244,6 +411,7 @@ await test('renderer-live-parent-followers-intermediate-reverse-cancel-and-commi
     {id:'shelf-high',machineId:'fixture-machine',configurationId:null,attachment:{parentId:'shelf',surfaceId:'level-4',xMm:40,zMm:-30,yawDeg:45}},
     {id:'floor',machineId:'fixture-machine',configurationId:null,attachment:{parentId:null,surfaceId:'floor',xMm:1800,zMm:-800,yawDeg:0}}]},cat);
   const factory=new Function('groupInfo','groupingForEntity','deps',`
+    ${rendererSource.slice(rendererSource.indexOf('const dirtyContacts='),rendererSource.indexOf('function syncContacts('))}
     const MM=.001,objects=new Map(),planObjects=new Map(),groupEntities=new Map(),current=deps.state,derived=deps.derive(current,deps.catalog);let selectedId=null,drag=null,exporting=false,disposed=false,placing=null;
     const openingInteraction=null,openingEvent=()=>false,setOpeningSelection=()=>{}; // This fixture has no room openings.
     const canvas={style:{},setPointerCapture(){},hasPointerCapture(){return true},releasePointerCapture(){}},draw=()=>{},hit=()=>deps.hit;

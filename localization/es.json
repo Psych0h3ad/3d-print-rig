@@ -13185,6 +13185,82 @@
     "ui.afterburner_routes": {
       "source_revision": "9ae6cc4610ef120ab658",
       "text": "Mostrar el cable y el tubo de PTFE originales"
+    },
+    "gallery.favorite_saved": {
+      "source_revision": "cfe199278e60bd1e5940",
+      "text": "Guardadas"
+    },
+    "gallery.favorite_save": {
+      "source_revision": "8ba905b3d35e0c4412c7",
+      "text": "Guardar impresora"
+    },
+    "gallery.favorite_remove": {
+      "source_revision": "f88670cd79a22002d135",
+      "text": "Quitar de las impresoras guardadas"
+    },
+    "gallery.favorite_empty": {
+      "source_revision": "4682835dd11a94940f2a",
+      "text": "Todavía no hay impresoras guardadas"
+    },
+    "gallery.favorite_hint": {
+      "source_revision": "db4289094febc818fd44",
+      "text": "Selecciona el marcador de una impresora para guardarla."
+    },
+    "gallery.favorite_none": {
+      "source_revision": "f0a5ca9276b1daa9bf0d",
+      "text": "Ninguna impresora guardada coincide con estos filtros"
+    },
+    "gallery.favorite_temporary": {
+      "source_revision": "72ae237f07b8df918f35",
+      "text": "Al salir de esta página se perderán los cambios en las impresoras guardadas."
+    },
+    "gallery.find_printer": {
+      "source_revision": "3b428f1719ca3456141b",
+      "text": "Buscar impresora"
+    },
+    "ui.gcode_previous_move": {
+      "source_revision": "9d48d9fd594a8899b5df",
+      "text": "Movimiento anterior"
+    },
+    "ui.gcode_next_move": {
+      "source_revision": "e88b4e68f7ece4ace58e",
+      "text": "Movimiento siguiente"
+    },
+    "ui.lift_off_tophat_hinges": {
+      "source_revision": "877f673ba6466b5ba0d3",
+      "text": "Bisagras desmontables Lift-Off para la cubierta superior"
+    },
+    "ui.cat_flap_lift_off_hinges": {
+      "source_revision": "53bb67ad9a6ddb31232e",
+      "text": "Cat Flap + bisagras desmontables Lift-Off"
+    },
+    "assembly.workbench.part_search": {
+      "source_revision": "88aa6685fa21b84a131d",
+      "text": "Buscar una pieza en este paso"
+    },
+    "assembly.workbench.part_search_hint": {
+      "source_revision": "08c03909eec525db1fbf",
+      "text": "Nombre, tamaño o ID de pieza"
+    },
+    "assembly.workbench.part_search_clear": {
+      "source_revision": "6fad53d6ce239e29c51c",
+      "text": "Borrar búsqueda de piezas"
+    },
+    "assembly.workbench.part_results": {
+      "source_revision": "33dd6cfb5e6e2740b12a",
+      "text": "{0} de {1} piezas"
+    },
+    "ui.gcode_select_source_line": {
+      "source_revision": "239c1c428b3501de9c46",
+      "text": "Seleccionar esta línea en la entrada"
+    },
+    "ui.gcode_move_number": {
+      "source_revision": "55d4af085fd6599cedf0",
+      "text": "Número de movimiento"
+    },
+    "gallery.return_position": {
+      "source_revision": "f11859033bb155908bbe",
+      "text": "Volver a la posición anterior"
     }
   }
 }

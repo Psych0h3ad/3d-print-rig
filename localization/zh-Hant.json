@@ -13185,6 +13185,82 @@
     "ui.afterburner_routes": {
       "source_revision": "9ae6cc4610ef120ab658",
       "text": "疊加原廠線材與 PTFE 管路徑"
+    },
+    "gallery.favorite_saved": {
+      "source_revision": "cfe199278e60bd1e5940",
+      "text": "已收藏"
+    },
+    "gallery.favorite_save": {
+      "source_revision": "8ba905b3d35e0c4412c7",
+      "text": "收藏印表機"
+    },
+    "gallery.favorite_remove": {
+      "source_revision": "f88670cd79a22002d135",
+      "text": "取消收藏"
+    },
+    "gallery.favorite_empty": {
+      "source_revision": "4682835dd11a94940f2a",
+      "text": "尚未收藏任何印表機"
+    },
+    "gallery.favorite_hint": {
+      "source_revision": "db4289094febc818fd44",
+      "text": "點選印表機卡片上的書籤即可收藏。"
+    },
+    "gallery.favorite_none": {
+      "source_revision": "f0a5ca9276b1daa9bf0d",
+      "text": "收藏中沒有符合篩選條件的印表機"
+    },
+    "gallery.favorite_temporary": {
+      "source_revision": "72ae237f07b8df918f35",
+      "text": "離開此頁面後，對收藏的變更將會遺失。"
+    },
+    "gallery.find_printer": {
+      "source_revision": "3b428f1719ca3456141b",
+      "text": "搜尋印表機"
+    },
+    "ui.gcode_previous_move": {
+      "source_revision": "9d48d9fd594a8899b5df",
+      "text": "上一次移動"
+    },
+    "ui.gcode_next_move": {
+      "source_revision": "e88b4e68f7ece4ace58e",
+      "text": "下一次移動"
+    },
+    "ui.lift_off_tophat_hinges": {
+      "source_revision": "877f673ba6466b5ba0d3",
+      "text": "Lift-Off 可拆式頂蓋鉸鏈"
+    },
+    "ui.cat_flap_lift_off_hinges": {
+      "source_revision": "53bb67ad9a6ddb31232e",
+      "text": "Cat Flap + Lift-Off 可拆式鉸鏈"
+    },
+    "assembly.workbench.part_search": {
+      "source_revision": "88aa6685fa21b84a131d",
+      "text": "在此步驟中尋找零件"
+    },
+    "assembly.workbench.part_search_hint": {
+      "source_revision": "08c03909eec525db1fbf",
+      "text": "名稱、尺寸或零件 ID"
+    },
+    "assembly.workbench.part_search_clear": {
+      "source_revision": "6fad53d6ce239e29c51c",
+      "text": "清除零件搜尋"
+    },
+    "assembly.workbench.part_results": {
+      "source_revision": "33dd6cfb5e6e2740b12a",
+      "text": "符合 {0} 個，共 {1} 個"
+    },
+    "ui.gcode_select_source_line": {
+      "source_revision": "239c1c428b3501de9c46",
+      "text": "在輸入欄中選取此行"
+    },
+    "ui.gcode_move_number": {
+      "source_revision": "55d4af085fd6599cedf0",
+      "text": "移動編號"
+    },
+    "gallery.return_position": {
+      "source_revision": "f11859033bb155908bbe",
+      "text": "回到上次瀏覽的位置"
     }
   }
 }

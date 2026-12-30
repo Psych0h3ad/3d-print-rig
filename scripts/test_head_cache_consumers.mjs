@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createInactiveHeadCache,canRestoreInactiveHeadIndices} from '../site/viewer/inactive-head-cache.mjs';
 import {captureAssemblyState} from '../site/viewer/assembly-transaction.mjs';
@@ -160,6 +161,24 @@ async function rapidoChecks(){
 }
 const tests=[];
 const consumerArg=process.argv.indexOf('--consumer'),consumer=consumerArg<0?'all':process.argv[consumerArg+1];
-for(const run of consumer==='installed'?[installedChecks]:consumer==='standalone'?[standaloneChecks]:[installedChecks,bankChecks,standaloneChecks,ledChecks,rapidoChecks]){tests.push(await run());globalThis.gc?.();}
+const cases=new Map([['installed',installedChecks],['bank',bankChecks],['standalone',standaloneChecks],['led',ledChecks],['rapido',rapidoChecks]]);
+if(consumer==='all'){
+ // Keep each full allocation history alive through its disposal assertions, then
+ // release the process before allocating the next set of 48 MiB backing stores.
+ for(const key of cases.keys()){
+  const child=spawnSync(process.execPath,['--max-old-space-size=176','--max-semi-space-size=1',
+   fileURLToPath(import.meta.url),'--candidate',candidate,'--source',source,'--consumer',key],
+   {encoding:'utf8',timeout:120000,windowsHide:true});
+  if(child.error)throw child.error;
+  assert.equal(child.status,0,key+' exited with '+(child.signal||child.status)+' '+child.stderr);
+  const report=JSON.parse(child.stdout);
+  assert.equal(report.passed,true);assert.equal(report.tests.length,1);
+  assert.equal(report.real_buffers_per_asset,48*MiB);
+  tests.push(report.tests[0]);
+ }
+}else{
+ assert(cases.has(consumer),'Unknown cache consumer');
+ tests.push(await cases.get(consumer)());
+}
 console.log(JSON.stringify({passed:true,tests,actual_production_consumer_functions:true,auditor_trimming_used:false,real_buffers_per_asset:48*MiB,
  scope:'Exact production cache consumers with real Three.js allocation and lifecycle fixtures. Transport/host registration/DOM services are isolated fixtures; no actual CAD, browser, native-solid or all-pattern audit claimed.'}));

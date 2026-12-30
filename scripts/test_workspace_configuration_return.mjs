@@ -10,7 +10,7 @@ const base=new URL('../site/viewer/workspace-ui.mjs',import.meta.url);
 const reference=name=>new URL(source.match(new RegExp("from '(\\./"+name+"\\.mjs\\?v=[^']+)'"))[1],base);
 const lifecycle=await import(reference('workspace-lifecycle'));
 const {printerWorkspaceURL,workspaceReturnKey}=await import(reference('workspace-return'));
-const begin=source.indexOf('  function rememberPrinter() {');
+const begin=source.indexOf('  let layoutNavigation;');
 const end=source.indexOf('\n  for (const link of header.querySelectorAll',begin);
 assert(begin>0&&end>begin);
 const actual=source.slice(begin,end);

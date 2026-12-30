@@ -9,13 +9,14 @@ import {TestDocument} from './fixtures/layout_ui_dom.mjs';
 const arg=process.argv.indexOf('--site');
 const site=arg<0?resolve(dirname(fileURLToPath(import.meta.url)),'../site'):resolve(process.argv[arg+1]);
 const {createLayoutUI}=await import(pathToFileURL(resolve(site,'layout/layout-ui.mjs')));
-const {createDefaultLayout,createDesk}=await import(pathToFileURL(resolve(site,'layout/layout-state.mjs')));
+const {createDefaultLayout,createDesk,createWhalenRack}=await import(pathToFileURL(resolve(site,'layout/layout-state.mjs')));
 const {createLayoutTranslator,supportedLanguages}=await import(pathToFileURL(resolve(site,'layout/layout-i18n.mjs')));
 const catalog=[{id:'source-printer',label:'Source printer',widthMm:200,depthMm:200,heightMm:300}];
 const windowOpening={id:'window',type:'window',wallIndex:0,offsetMm:200.125,widthMm:800.375,heightMm:900.625,sillMm:1000.125};
 const slidingOpening={id:'sliding',type:'door',wallIndex:1,offsetMm:600.125,widthMm:900.375,heightMm:2100.625,sillMm:0,motion:'sliding',slideDirection:'left',openPercent:37.125};
-function fixture(language='en',selection='desk',machines=catalog){
+function fixture(language='en',selection='desk',machines=catalog,view){
   const document=new TestDocument(),container=document.createElement('aside'),actions=[],openingPicks=[],pickedChanges=[];
+  if(view)document.defaultView=view;
   document.body.append(container);document.documentElement={lang:language};
   const state={...createDefaultLayout(),furniture:[createDesk({id:'desk'}),createDesk({id:'other-desk'})],printers:[],groups:[],
     room:{polygonMm:[[-3000,-2000],[3000,-2000],[3000,2000],[-3000,2000]],wallHeightMm:2800,openings:[windowOpening,slidingOpening]}};
@@ -79,15 +80,269 @@ test('drawer search, explicit checks and group-name draft survive collapse and w
 test('Each gallery machine exposes exactly one matching Layout result, including shared family names',()=>{
   const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
   const f=fixture('ja',null,rows), search=f.find('#layout-catalog-search');
+  const original=fixture('en',null,rows);
+  const variants={'standard printed assembly':'標準プリント構造','R2 standard printed assembly':'R2標準プリント構造',
+    'LDO CNC AWD reference':'LDO CNC AWD参照',Custom:'カスタム','Half Z':'Z高さ半分'};
   const buttons=rows.map(row=>f.find('[data-catalog-id="'+row.id+'"]'));
   for(const row of rows){
     assert.equal(f.ui.openPrinterCatalog(row.id),true);
-    assert.equal(search.value,row.label);
+    assert(original.ui.openPrinterCatalog(row.id));
+    assert.equal(original.find('#layout-catalog-search').value,row.label);
+    const [model,variant]=row.label.split(' · ');
+    assert.equal(search.value,variants[variant]?model+' · '+variants[variant]:row.label);
     assert.deepEqual(buttons.filter(button=>!button.hidden).map(button=>button.dataset.catalogId),[row.id]);
+    assert.equal(f.document.activeElement.dataset.catalogId,row.id);
   }
+  original.unchanged();original.dispose();
   search.value='VORON';search.dispatch('input');
   assert(buttons.filter(button=>!button.hidden).length>1);
   assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Re-searching 128 machines and adding limits only changes the affected catalog rows',()=>{
+  const rows=Array.from({length:128},(_,i)=>({id:'voron_trial_'+i,label:'VORON Trial '+i,widthMm:300+i,depthMm:400,heightMm:500}));
+  const f=fixture('en',null,rows),search=f.find('#layout-catalog-search'),select=f.find('#layout-machine');
+  const limits=f.command('layout.catalog.limits'),buttons=f.container.querySelectorAll('[data-catalog-id]');
+  const input=(field,value)=>{field.focus();field.value=value;field.dispatch('input');assert.strictEqual(f.document.activeElement,field);};
+  f.tab('add').click();limits.click();input(search,'voron');
+  const options=select.options,brand=f.find('#layout-voron');
+  select.value=rows[57].id;
+  // Count writes on the real UI's fixture nodes, including assignments of unchanged values.
+  const writes={created:0,appended:0,hidden:0,labels:0};
+  const create=f.document.createElement.bind(f.document),append=select.append.bind(select);
+  f.document.createElement=tag=>{if(tag==='option')writes.created++;return create(tag);};
+  select.append=(...nodes)=>{writes.appended+=nodes.length;append(...nodes);};
+  for(const node of [...buttons,...brand.options]){
+    let hidden=node.hidden;
+    Object.defineProperty(node,'hidden',{get:()=>hidden,set:value=>{writes.hidden++;hidden=value;}});
+  }
+  for(const node of [...buttons.map(b=>b.querySelector('span')),...brand.options,...options]){
+    const {get,set}=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node),'textContent');
+    Object.defineProperty(node,'textContent',{get,set(value){writes.labels++;set.call(this,value);}});
+  }
+  const check=count=>{
+    const ids=rows.slice(0,count).map(r=>r.id);
+    assert.equal(buttons[0].parentNode.hidden,false);
+    assert.deepEqual(buttons.filter(b=>!b.hidden).map(b=>b.dataset.catalogId),ids);
+    assert.deepEqual(select.options.map(o=>o.value),ids);assert.equal(select.value,rows[57].id);
+  };
+  input(search,'ＶＯＲＯＮ-trial');check(128);
+  input(f.find('#layout-max-depth'),'400');check(128);
+  assert.deepEqual(writes,{created:0,appended:0,hidden:0,labels:0});
+  input(f.find('#layout-max-width'),'426');check(127);
+  input(f.find('#layout-max-height'),'５００');check(127);
+  assert.deepEqual(writes,{created:0,appended:0,hidden:1,labels:0});
+  f.command('layout.catalog.clear').click();assert.strictEqual(f.document.activeElement,limits);
+  assert.equal(search.value,'');assert.equal(select.parentNode.parentNode.hidden,false);
+  const restored=select.options;
+  assert.equal(restored.length,rows.length);assert(restored.every((o,i)=>o===options[i]));
+  assert.equal(select.value,rows[57].id);assert.equal(writes.created,0);assert.equal(writes.appended,1);
+  assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Exact catalog ID survives a locale switch until typing the same label restores all matches',()=>{
+  const rows=['a','b'].map(id=>({id:'voron_trial_'+id,label:'VORON Trial · standard printed assembly'}));
+  const f=fixture('en',null,rows),search=f.find('#layout-catalog-search'),select=f.find('#layout-machine');
+  const buttons=f.container.querySelectorAll('[data-catalog-id]'),target=rows[1].id;
+  assert.equal(f.ui.openPrinterCatalog(target),true);
+  f.ui.setLocale(createLayoutTranslator('ja'));
+  assert.strictEqual(f.document.activeElement,buttons[1]);assert.equal(search.value,'VORON Trial · 標準プリント構造');
+  assert.deepEqual(buttons.map(b=>b.hidden),[true,false]);assert.equal(select.value,target);
+  assert.equal(select.options.length,1);assert.equal(select.options[0].textContent,search.value);
+  search.focus();search.dispatch('input');
+  assert.strictEqual(f.document.activeElement,search);assert.deepEqual(buttons.map(b=>b.hidden),[false,false]);
+  assert.deepEqual(select.options.map(o=>o.value),rows.map(r=>r.id));assert.equal(select.value,target);
+  search.value='';search.dispatch('input');
+  assert.strictEqual(f.document.activeElement,search);assert.equal(select.parentNode.parentNode.hidden,false);
+  assert.equal(select.value,target);assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('shelf filter keeps a stable level through translation and intersects manual limits',()=>{
+  const rows=[...catalog,{id:'long',label:'Deep',widthMm:200,depthMm:590,heightMm:220},...[377,377.01,500].map((heightMm,i)=>({...catalog[0],heightMm,id:'unit-'+i,label:'Unit '+i}))];
+  const f=fixture('ja','desk',rows);
+  const rack=createWhalenRack('whalen-cus48zb-sv',{id:'rack',pose:{xMm:0,zMm:0,yawDeg:45}});
+  const state={...f.state,furniture:[rack]};
+  f.ui.update(state,rack.id);f.command('layout.catalog.findHere').click();
+  const pick=f.find('#layout-catalog-support'),level=rack.levels[0].id;
+  assert.equal(pick.value,rack.levels.at(-1).id);
+  pick.value=level;pick.dispatch('change');
+  const row=id=>f.find('[data-catalog-id="'+id+'"]');
+  for(const lang of supportedLanguages){
+    const translate=createLayoutTranslator(lang);
+    f.ui.setLocale(translate);assert.equal(pick.value,level);
+    for(const [i,board] of rack.levels.entries()){
+      const option=pick.options.find(o=>o.value===board.id);
+      assert.ok(option.textContent.startsWith(translate('layout.level',{number:i+1})+' · '));
+    }
+    assert.match(f.find('#layout-support-size').textContent,/1156 × 546 × 377 mm/);
+    assert.equal(row('unit-0').hidden,false);assert.equal(row('unit-1').hidden,true);
+  }
+  const height=f.find('#layout-max-height');height.value='350';height.dispatch('input');
+  assert.equal(row('unit-0').hidden,true);
+  row('source-printer').click();
+  assert.deepEqual(f.actions,[{type:'add',kind:'printer',machineId:'source-printer',parentId:'rack',surfaceId:level,yawDeg:45,fromSurface:true}]);
+  assert.match(row('long').textContent,/590 × 200 × 220 mm · 90°/);row('long').click();
+  assert.equal(f.actions.at(-1).yawDeg,135);
+  f.ui.update(f.state,'desk');assert.equal(pick.value,'');
+  assert.doesNotMatch(row('long').textContent,/90°/);
+  f.command('layout.catalog.findHere').click();assert.equal(pick.value,'top');
+  f.command('layout.catalog.clear').click();assert.equal(pick.value,'');
+  f.unchanged();return f;
+});
+
+test('placed printer and shelf search keep the same level first in narrow support menus',()=>{
+  const rack=createWhalenRack('whalen-cus48zb-sv',{id:'rack'});
+  const f=fixture('ja',null),parentId=rack.id,surfaceId=rack.levels[1].id;
+  const printer={id:'placed',machineId:catalog[0].id,configurationId:null,
+    attachment:{parentId,surfaceId,xMm:0,zMm:0,yawDeg:0}};
+  const state={...f.state,furniture:[rack],printers:[printer]};
+  for(const lang of supportedLanguages){
+    const t=createLayoutTranslator(lang);
+    f.ui.setLocale(t);f.ui.update(state,rack.id);
+    const label=f.find('#layout-catalog-support').options.find(o=>o.value===surfaceId).textContent;
+    f.ui.update(state,printer.id);
+    const support=f.find('#layout-support');
+    assert.equal(support.value,JSON.stringify([parentId,surfaceId]));
+    assert.equal(support.options.find(o=>o.selected).textContent,label);
+    assert.ok(label.startsWith(t('layout.level',{number:2})+' · '));
+  }
+  assert.deepEqual(f.actions,[]);return f;
+});
+
+test('Maximum size uses unrounded dimensions, selected desk, locale-safe input and bounded results',()=>{
+  const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
+  const f=fixture('ja','desk',rows);
+  const width=f.find('#layout-max-width'),depth=f.find('#layout-max-depth'),height=f.find('#layout-max-height');
+  const visible=()=>rows.filter(r=>!f.find('[data-catalog-id="'+r.id+'"]').hidden).map(r=>r.id);
+  const input=(n,val)=>{n.value=val;n.dispatch('input');};
+  f.tab('add').click();f.command('layout.catalog.limits').click();
+  assert.equal(f.find('#layout-max-size').hidden,false);
+  f.command('layout.catalog.desk').click();
+  assert.deepEqual([width.value,depth.value,height.value],['1200','600','']);
+  const inside=(w,d,h=Infinity)=>rows.filter(({dimensionsMm:m})=>m.width<=w&&m.depth<=d&&m.height<=h).map(r=>r.id);
+  assert.deepEqual(visible(),inside(1200,600));
+  input(width,'６５０,５');input(depth,'608.1');input(height,'700');
+  assert.deepEqual(visible(),inside(650.5,608.1,700));
+  for(const lang of supportedLanguages){
+    f.ui.setLocale(createLayoutTranslator(lang));assert.equal(width.value,'６５０,５');
+    assert.deepEqual(visible(),inside(650.5,608.1,700));
+  }
+  for(const bad of ['-1','abc','0','NaN','1e5','3.2.1']){
+    input(width,bad);assert.deepEqual(visible(),[]);assert.equal(width.getAttribute('aria-invalid'),'true');
+    assert.equal(f.command('layout.addPrinter').disabled,true);
+  }
+  f.command('layout.catalog.clear').click();assert.equal(width.value,'');assert.equal(depth.value,'');assert.equal(height.value,'');
+  assert.deepEqual(f.actions,[]);f.unchanged();return f;
+});
+
+test('Standalone cable space is shared with placement and generic dimensions follow the picker',()=>{
+  const f=fixture('en',null,[...catalog,{id:'creality-k3',label:'Creality K3',widthMm:420,depthMm:450,heightMm:505},
+    {id:'snapmaker_u1_layout_reference',label:'U1',widthMm:583,depthMm:505,heightMm:555}]);
+  f.tab('add').click();f.command('layout.catalog.limits').click();
+  const select=f.find('#layout-machine'),dims=f.find('#layout-picker-dimensions');
+  select.value='source-printer';select.dispatch('change');assert.equal(dims.textContent,'200 × 200 × 300 mm');
+  const input=(id,v)=>{const n=f.find('#layout-max-'+id);n.value=v;n.dispatch('input')};
+  const k=f.find('[data-catalog-id="creality-k3"]'),u=f.find('[data-catalog-id="snapmaker_u1_layout_reference"]');
+  input('height','729');assert(k.hidden&&u.hidden);input('height','730');assert(k.hidden&&!u.hidden);
+  input('height','735');assert(!k.hidden&&!u.hidden);
+  assert.equal(k.querySelector('small').textContent,'420 × 515 × 735 mm');
+  input('depth','514');assert(k.hidden);f.unchanged();return f;
+});
+
+test('One envelope across desks, racks, printers and accessories with real default dimensions',()=>{
+  const f=fixture('ja','desk',[
+    {id:'sunlu-filadryer-s4',label:'SUNLU FilaDryer S4',category:'filament-dryer',component:'unit',variant:'s4',dimensionsMm:{width:458,depth:218,height:312}},
+    {id:'aux',category:'filament-system',label:'Feed unit',widthMm:458.001,depthMm:200,heightMm:300},
+    {id:'unrated',category:'air-purifier',label:'Filter',widthMm:210,depthMm:210},
+    ...catalog
+  ]);
+  const width=f.find('#layout-max-width'),depth=f.find('#layout-max-depth'),height=f.find('#layout-max-height');
+  const input=(n,v)=>{n.value=v;n.dispatch('input');};
+  const category=name=>f.find('[data-catalog-type="'+name+'"]').click();
+  const search=f.find('#layout-catalog-search'),toggle=f.command('layout.catalog.limits');
+  const desk=f.command('layout.addDesk'),shelf=f.command('layout.addShelf'),station=f.command('layout.station.bambu');
+  const vault=f.command('layout.addVaultMain'),dryer=f.command('layout.dryer.s4');
+  const aux=f.find('[data-catalog-id="aux"]'),filter=f.find('[data-catalog-id="unrated"]');
+  const printer=f.find('[data-catalog-id="source-printer"]');
+  f.tab('add').click();category('furniture');toggle.click();
+  assert.equal(toggle.parentNode.hidden,false);
+  assert.equal(f.find('[data-catalog-type="furniture"]').getAttribute('aria-pressed'),'true');
+  assert.equal(desk.querySelector('small').textContent,'1200 × 600 × 750 mm');
+  assert.equal(shelf.querySelector('small').textContent,'900 × 450 × 1800 mm');
+  assert.equal(station.querySelector('small').textContent,'422 × 477 × 571 mm');
+  assert.equal(vault.querySelector('small').textContent,'1061 × 280 × 1420 mm');
+  input(width,'１２００');input(depth,'600');input(height,'750');
+  assert(!desk.hidden&&shelf.hidden&&vault.hidden&&!station.hidden&&dryer.hidden&&printer.hidden);
+  input(width,'1199.999');assert(desk.hidden);
+  input(width,'４５８');input(height,'571');category('gear');
+  assert(!dryer.hidden&&aux.hidden&&filter.hidden&&station.hidden&&printer.hidden);
+  assert.equal(dryer.querySelector('small').textContent,'458 × 218 × 312 mm');
+  assert.equal(dryer.getAttribute('aria-describedby'),dryer.querySelector('small').id);
+  input(width,'458,001');assert(!aux.hidden);
+  assert.equal(aux.querySelector('small').textContent,'458.1 × 200 × 300 mm');
+  input(width,'458');category('all');
+  assert(!dryer.hidden&&!station.hidden&&!printer.hidden&&aux.hidden&&filter.hidden);
+  input(depth,'476.999');assert(station.hidden&&!dryer.hidden);
+  input(depth,'477');toggle.click();assert(f.find('#layout-max-size').hidden);
+  for(const lang of supportedLanguages){
+    f.ui.setLocale(createLayoutTranslator(lang));
+    assert(!station.hidden&&!dryer.hidden&&aux.hidden&&desk.hidden);
+    assert.equal(width.value,'458');assert.equal(height.value,'571');
+    assert.equal(f.command('layout.catalog.clear').parentNode.hidden,false);
+  }
+  input(search,'SUNLU');assert(!dryer.hidden&&station.hidden&&printer.hidden);
+  toggle.click();input(width,'-');assert(dryer.hidden);
+  assert.equal(width.getAttribute('aria-invalid'),'true');
+  f.command('layout.catalog.clear').click();category('gear');
+  assert(!dryer.hidden&&!filter.hidden&&!aux.hidden);
+  assert.equal(dryer.querySelector('small').hidden,true);
+  assert.equal(width.value,'');assert.equal(search.value,'');
+  assert.deepEqual(f.actions,[]);f.unchanged();
+  dryer.click();assert.deepEqual(f.actions.pop(),{type:'add',kind:'printer',machineId:'sunlu-filadryer-s4'});
+  category('furniture');input(search,'CUS48ZB-SV');
+  assert(!f.command('layout.addWhalen48').hidden&&f.command('layout.addWhalen77').hidden);
+  input(search,'');station.click();const action=f.actions.pop();
+  assert.equal(action.kind,'desk');assert.equal(action.copy.modelId,'station-bambu');
+  assert.deepEqual([action.copy.widthMm,action.copy.depthMm,action.copy.heightMm],[422,477,571]);
+  return f;
+});
+
+test('Localized VORON catalog names still match the original English variant',()=>{
+  const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
+  const f=fixture('ja',null,rows),search=f.find('#layout-catalog-search'),id='voron_trident_350';
+  assert.equal(f.ui.openPrinterCatalog(id),true);
+  assert.equal(search.value,'VORON Trident 350 · 標準プリント構造');
+  for(const query of ['Trident350 標準プリント','Trident350 standard printed']){
+    search.value=query;search.dispatch('input');
+    assert.equal(f.find('[data-catalog-id="'+id+'"]').hidden,false);
+  }
+  f.unchanged();return f;
+});
+test('Gallery favorites compose with size and search, update across tabs and never place automatically',()=>{
+  const rows=JSON.parse(readFileSync(resolve(site,'layout/layout-catalog.json'),'utf8')).machines;
+  const key='3d-print-rig:favorite-machines:v1',id='voron_trident_350',events=new Map();
+  let raw=JSON.stringify([id,id,'unknown','<script>',null,{}]);
+  const f=fixture('en',null,rows,{localStorage:{getItem:k=>k===key?raw:null},
+    addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:(k,fn)=>{if(events.get(k)===fn)events.delete(k);}});
+  const star=f.command('layout.catalog.saved'),search=f.find('#layout-catalog-search');
+  const visible=()=>rows.filter(r=>!f.find('[data-catalog-id="'+r.id+'"]').hidden).map(r=>r.id);
+  f.tab('add').click();assert.equal(star.hidden,false);star.click();assert.deepEqual(visible(),[id]);
+  search.value='Trident350';search.dispatch('input');assert.deepEqual(visible(),[id]);
+  f.command('layout.catalog.limits').click();assert.equal(f.command('layout.catalog.desk').hidden,true);
+  const width=f.find('#layout-max-width');width.value='10';width.dispatch('input');assert.deepEqual(visible(),[]);
+  assert.equal(f.ui.openPrinterCatalog(rows[0].id),true);assert.deepEqual(visible(),[rows[0].id]);
+  assert.equal(width.value,'');assert.equal(star.getAttribute('aria-pressed'),'false');
+  const select=f.find('#layout-machine'),focused=f.document.activeElement;
+  raw='[]';events.get('storage')({key});assert.equal(star.hidden,true);assert.deepEqual(visible(),[rows[0].id]);
+  assert.strictEqual(f.document.activeElement,focused);assert.equal(select.value,rows[0].id);
+  raw=JSON.stringify([id]);events.get('storage')({key});assert.equal(star.hidden,false);
+  star.click();assert.deepEqual(visible(),[id]);assert.equal(select.value,id);assert.equal(search.value,'');
+  raw=JSON.stringify([rows[0].id]);events.get('storage')({key});assert.deepEqual(visible(),[rows[0].id]);
+  assert.deepEqual(select.options.map(o=>o.value),[rows[0].id]);
+  raw='invalid';events.get('pageshow')();assert.deepEqual(visible(),[]);
+  assert.equal(select.value,'');assert.equal(f.command('layout.addPrinter').disabled,true);
+  star.click();assert.equal(star.hidden,true);
+  assert.deepEqual(f.actions,[]);f.unchanged();f.dispose();assert.equal(events.size,0);
 });
 
 test('Gallery opens the registered printer choice without placing or changing the room',()=>{

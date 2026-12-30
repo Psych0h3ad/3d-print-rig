@@ -1,7 +1,8 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=6a857b3e626e6ad19142';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=dac1de9e86704f954052';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=a9cc4e0cab523c3a9513';
-import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=eb44b698abc0df13c612';
+import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=11cc0eb4bdea9dbc1a3c';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=88f5d31bd18daf341a77';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=8e1694e1bf84c875d059';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=e7628d0107bad79893e5';
+import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
 export const gallerySchema = 'machine-thumbnails/113';
@@ -9,7 +10,6 @@ export const galleryIndexPath = '../assets/machines/index.json';
 const hashPattern = /^[a-f0-9]{64}$/u;
 const idPattern = /^[a-z0-9_]+$/u;
 const registered = new Map(machineChoices.filter(row => row.available !== false).map(row => [row.id, row]));
-
 // Use only local, exact registered routes; catalog data never becomes HTML.
 export function galleryMachineURL(row, current, language = 'en') {
   const native = registered.get(row?.id);
@@ -94,7 +94,13 @@ export function preferredPrinterURL(current, remembered, language = 'en') {
   } catch { return fallback.href; }
 }
 
-export function createMachineCard(row, {document, current, language, translate, message}) {
+export function createMachineCard(row, options) {
+  const card = buildMachineCard(row, options);
+  card.localize(options.language);
+  return card.item;
+}
+
+function buildMachineCard(row, {document, current, translate, message, onFavorite}) {
   const make = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -102,57 +108,241 @@ export function createMachineCard(row, {document, current, language, translate, 
     return element;
   };
   const item = make('li'), card = make('a', undefined, 'machine-card');
-  card.href = galleryMachineURL(row, current, language); card.dataset.machine = row.id;
+  card.dataset.machine = row.id;
   card.dataset.i18n = 'off';
   const preview = make('div', undefined, 'machine-preview'), image = make('img');
   image.loading = 'lazy'; image.decoding = 'async'; image.width = row.width; image.height = row.height;
-  const title = galleryLabel(row, translate, language);
-  image.alt = message('gallery.thumbnail_alt', {0: title});
-  image.src = galleryThumbnailURL(row, current);
+  let error;
+  function showError() {
+    error.textContent = message('gallery.preview_error');
+    error.setAttribute('aria-label', image.alt + ' · ' + error.textContent);
+  }
   image.addEventListener('error', () => {
-    image.hidden = true;
-    const error = make('span', message('gallery.preview_error'), 'preview-error');
-    error.setAttribute('role', 'img'); error.setAttribute('aria-label', image.alt + ' · ' + message('gallery.preview_error'));
+    error = make('span', undefined, 'preview-error');
+    error.setAttribute('role', 'img');
+    showError();
     preview.replaceChildren(error);
   }, {once: true});
   preview.append(image);
-  const info = make('div', undefined, 'machine-info');
-  info.append(make('span', row.familyLabel, 'machine-family'), make('h3', title));
+  const info = make('div', undefined, 'machine-info'), heading = make('h3'), vendor = make('span');
+  info.append(make('span', row.familyLabel, 'machine-family'), heading);
   const details = make('p', undefined, 'machine-details');
-  details.append(make('span', translate(row.vendorLabel, language)), make('span', row.size + ' mm', 'machine-size'));
-  const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon');
-  arrow.setAttribute('aria-hidden', 'true'); open.append(make('span', message('gallery.open')), arrow);
+  details.append(vendor, make('span', row.size + ' mm', 'machine-size'));
+  const open = make('span', undefined, 'machine-open'), arrow = make('span', undefined, 'external-icon'), label = make('span');
+  arrow.setAttribute('aria-hidden', 'true'); open.append(label, arrow);
   info.append(details, open); card.append(preview, info); item.append(card);
-  const tools = machineTools(row.id);
-  const action = (label, target, kind) => {
-    const link = make('a', label, 'source-map-link');
+  const pin = make('button', undefined, 'machine-save');
+  pin.type = 'button'; pin.dataset.i18n = 'off'; pin.setAttribute('data-favorite', row.id);
+  pin.setAttribute('aria-pressed', 'false');
+  pin.append(bookmark(document));
+  if (onFavorite) pin.addEventListener('click', () => onFavorite(row.id));
+  else pin.disabled = true;
+  item.append(pin);
+  const tools = machineTools(row.id), actions = [];
+  const action = (kind, target, labelFor) => {
+    const link = make('a', undefined, 'source-map-link');
     const url = new URL(target, current);
     if (new URL(current).searchParams.getAll('analytics').includes('off')) url.searchParams.set('analytics', 'off');
-    link.href = languageURL(url.href, language);
     link.dataset.i18n = 'off';
     link.dataset.tool = kind;
-    link.setAttribute('aria-label', label + ' · ' + title);
+    actions.push({link, url, labelFor});
     item.append(link);
   };
   const id = encodeURIComponent(row.id);
-  if (tools.assembly) action(translate('Start interactive assembly', language),
-    (row.id.startsWith('voron_v02') ? './v0.html?assembly=1&machine=' : './source-map.html?view=assembly&machine=') + id, 'assembly');
-  if (tools.map) action(translate('Source part map', language), './source-map.html?machine=' + id, 'map');
-  action(layoutText('nav.layout', {}, language), '../layout/?catalog=' + id, 'layout');
-  return item;
+  if (tools.assembly) action('assembly',
+    (row.id.startsWith('voron_v02') ? './v0.html?assembly=1&machine=' : './source-map.html?view=assembly&machine=') + id,
+    language => translate('Start interactive assembly', language));
+  if (tools.map) action('map', './source-map.html?machine=' + id, language => translate('Source part map', language));
+  action('layout', '../layout/?catalog=' + id, language => layoutText('nav.layout', {}, language));
+
+  // Localize cached cards on demand, including any failed preview, without touching src.
+  let renderedLanguage;
+  function localize(language = 'en') {
+    if (renderedLanguage === language) return;
+    const title = galleryLabel(row, translate, language);
+    card.href = galleryMachineURL(row, current, language);
+    heading.textContent = title;
+    vendor.textContent = translate(row.vendorLabel, language);
+    label.textContent = message('gallery.open');
+    image.alt = message('gallery.thumbnail_alt', {0: title});
+    if (!renderedLanguage) image.src = galleryThumbnailURL(row, current);
+    if (error) showError();
+    pin.setAttribute('aria-label', favoriteText[language].saved + ' · ' + title);
+    for (const {link, url, labelFor} of actions) {
+      link.href = languageURL(url.href, language);
+      link.textContent = labelFor(language);
+      link.setAttribute('aria-label', link.textContent + ' · ' + title);
+    }
+    renderedLanguage = language;
+  }
+  return {item, pin, localize};
+}
+
+// The URL still owns public family/tool filters. Only the originating history
+// entry can supply a private search, saved-only mode and return position.
+function readReturn(window, url) {
+  try {
+    const navigation = window.performance?.getEntriesByType?.('navigation')?.[0];
+    if (navigation && navigation.type !== 'back_forward') return;
+    const view = window.history.state?.machineGallery;
+    if (view?.path === url.pathname && view.family === (url.searchParams.get('family') || '')
+      && view.tool === (url.searchParams.get('tool') || '') && typeof view.query === 'string'
+      && typeof view.savedOnly === 'boolean') return view;
+  } catch {} // History may be unavailable in a restricted frame.
+}
+
+function replaceEntry(window, url, view) {
+  try {
+    if (url.searchParams.has('q')) url.searchParams.delete('q');
+    const previous = window.history.state;
+    let next = previous;
+    if (previous == null || Object.getPrototypeOf(previous) === Object.prototype) {
+      if (view && view !== previous?.machineGallery) next = {...previous, machineGallery: view};
+      else if (!view && previous?.machineGallery) {
+        next = {...previous};
+        delete next.machineGallery;
+      }
+    }
+    if (next !== previous || url.href !== window.location.href) window.history.replaceState(next, '', url);
+  } catch {} // Filtering and ordinary link navigation still work.
+}
+
+const actionOf = node => node.dataset.tool || (node.hasAttribute('data-favorite') ? 'favorite' : 'machine');
+function cardAction(item, action) {
+  if (item) return [...item.children].find(node => actionOf(node) === action) || item.children[0];
+}
+
+function returnScrollY(window, target, previousTop) {
+  const rect = target.getBoundingClientRect();
+  const top = Number.isFinite(previousTop) && previousTop < window.innerHeight && previousTop + rect.height > 0
+    ? previousTop : Math.max(0, (window.innerHeight - rect.height) / 2);
+  return window.scrollY + rect.top - top;
+}
+
+// Native history scrolling can change scrollY during loading and layout. Only
+// user input should cancel the pending restoration, even if focus stays put.
+function watchReturnInput(window) {
+  const waiting = new AbortController();
+  const cancel = () => waiting.abort();
+  for (const event of ['wheel', 'pointerdown', 'touchmove', 'keydown', 'pagehide'])
+    window.addEventListener(event, cancel, {passive: true, signal: waiting.signal});
+  return waiting;
+}
+
+function setupGalleryJumps({document, window, filters, grid, message}) {
+  const button = (className, controls) => {
+    const node = document.createElement('button');
+    node.type = 'button'; node.className = className; node.hidden = true;
+    node.dataset.i18n = 'off'; node.setAttribute('aria-controls', controls);
+    return node;
+  };
+  const find = button('gallery-find', 'galleryFilters'), resume = button('gallery-resume', 'machineGrid');
+  const dock = document.createElement('div'), label = document.createElement('span'), name = document.createElement('span');
+  dock.className = 'gallery-jump';
+  find.append(label);
+  dock.append(find);
+  grid.before(resume);
+  grid.after(dock);
+  filters.tabIndex = -1;
+  filters.setAttribute('aria-labelledby', 'collectionTitle');
+
+  // Scrolling only updates the shortcut. Measure individual cards on activation.
+  let available = false, queued = false, previousFocus, anchor;
+  const pastFilters = () => window.scrollY > 0 && grid.getBoundingClientRect().top < 0;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(() => {
+      queued = false;
+      find.hidden = !available || (document.activeElement !== find && !pastFilters());
+    });
+  }
+  window.addEventListener('scroll', schedule, {passive: true});
+  window.addEventListener('resize', schedule);
+  find.addEventListener('blur', schedule);
+  find.addEventListener('focus', event => { previousFocus = event.relatedTarget; });
+
+  // The gallery keeps surviving nodes across language, column and saved-list
+  // changes. Only return to the original action while it is still in the grid.
+  function capture() {
+    const active = document.activeElement === find ? previousFocus : document.activeElement;
+    if (grid.contains(active) && active !== grid) {
+      const {top, height} = active.getBoundingClientRect();
+      if (top < window.innerHeight && top + height > 0) return {item: active.parentElement, target: active, top};
+    }
+    let partial;
+    for (const item of grid.children) {
+      const target = item.children[0];
+      const {top, height} = target.getBoundingClientRect();
+      if (top >= window.innerHeight) break;
+      if (top + height <= 0) continue;
+      if (top + height / 2 >= 0) return {item, target, top};
+      partial ??= {item, target, top};
+    }
+    return partial;
+  }
+  function refresh(canJump = available) {
+    available = canJump;
+    label.textContent = message('gallery.search');
+    find.title = label.textContent;
+    if (!available || (anchor && !grid.contains(anchor.target))) anchor = null;
+    if ((!anchor && document.activeElement === resume) || (!available && document.activeElement === find))
+      filters.focus({preventScroll: true});
+    resume.hidden = !anchor;
+    if (anchor) {
+      resume.textContent = message('gallery.return_position') + ' · ';
+      name.textContent = anchor.item.querySelector('h3').textContent;
+      resume.append(name);
+    }
+    if (!available) find.hidden = true;
+    else schedule();
+  }
+  find.addEventListener('click', () => {
+    if (find.hidden || !available) return;
+    anchor = pastFilters() ? capture() : null;
+    // Focus the search region, leaving the software keyboard closed until the
+    // user chooses the input. Tab still reaches it first.
+    filters.focus({preventScroll: true});
+    find.hidden = true;
+    refresh();
+    window.scrollTo({top: window.scrollY + filters.getBoundingClientRect().top - 12, behavior: 'instant'});
+  });
+  resume.addEventListener('click', () => {
+    if (!anchor || !grid.contains(anchor.target)) return;
+    const {target, top} = anchor;
+    anchor = null;
+    target.focus({preventScroll: true});
+    resume.hidden = true;
+    window.scrollTo({top: returnScrollY(window, target, top), behavior: 'instant'});
+    schedule();
+  });
+  function leave() {
+    previousFocus = anchor = null;
+    resume.hidden = find.hidden = true;
+  }
+  return {refresh, schedule, leave};
 }
 
 export async function mountGallery({document = globalThis.document, window = globalThis.window, fetcher = globalThis.fetch, services} = {}) {
+  const initial = new URL(window.location.href), query = initial.searchParams;
+  const legacySearch = query.get('q');
+  let pending = legacySearch === null ? readReturn(window, initial) : null;
+  let arrival = pending && watchReturnInput(window);
+  replaceEntry(window, initial, null);
+  const $ = id => document.getElementById(id), search = $('machineSearch'), family = $('machineFamily'), grid = $('machineGrid');
+  search.autocomplete = family.autocomplete = 'off';
+  let term = legacySearch ?? pending?.query ?? '', composing = false;
+  search.value = term;
+  let requestedFamily = query.get('family') || '';
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=9e74d1b06271f3bd03c6'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=ff1495c0b7c44262c183'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
-  const $ = id => document.getElementById(id), lang = setupLanguage({document, window});
+  const lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});
   setupUsageStatistics(document.querySelector('footer > div'), {document, window});
   const theme = setupHeaderThemeToggle(document.querySelector('.header-actions'));
   const message = (id, values = {}) => formatMessage(id, values, lang.language);
-  const query = new URL(window.location.href).searchParams;
-  $('machineSearch').value = query.get('q') || ''; let requestedFamily = query.get('family') || '';
+  const jumps = setupGalleryJumps({document, window, filters: $('galleryFilters'), grid, message});
   let rows = [], state = 'loading', sequence = 0;
   const tools = [
     ['', 'galleryAll', 'support.all'],
@@ -160,13 +350,33 @@ export async function mountGallery({document = globalThis.document, window = glo
     ['map', 'galleryMap', 'source.map.1'],
   ];
   let tool = tools.find(([key]) => key === query.get('tool'))?.[0] || '';
-  const controls = ['machineSearch', 'machineFamily', 'galleryReset', ...tools.map(([, id]) => id)];
+  const controls = ['machineSearch', 'machineFamily', 'galleryReset', 'gallerySaved', ...tools.map(([, id]) => id)];
   const cards = new Map();
+  const savedFilter = $('gallerySaved'), savedLabel = document.createElement('span'), savedCount = document.createElement('span');
+  savedFilter.replaceChildren(bookmark(document), savedLabel, savedCount);
+  let favorites = readFavorites(window, registered) ?? new Set(), temporary = false, savedOnly = pending?.savedOnly ?? false;
+  function toggleFavorite(id) {
+    const remove = favorites.has(id);
+    const latest = !temporary && readFavorites(window, registered);
+    if (latest) favorites = latest;
+    if (remove) favorites.delete(id); else favorites.add(id);
+    if (!latest) temporary = true;
+    else try { window.localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { temporary = true; }
+    render();
+  }
+  function syncFavorites() {
+    const latest = !temporary && readFavorites(window, registered);
+    if (latest) { favorites = latest; render(); }
+  }
+  savedFilter.addEventListener('click', () => {
+    savedOnly = !savedOnly;
+    filtersChanged();
+  });
   for (const [key, id] of tools) {
     $(id).addEventListener('click', () => {
       if (state !== 'ready' || key === tool) return;
       tool = key;
-      render();
+      filtersChanged();
     });
   }
   function links() {
@@ -175,21 +385,35 @@ export async function mountGallery({document = globalThis.document, window = glo
     $('workspacePrinterLink').href = preferredPrinterURL(window.location.href, remembered, lang.language);
     theme.setAttribute('aria-label', message('ui.dark_mode')); theme.title = message('ui.dark_mode');
     document.querySelector('[data-gallery-nav]').setAttribute('aria-label', message('text.1085'));
-    $('machineSearch').placeholder = message('gallery.search_placeholder');
+    search.placeholder = message('gallery.search_placeholder');
     if (state !== 'ready') for (const [, id, label] of tools) $(id).textContent = message(label);
     document.title = message('ui.machines') + ' · 3D Print Rig';
   }
-  function setURL() {
+  function updateEntry() {
     const url = new URL(window.location.href);
-    for (const [key, value] of [['q', $('machineSearch').value.trim()], ['family', $('machineFamily').value], ['tool', tool]]) {
+    for (const [key, value] of [['family', family.value], ['tool', tool]]) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
-    window.history.replaceState(null, '', url);
+    replaceEntry(window, url, pending);
   }
-  function render({updateURL = true} = {}) {
-    links();
-    if (state !== 'ready') { $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error'); return; }
-    const candidates = filterMachines(rows, {query: $('machineSearch').value, family: $('machineFamily').value, language: lang.language, translate});
+  function filtersChanged() {
+    pending = null;
+    updateEntry();
+    render();
+  }
+  function render() {
+    const copy = favoriteText[lang.language];
+    savedLabel.textContent = copy.saved;
+    savedCount.textContent = String(favorites.size);
+    savedFilter.setAttribute('aria-pressed', String(savedOnly));
+    if (temporary && $('gallerySaveNotice').textContent !== copy.temporary) $('gallerySaveNotice').textContent = copy.temporary;
+    if (state !== 'ready') {
+      jumps.refresh(false);
+      $('galleryStatus').textContent = message(state === 'loading' ? 'gallery.loading' : 'gallery.error');
+      return;
+    }
+    const pool = savedOnly ? rows.filter(row => favorites.has(row.id)) : rows;
+    const candidates = filterMachines(pool, {query: term, family: family.value, language: lang.language, translate});
     let filtered = candidates;
     for (const [key, id, label] of tools) {
       const group = key ? candidates.filter(row => machineTools(row.id)[key]) : candidates;
@@ -200,56 +424,179 @@ export async function mountGallery({document = globalThis.document, window = glo
       $(id).append(count);
       $(id).setAttribute('aria-pressed', String(key === tool));
     }
-    const fragment = document.createDocumentFragment();
-    for (const row of filtered) {
-      if (!cards.has(row.id)) cards.set(row.id, createMachineCard(row, {document, current: window.location.href, language: lang.language, translate, message}));
-      fragment.append(cards.get(row.id));
+    const visible = filtered.map(row => {
+      if (!cards.has(row.id)) cards.set(row.id, buildMachineCard(row, {document, current: window.location.href, translate, message, onFavorite: toggleFavorite}));
+      const {item, pin, localize} = cards.get(row.id), saved = favorites.has(row.id);
+      localize(lang.language);
+      if (pin.getAttribute('aria-pressed') !== String(saved)) pin.setAttribute('aria-pressed', String(saved));
+      const title = saved ? copy.remove : copy.save;
+      if (pin.title !== title) pin.title = title;
+      return item;
+    });
+    const active = document.activeElement;
+    $('galleryEmpty').hidden = visible.length !== 0;
+    if (!visible.length) {
+      $('galleryEmptyTitle').textContent = savedOnly ? (favorites.size ? copy.none : copy.empty) : message('gallery.empty_title');
+      $('galleryEmptyHint').hidden = savedOnly && favorites.size > 0;
+      $('galleryEmptyHint').textContent = savedOnly ? copy.hint : message('gallery.empty');
     }
-    $('machineGrid').replaceChildren(fragment); $('galleryEmpty').hidden = filtered.length !== 0;
-    $('galleryStatus').textContent = message('gallery.count', {0: filtered.length, 1: rows.length});
-    $('galleryReset').disabled = !$('machineSearch').value && !$('machineFamily').value && !tool;
-    if (updateURL) setURL();
+    // Every filter preserves catalog order. Never detach a surviving card.
+    const keep = new Set(visible);
+    let removed = -1;
+    [...grid.children].forEach((item, index) => {
+      if (keep.has(item)) return;
+      if (item.contains(active)) removed = index;
+      grid.removeChild(item);
+    });
+    visible.forEach((item, index) => {
+      if (item !== grid.children[index]) grid.insertBefore(item, grid.children[index] ?? null);
+    });
+    if (removed >= 0) {
+      const neighbor = visible[Math.min(removed, visible.length - 1)];
+      (cardAction(neighbor, actionOf(active)) ?? $('galleryEmptyReset')).focus();
+    } else if (active === $('galleryEmptyReset') && visible.length) {
+      visible[0].children[0].focus();
+    }
+    const status = message('gallery.count', {0: filtered.length, 1: rows.length});
+    if ($('galleryStatus').textContent !== status) $('galleryStatus').textContent = status;
+    $('galleryReset').disabled = !term && !family.value && !tool && !savedOnly;
+    jumps.refresh(visible.length > 1);
   }
   function families() {
-    const selected = $('machineFamily').value || requestedFamily;
+    const selected = requestedFamily ?? family.value;
     const all = document.createElement('option'); all.value = ''; all.textContent = message('gallery.all_families');
-    $('machineFamily').replaceChildren(all); $('machineFamily').dataset.i18n = 'off';
-    for (const [id, label] of [...new Map(rows.map(row => [row.family, row.familyLabel]))].sort((a, b) => a[1].localeCompare(b[1]))) {
-      const option = document.createElement('option'); option.value = id; option.textContent = label; $('machineFamily').append(option);
+    family.replaceChildren(all); family.dataset.i18n = 'off';
+    const options = new Map(rows.map(row => [row.family, row.familyLabel]));
+    for (const [id, label] of [...options].sort((a, b) => a[1].localeCompare(b[1]))) {
+      const option = document.createElement('option'); option.value = id; option.textContent = label; family.append(option);
     }
-    $('machineFamily').value = selected;
-    if (!$('machineFamily').value) $('machineFamily').value = '';
-    requestedFamily = '';
+    family.value = options.has(selected) ? selected : '';
+    requestedFamily = null;
   }
+  // Write on departure, not on every keystroke or scroll. A click identifies
+  // the exact link even in browsers that leave focus elsewhere on touch.
+  const focusIds = [...controls, 'galleryEmptyReset'];
+  function remember(target, leavingCard = false) {
+    if (state !== 'ready') return;
+    const index = [...grid.children].findIndex(item => item.contains(target));
+    pending = {path: new URL(window.location.href).pathname, query: term, family: family.value, tool, savedOnly, y: window.scrollY};
+    if (index >= 0) {
+      pending.id = grid.children[index].children[0].dataset.machine;
+      pending.index = index;
+      pending.action = actionOf(target);
+      pending.top = target.getBoundingClientRect().top;
+    } else {
+      pending.control = focusIds.find(id => $(id) === target);
+      if (target === search) pending.selection = [search.selectionStart, search.selectionEnd, search.selectionDirection];
+    }
+    // Keep ordinary departures and arbitrary unmatched input in memory only.
+    // Only a matching, explicitly followed card has a one-use return entry.
+    if (leavingCard && index >= 0) updateEntry();
+  }
+  function restore(persisted = false) {
+    if (state !== 'ready' || !pending) return;
+    const view = pending, active = document.activeElement;
+    const waiting = arrival || watchReturnInput(window);
+    arrival = null;
+    pending = null;
+    updateEntry();
+    if (!persisted && active && active !== document.body) { waiting.abort(); return; }
+    // Wait for the filtered grid and native history scrolling. A changed
+    // column count or saved list can move the same link by several rows.
+    window.requestAnimationFrame(() => {
+      if (waiting.signal.aborted) return;
+      waiting.abort();
+      if (active !== document.activeElement || term !== view.query || savedOnly !== view.savedOnly
+        || family.value !== view.family || tool !== view.tool) return;
+      let target, y = view.y;
+      if (registered.has(view.id) && Number.isInteger(view.index) && view.index >= 0) {
+        const item = cards.get(view.id)?.item;
+        const neighbor = grid.children[Math.min(view.index, grid.children.length - 1)];
+        target = cardAction(item && grid.contains(item) ? item : neighbor, view.action) ?? $('galleryEmptyReset');
+        y = returnScrollY(window, target, view.top);
+      } else if (focusIds.includes(view.control)) {
+        target = $(view.control);
+      }
+      target?.focus({preventScroll: true});
+      if (target === search && Array.isArray(view.selection)) {
+        const [start, end, direction] = view.selection;
+        if (Number.isInteger(start) && Number.isInteger(end)) search.setSelectionRange(start, end, direction);
+      }
+      if (Number.isFinite(y) && y !== window.scrollY) window.scrollTo({top: y, behavior: 'instant'});
+      jumps.schedule();
+    });
+  }
+  grid.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a');
+    if (link && (!link.target || link.target === '_self') && grid.contains(link)) remember(link, true);
+  });
+  window.addEventListener('pagehide', () => {
+    if (!pending) remember(document.activeElement);
+    jumps.leave();
+  });
+
   async function load() {
     const request = ++sequence; state = 'loading';
-    $('galleryError').hidden = true; $('galleryEmpty').hidden = true; $('machineGrid').setAttribute('aria-busy', 'true');
-    controls.forEach(id => { $(id).disabled = true; }); $('galleryRetry').disabled = true; render({updateURL: false});
+    $('galleryError').hidden = true; $('galleryEmpty').hidden = true; grid.setAttribute('aria-busy', 'true');
+    controls.forEach(id => { $(id).disabled = true; }); $('galleryRetry').disabled = true; render();
     try {
       const response = await fetcher(galleryIndexPath, {cache: 'no-cache'});
       if (!response.ok) throw Error('Machine index unavailable');
       const next = validateGallery(await response.json());
       if (request !== sequence) return;
-      cards.clear(); rows = next; state = 'ready'; families(); controls.forEach(id => { $(id).disabled = false; }); render();
+      cards.clear(); rows = next; state = 'ready';
+      search.value = term; families();
+      controls.forEach(id => { $(id).disabled = false; });
+      render(); if (!pending) updateEntry();
     } catch (error) {
       if (request !== sequence) return;
-      state = 'error'; $('machineGrid').replaceChildren(); $('galleryError').hidden = false; render({updateURL: false});
+      state = 'error'; grid.replaceChildren(); $('galleryError').hidden = false; render();
       console.warn('Machine collection unavailable.', error);
     } finally {
-      if (request === sequence) { $('machineGrid').setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
+      if (request === sequence) { grid.setAttribute('aria-busy', 'false'); $('galleryRetry').disabled = false; }
     }
+    restore();
   }
-  function reset() { tool = ''; $('machineSearch').value = ''; $('machineFamily').value = ''; render(); $('machineSearch').focus(); }
+  function reset() {
+    composing = false; savedOnly = false; tool = '';
+    term = ''; search.value = ''; family.value = '';
+    search.focus();
+    filtersChanged();
+  }
+  function applySearch(event) {
+    if (composing || event.isComposing || term === search.value) return;
+    term = search.value;
+    filtersChanged();
+  }
+  search.addEventListener('compositionstart', () => { composing = true; });
+  search.addEventListener('compositionend', event => { composing = false; applySearch(event); });
+  search.addEventListener('input', applySearch);
   $('galleryFilters').addEventListener('submit', event => {
     event.preventDefault();
-    if (document.activeElement === $('machineSearch')) $('machineSearch').blur();
+    if (!composing && !event.isComposing && document.activeElement === search) grid.children[0]?.children[0].focus();
   });
-  $('machineSearch').addEventListener('input', () => render()); $('machineFamily').addEventListener('change', () => render());
+  family.addEventListener('change', filtersChanged);
   $('galleryReset').addEventListener('click', reset); $('galleryEmptyReset').addEventListener('click', reset); $('galleryRetry').addEventListener('click', load);
-  window.addEventListener('rig-language-change', () => { cards.clear(); if (state === 'ready') families(); render({updateURL: false}); });
-  window.addEventListener('storage', event => { if (event.key === displayKey) applyDisplay(); });
-  window.addEventListener('pageshow', links);
-  links(); await lang.ready; await load();
+  window.addEventListener('rig-language-change', () => { links(); if (state === 'ready') families(); render(); });
+  window.addEventListener('storage', event => {
+    if (event.key === displayKey) applyDisplay();
+    if (event.key === favoriteKey || event.key === null) syncFavorites();
+  });
+  window.addEventListener('pageshow', event => {
+    links();
+    if (event.persisted) {
+      // A browser can reset autocomplete-off controls even on a cached page.
+      if (pending && state === 'ready') {
+        if (search.value !== term) search.value = term;
+        family.value = pending.family;
+      }
+      syncFavorites();
+      restore(true);
+      jumps.schedule();
+    }
+  });
+  await lang.ready; links(); await load();
 }
 
 if (typeof document !== 'undefined' && document.body?.hasAttribute('data-machines-gallery')) await mountGallery();

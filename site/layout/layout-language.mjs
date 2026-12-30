@@ -1,5 +1,5 @@
 import {supportedLanguages, languageNames, languageStorageKey, normalizeLanguage,
-  chooseLanguage, languageURL, t} from './layout-i18n.mjs?v=dac1de9e86704f954052';
+  chooseLanguage, languageURL, t} from './layout-i18n.mjs?v=8e1694e1bf84c875d059';
 
 // Browser effects stay here; the message module can also be used in pure tests.
 export function setupLayoutLanguage({document = globalThis.document, window = globalThis.window,
@@ -47,6 +47,7 @@ export function setupLayoutLanguage({document = globalThis.document, window = gl
       if (!href || href.startsWith('#') || link.hasAttribute('download')) continue;
       let target; try { target = new URL(href, window.location.href); } catch { continue; }
       if (target.origin === window.location.origin && ['http:', 'https:'].includes(target.protocol)) {
+        if (new URL(window.location.href).searchParams.getAll('analytics').includes('off')) target.searchParams.set('analytics','off');
         link.href = languageURL(target.href, language);
       }
     }

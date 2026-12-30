@@ -10,13 +10,13 @@ import {wallFrame,openingFrame} from './layout-openings.mjs?v=d9067043b36a340dd9
 import * as THREE from '../viewer/vendor-r180/three.module.js';
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js';
-import {deriveScene,lidClearance} from './layout-state.mjs?v=42580aafc20640b30162';
+import {deriveScene,lidClearance} from './layout-state.mjs?v=2e866a959c6a9496e061';
 import {createLayoutSurfaces, resolveSurfaceAppearance, wallSurfaceGeometry} from './layout-surfaces.mjs?v=232fce649e3361b51e21';
 import {printerSilhouetteParts,printerSilhouetteSourceRoles} from './layout-printer-shapes.mjs?v=4adf27024bf2cf7f0295';
 import {createPrinterPreviewMeshCache} from './layout-printer-preview-mesh.mjs?v=c93cbd2c12e6d0b6c61a';
 import {planGaps} from './layout-gaps.mjs?v=d9f0ff06b32691b3686b';
 import {drawPlanMeasurements} from './layout-plan-measurements.mjs?v=9d5d3d9eba8d248aa444';
-import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=09c7201baee44e845dd0';
+import {groupInfo, groupingForEntity} from './layout-groups.mjs?v=0a2f13ff80cc207545b0';
 import {groupLabel} from './layout-group-labels.mjs?v=1ff84a0cf5540fd3184b';
 import {getLayoutEquipment,resolveLayoutEquipment} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {createStationCache,getStation} from './layout-stations.mjs?v=335a844135abf6961846';
@@ -300,10 +300,11 @@ function printerPreviewParts(row) {
   return {style,parts,sourceRoles,simplePreview:true};
 }
 
-export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
+export function createLayoutRenderer({container,catalog,catalogName,t=key=>key,onSelect=()=>{},onDuplicate=()=>{},onGapEdit=null,onOpeningSelect=()=>{},onOpeningCommit=()=>{},onOpeningToolChange=()=>{},onPick=()=>{},onMove=()=>{},constrainMove=({x,z})=>({x,z}),onRotate=()=>{},constrainRotate=({yawDeg})=>({yawDeg}),onPlacementMove=()=>null,onPlacementCommit=()=>{},onError=()=>{},onViewChange=()=>{}}) {
   let openingInteraction=null,openingSelection=null;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=.85;renderer.outputColorSpace=THREE.SRGBColorSpace;
   const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label',t('sceneLabel'));canvas.setAttribute('data-layout-i18n-aria-label','layout.sceneLabel');container.append(canvas);
@@ -542,13 +543,36 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     shade.visible=!isPlan();
     surfaces.shadeEdges(roomGroup.children);
   }
-  function planLabelLayout(g,forCamera=planCamera,pixelHeight=lastHeight){
-    const unit=(forCamera.top-forCamera.bottom)/forCamera.zoom/Math.max(1,pixelHeight),points=g.userData.planPoints,xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-    const width=Math.min(unit*192,(Math.max(...xs)-Math.min(...xs))*.9,(Math.max(...zs)-Math.min(...zs))*.9*8),height=width/8,screenWidth=width/unit;
+  function planLabelUnit(forCamera,pixelHeight){return (forCamera.top-forCamera.bottom)/forCamera.zoom/Math.max(1,pixelHeight);}
+  function planLabelLayout(g,unit){
+    const width=Math.min(unit*192,g.userData.planLabelMaxWidth),height=width/8,screenWidth=width/unit;
     return {width,height,screenWidth,visible:!g.userData.planLabelSuppressed&&Number.isFinite(screenWidth)&&screenWidth>=48};
   }
-  function updatePlanLabels(){for(const g of planObjects.values()){const layout=planLabelLayout(g);for(const o of g.children)if(o.userData.planLabel){o.scale.set(layout.width,layout.height,1);o.visible=layout.visible;}}}
-  function syncContacts(){for(const [id,g]of contacts){const o=objects.get(id);if(o){g.position.copy(o.position);g.rotation.y=o.rotation.y;}}}
+  // Panning and moving the parent leave label size and suppression unchanged.
+  let lastPlanLabelUnit=null;
+  function updatePlanLabels(){
+    const unit=planLabelUnit(planCamera,lastHeight);
+    if(unit===lastPlanLabelUnit)return;
+    for(const g of planObjects.values()){
+      const layout=planLabelLayout(g,unit);
+      for(const o of g.children)if(o.userData.planLabel){o.scale.set(layout.width,layout.height,1);o.visible=layout.visible;}
+    }
+    lastPlanLabelUnit=unit;
+  }
+  // makeContact starts at the current pose. Coalesce live changes until draw or export.
+  const dirtyContacts=new Set();
+  function markContacts(d){
+    dirtyContacts.add(d.id);
+    for(const follower of d.followers)dirtyContacts.add(follower.id);
+  }
+  function syncContacts(){
+    if(!dirtyContacts.size)return;
+    for(const id of dirtyContacts){
+      const g=contacts.get(id),o=objects.get(id);
+      if(g&&o){g.position.copy(o.position);g.rotation.y=o.rotation.y;}
+    }
+    dirtyContacts.clear();
+  }
   let gapIssues=[], gapCache=null;
   function measurementGaps(){
     if (!measurementsVisible || !selectedId || pickedRoots.length || placing || drag?.kind==='rotate') return null;
@@ -587,8 +611,13 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     }
     if(measurementsVisible)drawPlanMeasurements(ctx,options);
   }
-  function draw(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
-  const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);draw();};
+  // The light is fixed to the room. Camera cutaways only hide receivers and
+  // the opening outline casts no shadow. Invalidate all other draws before
+  // coalescing so an edit can still refresh a pending camera frame.
+  function draw(){renderer.shadowMap.needsUpdate=true;queueFrame();}
+  function queueFrame(){if(disposed||frame||exporting)return;frame=requestAnimationFrame(()=>{frame=0;if(disposed||exporting)return;refreshWalls();refreshOpeningFeedback();syncContacts();if(isPlan())updatePlanLabels();updateObjectTools();updateUnitMarkers();renderer.render(scene,camera);updateMeasurements();});}
+  listen(canvas,'webglcontextrestored',draw);
+  const cameraChange=()=>{if(placing&&placementEvent)queuePlacement(placementEvent);queueFrame();};
   perspectiveControls.addEventListener('change',cameraChange);planControls.addEventListener('change',cameraChange);
   function resize(){
     if(disposed||exporting)return;
@@ -650,7 +679,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const c=Math.cos(e.yawRad||0),s=Math.sin(e.yawRad||0);
     return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([px,pz])=>[c*px+s*pz,-s*px+c*pz]);
   }
-  function planLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;const row=e.machineId?catalogMachine(e.machineId):null;if(row?.category==='filament-dryer'&&['base','container'].includes(row.component))return t(`layout.bqdry.${row.component}`,{name:row.label});return typeof row?.label==='string'?row.label:['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)?'BIQU PopStation Mini':['desk','shelf'].includes(e.type)?selectedLabel(e):e.id;}
+  function planLabel(e){if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;const row=e.machineId?catalogMachine(e.machineId):null;if(row?.category==='filament-dryer'&&['base','container'].includes(row.component))return t(`layout.bqdry.${row.component}`,{name:row.label});return typeof row?.label==='string'?(catalogName?.(e.machineId)||row.label):['popstation_mini','popstation_mini_biqu_v1'].includes(e.type)?'BIQU PopStation Mini':['desk','shelf'].includes(e.type)?selectedLabel(e):e.id;}
   function selectedLabel(e){if(e.type==='desk'&&e.modelId)return getStation(e.modelId).label;if(getBiquVault(e.modelId))return getBiquVault(e.modelId).label;if(getWhalenRack(e.modelId))return getWhalenRack(e.modelId).label;if(e.type==='group')return `${groupLabel(current,e.id)} · ${e.name||e.id}`;if(e.machineId||['popstation_mini','popstation_mini_biqu_v1'].includes(e.type))return planLabel(e);const same=(current.furniture||derived.furniture||[]).filter(f=>f.type===e.type);return t(e.type==='desk'?'layout.deskName':'layout.shelfName',{number:same.findIndex(f=>f.id===e.id)+1});}
   function makePlan(e,warning,labels){
     const points=footprint(e),g=new THREE.Group();g.userData.entityId=e.id;g.userData.planProjection=true;g.userData.planPoints=points;g.userData.planLabel=planLabel(e);g.userData.planColor=warning?'#bf6d48':e.type==='printer'?'#6489a3':'#c2a379';
@@ -672,7 +701,9 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       labels.byName.set(g.userData.planLabel,label);
     }
     label.visible=!g.userData.planLabelSuppressed;
-    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);label.position.set((Math.min(...xs)+Math.max(...xs))/2,.002,(Math.min(...zs)+Math.max(...zs))/2);label.rotation.x=-Math.PI/2;label.renderOrder=20;label.userData.planLabel=true;g.add(label);
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+    g.userData.planLabelMaxWidth=Math.min((maxX-minX)*.9,(maxZ-minZ)*.9*8);
+    label.position.set((minX+maxX)/2,.002,(minZ+maxZ)/2);label.rotation.x=-Math.PI/2;label.renderOrder=20;label.userData.planLabel=true;g.add(label);
   }
   function entityInfo(id){return groupEntities.get(id)||[...derived.furniture,...derived.printers].find(e=>e.id===id);}
   function rootIds(){return [...(current?.furniture||[]).map(e=>e.id),...(current?.printers||[]).filter(e=>!e.attachment.parentId).map(e=>e.id)];}
@@ -926,7 +957,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     g.userData.contactEntityId=e.id;g.userData.contactScope='envelope-occlusion';
     g.position.copy(object.position);g.rotation.y=object.rotation.y;contacts.set(e.id,g);contactGroup.add(g);
   }
-  function clearContacts(){for(const geometry of contactGeometries)geometry.dispose();contactGeometries.clear();contacts.clear();resetGroup(contactGroup);}
+  function clearContacts(){for(const geometry of contactGeometries)geometry.dispose();contactGeometries.clear();contacts.clear();dirtyContacts.clear();resetGroup(contactGroup);}
   function clearRoom(){openingRenderer.clear();for(const geometry of roomGeometries)geometry.dispose();roomGeometries.clear();resetGroup(roomGroup);}
   function fitFurnitureShadow(roomState){
     const key=JSON.stringify([roomState.polygonMm,roomState.wallHeightMm]);if(key===shadowRoomKey)return;shadowRoomKey=key;
@@ -1049,7 +1080,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     // contacts, raycast targets or streamed-model/export inventories.
     for(const record of state.groups||[]){const e=groupInfo(state,record.id,catalog);if(!e)continue;groupEntities.set(e.id,e);const anchor=new THREE.Object3D();anchor.position.set(e.xMm*MM,0,e.zMm*MM);anchor.rotation.y=e.yawDeg*Math.PI/180;objects.set(e.id,anchor);}
     buildUnitMarkers();
-    disposeTree(planGroup);resetGroup(planGroup);planObjects.clear();
+    disposeTree(planGroup);resetGroup(planGroup);planObjects.clear();lastPlanLabelUnit=null;
     const warned=new Set(issues.flatMap(i=>i.entityIds||[i.entityId||i.id]).filter(Boolean));
     for(const [entityId,g]of objects){g.userData.warning=warned.has(entityId);}
     const labels={byName:new Map(),supports:new Set(derived.printers.map(p=>p.parentId))};
@@ -1110,7 +1141,15 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
   function hit(event){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);eventPoint(event);const intersections=raycaster.intersectObjects(isPlan()?[...planObjects.values()]:[...furnitureGroup.children,...printersGroup.children],true);for(const h of intersections){if(h.object.userData.planLabel)continue;let o=h.object;while(o&&o.visible&&!o.userData.entityId)o=o.parent;if(o?.visible&&o.userData.entityId)return o.userData.entityId;}return null;}
   function planePoint(event,y){eventPoint(event);return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());}
   function placementPoint(event){
-    scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);eventPoint(event);
+    // Intersect the derived support planes directly. Only the camera feeds the ray.
+    camera.updateMatrixWorld(true);eventPoint(event);
+    if(placing?.fromSurface){
+      const slot=derived.surfaces.find(s=>s.parentId===placing.parentId&&s.surfaceId===placing.surfaceId);
+      if(!slot)return null;
+      const y=isPlan()?0:slot.positionM.y;
+      const point=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());
+      return point?{point,parentId:slot.parentId,surfaceId:slot.surfaceId}:null;
+    }
     let best=null;
     if(placing?.kind==='printer')for(const slot of derived.surfaces){
       if(!slot.mountLocal||slot.mountMachineId!==placing.machineId)continue;
@@ -1258,7 +1297,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     g.position.x=drag.accepted.x*MM;g.position.z=drag.accepted.z*MM;
     g.rotation.y=drag.originYawRad+delta;const plan=planObjects.get(drag.id);if(plan){plan.rotation.y=drag.planYawRad+delta;plan.position.x=g.position.x;plan.position.z=g.position.z;}
     for(const follower of drag.followers){const child=objects.get(follower.id),flat=planObjects.get(follower.id);if(!child)continue;child.position.copy(follower.origin).sub(drag.origin).applyAxisAngle(new THREE.Vector3(0,1,0),delta).add(g.position);child.rotation.y=follower.originYawRad+delta;if(flat){flat.position.x=child.position.x;flat.position.z=child.position.z;flat.rotation.y=follower.planYawRad+delta;}}
-    updateSelection();draw();
+    markContacts(drag);updateSelection();draw();
   }
   const openingFeedback=new THREE.Group();scene.add(openingFeedback);
   const openingLineMaterial=new THREE.LineBasicMaterial({color:'#16845c',depthTest:false,transparent:true,opacity:1});
@@ -1313,7 +1352,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     return pickPlanOpening(current.room,[event.clientX,event.clientY],project,openingPlanPrimitives(current.room));
   }
   openingInteraction=createOpeningInteraction({room:()=>current.room,locate:locateOpeningWall,pick:pickOpening,pickResize:event=>isPlan()?openingHandles.hit(event):null,
-    preview(value,selected){openingFeedbackValue=value;openingSelection=selected;draw();},
+    preview(value,selected){openingFeedbackValue=value;openingSelection=selected;queueFrame();},
     select:onOpeningSelect,commit:onOpeningCommit,changed(){if(!openingInteraction.dragging&&openingPointer!==null){const pointer=openingPointer;openingPointer=null;if(canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);}enableControls();canvas.style.cursor=openingInteraction.active?'crosshair':'grab';onOpeningToolChange(openingInteraction.tool,openingInteraction.settings);}});
   function beginOpening(kind,options={}){if(disposed||exporting)return false;cancel();setCameraOnly(false);setPlacement(null);view('top');if(options.frameRoom!==false)view('fit');openingInteraction.begin(kind,{...options,draft:defaultOpeningDraft(current.room,kind)});canvas.focus({preventScroll:true});return true;}
   function setOpeningSelection(id){openingSelection=id;openingInteraction.selection(id);}
@@ -1466,7 +1505,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     g.position.x=accepted.x*MM;g.position.z=accepted.z*MM;
     const syncPlan=id=>{const a=objects.get(id),b=planObjects.get(id);if(a&&b){b.position.x=a.position.x;b.position.z=a.position.z;}};syncPlan(drag.id);
     for(const follower of drag.followers||[]){const child=objects.get(follower.id);if(child){child.position.x=follower.origin.x+(g.position.x-drag.origin.x);child.position.z=follower.origin.z+(g.position.z-drag.origin.z);syncPlan(follower.id);}}
-    updateSelection();draw();
+    markContacts(drag);updateSelection();draw();
   }
   function up(event){
     if(openingEvent(event,'up'))return;
@@ -1506,7 +1545,7 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
     const d=drag;drag=null;
     if(d.pad)stopPad(d,true);
     marquee.hidden=true;
-    if(d.kind==='object'||d.kind==='rotate')for(const item of [d,...(d.followers||[])]){const a=objects.get(item.id),b=planObjects.get(item.id);if(a){a.position.copy(item.origin);a.rotation.y=item.originYawRad;}if(b&&item.planOrigin){b.position.copy(item.planOrigin);b.rotation.y=item.planYawRad;}}
+    if(d.kind==='object'||d.kind==='rotate')for(const item of [d,...(d.followers||[])]){dirtyContacts.add(item.id);const a=objects.get(item.id),b=planObjects.get(item.id);if(a){a.position.copy(item.origin);a.rotation.y=item.originYawRad;}if(b&&item.planOrigin){b.position.copy(item.planOrigin);b.rotation.y=item.planYawRad;}}
     const target=d.captureTarget||canvas;if(target.hasPointerCapture(d.pointerId))target.releasePointerCapture(d.pointerId);delete rotateHandle.dataset.dragging;delete objectTools.dataset.boundaryLimited;enableControls();canvas.style.cursor='grab';updateSelection();draw();
   }
   // Capture phase chooses object manipulation before either OrbitControls listener.
@@ -1538,9 +1577,10 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       ctx.fillStyle='#'+scene.background.getHexString();ctx.fillRect(0,0,w,h);polygon(current.room.polygonMm.map(([x,z])=>[x*MM,z*MM]));ctx.fillStyle='#d9dfe1';ctx.fill();
       if(grid.visible){ctx.save();ctx.clip();ctx.strokeStyle='#a2afb7';ctx.lineWidth=.5;ctx.beginPath();const a=grid.geometry.getAttribute('position');for(let i=0;i<a.count;i+=2){ctx.moveTo(...project(a.getX(i),a.getZ(i)));ctx.lineTo(...project(a.getX(i+1),a.getZ(i+1)));}ctx.stroke();ctx.restore();}
       drawOpeningPlan(ctx,{room:current.room,project:(x,z)=>project(x*MM,z*MM),dark:darkTheme,pixelScale:Math.max(1,w/Math.max(1,lastWidth))});
+      const labelUnit=planLabelUnit(exportCamera,h);
       for(const g of planObjects.values()){
         polygon(g.userData.planPoints.map(([x,z])=>[x+g.position.x,z+g.position.z]));ctx.fillStyle=g.userData.planColor;ctx.globalAlpha=.8;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#344c5a';ctx.lineWidth=1;ctx.stroke();
-        const label=g.children.find(o=>o.userData.planLabel),layout=planLabelLayout(g,exportCamera,h),p=project(g.position.x+label.position.x,g.position.z+label.position.z);
+        const label=g.children.find(o=>o.userData.planLabel),layout=planLabelLayout(g,labelUnit),p=project(g.position.x+label.position.x,g.position.z+label.position.z);
         if(layout.visible){ctx.font=`${layout.screenWidth/16}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1f3542';ctx.fillText(g.userData.planLabel,...p,layout.screenWidth*496/512);}
       }
       if(measurementsVisible)drawPlanMeasurements(ctx,{...measurementOptions(exportCamera,w,h),pixelScale:Math.max(1,w/Math.max(1,lastWidth))});
@@ -1580,6 +1620,8 @@ export function createLayoutRenderer({container,catalog,t=key=>key,onSelect=()=>
       for(const [pane]of openingGlass)transparentRoot.attach(pane);
       // Opaque room surfaces and approximate envelope contacts write the base
       // image once. Its depth buffer then correctly occludes streamed models.
+      // Export can hide preview casters. The live draw in finally restores their shadows.
+      if(renderer.shadowMap?.enabled)renderer.shadowMap.needsUpdate=true;
       renderer.setRenderTarget(target);renderer.autoClear=true;renderer.render(scene,exportCamera);renderer.autoClear=false;
       for(let i=0;!previewOnly&&i<snapshot.length;i++){
         aborted(signal);const p=snapshot[i];onProgress({phase:'loading',index:i,total:snapshot.length,machineId:p.machineId,ratio:0});

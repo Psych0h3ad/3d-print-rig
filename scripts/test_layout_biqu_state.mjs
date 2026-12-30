@@ -511,7 +511,7 @@ function startupIngressFixture(savedText) {
     const {document,rows,catalog,createDefaultLayout,parseLayout,serializeLayout,getPopStationMigrations,parseGroupLibrary,t}=deps;
     const localStorage={getItem:key=>deps.storage.get(key)??null,setItem:(key,value)=>{deps.events.push('store');deps.writes.push({key,value});deps.storage.set(key,value);}};
     ${section('const storageKey=','const $=')}
-    let state,ui,view,disposed=false,mode='ready',startEmpty=false,buildTools=null,panelLayout=null,openingBlueprint=null,activeOpeningTool=null,interactionGeneration=0,selected=null;
+    let state,ui,view,disposed=false,mode='ready',startEmpty=false,savedLayout=null,buildTools=null,panelLayout=null,openingBlueprint=null,activeOpeningTool=null,interactionGeneration=0,selected=null;
     const window={},language={t},$=selector=>document.body.querySelector(selector),noop=()=>{};
     const act=noop,select=noop,pick=noop,selectOpening=noop,changeOpening=noop,worldMove=noop,constrainMove=noop,worldRotate=noop,constrainRotate=noop,previewPlacement=noop,placeProposal=noop;
     const historyKey=noop,placementKey=noop,copyEvent=noop,pasteEvent=noop,refreshGroupLibrary=noop;
@@ -522,6 +522,7 @@ function startupIngressFixture(savedText) {
     const updateViewPresentation=()=>{deps.events.push('presentation');if(mode==='presentation-error')throw Error('fixture presentation failure');};
     async function ensureEquipmentPreview(){deps.events.push('preview');if(mode==='preview-error')throw Error('fixture preview failure');if(mode==='disposed')disposed=true;return mode!=='preview-false';}
     ${section('function store(){','function message(')}
+    ${section('function loadGroupLibrary(){','function refreshGroupLibrary(){')}
     ${section('function fitKeyboard(){','async function start(){')}
     async function start(){${controlled}return {ready:true};}
     deps.createLayoutRenderer=()=>{deps.events.push('renderer');if(mode==='renderer-error')throw Error('fixture renderer failure');return {view:value=>deps.events.push('view:'+value),getView:()=>({mode:'perspective'})};};
@@ -557,7 +558,7 @@ function appFixture(initial) {
       resolveWorldRotation,resolveSupportedPrinterRotation,resolveGroupRotation,transformGroup,renameGroup,ungroup,removeGroup,
       captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection,groupTemplateInfo,proposePlacement,proposeGroupPlacement}=deps;
     let state=deps.initial,selected='biqu',ui,placement=null,lastPlacementTarget=null,busy=false,roomEditing=false,disposed=false,operation=null,
-      interactionGeneration=0,nextId=1,groupLibrary=[],clipboardText='',pendingRotation=null,discreteRotation=null;
+      interactionGeneration=0,nextId=1,groupLibrary=[],savedLayout=null,clipboardText='',pendingRotation=null,discreteRotation=null;
     const past=[],future=[],view={canvas,setState(){},setPlacement:p=>deps.placements.push(p),
       cancelOpening(){},setOpeningSelection(){},refreshPlacement:()=>true,view:mode=>deps.views.push(mode)};
     const $=selector=>document.body.querySelector(selector),storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;
@@ -575,7 +576,8 @@ function appFixture(initial) {
     return {act,ui,select,sync,previewPlacement,placeProposal,beginPlacement,pasteSelection,copySelection,worldRotate,
       state:()=>state,placement:()=>placement,history:()=>({past:past.length,future:future.length}),selected:()=>selected};`);
   const engine=factory({...S,...G,...C,...P,createLayoutUI,catalog,rows,initial,document,container,canvas,
-    t:I.createLayoutTranslator('en'),localStorage:{setItem:(key,value)=>writes.push({key,value}),getItem:()=>null},
+    t:I.createLayoutTranslator('en'),localStorage:{
+      setItem:(key,value)=>writes.push({key,value}),getItem:key=>writes.findLast(item=>item.key===key)?.value??null},
     needsEquipmentPreview:()=>false,isLayoutEquipmentPreviewPrepared:()=>true,writes,downloads,views,placements,messages});
   uis.push(engine.ui);return {...engine,document,container,writes,downloads,views,placements,messages};
 }

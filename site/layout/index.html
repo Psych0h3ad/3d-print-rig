@@ -32,12 +32,12 @@
   
   <link rel="icon" href="../assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/brand/brand.css?v=010496cf88fb14936823">
-  <link rel="stylesheet" href="./layout-build-toolbar.css?v=629f74e7c1fe9431391b">
+  <link rel="stylesheet" href="./layout-build-toolbar.css?v=3ae61a79438dfe5e6003">
   <link rel="stylesheet" href="./layout-opening-blueprint.css?v=3d0edd2a85edf47c654c">
   <link rel="stylesheet" href="./layout-opening-handles.css?v=753fb9b5f31f53e36dad">
   <link rel="stylesheet" href="./layout-panel-layout.css?v=023b0dee5ce85f79cf64">
   <link rel="stylesheet" href="../viewer/usage-statistics.css?v=b011c06fb2056c08d819">
-  <link rel="stylesheet" href="./layout.css?v=a2ed626e478fed0b45b8">
+  <link rel="stylesheet" href="./layout.css?v=5cec10c6b2ba402bb975">
 <script type="importmap">{"imports":{"three":"../viewer/vendor/three.module.js"},"scopes":{"../viewer/source-assembly-runtime/":{"three":"../viewer/vendor-r180/three.module.js"},"../viewer/vendor-r180/":{"three":"../viewer/vendor-r180/three.module.js"}}}</script>
 
 </head>
@@ -71,6 +71,11 @@
         </button>
       </div>
     </header>
+    <div id="layout-save-warning" role="alert" hidden>
+      <span id="layout-save-failed" data-layout-i18n="layout.autosaveFailed">Changes are only in this tab. Save a copy before leaving.</span>
+      <span id="layout-save-conflict" data-layout-i18n="layout.autosaveConflict" hidden>The saved layout changed. Save your edits to a file before reloading.</span>
+      <button type="button" id="layout-backup" data-layout-i18n="layout.save">Save</button>
+    </div>
     <main class="layout-workspace">
       <section class="layout-stage" aria-label="Room preview" data-layout-i18n-aria-label="layout.sceneLabel">
         <div id="layout-scene-toolbar" class="layout-scene-toolbar" role="toolbar" aria-label="Scene controls" data-layout-i18n-aria-label="layout.sceneControls">
@@ -110,6 +115,7 @@
             <span class="layout-placement-hint" data-layout-i18n="layout.place.instructions">Click to place · Shift: place more · R: rotate · Esc: cancel</span>
           </div>
           <div class="layout-placement-actions">
+            <button type="button" id="layout-place-center" data-layout-i18n="layout.place.center" hidden>Place in center</button>
             <label class="layout-placement-repeat" title="Keep placing copies until cancelled" data-layout-i18n-title="layout.place.repeatHelp"><input id="layout-repeat" type="checkbox"><span data-layout-i18n="layout.place.repeat">Keep placing</span></label>
             <button type="button" data-layout-placement="rotate" title="Rotate" data-layout-i18n-title="layout.place.rotate">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></svg>
@@ -145,6 +151,6 @@
     </main>
   </div>
   <noscript>This planner needs JavaScript. Full printer models load when you create an image.</noscript>
-  <script type="module" src="./layout-app.mjs?v=95c1b86d36b870cf2712"></script>
+  <script type="module" src="./layout-app.mjs?v=e29a515465e8495ea26e"></script>
 </body>
 </html>

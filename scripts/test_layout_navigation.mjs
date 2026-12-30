@@ -11,7 +11,9 @@ const revision=text=>createHash('sha256').update(text.replaceAll('\r\n','\n')).d
 const {setupLayoutNavigation}=await import(pathToFileURL(path.join(site,'viewer/layout-nav.mjs')).href);
 const {supportedLanguages,t,languageURL}=await import(pathToFileURL(path.join(site,'layout/layout-i18n.mjs')).href);
 const ui=read('viewer/workspace-ui.mjs'),gallery=read('viewer/machine-gallery.mjs'),machines=read('viewer/machines.html');
-assert(ui.includes('setupLayoutNavigation(navigation, {listen: workspaceListen});'));
+assert(ui.includes('layoutNavigation = setupLayoutNavigation(navigation, {listen: workspaceListen, machines: machinePage ? machineChoices : null});'));
+assert.match(ui,/function rememberPrinter\(\) \{\s*layoutNavigation\?\.refresh\(\);/);
+assert.match(ui,/new WorkspaceMutationObserver\(rememberPrinter\).*'data-machine-id'/);
 assert(ui.indexOf('setupLanguage();')<ui.indexOf('setupLayoutNavigation(navigation,'));
 assert(gallery.includes("setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});"));
 assert(machines.includes('data-layout-nav data-gallery-link data-i18n="off">Layout</a>'));
@@ -38,6 +40,78 @@ for(const language of supportedLanguages){
   for(const key of ['layout.touch.hint','layout.touch.place','layout.cover.add','layout.cover.remove','layout.cover.height','layout.openViewer'])assert(t(key,{},language).trim());
   languageCases++;
 }
+// Compare the actual Rig registry, the gallery index and Layout's full-scene
+// owners. A picker draft and an unmounted deep link must never replace them.
+const {machineChoices}=await import(pathToFileURL(path.join(site,'viewer/machines.js')).href);
+const catalog=JSON.parse(read('layout/layout-catalog.json')).machines;
+const registered=machineChoices.filter(m=>m.available!==false);
+assert.deepEqual(registered.map(m=>m.id).sort(),[...ids].sort());
+assert.deepEqual(catalog.filter(m=>m.fullScene).map(m=>m.id).sort(),[...ids].sort());
+const origin='https://example.test/3d-print-rig/';
+function workspace(page,id,machines=machineChoices){
+  const link={attrs:{},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}};
+  const url=new URL(page,origin+'viewer/');
+  url.searchParams.set('machine',id);
+  url.searchParams.set('analytics','off');
+  url.searchParams.set('configuration','draft');
+  url.hash='unshared';
+  const window={location:{href:url.href},localStorage:{getItem:()=>null}};
+  const document={body:{dataset:{}},documentElement:{lang:'en'}};
+  const {refresh}=setupLayoutNavigation({querySelector:()=>link},{machines,document,window,listen:()=>{}});
+  const checkEmpty=()=>{
+    const target=new URL(link.href);
+    assert.equal(target.origin+target.pathname,origin+'layout/');
+    assert.equal(target.searchParams.has('catalog'),false);
+    assert.equal(target.hash,'');
+    assert.deepEqual(link.attrs,{});
+  };
+  checkEmpty();
+  document.body.dataset.machineId=id;
+  refresh();
+  return {link,document,window,refresh,checkEmpty};
+}
+let pickerRoutes=0;
+for(const {page,id} of registered){
+  const row=catalog.find(m=>m.id===id);
+  assert.equal(row.fullScene.machineId,id);
+  const {document,window,link,refresh,checkEmpty}=workspace(page,id);
+  for(const lang of supportedLanguages){
+    document.documentElement.lang=lang;
+    refresh();
+    const dest=new URL(link.href);
+    assert.equal(dest.origin+dest.pathname,origin+'layout/');
+    assert.deepEqual([...dest.searchParams.keys()].sort(),['analytics','catalog','lang']);
+    assert.equal(dest.searchParams.get('catalog'),id);
+    assert.equal(dest.searchParams.get('lang'),lang);
+    assert.equal(dest.searchParams.get('analytics'),'off');
+    assert.equal(dest.hash,'');
+    assert.equal(link.attrs.target,'_blank');
+    assert.equal(link.attrs.rel,'noopener noreferrer');
+    assert.equal(link.attrs.title,t('nav.layoutPrinter',{},lang));
+    assert.equal(link.attrs['aria-description'],link.attrs.title);
+    pickerRoutes++;
+  }
+  const dup=new URL(window.location.href);
+  dup.searchParams.append('machine',id);
+  window.location.href=dup.href;
+  refresh();checkEmpty();
+}
+for(const m of machineChoices.filter(m=>m.available===false))workspace('./trident.html',m.id).checkEmpty();
+workspace('./v0.html','voron_trident_350').checkEmpty();
+workspace('./trident.html','voron_trident_350',null).checkEmpty();
+workspace('./trident.html','unregistered').checkEmpty();
+{
+  const {link,document,window,refresh,checkEmpty}=workspace('./trident.html','voron_trident_350');
+  document.body.dataset.machineId='voron_trident_250';
+  refresh();checkEmpty();
+  window.location.href=origin+'viewer/trident.html?machine=voron_trident_250';
+  refresh();
+  assert.equal(new URL(link.href).searchParams.get('catalog'),'voron_trident_250');
+  assert.equal(new URL(link.href).searchParams.has('analytics'),false);
+  delete document.body.dataset.machineId;
+  refresh();checkEmpty();
+}
+console.log('Registered Rig to Layout destinations:',pickerRoutes);
 const app=read('layout/layout-app.mjs'),start=app.indexOf('async function start()');
 // The desktop shell must not become a programmatic scroll container when a
 // sidebar control or scene canvas receives focus. overflow:hidden alone failed

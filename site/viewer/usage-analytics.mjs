@@ -13,7 +13,21 @@ const localHost=name=>/^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(name.repla
 const DENIED=Object.freeze({analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 const GRANTED=Object.freeze({...DENIED,analytics_storage:'granted'});
 
-export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,basePath=BASE,excluded=false,machines=[]}={},env=globalThis){
+// A different page in this tab can enter review mode while this one is cached.
+export function createReviewExclusion(win,key){
+ let excluded=false;
+ return ()=>{
+  if(excluded)return true;
+  try{
+   if(win.navigator.webdriver===true||new URL(win.location.href).searchParams.getAll('analytics').includes('off')){
+    excluded=true;win.sessionStorage.setItem(key,'off');
+   }else excluded=win.sessionStorage.getItem(key)==='off';
+  }catch{ /* An explicit exclusion also works without storage. */ }
+  return excluded;
+ };
+}
+
+export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,basePath=BASE,excluded=false,machines=[],hasConsent=()=>true}={},env=globalThis){
  let win,doc,nav,origin,viewerRoot,validConfig=false;
  let reviewExcluded=excluded===true;
  let state='denied',allowed=false,disposed=false,loaded=false,configured=false;
@@ -49,7 +63,7 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
  }
  // Only fixed labels and public IDs from the catalog for this exact page.
  // The URL, document title, saved configuration and filter text are never labels.
- function normalize(value,assembly){
+ function normalize(value,assembly,machineIds){
   try{
    if(typeof value!=='string'&&!(value instanceof URL))return null;
    const u=new URL(value,win.location.href),path=u.pathname;
@@ -61,7 +75,7 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
    if(!root&&(!path.startsWith(viewerRoot)||!path.endsWith('.html')))return null;
    const key=root?'':path.slice(viewerRoot.length,-5);
    if(!VIEWERS.has(key)||(!root&&!key))return null;
-   const params=u.searchParams,ids=params.getAll('machine');
+   const params=u.searchParams,ids=machineIds??params.getAll('machine');
    const page=root?'./':'./'+key+'.html';
    const row=ids.length===1&&machines.find(m=>m.available!==false&&m.page===page&&m.id===ids[0]&&/^[a-z0-9_]{1,64}$/.test(m.id));
    const guide=key==='source-map'?params.get('view')==='assembly':key==='v0'&&(assembly??(params.get('assembly')==='1'));
@@ -89,7 +103,9 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
   const reason=contextReason();
   if(reason){revoke(reason);return false}
   if(!ownsGlobals()){revoke('disabled-existing-tag');return false}
-  return true;
+  // Loading may finish before the storage event or the expiry timer runs.
+  try{if(hasConsent()===true)return true}catch{ /* Fail closed. */ }
+  revoke('denied');return false;
  }
  function fields({path,title}){return {page_location:origin+path,page_referrer:'',page_title:title}}
  function flush(){
@@ -133,7 +149,7 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
     if(disposed||loaded||generation!==epoch)return;
     loaded=true;node.onload=null;node.onerror=null;
     if(!allowed)return; // A late load after deny must never configure/send.
-    if(check()){state='ready';flush()}
+    state='ready';flush();
    };
    node.onerror=()=>{if(!disposed&&!loaded&&generation===epoch)fail()};
    state='loading';doc.head.appendChild(node);
@@ -143,24 +159,25 @@ export function createUsageAnalytics({measurementId,productionOrigin=ORIGIN,base
  return Object.freeze({
   // Last observed state only; never an assertion of live GA ingestion.
   get status(){return state},
-  allow(assembly){
+  allow(assembly,machineIds){
    if(disposed||!check())return false;
    if(allowed)return state==='loading'||state==='ready';
-   const view=normalize(win.location.href,assembly);
+   const view=normalize(win.location.href,assembly,machineIds);
    if(!view){revoke('disabled-path');return false}
    allowed=true;pending=view;
    try{win['ga-disable-'+id]=false}catch{fail();return false}
    if(loaded){
     // Consent may be restored without creating another script/config target.
-    try{tag('consent','update',{...GRANTED})}catch{fail();return false}
+    // A late first load still needs the initial grant in flush().
+    try{if(configured)tag('consent','update',{...GRANTED})}catch{fail();return false}
     state='ready';flush();
    }else start();
    return allowed&&(state==='loading'||state==='ready');
   },
   deny(){if(!disposed)revoke(contextReason()==='disabled-excluded'?'disabled-excluded':'denied')},
-  page(url,assembly){
+  page(url,assembly,machineIds){
    if(disposed||!check()||!allowed)return false;
-   const view=normalize(url,assembly);
+   const view=normalize(url,assembly,machineIds);
    pending=view; // Invalid/outside routes also discard a stale loading view.
    if(!view)return false;
    flush();return allowed&&state!=='error';

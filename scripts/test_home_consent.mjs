@@ -48,6 +48,12 @@ function fixture({choice=null,query='',layout=false,privacy={},iframe=false,loca
  };
 }
 try{
+test('Review mode never writes cookies over an existing grant',()=>{
+ for(const layout of [false,true]){
+  const f=fixture({layout,query:(layout?'layout/':'')+'?analytics=off',choice:'granted'});
+  assert.equal(f.session.get(statisticsReviewKey),'off');assert.deepEqual(f.cookies,[]);assert.deepEqual(f.document.requests,[]);f.hide();
+ }
+});
 test('Layout shares the new choice, strips the room URL and respects review and opt-out',()=>{
  const room=fixture({layout:true,query:'layout/?catalog=secret#secret'});
  assert(room.document.footer.children.includes(room.ui.open));
@@ -63,6 +69,37 @@ test('Layout shares the new choice, strips the room URL and respects review and 
  for(const extra of [{query:'layout/?analytics=off'},{privacy:{doNotTrack:'1'}},{privacy:{globalPrivacyControl:true}},{iframe:true},{local:true}]){
   const f=fixture({layout:true,query:'layout/',choice:'granted',...extra});assert.deepEqual(f.document.requests,[]);assert(!f.ui?.dialog.open);f.hide();
  }
+});
+test('Layout catalog links respect a shared refusal and withdrawal during tag loading',()=>{
+ const query='layout/?catalog=voron_v02r1_120&lang=ja';
+ const room=fixture({layout:true,query});
+ assert(room.ui.dialog.open);assert.deepEqual(room.document.requests,[]);assert.equal(room.window.dataLayer,undefined);
+ room.buttons[0].click();assert.deepEqual(room.document.requests,[]);
+ const next=fixture({layout:true,query,sharedStorage:room.values});
+ assert(!next.ui.dialog.open);assert.deepEqual(next.document.requests,[]);assert.equal(next.window.dataLayer,undefined);
+ room.ui.open.click();room.buttons[1].click();next.storageChanged();
+ assert.equal(next.document.requests.length,1);
+ room.ui.open.click();room.buttons[0].click();
+ next.load(); // Withdrawal is already saved, but the storage event has not arrived yet.
+ assert.equal(next.window['ga-disable-'+id],true);
+ assert(!next.commands().some(([type,,params])=>type==='config'||type==='event'||params?.analytics_storage==='granted'));
+ room.hide();next.hide();
+});
+test('Layout keeps one fixed screen across catalog changes and rechecks review exclusions',()=>{
+ const query='layout/?catalog=voron_v02r1_120&lang=ja';
+ const room=fixture({layout:true,query,choice:'granted'});room.load();
+ for(const tail of ['?catalog=secret','?catalog=voron_v02r1_120&catalog=secret&machine=secret#secret']){
+  room.window.location.href=origin+base+'layout/'+tail;
+  room.window.dispatchEvent(new Event('pageshow'));
+ }
+ assert.deepEqual(room.commands().filter(c=>c[0]==='event'),[
+  ['event','page_view',{send_to:id,page_location:origin+base+'layout/',page_title:'3D Print Rig · Layout',page_referrer:''}]]);
+ assert.doesNotMatch(JSON.stringify(room.commands()),/voron_v02r1_120|secret/u);
+ room.hide();
+ const review=fixture({layout:true,query:query+'&analytics=on&analytics=off',choice:'granted'});
+ assert(review.buttons[1].disabled);assert.equal(review.session.get(statisticsReviewKey),'off');
+ assert.deepEqual(review.document.requests,[]);assert.equal(review.window.dataLayer,undefined);
+ assert.equal(statisticsConsent(review.storage),'granted');review.hide();
 });
 test('extending coverage never silently extends an old grant or repeats a valid refusal',()=>{
  for(const choice of ['granted','denied']){
@@ -99,6 +136,30 @@ test('expired, changed-version and malformed consent prompt again without loadin
 });
 test('cross-tab allow/deny/removal closes resolved prompts and revokes future measurement',()=>{
  const f=fixture();storeStatisticsConsent(f.storage,'granted');f.storageChanged();assert(!f.ui.dialog.open);f.load();assert.equal(f.document.requests.length,1);storeStatisticsConsent(f.storage,'denied');f.storageChanged();assert.equal(f.analytics.choice,'denied');assert.equal(f.window['ga-disable-'+id],true);f.values.delete(statisticsConsentKey);f.storageChanged(null);assert.equal(f.analytics.choice,null);assert.equal(f.window['ga-disable-'+id],true);f.ui.open.click();assert(f.ui.dialog.open);f.hide();
+});
+test('pending tag checks the current decision before storage notifications and expiry timers',()=>{
+ for(const change of ['denied','removed','expired','excluded']){
+  const f=fixture({choice:'granted'});assert.equal(f.document.requests.length,1);
+  if(change==='denied')storeStatisticsConsent(f.storage,'denied');
+  if(change==='removed')f.values.delete(statisticsConsentKey);
+  if(change==='expired')storeStatisticsConsent(f.storage,'granted',now-statisticsConsentLifetime);
+  if(change==='excluded')f.session.set(statisticsReviewKey,'off');
+  f.load();
+  assert.equal(f.window['ga-disable-'+id],true,change);
+  assert(!f.commands().some(([type,,params])=>type==='config'||type==='event'||params?.analytics_storage==='granted'),change);
+  f.hide();
+ }
+});
+test('Home and Layout honor review mode entered while cached without overwriting a grant',()=>{
+ for(const layout of [false,true]){
+  const f=fixture({layout,query:layout?'layout/':'',choice:'granted'});
+  f.load();assert.equal(f.commands().filter(c=>c[0]==='event').length,1);f.hide(true);
+  f.session.set(statisticsReviewKey,'off');
+  f.window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
+  assert.equal(f.window['ga-disable-'+id],true);assert(f.buttons[1].disabled);
+  assert.equal(statisticsConsent(f.storage),'granted');assert.equal(f.document.requests.length,1);
+  f.hide();
+ }
 });
 test('unavailable or read-only storage respects each explicit choice during this visit',()=>{
  for(const options of [{blockedStorage:true},{readOnly:true},{choice:'granted',readOnly:true}]){const f=fixture(options);f.ui.open.click();f.buttons[0].click();assert.equal(f.analytics.choice,'denied');assert.equal(f.window['ga-disable-'+id],true);f.ui.open.click();f.buttons[1].click();assert.equal(f.analytics.choice,'granted');f.load();assert.equal(f.document.requests.length,1);f.ui.open.click();f.buttons[0].click();assert.equal(f.analytics.choice,'denied');f.hide();}

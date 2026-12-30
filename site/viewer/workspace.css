@@ -1,5 +1,5 @@
 @import url('./theme-toggle.css?v=4e62a8462e0b9ed5c665');
-@import url('./configuration-editor.css?v=1ce65fe33b2c2f92e5b2');
+@import url('./configuration-editor.css?v=7659ded426d01eb06abd');
 /* Shared workbench shell; CAD scene and rendering colors remain controller-owned. */
 body.ui-workspace {
   --paper: #fff;
@@ -32,6 +32,15 @@ body.ui-workspace {
 .workspace-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .workspace-nav a { flex: 0 0 auto; display: flex; align-items: center; position: relative; padding: 0 3px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 12px; }
 .workspace-nav a:hover { color: var(--ink); }
+.workspace-nav [data-layout-nav][target="_blank"]::after {
+  content: "";
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .28em;
+  background: currentColor;
+  -webkit-mask: url('./icons/arrow-up-right.svg') center / contain no-repeat;
+  mask: url('./icons/arrow-up-right.svg') center / contain no-repeat;
+}
 .workspace-nav a:focus-visible { outline-offset: -2px; }
 .workspace-nav a[aria-current=page] { color: var(--accent); }
 .workspace-nav a[aria-current=page]::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
@@ -501,11 +510,28 @@ html[data-theme=dark] #stage { background:#101820; }
 .step-source-link{font-size:11px;color:var(--ink);padding:8px 0}
 @media(max-width:680px){.step-download-list{grid-template-columns:minmax(0,1fr)}.ui-workspace .machine-step-downloads{margin-top:0;min-height:38px;padding:6px 10px}.step-download-dialog{width:calc(100vw - 16px)}}
 /* Keep machine actions beside the title so mobile settings retain their space. */
-@media (max-width: 680px) {
+@media (min-width: 681px) and (max-width: 1040px) and (max-height: 500px) {
+  body.ui-workspace { grid-template-rows: auto minmax(0, 1fr); }
+  .ui-workspace > header { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: minmax(52px,auto); gap: 8px; }
+  .ui-workspace .brand { display: none; }
+  .ui-workspace .workspace-nav { grid-column: 1; grid-row: 1; overflow-x: auto; }
+  .ui-workspace .header-actions { max-width: 60vw; }
+  .ui-workspace .workspace > aside { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .ui-workspace .inspector-content { min-height: 108px; padding: 8px 12px; overscroll-behavior-y: auto; }
+  .ui-workspace .inspector-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; padding: 4px 8px; }
+  .ui-workspace .inspector-heading h1, .ui-workspace .inspector-heading:has(.change-machine) h1,
+  html:not([lang=ja]) .ui-workspace .inspector-heading:has(.change-machine) h1 { padding: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ui-workspace .inspector-heading > p.foot { display: none; }
+  .ui-workspace .inspector-heading .change-machine,
+  .ui-workspace .inspector-heading .machine-step-downloads { position: static; min-height: 44px; margin: 0; padding: 5px 6px; font-size: 11px; }
+  .ui-workspace .inspector-footer { padding: 4px 10px; }
+}
+@media (max-width: 680px), (max-width: 1040px) and (max-height: 500px) {
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading:has(> .machine-step-downloads:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto auto; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading h1 { grid-column: 1; grid-row: 1; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .change-machine { grid-column: -2 / -1; grid-row: 1; max-width: 110px; white-space: normal; overflow-wrap: anywhere; }
   .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .machine-step-downloads { grid-column: 2; grid-row: 1; max-width: 96px; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  html[lang=ja] .ui-workspace .workspace:not([data-layout=preview]) .inspector-heading .machine-step-downloads {max-width:112px;padding-inline:6px;white-space:nowrap}
 }
 @media(max-width:480px){.ui-workspace .brand strong{display:none}.ui-workspace .brand-mark{display:flex;width:28px;height:28px;font-size:13px}.ui-workspace .header-actions{gap:6px}.ui-workspace #openDownloads{padding:0 8px}.ui-workspace .inspector-heading>p.foot{display:none}}
 @media(max-width:340px){.ui-workspace .brand{display:none}}
@@ -541,3 +567,15 @@ html[data-theme=dark] #stage { background:#101820; }
 @media(min-width:541px) and (max-width:680px) and (max-height:540px){.sponsor-menu{width:min(300px,calc(100vw - 304px))}}
 
 body.ui-workspace>header a.brand{color:#f4f6fc;text-decoration:none}
+
+/* A shortcut into the existing picker. The chosen machine still needs confirmation. */
+.machine-dialog .rig-finder {margin:0 0 14px;min-width:0}
+.machine-dialog .rig-find-bar {display:flex;align-items:center;gap:8px}
+.machine-dialog input.rig-find-query {flex:1;min-width:0;min-height:44px;margin:0;font-size:16px;padding:8px 10px}
+.machine-dialog .rig-find-saved,.machine-dialog .rig-find-pin {display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;margin:0;padding:6px 12px;font-size:13px}
+.machine-dialog .rig-find-pin {margin:4px 0 8px;border-color:transparent;background:none;color:inherit}
+.machine-dialog .rig-find-pin[hidden],.machine-dialog .rig-find-results[hidden] {display:none}
+.machine-dialog .rig-find-saved svg,.machine-dialog .rig-find-pin svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;flex-shrink:0}
+.machine-dialog .rig-find-saved[aria-pressed=true] svg,.machine-dialog .rig-find-pin[data-saved=true] svg {fill:currentColor}
+.machine-dialog .rig-find-results {display:grid;gap:4px;max-height:min(220px,33dvh);overflow-y:auto;margin-top:8px;overscroll-behavior:contain}
+.machine-dialog .rig-find-item {min-height:44px;text-align:left;font-size:13px;white-space:normal;overflow-wrap:anywhere;margin:0}

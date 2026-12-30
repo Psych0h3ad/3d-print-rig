@@ -1,5 +1,5 @@
 import {afterburnerHosts,registerAfterburner,showAfterburnerReference} from './afterburner-cw1.mjs?v=f4d46af5bba0eb0da9f3';
-import {messageSource} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
+import {messageSource} from './i18n.mjs?v=ff1495c0b7c44262c183';
 import {captureAssemblyState} from './assembly-transaction.mjs';
 import {createInactiveHeadCache,canRestoreInactiveHeadIndices} from './inactive-head-cache.mjs';
 import {bindLedSource} from './led-source-binding.mjs';
@@ -12,23 +12,23 @@ import {madmaxJointAssetSpec,madmaxJointApplies,captureMadmaxJoint,setMadmaxJoin
 import {madmaxPtfeAssetSpec} from './madmax-ptfe.mjs?v=5c6deded33e560c6e7b6';
 import {withRapidoXUhfCover,setRapidoXUhfSurface} from './rapido-x-uhf-cover.mjs?v=8b458475dac84cfcd8c7';
 import {v24NativeDriveMetadata} from './v24-drive-metadata.mjs?v=dbdf9f37cb0849ffc262';
-import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=4a8e0a9205fd0b355e9e';
-import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=7553aad2d12df555758f';
-import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=33540845dab08bcf9957';
-import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=7553aad2d12df555758f';
+import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=86b817ed33f1c75fafac';
+import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
+import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=0d9ba4551565ad052ab5';
+import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {createCatalogRequests} from './catalog-requests.mjs?v=67d5846941c853a21981';
-import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=b51052ea11d69c6d10c9';
-import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=38055799f743d15037fb';
+import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=6181bc5cdc189d9041ae';
+import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=ac40c56b70168ee91bf6';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {partKey} from './head-assembly.js';
-import {v24HeadCatalog} from './machine-head-model.mjs?v=46d0ec61c1dee68ef279';
-import {setupConfigurations} from './configurations.js?v=b602c7e17e44904adfaf';
+import {v24HeadCatalog} from './machine-head-model.mjs?v=fc02f9adba9d31a824b8';
+import {setupConfigurations} from './configurations.js?v=8bb382350b54edc4edf9';
 
-import {loadSiboorRegistration} from './siboor-catalog.mjs?v=b28ceb3899c1dd3d9c02';
+import {loadSiboorRegistration} from './siboor-catalog.mjs?v=a856353023dd785e6de5';
 import {stockProbeFit} from './probe-mounts.js?v=517d139912b21c017b1b';
 
 import {xolEmbeddedBoard,sbEmbeddedBoard,withEmbeddedBoards} from './embedded-boards.mjs';

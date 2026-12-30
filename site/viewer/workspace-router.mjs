@@ -1,9 +1,9 @@
-import {translate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
+import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
 import {WorkspaceScope, activateScope} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {bindWorkspaceNavigation, setWorkspaceLeaving, workspaceTarget, workspaceURL, replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
-import {setupWorkspace} from './workspace-ui.mjs?v=90fc41d91da0f2d9da27';
+import {setupWorkspace} from './workspace-ui.mjs?v=82a31b83ef4b094dba9b';
 import {applyDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
-import {machinePage} from './machines.js?v=eb44b698abc0df13c612';
+import {machinePage} from './machines.js?v=52194532becddcb79e8a';
 
 const controllers = new Set(['bootstrap.js','v24-bootstrap.js','app.js','v24-app.js','vanilla-trident.js','v24-reference.js','custom-voron.js','v0-app.js','micron.js','kit-reference.js','ratrig.js','crossant.js','toolheads.js','gantries.js','components.js','toolchangers.js','e3ng.js','community.js','positron.js','remorph.js', 'annex.js']);
 document.documentElement.dataset.workspaceSession = crypto.randomUUID();
@@ -21,7 +21,9 @@ function notice(message, error = false) {
 function busy(value) {
   const workspace = document.querySelector('.workspace');
   if (workspace) { workspace.inert = value; workspace.setAttribute('aria-busy', String(value)); }
-  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  // Dismiss dialogs from the departing workspace only. The next screen may
+  // already have opened its own consent dialog during setupWorkspace().
+  if (value) for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
 }
 function text(ja, en) { return translate(ja, new URL(location.href).searchParams.get('lang') || document.documentElement.lang); }
 function rememberView() {

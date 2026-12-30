@@ -87,10 +87,11 @@ await test('touch-and-mouse-reach-catalog-with-live-theme-header',async()=>{
  const factory=new Function('deps',`
  const needsEquipmentPreview=${needsEquipmentPreview.toString()},isLayoutEquipmentPreviewPrepared=()=>false,prepareLayoutEquipmentPreview=()=>{throw Error('Unexpected equipment request in native-only fixture');};const equipmentRows=[];
 
-  let language,view,busy=false;const statistics=deps.statistics,document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
+  let language,view,layoutAnalytics,busy=false;const statistics=deps.statistics,document=deps.doc,window=deps.win,$=s=>document.querySelector(s),updateLanguage=()=>language?.refresh();
+  const beginLayoutStatistics=({window,document})=>{if(window!==deps.win||document!==deps.doc||layoutAnalytics)throw Error('Duplicate or wrong statistics context');return {};};
   const setupLayoutLanguage=deps.setupLayoutLanguage,readDisplay=deps.readDisplay,saveDisplay=deps.saveDisplay,applyDisplay=deps.applyDisplay;
   const fetch=()=>{deps.onFetch();throw Error('Fetch beyond startup fixture')},createLayoutRenderer=()=>deps.onRenderer();
-  ${start}\nthrow Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
+  ${start}\nif(!layoutAnalytics)throw Error('Missing consent check');throw Error('Reached catalog');}\nreturn {start,language:()=>language,busy:v=>busy=v};`);
  const refreshed=[];
  const replay=factory({doc:e.doc,win:e.win,statistics:{render(){refreshed.push(e.doc.documentElement.lang)}},setupLayoutLanguage,readDisplay:()=>({dark}),saveDisplay:value=>{dark=value.dark;saves++},applyDisplay:value=>{if(typeof value==='boolean')dark=value;e.doc.documentElement.dataset.theme=dark?'dark':'light'},onFetch:()=>fetches++,onRenderer:()=>rendererCalls++});
  await assert.rejects(replay.start(),/Reached catalog/);
@@ -180,7 +181,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
  assert.equal([...bootstrap.matchAll(importPattern)].length,1);
  const source=bootstrap.replace(importPattern,'deps.rendererModule').replaceAll('import.meta.url',"'https://example.invalid/layout/layout-app.mjs'");
  const defaultSource=unique(app,'function makeDefault(){','\nlet pendingMove=');
- const librarySource=unique(app,'function refreshGroupLibrary(){','\nfunction updatePlacementBar(');
+ const librarySource=unique(app,'function loadGroupLibrary(){','\nfunction updatePlacementBar(');
  const historySource=unique(app,'function historyKey(event){','\nasync function start(){');
  const e=environment(),catalogData=JSON.parse(read('layout/layout-catalog.json'));
  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
@@ -190,11 +191,12 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
   const {createDefaultLayout,createDesk,createCatalog,applyAction,parseLayout,getPopStationMigrations}=deps;
   const {groupTemplateInfo,parseGroupLibrary}=deps.G;
   const document=deps.doc,window=deps.win,$=q=>document.querySelector(q),navigator={deviceMemory:8},localStorage={getItem:()=>null};
-  let statistics;
+  let statistics;const layoutAnalytics=deps.win;
   const setupLayoutStatistics=options=>{calls.statistics=options;return {render(){}}};
   const setupLayoutPanel=deps.setupLayoutPanel;
   const createOpeningBlueprint=options=>({setState(){},setLocale(){},dispose(){}});
-  const storageKey='test',legacyStorageKey='legacy-test',groupLibraryKey='sets-test',maxFileBytes=2097152,fetch=async()=>({ok:true,json:async()=>deps.catalogData});let groupLibrary=[];
+  const storageKey='test',legacyStorageKey='legacy-test',groupLibraryKey='sets-test',maxFileBytes=2097152,fetch=async()=>({ok:true,json:async()=>deps.catalogData});
+  let groupLibrary=[],savedLayout=null,savedGroupLibrary=null;
   let state,catalog,rows,ui,view,panelLayout=null,openingBlueprint=null,selected=null,busy=false,roomEditing=false,disposed=false,placement=null,startEmpty=false;const past=[],future=[];
   const language={t:key=>key},t=key=>key,act=()=>{},select=()=>{},pick=()=>{},worldMove=()=>{},constrainMove=()=>{},worldRotate=deps.rotationPorts.onRotate,constrainRotate=deps.rotationPorts.constrainRotate,previewPlacement=()=>null,placeProposal=()=>{},placementKey=()=>{},copyEvent=()=>{},pasteEvent=()=>{},message=()=>{},humanError=()=> 'error';
   const calls={sync:0,language:0,views:[],presentations:[],options:[],libraries:[]};
@@ -219,6 +221,7 @@ await test('desktop-bootstrap-reaches-ready-with-automatic-renderer-and-no-remov
  assert.equal(result.ready,'true');assert.equal(result.state.furniture.length,1);assert.equal(result.state.printers.length,1);assert.equal(result.calls.sync,1);assert.equal(result.calls.language,1);
  assert.deepEqual(result.calls.presentations,[{mode:'perspective',projection:'perspective-3d'}]);
  assert.equal(result.calls.statistics.window,e.win);assert.equal(result.calls.statistics.document,e.doc);
+ assert.equal(result.calls.statistics.analytics,e.win,'Reuse the existing consent check when the Output controls mount');
  assert.deepEqual(result.calls.libraries,[[]],'Actual startup initializes saved-set controls without fetching printer models');
  assert.equal(result.calls.status.canPaste,true,'Fresh tabs can request the system clipboard');
  assert.equal(panelSetups.length,1,'Desktop startup creates one panel controller');assert.strictEqual(result.panelLayout,panel);
@@ -326,7 +329,10 @@ function replayCommands(initial,selection){
   let state=initial,selected=selection,busy=false,roomEditing=false,disposed=false,interactionGeneration=0,operation=null,nextId=1,placement=null,lastPlacementTarget=null,clipboardText='';
   const past=[],future=[],writes=[],updates=[],maxFileBytes=2097152,storageKey='fixture',groupLibraryKey='fixture-sets',document={body:{dataset:{}}};let groupLibrary=[];
   const status={hidden:true,textContent:'',dataset:{}},$=selector=>selector.startsWith('#layout-placement')?null:status,language={t:key=>key},ui={setStatus(){},update(_state,id){updates.push(id)}};
-  const localStorage={setItem(_key,value){writes.push(value)}},view={setState(){},view(){},setPlacement(){},refreshPlacement(){},canvas:{focus(){}}};
+  let savedLayout=null,savedGroupLibrary=null;
+  const legacyStorageKey='fixture-legacy',records=new Map();
+  const localStorage={getItem:key=>records.get(key)??null,setItem(key,value){records.set(key,value);writes.push(value)}};
+  const view={setState(){},view(){},setPlacement(){},refreshPlacement(){},canvas:{focus(){}}};
   ${header}
   ${moves}
   ${actions}
@@ -433,6 +439,19 @@ await test('shift-repeat-retains-world-angle-for-new-and-copied-furniture-and-pr
   const nextId=r.read().placement.id;assert.equal(r.place({xMm:2500,zMm:0,parentId:null,surfaceId:'floor'}).valid,true);
   assert.equal(S.worldTransform(r.read().state,nextId,productionCatalog).yawDeg,expected);
  }
+});
+await test('targeted placement intersects the chosen plane even under another shelf',async()=>{
+ const THREE=await import(pathToFileURL(path.join(site,'viewer/vendor-r180/three.module.js')));
+ const source=unique(renderer,'  function placementPoint(event){','  function updatePlacement(');
+ const pick=new Function('THREE','placing','derived','plan',`const camera={updateMatrixWorld(){}},eventPoint=()=>{},isPlan=()=>plan;
+  const raycaster={ray:new THREE.Ray(new THREE.Vector3(-1,2.1,0),new THREE.Vector3(0.5,-1,0).normalize())};${source};return placementPoint({});`);
+ const model=S.createShelf({id:'rack',widthMm:2000,depthMm:1200,heightMm:1800,levels:[{id:'low',topMm:100},{id:'high',topMm:1800}]});
+ const derived=S.deriveScene(makePlan([model]),productionCatalog),spec={kind:'printer',parentId:'rack',surfaceId:'low'};
+ assert.equal(pick(THREE,spec,derived,false).surfaceId,'high');
+ const locked={...spec,fromSurface:true},low=pick(THREE,locked,derived,false);
+ assert.equal(low.surfaceId,'low');assert(Math.abs(low.point.x)<1e-10);
+ assert(Math.abs(pick(THREE,locked,derived,true).point.x-.05)<1e-10);
+ assert.equal(pick(THREE,{...locked,surfaceId:'missing'},derived,false),null);
 });
 await test('shift-repeat-flat-plan-board-picker-retains-confirmed-support-including-support-changes',async()=>{
  const THREE=await import(pathToFileURL(path.join(site,'viewer/vendor-r180/three.module.js')));
@@ -550,7 +569,9 @@ await test('translated-room-load-reset-and-applied-outline-refit-only-after-acce
   const rows=deps.rows,catalog=deps.catalog,past=[],future=[],writes=[],views=[],document={body:{dataset:{}}};
   let state=deps.initial,selected=null,busy=false,roomEditing=false,disposed=false,interactionGeneration=0,operation=null,nextId=1,placement=null,lastPlacementTarget=null;
   const maxFileBytes=2097152,storageKey='fixture',status={hidden:true,textContent:''},$=()=>status;
-  const language={t:key=>key},ui={setStatus(){},update(){}},localStorage={setItem(_key,value){writes.push(value)}};
+  let savedLayout=null;
+  const legacyStorageKey='fixture-legacy',records=new Map();
+  const language={t:key=>key},ui={setStatus(){},update(){}},localStorage={getItem:key=>records.get(key)??null,setItem(key,value){records.set(key,value);writes.push(value)}};
   const view={setState(){},view(mode){views.push({mode,state,stored:writes.at(-1)})}};
   ${header}
   ${actions}

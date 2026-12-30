@@ -1,4 +1,4 @@
-import {setupReferenceHead} from './afterburner-reference.mjs?v=06db12665392bd808c68';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=b1c8e297c7cab165c2fc';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import * as THREE from 'three';
@@ -6,7 +6,7 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 import {loadCustomVoron} from './custom-voron-loader.mjs?v=96c2a05646e84785faf5';
 import {createV24Adapter} from './v24_matrix_adapter.mjs?v=4505d42f4dbfffc94454';
 import {createTridentMotion} from './trident-motion.mjs?v=77312c6bfbf6c7e7563d';
-import {setupMachineNavigation} from './machines.js?v=eb44b698abc0df13c612';
+import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {createCustomTube} from './custom-voron-tube.mjs?v=f28049ddc0e0358894a7';
 import {createV24PtfePreview,V24_PTFE_SPEC} from './v24-ptfe.mjs?v=9def2f0b771f25d14c14';
@@ -16,10 +16,10 @@ import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {setupGrid} from './grid-control.js';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=399de5b317ec58a8bded';
-import {setupGcodePanel} from './gcode-panel.js?v=66041e969f9190a81416';
+import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
-import {formatMessage,translate} from './i18n.mjs?v=9e74d1b06271f3bd03c6';
+import {formatMessage,translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
 export async function mount(scope){
  const $=id=>document.getElementById(id),id=new URL(location.href).searchParams.get('machine')||'voron_v24_500_custom';setupMachineNavigation(id);
  const assemblyMachineId=['voron_v24_500_custom','voron_trident_500_custom'].includes(id)?id:null;
