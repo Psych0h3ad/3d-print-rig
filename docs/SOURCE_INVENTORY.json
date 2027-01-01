@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1422639,
-      "sha256": "37bc2572cddeaf3f7dec4408f6b439feed8ce89a5fdf906d3a3b5635555d1c95"
+      "bytes": 1423168,
+      "sha256": "78e42fd8535e1a53e84fb25944fbd9c6065f62bae34af3ea5ad76170ea02bafb"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -937,6 +937,11 @@
       "path": "scripts/audit_printed_color_leaks.mjs",
       "bytes": 17809,
       "sha256": "b5e91f0b7da148bcfbba69930be9381f15a50057c1863d7eca96a40b3113e9b5"
+    },
+    {
+      "path": "scripts/audit_printed_mod.mjs",
+      "bytes": 2670,
+      "sha256": "ccb74de2ba265889fe7d92dfa8f3dd72b962953650fd7758b51554715e084dea"
     },
     {
       "path": "scripts/audit_rapido_x_uhf_cover.mjs",
@@ -2080,8 +2085,8 @@
     },
     {
       "path": "scripts/test_external_components.mjs",
-      "bytes": 17926,
-      "sha256": "d883f5cebd0b774a5779da5957776534485e1b4821e645395bf4580f14615f9d"
+      "bytes": 18165,
+      "sha256": "f4fb07254afb2134674b238b59ef5619f566084f58f8693b49389c3eb1cba237"
     },
     {
       "path": "scripts/test_extra_assets.mjs",
@@ -2827,6 +2832,11 @@
       "path": "scripts/test_printed_color_leaks.mjs",
       "bytes": 2660,
       "sha256": "c0248ec03c8e162eecab9b3d85a731b4cf8680973084a3b10ccfac5876539691"
+    },
+    {
+      "path": "scripts/test_printed_mods.mjs",
+      "bytes": 2354,
+      "sha256": "aaef947e9223895f56295a6cb53c8f3756783b9a909351283cd2cafe7df8e78a"
     },
     {
       "path": "scripts/test_printer_gantry.mjs",
@@ -7935,13 +7945,13 @@
     },
     {
       "path": "site/viewer/components.html",
-      "bytes": 5731,
-      "sha256": "4e711cee5fdd9c2b86078e8f0f6fa325f37b6ce85b7353386e6ff244f3e7f9b5"
+      "bytes": 5879,
+      "sha256": "938ba5e6eee505c0df1b576e5fd64a0e2827c2b459c1e1dafe84acb7a59a1fef"
     },
     {
       "path": "site/viewer/components.js",
-      "bytes": 13443,
-      "sha256": "d3eb580e575a21f38baf6f0cd0cba0f94d47448cd2313b5dd4c6e92774714051"
+      "bytes": 14817,
+      "sha256": "b84ddd5eabf8dd9c524258ebc39f5309627a9ba929b1fca5813ea1a0260dbe04"
     },
     {
       "path": "site/viewer/configuration-draft.mjs",
@@ -8867,6 +8877,21 @@
       "path": "site/viewer/positron.js",
       "bytes": 10711,
       "sha256": "aa7951514a90de4abd23635c8ab812949d64be9799c24c3bd2551b96c2f8fc70"
+    },
+    {
+      "path": "site/viewer/printed-mod-sources.mjs",
+      "bytes": 16202,
+      "sha256": "53639aefa2c4df1961d0539bef848d10590f274b04f21a36418e95ee25408514"
+    },
+    {
+      "path": "site/viewer/printed-mods.css",
+      "bytes": 1055,
+      "sha256": "be260feddbeaa4ef8c1290749a821342e9abbafebaaed81533cac9f5545b691b"
+    },
+    {
+      "path": "site/viewer/printed-mods.mjs",
+      "bytes": 5806,
+      "sha256": "fd23fb8422d03c6cd9c2bbd15495bda87ec8d39238a3dd0aeda3f677092b75a6"
     },
     {
       "path": "site/viewer/printer-camera-presets.mjs",

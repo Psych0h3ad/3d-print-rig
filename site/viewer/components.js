@@ -8,6 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
+import {printedGroups,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=fd23fb8422d03c6cd9c2';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -23,7 +24,7 @@ const scene=scope.scene(new THREE.Scene()),camera=new THREE.PerspectiveCamera(38
 scene.add(new THREE.HemisphereLight('#ffffff','#6c7981',2.4));
 for(const p of [[.4,.6,.5],[-.3,.2,-.4]]){const light=new THREE.DirectionalLight('#ffffff',2);light.position.set(...p);scene.add(light)}
 const sourcePalette=scope.resource(mountSourceShroudPalette($('#componentDetails'),()=>{dirty=true}));
-const cached=new Map(),remembered=new Map(),categoryHistory=new Map();let catalog,current,currentItem,busy=false,view='iso',dirty=true;
+const cached=new Map(),remembered=new Map(),categoryHistory=new Map(),modButtons=new Map();let catalog,current,currentItem,busy=false,view='iso',dirty=true;
 const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o};
 function fit(){if(!current)return;const box=visibleBounds(current),size=box.getSize(new THREE.Vector3()),insets={};
  if(stage.clientWidth<=680){
@@ -73,20 +74,35 @@ function applySelection(entry,wanted){try{setSelection(entry,wanted)}catch(e){$(
 function componentOptions(category,selected){
  $('#componentCategory').value=category;
  const items=catalog.items.filter(p=>componentCategory(p)===category);
- $('#component').replaceChildren(...items.map(p=>option(p.id,p.label)));
+ const groups=new Map(),choices=[];
+ for(const p of items){
+  if(!p.printed){choices.push(option(p.id,p.label));continue}
+  if(!groups.has(p.section)){
+   const group=document.createElement('optgroup');group.label=p.section;
+   groups.set(p.section,group);choices.push(group);
+  }
+  groups.get(p.section).append(option(p.id,p.option));
+ }
+ $('#component').replaceChildren(...choices);
+ for(const [id,button] of modButtons)button.setAttribute('aria-pressed',String(id===category));
  $('#component').value=items.some(p=>p.id===selected)?selected:items[0].id;
 }
 async function install(id,initial=false){return workspaceTask(async()=>{
  if(busy)return;
  const item=resolveComponentItem(catalog.items,id);
  const previous=currentItem;busy=true;
+ for(const button of modButtons.values())button.disabled=true;
  for(const selector of ['#component','#componentCategory','#componentView','#componentPart'])$(selector).disabled=true;
  $('#openRender').disabled=true;
  $('#loading').textContent='CADを読み込み中…';$('#loading').hidden=false;document.body.dataset.ready='false';
  try{
   const selectable=item.id.startsWith('v0mod_')||item.select_parts;
   const spec=catalog.assets[item.module];
-  if(!cached.has(item.module)){
+  if(item.printed&&!cached.has(item.module)){
+   const root=await loadPrintedMod(THREE,item);
+   root.visible=false;scene.add(root);
+   cached.set(item.module,{root,sourceShroudPalette:null});
+  }else if(!cached.has(item.module)){
    const external=spec.external?await loadExternalComponent(new GLTFLoader(),spec,location.href):null;
    const g=external?.gltf||await loadModel(new GLTFLoader(),'../'+spec.glb);g.scene.visible=false;
    g.scene.traverse(m=>{if(m.isMesh){m.material=Array.isArray(m.material)?m.material.map(v=>v.clone()):m.material.clone();for(const material of Array.isArray(m.material)?m.material:[m.material])material.side=THREE.DoubleSide}});
@@ -113,20 +129,29 @@ async function install(id,initial=false){return workspaceTask(async()=>{
   if(item.source_commit)details.append(paragraph('取得commit：'+item.source_commit));details.append(paragraph((item.source_sha256_label||'原本 SHA256')+'：'+item.source_sha256),paragraph(item.license));
   for(const [label,url] of [['原本の配布元',item.source_url],['STEP / '+item.manufacturer,item.source_cad_url],['配布条件',item.license_url]])if(url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';details.append(a,document.createTextNode('　'))}
   $('#componentScope').textContent=(item.notes||'').replace('複数の候補が同じ原本座標に重なるため、部品を一つずつ選んで表示します。','選んだ原本・バリエーションだけを表示します。');$('#loading').hidden=true;renderProductLinks($('#componentProductLinks'),{component:item.id});
+  releasePrintedMod(scene,cached,previous,item);
   document.body.dataset.ready='true';dirty=true;
  }catch(e){
+  if(item.printed&&cached.has(item.module)&&item!==previous)releasePrintedMod(scene,cached,item,previous||{});
   if(previous){sourcePalette.select(cached.get(previous.module).sourceShroudPalette);currentItem=previous;current=cached.get(previous.module).root;current.visible=true;componentOptions(componentCategory(previous),previous.id);document.body.dataset.ready='true'}
   else document.body.dataset.ready='error';
   $('#loading').textContent=e.message;$('#componentStatus').textContent=previous?'読込に失敗しました。直前の部品を表示中。':'読込に失敗しました';console.error(e);
- }finally{busy=false;$('#openRender').disabled=!current;for(const selector of ['#component','#componentCategory','#componentView','#componentPart'])$(selector).disabled=false}
+ }finally{busy=false;$('#openRender').disabled=!current;for(const button of modButtons.values())button.disabled=false;for(const selector of ['#component','#componentCategory','#componentView','#componentPart'])$(selector).disabled=false}
 });}
 for(const id of ['iso','front','side'])$('#'+id).onclick=()=>{view=id;fit()};$('#fit').onclick=fit;
 setupPublicInfo({includeDownloads:false});setupRenderExport({renderer,scene,camera,controls,name:'3D_Print_Rig_Component',beforeRender:()=>{if(!current||busy)throw Error('原本の部品がありません')},afterRender:()=>{dirty=true}});
 $('#openRender').disabled=true;
-try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cache:'no-cache'});if(!r.ok)throw Error('部品カタログを取得できません');catalog=await r.json();
- for(const category of componentCategories.filter(c=>catalog.items.some(p=>componentCategory(p)===c.id)))$('#componentCategory').append(option(category.id,category.label));
+try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cache:'no-cache'});if(!r.ok)throw Error('部品カタログを取得できません');catalog=withPrintedMods(await r.json());
+ for(const category of [...componentCategories,...printedGroups].filter(c=>catalog.items.some(p=>componentCategory(p)===c.id)))$('#componentCategory').append(option(category.id,category.label));
+ const chooseCategory=id=>install(categoryHistory.get(id)||catalog.items.find(p=>componentCategory(p)===id).id);
+ const picks=$('#printedMods');
+ if(picks)for(const group of printedGroups){
+  const button=document.createElement('button');button.type='button';button.textContent=group.title;
+  button.onclick=()=>chooseCategory(group.id);
+  modButtons.set(group.id,button);picks.append(button);
+ }
  $('#component').onchange=e=>install(e.target.value);
- $('#componentCategory').onchange=e=>{const next=catalog.items.find(p=>componentCategory(p)===e.target.value);install(categoryHistory.get(e.target.value)||next.id)};
+ $('#componentCategory').onchange=e=>chooseCategory(e.target.value);
  // Keep explicit shared-link identities: an unknown ID must never show another CAD.
  // Populate recovery controls before validating, without selecting or loading a model.
  const first=catalog.items[0];if(first){componentOptions(componentCategory(first),first.id);const empty=option('','—');empty.disabled=true;empty.selected=true;$('#component').prepend(empty);$('#component').value='';$('#component').disabled=false;$('#componentCategory').disabled=false}

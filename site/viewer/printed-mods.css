@@ -1,0 +1,29 @@
+#printedMods {
+  display:grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap:6px;
+  margin:4px 0 12px;
+}
+#printedMods:empty { display:none }
+#printedMods button {
+  min-width:0;
+  min-height:42px;
+  padding:7px 3px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink, #263442);
+  background:var(--paper, white);
+  border:1px solid var(--line, #d4dae4);
+  border-radius:7px;
+}
+#printedMods button:is(:hover,:focus-visible) { border-color:var(--accent, #244eff) }
+#printedMods button[aria-pressed=true] { background:#244eff; color:white; border-color:#244eff }
+#componentDetails { overflow-wrap:anywhere }
+@media (pointer:coarse) { #printedMods button { min-height:46px } }
+@media (max-width:680px) {
+  .ui-workspace #stage:has(.project-sponsor) .view-meta { left:8px; right:212px; bottom:12px }
+  .ui-workspace #stage .view-meta #dimensions { max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
+}
+@media (max-width:359px) {
+  .ui-workspace #stage:has(.project-sponsor) .view-meta { bottom:61px; right:8px }
+}
