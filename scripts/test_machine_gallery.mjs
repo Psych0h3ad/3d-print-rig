@@ -73,6 +73,7 @@ for (const contract of [/id="galleryStatus" role="status" aria-live="polite" ari
   /id="gallerySaveNotice" role="status"/u,
   /id="galleryError"[^>]*role="alert" hidden/u, /id="galleryEmpty"[^>]*hidden/u,
   /id="machineGrid"[^>]*aria-busy="true"/u, /<label[^>]*for="machineSearch"/u, /<label[^>]*for="machineFamily"/u]) assert.match(html, contract);
+assert.match(css, /\.language-picker select\s*\{[^}]*color-scheme:dark/u, 'Keep the native language menu readable in the dark gallery header in both themes');
 assert.match(css, /:root\[data-theme=dark\]/u); assert.match(css, /prefers-reduced-motion/u); assert.match(css, /:focus-visible/u);
 assert.match(css, /@media\(max-width:480px\)/u); assert.match(css, /grid-template-columns:minmax\(0,1fr\)/u);
 assert.match(css, /\.machine-save\s*\{[^}]*width:44px/u);
