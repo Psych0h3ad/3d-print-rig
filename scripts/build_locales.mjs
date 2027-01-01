@@ -153,6 +153,8 @@ async function cacheReferences(outputs){
  for(const name of ['languages.mjs','source-assembly-runtime/state.mjs','source-assembly-runtime/source_XY309.mjs','source-assembly-notices509.mjs','source-assembly-messages.mjs','afterburner-cw1.mjs','afterburner-reference.mjs','catalog-transport.mjs','catalog-requests.mjs','community-renderer.mjs','vanilla-trident.js']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  const preference=resolve(viewer,'statistics-preference.mjs');changed.set(preference,await fs.readFile(preference,'utf8'));
  const layoutRoot=resolve(viewer,'../layout');
+ const layoutCatalog=resolve(layoutRoot,'layout-catalog.json');
+ changed.set(layoutCatalog,await fs.readFile(layoutCatalog,'utf8'));
  for(const [path,text]of files)if(path.startsWith(layoutRoot+sep)||path===resolve(viewer,'layout-nav.mjs'))changed.set(path,text);
  for(const name of ['source-assembly.mjs','source-assembly-messages.mjs','source-assembly-ui-text.mjs','source-assembly-configuration-ui.mjs','source-assembly-runtime/loading.mjs','source-assembly-runtime/state.mjs','source-assembly-runtime/source_XY309.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const name of ['source-assembly-loader.mjs','e3ng-mod-controls.mjs','source-assembly-runtime/e3ng-mods.mjs','source-assembly-runtime/e3ng-mod-data.mjs','layout-machine-providers.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}

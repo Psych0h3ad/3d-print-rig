@@ -727,7 +727,7 @@ async function start(){
   }
   const dark=()=>document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='night';
   document.body.dataset.layoutReady='loading';
-  const response=await fetch(new URL('./layout-catalog.json?v=0108020688a33f93fc4d',import.meta.url));if(!response.ok)throw Error('Catalog unavailable');const raw=await response.json();
+  const response=await fetch(new URL('./layout-catalog.json?v=462a631a51f4ca585bd3',import.meta.url));if(!response.ok)throw Error('Catalog unavailable');const raw=await response.json();
   if(raw.schema!=='3d-print-rig-layout-catalog'||!Array.isArray(raw.machines)||!raw.machines.length)throw Error('Invalid catalog');
   rows=[...raw.machines,...equipmentRows].map(r=>({...r,widthMm:r.dimensionsMm.width,depthMm:r.dimensionsMm.depth,heightMm:r.dimensionsMm.height}));
   catalog=createCatalog(rows.map(r=>({id:r.id,widthMm:r.widthMm,depthMm:r.depthMm,heightMm:r.heightMm,baseOffsetMm:r.baseOffsetMm||0,...(r.footprintMm?{footprintMm:r.footprintMm}:{}),...(r.supportFootprintMm?{supportFootprintMm:r.supportFootprintMm}:{})})));

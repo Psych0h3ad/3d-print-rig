@@ -201,7 +201,7 @@ if (args[0] === '--source-only') {
   assert.equal(thumbnail.length, thumbnailRow.thumbnail_bytes); assert.equal(hash(thumbnail), thumbnailRow.thumbnail_sha256);
   assert.equal(thumbnail.toString('ascii', 0, 4), 'RIFF'); assert.equal(thumbnail.toString('ascii', 8, 12), 'WEBP');
   assert.equal(thumbnail.toString('ascii', 12, 16), 'VP8 ');
-  assert.equal(thumbnail.readUInt16LE(26) & 0x3fff, 320); assert.equal(thumbnail.readUInt16LE(28) & 0x3fff, 240);
+  assert.equal(thumbnail.readUInt16LE(26) & 0x3fff, 640); assert.equal(thumbnail.readUInt16LE(28) & 0x3fff, 480);
   const pin = thumbnailRow.model_pins.find(p => p.model_sha256 === hash(model)); assert(pin, 'Thumbnail must bind the displayed model');
   assert.equal(pin.stored_model_sha256, spec.files['model.glb'].sha256);
   assert.equal(pin.companion_sha256['assembly_manifest.json'], hash(manifestBytes));
@@ -211,7 +211,13 @@ if (args[0] === '--source-only') {
   const projectionBytes = await fs.readFile(path.join(site, 'assets/machines', projectionRef.path));
   assert.equal(hash(projectionBytes), projectionRef.sha256);
   const projection = JSON.parse(projectionBytes);
-  assert.equal(projection.model_sha256, hash(model)); assert.equal(projection.thumbnail.sha256, hash(thumbnail));
+  assert.equal(projection.model_sha256, hash(model));
+  // Retain the original CPU projection receipt and bind the studio image to the same model.
+  const studio = JSON.parse(await fs.readFile(new URL('./machine-studio-renders.json', import.meta.url), 'utf8'))[ID];
+  assert.equal(projection.thumbnail.sha256, studio.referenceThumbnail);
+  assert.equal(studio.model, projection.model_sha256);
+  assert.equal(studio.thumbnail, hash(thumbnail));
+  assert.notEqual(studio.thumbnail, studio.referenceThumbnail);
   assert.equal(projection.all_part_identities, spec.parts);
   assert.equal(projection.default_visible_identities, projection.rendered_mesh_identities);
   assert.equal(projection.browser_review, false); assert.equal(projection.browser_screenshot, false);

@@ -136,6 +136,8 @@ await test('every-registered-source-ID-thumbnail-and-catalog-binding',()=>{
  for(const row of raw.machines){
   const indexed=registered.machines.find(m=>m.id===row.id);
   assert.equal(row.thumbnail.path,'assets/machines/'+indexed.thumbnail);
+  assert.equal(row.thumbnail.width,indexed.width,row.id+' thumbnail width');
+  assert.equal(row.thumbnail.height,indexed.height,row.id+' thumbnail height');
   assert.equal(row.thumbnail.sha256,indexed.thumbnail_sha256);assert.equal(row.thumbnail.bytes,indexed.thumbnail_bytes);
   assert.equal(row.fullScene.machineId,row.id);assert.equal(row.fullScene.page,indexed.page);assert.equal(row.family,indexed.family);
   assert.ok(Number.isFinite(row.baseOffsetMm));assert.ok(row.unknowns.length,'Planning unknowns must remain explicit');
