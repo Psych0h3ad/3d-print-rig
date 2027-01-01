@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1422639,
-      "sha256": "37bc2572cddeaf3f7dec4408f6b439feed8ce89a5fdf906d3a3b5635555d1c95"
+      "bytes": 1423168,
+      "sha256": "33cf449e950f76ce13db4f38dfcfe3896109d7017ea03509eea6f8049d2541f6"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -937,6 +937,11 @@
       "path": "scripts/audit_printed_color_leaks.mjs",
       "bytes": 17809,
       "sha256": "b5e91f0b7da148bcfbba69930be9381f15a50057c1863d7eca96a40b3113e9b5"
+    },
+    {
+      "path": "scripts/audit_printed_mod.mjs",
+      "bytes": 2670,
+      "sha256": "ccb74de2ba265889fe7d92dfa8f3dd72b962953650fd7758b51554715e084dea"
     },
     {
       "path": "scripts/audit_rapido_x_uhf_cover.mjs",
@@ -2080,8 +2085,8 @@
     },
     {
       "path": "scripts/test_external_components.mjs",
-      "bytes": 17926,
-      "sha256": "d883f5cebd0b774a5779da5957776534485e1b4821e645395bf4580f14615f9d"
+      "bytes": 18165,
+      "sha256": "f4fb07254afb2134674b238b59ef5619f566084f58f8693b49389c3eb1cba237"
     },
     {
       "path": "scripts/test_extra_assets.mjs",
@@ -2827,6 +2832,11 @@
       "path": "scripts/test_printed_color_leaks.mjs",
       "bytes": 2660,
       "sha256": "c0248ec03c8e162eecab9b3d85a731b4cf8680973084a3b10ccfac5876539691"
+    },
+    {
+      "path": "scripts/test_printed_mods.mjs",
+      "bytes": 5557,
+      "sha256": "34ba9b4ecb9399bba7d93231fa4bddffb9056f2ecc4d855d9b64f1526cbff06c"
     },
     {
       "path": "scripts/test_printer_gantry.mjs",
@@ -7935,13 +7945,13 @@
     },
     {
       "path": "site/viewer/components.html",
-      "bytes": 5731,
-      "sha256": "4e711cee5fdd9c2b86078e8f0f6fa325f37b6ce85b7353386e6ff244f3e7f9b5"
+      "bytes": 6195,
+      "sha256": "07ec477cfbf247ef707f534046082a07d55e988a9c4c24ccf7631d5fe730f194"
     },
     {
       "path": "site/viewer/components.js",
-      "bytes": 13443,
-      "sha256": "d3eb580e575a21f38baf6f0cd0cba0f94d47448cd2313b5dd4c6e92774714051"
+      "bytes": 16972,
+      "sha256": "0a8b5bc9a833dc1645649ea10c12160f448472093ea8cfe9f580cdcbe6db3c8f"
     },
     {
       "path": "site/viewer/configuration-draft.mjs",
@@ -8719,6 +8729,556 @@
       "sha256": "813b07f53326c676cac98de75dafd374834a4f9396439117f53a0f0d04324348"
     },
     {
+      "path": "site/viewer/mod-previews/ab_bmo_zodiac_front.webp",
+      "bytes": 3546,
+      "sha256": "c19c44228d6268c828d171b0eb3f581118b9069cd329a6f39fd90ad88daba7f2"
+    },
+    {
+      "path": "site/viewer/mod-previews/ab_bn_5015_zodiac_bmo_front.webp",
+      "bytes": 4658,
+      "sha256": "7190a457317d4703e24fc08e388c58bbc8732f279f0ff9f0e194146c04336426"
+    },
+    {
+      "path": "site/viewer/mod-previews/ab_precision_left_lower_frame.webp",
+      "bytes": 3566,
+      "sha256": "eb7eb28bc23d747a73534380e63af70c2d698997e8baa1393aa97df76b894899"
+    },
+    {
+      "path": "site/viewer/mod-previews/ab_turbo_one_piece_front.webp",
+      "bytes": 4964,
+      "sha256": "c78b09e3c40ed6f8ca4745f2b29f0d6cf56c71358e7fb653cd6fc4a6b8dcc51f"
+    },
+    {
+      "path": "site/viewer/mod-previews/boxturtle_0abd8964b805.webp",
+      "bytes": 4292,
+      "sha256": "09d7d4639068c6a9d46a7eaa9b0f51f8aefd14183f00c42f9db1b4011d4245e7"
+    },
+    {
+      "path": "site/viewer/mod-previews/btt_sensor_snap_mount_a.webp",
+      "bytes": 3856,
+      "sha256": "ef058110e772a6bf18003e6a3c2c8032910f881ec292bde4cd027216148578b0"
+    },
+    {
+      "path": "site/viewer/mod-previews/dragon_v0_blower_duct_left.webp",
+      "bytes": 5640,
+      "sha256": "050f99168195ab1b2ebd989a18d35b44dc65b58505837a1abf89014504234a24"
+    },
+    {
+      "path": "site/viewer/mod-previews/duct_120_bowden_panel_mount.webp",
+      "bytes": 3154,
+      "sha256": "f361d3cbd9f899345ea7b72a33fe54415c9bfa971f70ea15e1edfee7c5b549bf"
+    },
+    {
+      "path": "site/viewer/mod-previews/ellis_fan_5015_blower_mount.webp",
+      "bytes": 2794,
+      "sha256": "9be5345020d27c4bd7c4bd88242c581652831470d74ba7eb79932a6097e7b9f9"
+    },
+    {
+      "path": "site/viewer/mod-previews/fannypack_8015_fan_cover.webp",
+      "bytes": 4710,
+      "sha256": "ced39b3f44003a4dcad5323bbd4b56f29f8ea67f2e5d3f98835d8adf3494bef6"
+    },
+    {
+      "path": "site/viewer/mod-previews/ge5c_eglm_05_hall_effect.webp",
+      "bytes": 3772,
+      "sha256": "db9c09b4aa798dcf09fcb54b4bbd5a769ab584f71e8597b939f78e0a808aac41"
+    },
+    {
+      "path": "site/viewer/mod-previews/goshxtruder_body.webp",
+      "bytes": 4048,
+      "sha256": "3d7fc2c13cbc6db36153303ead124e33742c6bee1064ce23a9cacc3641d1e7d1"
+    },
+    {
+      "path": "site/viewer/mod-previews/hepa_exhaust_chamber_mount.webp",
+      "bytes": 3138,
+      "sha256": "bc5fea886dd2385aa9b0ec417d6efc268342b0d3be8b3a3c0a4d21031d1a736b"
+    },
+    {
+      "path": "site/viewer/mod-previews/jetpack_v0_jetpack_main_body.webp",
+      "bytes": 3564,
+      "sha256": "0226fd9bc3ae7c7adc49505d500838e408caf9effa5711daa134a6d59cab0f8f"
+    },
+    {
+      "path": "site/viewer/mod-previews/klicky_v2_fdac3c73e370.webp",
+      "bytes": 3976,
+      "sha256": "61f2214a08d6f03005adce556601b00ea841509f2f7a9b36e06cab89604ae3e5"
+    },
+    {
+      "path": "site/viewer/mod-previews/lgx_can_huvud_fly_sht42_mount.webp",
+      "bytes": 4652,
+      "sha256": "102613aa0be370ff803514e77fb9cd53e2154a194aa1c1318598022d7a95790f"
+    },
+    {
+      "path": "site/viewer/mod-previews/lgx_chain_lgx_lite_mount.webp",
+      "bytes": 4632,
+      "sha256": "feee7b9ac1c8e45c14dcfc992420b19475668abb1b3315643d8e219752e0420b"
+    },
+    {
+      "path": "site/viewer/mod-previews/lgx_covers_abe9035ff60d.webp",
+      "bytes": 3098,
+      "sha256": "698acf999edbb0ffa34705135ed60eb7e9c5006073fe39b5c3f910946beb245f"
+    },
+    {
+      "path": "site/viewer/mod-previews/lgx_dual_rail_34fabeae7579.webp",
+      "bytes": 4794,
+      "sha256": "39cf802cbe51a31a588a9dc02e14e5a7995b84b73a8e6f2f07de8a9fc87d88b5"
+    },
+    {
+      "path": "site/viewer/mod-previews/loudowl_016b735aa625.webp",
+      "bytes": 4992,
+      "sha256": "17976b7ffa6be1a71df1c1aa067c7f14209eabc24a4c13d520c8603b8b1232bf"
+    },
+    {
+      "path": "site/viewer/mod-previews/mantis_5015_7434c28d132e.webp",
+      "bytes": 2770,
+      "sha256": "3eadf0d0f220fe19792bf1a850cac66ccc6d735d0b3fc95cfd463327fba7e2cd"
+    },
+    {
+      "path": "site/viewer/mod-previews/mini_lgx_universal_cowling.webp",
+      "bytes": 4708,
+      "sha256": "5afa125682f27bcbf7b0236221186a24a5c02bf23979bcca36d6dfbf1c35f83d"
+    },
+    {
+      "path": "site/viewer/mod-previews/miniab_pinda_v0_1_dragon_cowling_v3.webp",
+      "bytes": 5058,
+      "sha256": "9401a1ba73e22edf7f1aae83419f3df05e9c72803b9f68ed9ed2d1e58c22f70c"
+    },
+    {
+      "path": "site/viewer/mod-previews/miniab_strain_top.webp",
+      "bytes": 3258,
+      "sha256": "5638f3c7c5ecafa229a818d1d907cf3c5903286e6ea371228fa0bcc252db903a"
+    },
+    {
+      "path": "site/viewer/mod-previews/nova_ab_nova_front.webp",
+      "bytes": 3992,
+      "sha256": "25a48264340e9bb46f5eeb6c34f16e63e974b105580f72b618115f2a15fffd9c"
+    },
+    {
+      "path": "site/viewer/mod-previews/pocketwatch_17_main_body.webp",
+      "bytes": 3664,
+      "sha256": "40ac156866ce76471175a0220f120a3ac88983dcccc472dead7bc333997efb2e"
+    },
+    {
+      "path": "site/viewer/mod-previews/reaper_mgn9h_6mm.webp",
+      "bytes": 4862,
+      "sha256": "03eda4843deed2f5958fc4ed6d83be6ffb4468a7b9ab0284b28351079948f2b1"
+    },
+    {
+      "path": "site/viewer/mod-previews/refill_please_left_core.webp",
+      "bytes": 3972,
+      "sha256": "aa141a386d687500d9a572c1ecf5262f2dcd1df7cf9d9250d46f42b577808b53"
+    },
+    {
+      "path": "site/viewer/mod-previews/runout_unklicky_pc4_m6_base.webp",
+      "bytes": 4108,
+      "sha256": "a44fa891ce86fc98053ece45d4dfc41fb2e5484aeb1a6a5b4e2887c3d9d2090f"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_crazy_dragon_front_duct.webp",
+      "bytes": 5246,
+      "sha256": "f222c49441dd2be426c750df46c7c0d51e1d5af0ab0c3569b32374fb15c58bac"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_crazy_mozzie_front_duct.webp",
+      "bytes": 4830,
+      "sha256": "30f2488b77532b77c417b00bec6bff9808faa308114d2f71ea6cc9ad6dafdde6"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_cw1_pcb_clip_on_mount_r1.webp",
+      "bytes": 3058,
+      "sha256": "e39ea7ea097a281c67a539bbb46641dc1d25eee2ed4c97d17787cf45fe6d7264"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_ender_pc_front.webp",
+      "bytes": 4820,
+      "sha256": "1f2220a7461db038793ef290774afa33622669db7f31ee6e1bf8c5fbe2228701"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_lizard_red_lizard_front.webp",
+      "bytes": 4658,
+      "sha256": "eabfc3ad8c1077762ba180c9af5c73ec4a2b92a5798680bcf1c9df032922c7ee"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_rapido_hotend_mount_front.webp",
+      "bytes": 5156,
+      "sha256": "ee1944b0f241e5a0971690412ad70c3d50a8f5cc6e5f090cef2ce4e89de5f00e"
+    },
+    {
+      "path": "site/viewer/mod-previews/sb_zodiac_zodiac_front.webp",
+      "bytes": 5174,
+      "sha256": "7ad487c733027326a9e27d925ccaa07a29db371cb2729d4ec55bc612bc14a733"
+    },
+    {
+      "path": "site/viewer/mod-previews/sherpa_dd_dragon_fan_shroud_left.webp",
+      "bytes": 5732,
+      "sha256": "4b05c4b162aa0db1a91e5e14cfbbe6a8a81c88f83590b34b4c9d25b75de03bf3"
+    },
+    {
+      "path": "site/viewer/mod-previews/sw_crtouch_mgn12_carriage_right.webp",
+      "bytes": 4502,
+      "sha256": "efe4e4349a40b02a4e0a86b2349f0f0c08d73c0810f28dddcd6acd5b7ad53194"
+    },
+    {
+      "path": "site/viewer/mod-previews/sw_dual_fan_electronics_bay_fan_mount.webp",
+      "bytes": 3928,
+      "sha256": "227d8917f25737a9c3b294654c741c71ecc597da58c3a8a0816e93f421bd2282"
+    },
+    {
+      "path": "site/viewer/mod-previews/sw_tension_tensioner_body.webp",
+      "bytes": 3408,
+      "sha256": "925e10b3287c4d1da16ad65c22e8a900bbb7c0ab4bbe67137503d322786400f0"
+    },
+    {
+      "path": "site/viewer/mod-previews/tap_r8_f9a64088ab9d.webp",
+      "bytes": 4368,
+      "sha256": "3e76cb270b7d012b7d2f6e23ba24b0a9ded57db54725e813cb432239b8d0b207"
+    },
+    {
+      "path": "site/viewer/mod-previews/tophat_filter_charcoal_chamber.webp",
+      "bytes": 3254,
+      "sha256": "a3bfc6ba41e7222da962d5095d538304f99c9b07bb685144198d9ec4984fcfd5"
+    },
+    {
+      "path": "site/viewer/mod-previews/v24_exhaust_100_mm_hose_adapter_rc3.webp",
+      "bytes": 3068,
+      "sha256": "76ed5196a37cbd56c6843f581ed35e74bdec85e37ab10ce7f3737d99298b2694"
+    },
+    {
+      "path": "site/viewer/mod-previews/voron_m4_main_body.webp",
+      "bytes": 3454,
+      "sha256": "c2877688e2f81a3a57746d8881ae758683ac68d0c438b0e4ae065e5cc6010b4b"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_3dpandme_thermistor_holder_zero_d4f2902f3ccb.webp",
+      "bytes": 3628,
+      "sha256": "a1d77c1c342893bb966673d148cc5adf1e83563acaeb5533ff45623fc91788b8"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_42bios_exhaust_filter_housing_side_3ea965db3b64.webp",
+      "bytes": 4204,
+      "sha256": "c68b52368a3ca8a7dc660aec57e1ad31a1a3d2847f564c1511e18e98d4dfc8a4"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_ademuri_lights_camera_voron_90ca13ee91d7.webp",
+      "bytes": 1814,
+      "sha256": "d6f32235eee1ce1829a82eb20c6074a79efd052e553578bef9a4988b923b3ad8"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_al3ph_filament_runout_25989b5806c4.webp",
+      "bytes": 3470,
+      "sha256": "bd68923bfe685487ee44868fe59e1e16477a3d08a58ea8df616840451cda228d"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_al3ph_pl05_mount_543da001ab42.webp",
+      "bytes": 4422,
+      "sha256": "6eb387a824d678978d606a4d9fb7c9e0d18d647ebdb993d6a67f3b7bb56874a2"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_alexandert_moss_270_clamping_hinges_8a6e323bfc06.webp",
+      "bytes": 3276,
+      "sha256": "a8c4a8caedb66c8d10e879773fd85b83ddc456ac649e01057069d9561c7f5640"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_andre_mini_afterburner_adxl345_mount_fe1180f3d6b1.webp",
+      "bytes": 3844,
+      "sha256": "7147e25fee8d87b13b4a87bf44e07a6df1d00b680550ebe66b42d30524c84e83"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_andre_v0_neopixel_front_bed_mount_eb13aee4afb5.webp",
+      "bytes": 3420,
+      "sha256": "3378a18b442e9d074c9e3c69b9bc68f789af6fd0c8de5596cabc0cb62f474239"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_arkeet_dti_mount_5ef2ef94dfc4.webp",
+      "bytes": 4200,
+      "sha256": "ed917e0e6d34f9ca29f9ef7f7c2994ff762873b43fb5321dd40a21d6486f0732"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_arkeet_magnet_fan_cover_c3a7e8639e57.webp",
+      "bytes": 3984,
+      "sha256": "4d77a4fff1b3e36f436b3e5b9e88f2876e4892ac484b6ba424b60a9d3cc0bae4"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_arkeet_mgn12_5cb336432415.webp",
+      "bytes": 4040,
+      "sha256": "89bf7471330a1e62a71f7b2cf05af3a5fae210f0ade2d5f8704e400f3cb61d37"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_baccula_revo_skirt_nozzle_holder_3b73784dcd4a.webp",
+      "bytes": 5172,
+      "sha256": "8669c2e27795361e22f6937e899dde1f0ed6d27dc940d8c2195f6b1ab4b05a28"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_bladescraper_designs_cornerpanel_spoolholder_5d8bc06a1ed7.webp",
+      "bytes": 3332,
+      "sha256": "eb3d94c4fce8f230046d203ba2cd97067570f78c506196d51bb4bd235bb431c1"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_bladescraper_designs_horizontal_spool_holder_87f62f966c22.webp",
+      "bytes": 3978,
+      "sha256": "990593aacf5ce7b029122c7cf7b8ef4bd7e17e8cb131000c798945e3c3112e58"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_bladescraper_designs_microswitch_pod_with_conector_f99d95b500ed.webp",
+      "bytes": 3968,
+      "sha256": "0c94a316071bf0b210449f7daefbc40d731012af3823b109a27b5ce0e9dbc464"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_bluebear_bowden_fence_99ec3f08860c.webp",
+      "bytes": 2256,
+      "sha256": "60e1a1552ab04125fce1fec4bc4b567ad09e55ee08d9dd56e5b0421ec35b8c63"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_bobbleheed_filament_runout_f30aea881bab.webp",
+      "bytes": 3414,
+      "sha256": "2f38443f715e075091d96744c2f5433535e9630858eeae56b82e3d3d01791e76"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_buzzdalf_ytension_301428118d21.webp",
+      "bytes": 4332,
+      "sha256": "5af5090eb5cbdb9e36747a489f883e13e75cedfb37d048beec0cab9643b7fcd4"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_chri_kai_in_angry_cam_usb_c7f5a780ae3b.webp",
+      "bytes": 3300,
+      "sha256": "1d4a271b68d8240696fa21c4b06b8198207d85fc94acffe4efa179a0235e34be"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_dr_info_lever_connector_mount_side_fan_support_53d26db2c082.webp",
+      "bytes": 3924,
+      "sha256": "63391bf2fa4651eb2b3c77a7698e38992a030727cdc8a9c54cbe04edf8a609ce"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_dr_info_v2_4_z_drive_motor_tensioner_mod_68083f9a62e8.webp",
+      "bytes": 4608,
+      "sha256": "ac9e7f8bbc48c51fd820830c28bf26cf3191f8faf69b1859f346d065437ea3d8"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_elcrni_trident_internal_spool_holder_cb9f185daeb7.webp",
+      "bytes": 3350,
+      "sha256": "dfb08ace8d3663cf4fa807cf173d1d21dc176d1c75b8898528c95f623644232e"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_ellis_short_z_joints_044d010bbb22.webp",
+      "bytes": 3158,
+      "sha256": "a1b39509d0ae28b4ca712bc5f60a03c8a25927f59deccaa6af026872e1926a42"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_falo_magnetic_grill_cover_8fc8945006ad.webp",
+      "bytes": 3076,
+      "sha256": "86b5e06704d4ae0cdd6c4b3b31d90884e9bd0e74e4730d84de6ce888e9eae242"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_falo_toolhead_pcb_to_can_dbef03070967.webp",
+      "bytes": 4810,
+      "sha256": "3fb676083a722cfbf3e58b501b2ba6cc22f68b71e9a03d85a587e4123bd3aecb"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_ferdi360_2_4_bedfan_backplates_e62e4b426b4b.webp",
+      "bytes": 3272,
+      "sha256": "7e11c831e1cac15a79879644a15ee2b1d204ce217278becae0906333c193ca31"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_galvanic_bowden_tube_guide_97c690706268.webp",
+      "bytes": 3604,
+      "sha256": "a28b3d52d9c458ac170d65afed5f08610404ed58bd46c9a86c33a83fdc77c995"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_hartk1213_voron0_2_2_8_wavesharedisplay_cc5529ed4b33.webp",
+      "bytes": 3785,
+      "sha256": "e8d796c3f7b3e36fd482fcaf9b7ef8c1e0ba4e541077f6ed6ef0635ba2cddcfb"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_hartk1213_voron2_4_y_endstop_relocation_28650428f1a1.webp",
+      "bytes": 4530,
+      "sha256": "782bb68f9401056a863c72acdc5ff6d7af81a2af5b8a32e83940b1b80d492189"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_henrikssn_parametric_spool_holder_bb417497d7b3.webp",
+      "bytes": 3690,
+      "sha256": "1341ea4875343134e6333a14b1c7cd7d65ce87a40f2bcf8c7c0aa20ba25ee224"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as_95584911ce65.webp",
+      "bytes": 3116,
+      "sha256": "15835590195b025132d73a88ef88301ca2ca86cdad08de35525c99d14dc91ba7"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_iakabos_v0_beltchain_6ef766d18011.webp",
+      "bytes": 2784,
+      "sha256": "815a0f69534197ac353f74b6ee347770ef12d62adf4f7718a8d9bdf324af32e1"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_itzo1978_pei_stop_05910e2cf3d5.webp",
+      "bytes": 2860,
+      "sha256": "6b4919e9ac4e1ec9abf8759c80121e977f691105315d8198be4a1062d7aeb6d1"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_jappaj_fansaver_2226cf03a438.webp",
+      "bytes": 4067,
+      "sha256": "eab16e24b2bd87f40e20bdd93a257446256f68ee83c60574bffa39deab131311"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_jasrags_sw_fee_slot_filament_passthrough_544e054a3878.webp",
+      "bytes": 3172,
+      "sha256": "098e626eacaf5fef4bad9f8345e29ed12b6ef50b6ce476b288d029f645a68e67"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_kenadydwag44_sw_lightbar_718133260032.webp",
+      "bytes": 2332,
+      "sha256": "57e34676dc3ed1bb4f4d649c1304c855a91a234b57136327e36b42e3de926d2c"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_khay_v2_200_4020_electronics_fan_a774856d5aa0.webp",
+      "bytes": 4690,
+      "sha256": "353edca13b52a1dfabfa447e71482bd7be428d14a8574629efca1734ebdd79db"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_kiloqubit_v0_reverse_bowden_mount_209b125dba73.webp",
+      "bytes": 3488,
+      "sha256": "c84e7828579b6bc29380a732647374c42146424e9a7891f72ebdd9bcbd7fd3e3"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_koios_v0_c920_tophat_mount_b1a80d14317d.webp",
+      "bytes": 3848,
+      "sha256": "aa9243f3286ff9ceace5ec39d663ffd03e084302acc2433e707cc57bfe5934f4"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_loganfraser_horseshoespoolholder_ef51ae4a24a2.webp",
+      "bytes": 3064,
+      "sha256": "b3f2084b99f696767378f343a12815fe4aee8efcfbaa471be47564e08496dfe1"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_majarspeed_hartk_mount_galileo_2ccec26eb077.webp",
+      "bytes": 3054,
+      "sha256": "3e5eb55ab1dc80904b70e2f46e5fae772f08fa50d18afc1d55a755fa67adbbaa"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_mapleleafmakers_matchstick_diffusers_3971d3dc5a20.webp",
+      "bytes": 2504,
+      "sha256": "6c7bd82938d90ab4cd1a957739c60002744d15a695dd6ef3131e69977a1ef712"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_mapleleafmakers_umbilical_collar_a91b105cd5ff.webp",
+      "bytes": 3568,
+      "sha256": "550f2dccecd8fd840ccdaa9c364a1c664f03645d000b912e02fc6b05e9270b96"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_minsekt_rear_umbilical_4c627aebc781.webp",
+      "bytes": 3210,
+      "sha256": "cb39944a65ebb2fee796edab028bcb3547cf84012f7c413da910b2db639bca7e"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_msiemons_tophathingev0_1_4390698cbd50.webp",
+      "bytes": 3253,
+      "sha256": "88e270ff5e722b480be17392acd9759d3cc51fd9770c84981207decba4207d60"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_nhchiu_v0_1_movable_pulley_z_144fdae8fdff.webp",
+      "bytes": 5298,
+      "sha256": "514a07b39e82b501c60ee90977d90a05d5065b209c009ef2a85a2055fd3c4578"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_nomsplease_v0_pocket_watch_rear_relocation_62f85d9be442.webp",
+      "bytes": 3759,
+      "sha256": "d8c80e4ed342e13d6872b815f1e99304015cc390e11f8da3e7cfabb24e48a198"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_obomaker3d_c17_ext_cartridge_c97cbe8e3c62.webp",
+      "bytes": 3905,
+      "sha256": "481892f92137ef1166368008a71088bfc769f3a3791dbb1eaed053ef68005dcb"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_padok_chain_anchor_adxl345_mount_5925e8f35b0d.webp",
+      "bytes": 3416,
+      "sha256": "02bbf865ce76f36721fc734050779e2326786dea2a3ecfa8abf2357f2e6389d4"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_phalanx_other_v2_idlers_55c3088cff1f.webp",
+      "bytes": 3088,
+      "sha256": "39ededc0d4a116be0a6d0bf86e244dd88ff4e3da3baae59c63c284327a29e5cf"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_polar_ted_v0_1_its_not_a_sexbolt_switch_2cea8c96e570.webp",
+      "bytes": 3354,
+      "sha256": "21b1ffdec0e1e364d6b155f5ff3ad1179178c21d9cd7c33737553ee9d077ac68"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_printopal_magnetic_top_panel_23d43112de9f.webp",
+      "bytes": 4132,
+      "sha256": "fdc6c101c6c01551dd799b80dc970c41a5f836334193d1e35a6db89ca6ed4fc1"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_reemuson_sw_cyd_screen_case_b7780358d468.webp",
+      "bytes": 3498,
+      "sha256": "9f9a943f676f4d2ef8dd925898285b14030b5bd2abf93a57432b98ffb3295b7a"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_requ1em00_kirigami_led_bed_front_d311eea0ecee.webp",
+      "bytes": 3832,
+      "sha256": "434a0e6f30754336abafdb35e759c4037393b54d4ede3ac17846cdf786f62bf8"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_ruiqimao_v0_2_mgn9c_x_1e14270ba3f2.webp",
+      "bytes": 4302,
+      "sha256": "175bd30553908f9ab7325a0178b37751dd655ce65cd18fb60cfec918816e96dd"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_sammynorway_lgx_stealthburner_connector_cover_da948f0557f7.webp",
+      "bytes": 2782,
+      "sha256": "dc23fecb9aa3b0e2945960dca942eb03a216e8e5f6dbcd6153c142a833a77245"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_samwiseg0_ab_plug_microfit_1x4_8b89b4aaa1b5.webp",
+      "bytes": 3156,
+      "sha256": "a4b1d342016dd7b9a043236edc8d39871f3adbb050a6fb7bc7b62c9eb21a9e69"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_see1807_voron_v0_exhaust_and_led_mod_c0e64ff8f91f.webp",
+      "bytes": 3350,
+      "sha256": "015b509e77fcd8b77e13ab86161486f05b23b595af1a7a8de34b0d9b38ecba09"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_sjack1209_fridge_door_light_switch_0e43ba6250fd.webp",
+      "bytes": 3074,
+      "sha256": "fb537b5e45c486bd6bb42f065483b3d23d842ce7c5026a89e672308706627bff"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_spaghetti_bolognese_z_drive_motor_mount_853a5db6fd58.webp",
+      "bytes": 2900,
+      "sha256": "dcae1a4a6417f4a288143c5f77624053b7dda7c6494d50bb89d255178f6d5986"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_stvptrsn_side_fan_support_no_tape_a6a382e98697.webp",
+      "bytes": 2174,
+      "sha256": "0d15621727a8ddeabf75a0ca04ff62c084f392d12a7f35e46c0c57bbc3698adf"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_tallman5_z_locks_c9ae0d198194.webp",
+      "bytes": 3020,
+      "sha256": "f950b576520c43554de2793f63cc66ce61802b61b7627e50f93eb92d536f514c"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_teookie_ab_dial_indicator_mount_3ba5e84dd603.webp",
+      "bytes": 3252,
+      "sha256": "a3d515981ce9504dc83b3ef8a21d38b43e09fcc02b43bfcf19ea6bdb3648e279"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_yenda_vsw_more_robust_belt_paths_df6c0353cd98.webp",
+      "bytes": 3536,
+      "sha256": "be8729fc574d4b84d1b6841ee6ca3f46eb6e948ffb8020ebac164f9e760f917d"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_zzp8202_double_gear_ratio_z_fb81828cd30a.webp",
+      "bytes": 3886,
+      "sha256": "26f48499358fd5c60864d1761c820569a2327bfce09ab3b2c9a16aa3518b5c6e"
+    },
+    {
+      "path": "site/viewer/mod-previews/vu_zzp8202_pull_out_electrical_store_7f764dceaad6.webp",
+      "bytes": 3738,
+      "sha256": "a261865cbf22f2677ddc743f1b7fc5a8648348c92170db54aab423307706d89b"
+    },
+    {
       "path": "site/viewer/model-delivery-policy.mjs",
       "bytes": 1413,
       "sha256": "7677e1f8ddfa3d5cc6acce428a2be49204c9b69622e4e65fd6a723d0b12130f2"
@@ -8867,6 +9427,21 @@
       "path": "site/viewer/positron.js",
       "bytes": 10711,
       "sha256": "aa7951514a90de4abd23635c8ab812949d64be9799c24c3bd2551b96c2f8fc70"
+    },
+    {
+      "path": "site/viewer/printed-mod-sources.mjs",
+      "bytes": 143999,
+      "sha256": "82f52e010cc1e56d7a6361996af41c3fe79307a09cb7070bcba978ab58d6ec72"
+    },
+    {
+      "path": "site/viewer/printed-mods.css",
+      "bytes": 2378,
+      "sha256": "586715d821b9f88f00bad202a4e45906159fb7e77a3689bb82cded57ea90dbf0"
+    },
+    {
+      "path": "site/viewer/printed-mods.mjs",
+      "bytes": 34123,
+      "sha256": "79dbeaeee133523b199edd06a72f1066093cd39a4cbad4dd349a84f74ba751b2"
     },
     {
       "path": "site/viewer/printer-camera-presets.mjs",

@@ -1,0 +1,47 @@
+#printedLibrary { padding:0; margin:8px 0 12px; border:1px solid var(--line,#ccd5e2); border-radius:9px }
+#printedLibrary summary {
+  display:flex; align-items:center; gap:10px; cursor:pointer;
+  min-height:44px; padding:10px 12px; font-size:14px; font-weight:650;
+}
+#printedLibrary[open] summary { margin-bottom:0 }
+#printedCount { margin-right:auto; font-size:12px; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums }
+#printedTopic,#printedSearch { box-sizing:border-box; width:calc(100% - 16px); margin:0 8px 6px; padding:9px 12px; font-size:16px; border-radius:6px; min-height:42px }
+#printedTopic { padding-right:30px; text-overflow:ellipsis }
+#printedMods { max-height:min(34dvh,320px); overflow:auto; overscroll-behavior:contain; padding:0 6px 6px; scrollbar-width:thin }
+#printedMods:empty { padding:8px 12px; text-align:center }
+#printedMods:empty::after { content:'0 MOD' }
+#printedMods button {
+  display:grid;
+  grid-template-columns:60px minmax(0,1fr) auto;
+  align-items:center;
+  text-align:left;
+  gap:4px 10px;
+  width:100%;
+  min-height:44px;
+  padding:8px;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  color:inherit;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:6px;
+}
+#printedMods button img { display:block; grid-row:1/3; object-fit:contain; border-radius:5px; background:#eff3fa }
+#printedMods button span { grid-column:2/-1; font-size:12px; font-weight:400 }
+#printedMods button:not(:has(span)) img { grid-row:1 }
+#printedMods button small { font-variant-numeric:tabular-nums; font-weight:500; font-size:12px }
+#printedMods button:is(:hover,:focus-visible) { border-color:var(--accent, #244eff) }
+#printedMods button[aria-pressed=true] { background:#244eff; color:white; border-color:#244eff }
+#printedMods button[aria-pressed=true] :is(span,small) { color:inherit }
+#componentDetails { overflow-wrap:anywhere }
+@media (pointer:coarse) { #printedMods button { min-height:46px } }
+@media (max-width:680px) {
+  .ui-workspace #stage:has(.project-sponsor) .view-meta { left:8px; right:212px; bottom:12px }
+  .ui-workspace #stage .view-meta #dimensions { max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
+}
+@media (max-width:359px) {
+  .ui-workspace #stage:has(.project-sponsor) .view-meta { bottom:61px; right:8px }
+}

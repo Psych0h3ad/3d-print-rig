@@ -11,6 +11,8 @@ const root=path.resolve(option('--source')||fileURLToPath(new URL('../',import.m
 const viewer=path.join(root,'site/viewer'),inputs={};
 const read=rel=>{const p=path.join(root,rel),bytes=fs.readFileSync(p);inputs[rel]={bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};return bytes.toString('utf8')};
 const library=await import(pathToFileURL(path.join(viewer,'v0-mod-library.mjs')));
+const printedMods=await import(pathToFileURL(path.join(viewer,'printed-mods.mjs')));
+read('site/viewer/printed-mods.mjs');read('site/viewer/printed-mod-sources.mjs');
 const {componentViews,resolveComponentView,componentViewKeys}=library;
 const {loadExternalComponent}=await import(pathToFileURL(path.join(viewer,'component-assets.mjs')));
 const THREE=await import(pathToFileURL(path.join(viewer,'vendor/three.module.js')));
@@ -67,6 +69,7 @@ class Element{
  querySelector(){return null}
  getBoundingClientRect(){return {width:900,height:700,top:0,left:0,bottom:700,right:900}}
  addEventListener(){}
+ setAttribute(k,v){this[k]=String(v)}
 }
 async function mounted(query,{catalogFailure=false,initialFailure=false}={}){
  const elements=new Map(),body=new Element(),requests=[],replacements=[],errors=[],roots=[],gates=new Map(),failures=new Set();
@@ -80,6 +83,7 @@ async function mounted(query,{catalogFailure=false,initialFailure=false}={}){
  class Renderer{constructor(){this.domElement=new Element('canvas')}setPixelRatio(){}setClearColor(){}setSize(){}setAnimationLoop(){}render(){}}
  class Orbit{constructor(){this.target=new THREE.Vector3()}addEventListener(){}update(){}}
  const namespaces={
+  'printed-mods.mjs':printedMods,
   'workspace-entry.mjs':{ensureWorkspaceEntry(){}},'workspace-navigation.mjs':{replaceWorkspaceURL(_state,_title,url){location.href=String(url);replacements.push(location.href)}},
   'display-preferences.mjs':{setupSceneDisplay(){}},'workspace-lifecycle.mjs':{workspaceTask:fn=>Promise.resolve().then(fn),WorkspaceResizeObserver:class{observe(){}}},
   three:{...THREE,WebGLRenderer:Renderer},'OrbitControls.js':{OrbitControls:Orbit},'GLTFLoader.js':{GLTFLoader:class{}},
