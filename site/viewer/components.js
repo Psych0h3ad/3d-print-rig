@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=fd23fb8422d03c6cd9c2';
+import {printedGroups,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=60a7d735d1839720f500';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -128,6 +128,7 @@ async function install(id,initial=false){return workspaceTask(async()=>{
   if(item.source_extents_mm)details.append(paragraph('原本XYZ外寸：'+item.source_extents_mm.map(v=>v.toFixed(2)).join(' × ')+' mm'));
   if(item.source_commit)details.append(paragraph('取得commit：'+item.source_commit));details.append(paragraph((item.source_sha256_label||'原本 SHA256')+'：'+item.source_sha256),paragraph(item.license));
   for(const [label,url] of [['原本の配布元',item.source_url],['STEP / '+item.manufacturer,item.source_cad_url],['配布条件',item.license_url]])if(url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';details.append(a,document.createTextNode('　'))}
+  if(item.guide_url){const a=document.createElement('a');a.href=item.guide_url;a.textContent='README';a.target='_blank';a.rel='noopener noreferrer';details.append(a)}
   $('#componentScope').textContent=(item.notes||'').replace('複数の候補が同じ原本座標に重なるため、部品を一つずつ選んで表示します。','選んだ原本・バリエーションだけを表示します。');$('#loading').hidden=true;renderProductLinks($('#componentProductLinks'),{component:item.id});
   releasePrintedMod(scene,cached,previous,item);
   document.body.dataset.ready='true';dirty=true;
@@ -144,11 +145,42 @@ $('#openRender').disabled=true;
 try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cache:'no-cache'});if(!r.ok)throw Error('部品カタログを取得できません');catalog=withPrintedMods(await r.json());
  for(const category of [...componentCategories,...printedGroups].filter(c=>catalog.items.some(p=>componentCategory(p)===c.id)))$('#componentCategory').append(option(category.id,category.label));
  const chooseCategory=id=>install(categoryHistory.get(id)||catalog.items.find(p=>componentCategory(p)===id).id);
- const picks=$('#printedMods');
- if(picks)for(const group of printedGroups){
-  const button=document.createElement('button');button.type='button';button.textContent=group.title;
-  button.onclick=()=>chooseCategory(group.id);
-  modButtons.set(group.id,button);picks.append(button);
+ const picks=$('#printedMods'),search=$('#printedSearch');
+ if(picks&&search){
+  const drawer=$('#printedLibrary'),counter=$('#printedCount');
+  function renderResults(){
+   const results=searchPrintedMods(search.value);
+   counter.textContent=search.value.trim()?results.length+' / '+printedGroups.length:
+    printedGroups.length+' · '+results.reduce((n,r)=>n+r.items.length,0)+' STL';
+   picks.replaceChildren();modButtons.clear();
+   for(const {group,items} of results){
+    const button=document.createElement('button'),count=document.createElement('small');
+    button.type='button';button.textContent=group.title;
+    count.textContent=String(items.length);button.append(count);
+    if(search.value.trim()){
+     const part=document.createElement('span');part.textContent=items[0].option;button.append(part);
+    }
+    button.disabled=busy;
+    button.setAttribute('aria-pressed',String(group.id===$('#componentCategory').value));
+    button.onclick=()=>{
+     if(busy)return;
+     const remembered=categoryHistory.get(group.id);
+     const next=search.value.trim()?items[0]:items.find(r=>r.id===remembered)||items[0];
+     drawer.open=false;drawer.querySelector('summary').focus({preventScroll:true});
+     if(search.value){search.value='';renderResults()}
+     install(next.id);
+    };
+    modButtons.set(group.id,button);picks.append(button);
+   }
+   picks.scrollTop=0;
+  }
+  search.oninput=renderResults;
+  search.onkeydown=e=>{
+   if(e.isComposing)return;
+   if(e.key==='Enter'&&modButtons.size===1){e.preventDefault();picks.firstElementChild.click()}
+   if(e.key==='Escape'&&!search.value){drawer.open=false;drawer.querySelector('summary').focus()}
+  };
+  renderResults();
  }
  $('#component').onchange=e=>install(e.target.value);
  $('#componentCategory').onchange=e=>chooseCategory(e.target.value);

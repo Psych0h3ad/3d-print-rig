@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="./toolheads.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"},"scopes":{"./vendor-r180/":{"three":"./vendor-r180/three.module.js"}}}</script>
 <link rel="stylesheet" href="./workspace.css?v=46746bba382aa7f1f2bc">
-<link rel="stylesheet" href="./printed-mods.css?v=be260feddbeaa4ef8c12">
+<link rel="stylesheet" href="./printed-mods.css?v=8973ba31099439f0f856">
 <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2">
 <link rel="stylesheet" href="../assets/brand/brand.css?v=010496cf88fb14936823">
 </head>
@@ -61,7 +61,11 @@
 <a class="workbench-link" href="./gantries.html">Monolith gantries</a>
 <h1>Inspect component geometry</h1>
 <p class="foot">Reference CAD for hotends, extruders, carriages and gantries. Displays original geometry.</p>
-<div id="printedMods" role="group" aria-label="MOD" data-i18n="off"></div>
+<details id="printedLibrary" data-i18n="off">
+<summary>MOD <span id="printedCount" aria-live="polite"></span></summary>
+<input id="printedSearch" type="search" aria-label="MOD" placeholder="Sherpa · LGX · 5015" autocomplete="off" spellcheck="false">
+<div id="printedMods" role="group" aria-label="MOD"></div>
+</details>
 <label for="componentCategory">Category</label>
 <select id="componentCategory" disabled>
 </select>
@@ -107,7 +111,7 @@
 </div>
 </section>
 </main>
-<script type="module" data-controller="./components.js?v=b84ddd5eabf8dd9c5242" src="./workspace-router.mjs?v=b2a3b8c1d457f5f834c7">
+<script type="module" data-controller="./components.js?v=84f86b7af6e00a3bf875" src="./workspace-router.mjs?v=b2a3b8c1d457f5f834c7">
 </script>
 </body>
 </html>
