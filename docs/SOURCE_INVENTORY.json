@@ -585,8 +585,8 @@
     },
     {
       "path": "docs/UI_WORKSPACE.md",
-      "bytes": 10953,
-      "sha256": "71c9d25c6e64b4d1483a212997d0f808dcc0c674c89c9fe9b52adbe78d6ab0f1"
+      "bytes": 11255,
+      "sha256": "1badade2938aabd34644f2ba8452930935e8b4a38a2c2c400c45eda54ec554c1"
     },
     {
       "path": "docs/V0_ASSEMBLY.md",
@@ -1085,8 +1085,8 @@
     },
     {
       "path": "scripts/build_locales.mjs",
-      "bytes": 22223,
-      "sha256": "9e05c139efe2ef48658f688b16b755f21bf4a1457a9fc605512cba2b22051744"
+      "bytes": 22356,
+      "sha256": "04245c43fab330b6d8366f8f075afb5559acc0162bca4d716466e58c8d07dac8"
     },
     {
       "path": "scripts/build_seo.py",
@@ -1517,6 +1517,11 @@
       "path": "scripts/layout_equipment_inputs.py",
       "bytes": 8386,
       "sha256": "50537f4b10d81510d5f270ea5bbf94ffa4a8c64e1eddf865381d569736a1e195"
+    },
+    {
+      "path": "scripts/machine-studio-renders.json",
+      "bytes": 28963,
+      "sha256": "0e614da6b5b4016c14fcdab63dc214e656673eaad9bff39b29bea1157001b6ff"
     },
     {
       "path": "scripts/machine_review_inputs.mjs",
@@ -2445,8 +2450,8 @@
     },
     {
       "path": "scripts/test_layout_navigation.mjs",
-      "bytes": 11089,
-      "sha256": "92b4c181c51ffa1533795cdbd97a8aa6f0b53072d0f3f927f6f835c0d88f8e4e"
+      "bytes": 11118,
+      "sha256": "ed599a551ae263fc245f70eb3705ad884a674113cd3cb1bd1efb810be3702487"
     },
     {
       "path": "scripts/test_layout_numeric_commit.mjs",
@@ -2570,8 +2575,8 @@
     },
     {
       "path": "scripts/test_layout_state_geometry.mjs",
-      "bytes": 72264,
-      "sha256": "155fd11fffe83d3b0162025eed55123c97b9a6e39a1306245c0c4e3f0ae2fedf"
+      "bytes": 72421,
+      "sha256": "3decfcffd0a72c377efde852be341068f918cc55c5cfa43607fb90cc0fa1e559"
     },
     {
       "path": "scripts/test_layout_support_controls.mjs",
@@ -2655,8 +2660,8 @@
     },
     {
       "path": "scripts/test_machine_gallery.mjs",
-      "bytes": 66135,
-      "sha256": "92da2cbe3118a7fb1356ec19d4def4725b76e3804178e83ce6e00435c874b410"
+      "bytes": 68654,
+      "sha256": "a256eb286255286bc324839811533a99546132956f15da6f92baddae53d8596c"
     },
     {
       "path": "scripts/test_machine_head_global_inputs.mjs",
@@ -2980,8 +2985,8 @@
     },
     {
       "path": "scripts/test_source_gallery_bindings.mjs",
-      "bytes": 3552,
-      "sha256": "b3f4302153d4205b75530b72b1f9562a403ff6965ba964844bdc8e814aa8a00e"
+      "bytes": 7494,
+      "sha256": "eb222d353e97a8fe8f096c4570adbda0d448f889b1b1dcfbba4ea9a76c1d7850"
     },
     {
       "path": "scripts/test_source_gzip_delivery.mjs",
@@ -3110,8 +3115,8 @@
     },
     {
       "path": "scripts/test_switchwire_catalog.mjs",
-      "bytes": 17435,
-      "sha256": "75b4682b52974050fb213d4382774d22a97cf5e3185dfe797fd122ac4db32c86"
+      "bytes": 17829,
+      "sha256": "f42e6f82e9e8232cbd95afd83074c00fc8fa91b8689ab58f3f6e14c0dd15e7c6"
     },
     {
       "path": "scripts/test_toolchanger_source_pin.mjs",
@@ -3905,203 +3910,203 @@
     },
     {
       "path": "site/assets/machines/247zero_beta2_120.webp",
-      "bytes": 3544,
-      "sha256": "16fcc82ce67f232a39e06f7a4155d1e1f642b9b2541f542141ae192a69e739a8"
+      "bytes": 20862,
+      "sha256": "80efa2db22b09ca9279699f0f76d489c31ccecca7ae6f70f0ef75c1dc64f8685"
     },
     {
       "path": "site/assets/machines/annex_k1_assembly.webp",
-      "bytes": 6512,
-      "sha256": "bc2ab7009b13c930195d663c3f62507b33cc5854c9e7820a386c311f98c38aee"
+      "bytes": 28846,
+      "sha256": "0631f9ccf00cabf182523d7a0063c054198b8c319137aa0796d80fc83d733cf4"
     },
     {
       "path": "site/assets/machines/annex_k2_assembly.webp",
-      "bytes": 3310,
-      "sha256": "502774bb41cf107fa60da3ac25adfa5989bc922fe3e3a4b93a51edc3430cd89e"
+      "bytes": 23116,
+      "sha256": "83639c93eaf7a32c9c8b18061e3a9eae1f5bf6b24886be81f5d25c6f7ec4cd40"
     },
     {
       "path": "site/assets/machines/annex_k3_assembly.webp",
-      "bytes": 5272,
-      "sha256": "f115bcfeb3717abad3bac191f2ba5525c348377b14bedb3122085c12dd3a009a"
+      "bytes": 18908,
+      "sha256": "881021f8b0c9a26542e1ba053d8f2bf449d5bc833f451c9dc99997b6814f079a"
     },
     {
       "path": "site/assets/machines/antithesis_aether_mk11.webp",
-      "bytes": 3057,
-      "sha256": "bcd8affbfde766e375170e97cb122946a016e02fa3806dc2c8f2ab2f5f2535cf"
+      "bytes": 11358,
+      "sha256": "b6a25069777d9eaf25dbd9b4cbf2362424e8e14a1c3a219042a34ecd3ab8c699"
     },
     {
       "path": "site/assets/machines/crossant_235_v06_leadscrew.webp",
-      "bytes": 5085,
-      "sha256": "44b57d56f300ce52aeca35b57ae23238658f4173c03225dfbce35a6148b3473b"
+      "bytes": 14350,
+      "sha256": "3a8e7156a72ec96ae9092d3553e0ff074c51812bd3c191948dd8a5208d5f7063"
     },
     {
       "path": "site/assets/machines/doomcube2_350_reference.webp",
-      "bytes": 4788,
-      "sha256": "553cdafde6eb04fe80842ac1ed1bb83a2b971426ef73e81ec87932a242e3c074"
+      "bytes": 22846,
+      "sha256": "ab5c400851c312ef69c7e1e7c92ebc75cfb16491abd15fe95844878616b85cff"
     },
     {
       "path": "site/assets/machines/elegoo_neptune3_reference.webp",
-      "bytes": 3146,
-      "sha256": "05d98dfb11e7bb1bcac705584fca10ac28642a0331449ce25e85daa6e0113179"
+      "bytes": 7873,
+      "sha256": "5514d1a7c4c9860332f734defb25f549b1ac89fe6866dd2276c352c3292d6b8d"
     },
     {
       "path": "site/assets/machines/elegoo_neptune3plus_reference.webp",
-      "bytes": 4342,
-      "sha256": "e49fd8b24d824b5ae6638e8b1955448bbab68e6bed3ed4e683cada76de0e2a51"
+      "bytes": 8264,
+      "sha256": "1e7e79aa14be5d8e9f5271d980c6424c8a30cd6ccc202809e691197f21bd00aa"
     },
     {
       "path": "site/assets/machines/elegoo_neptune3pro_reference.webp",
-      "bytes": 3984,
-      "sha256": "4e6148bce537644c5e69156cb88619b0c518d7601c15dcf6467948aa57949082"
+      "bytes": 8804,
+      "sha256": "446dacb127039f251d8805c214cd2aa186e819d43f321cfd1427d14ace39bcc9"
     },
     {
       "path": "site/assets/machines/ender3_stock_220.webp",
-      "bytes": 2630,
-      "sha256": "17ff51fc7f2498ad23219730da8f9ec505aca57893b1073833efe51ae433af29"
+      "bytes": 8156,
+      "sha256": "a478e35ab4bd2d061309ac79f0c5b7c910f8e98f59f8cb1719bda7d18d4b9851"
     },
     {
       "path": "site/assets/machines/fysetc_v24_250_pro.webp",
-      "bytes": 6583,
-      "sha256": "fba1ab1abacaf5a372338a44300af07c9900b5af96a7885c380f30485e4acef5"
+      "bytes": 19936,
+      "sha256": "49cb1575714d318428f71bcca9d7d0c0826cd15f319f8df765a8b9867c17db14"
     },
     {
       "path": "site/assets/machines/index.json",
-      "bytes": 60164,
-      "sha256": "0c3e995662fef0ea9d38ccfac5a4aa00524d41cde3e4bba21f4a2739cea00835"
+      "bytes": 63867,
+      "sha256": "ec13e256c4e305c48c2425fcb15cf8bf6cc8aba3d4f0dcfe18f4c5050a7d8c3a"
     },
     {
       "path": "site/assets/machines/lh_stinger_200.webp",
-      "bytes": 4236,
-      "sha256": "fc0370dab667a827273121dc6ae1319836e7f41dcd2e09898d873946397deb91"
+      "bytes": 18148,
+      "sha256": "826070ca99817cb0fd92ecb2c8157a548bd6d4ae7e65e36da23492a3340f0354"
     },
     {
       "path": "site/assets/machines/mercury_one1_235.webp",
-      "bytes": 4110,
-      "sha256": "acd720451b83ee22f23bb941234fde1073bed96b39784dc2f2c51d1144b210e3"
+      "bytes": 13135,
+      "sha256": "5b5bd7a1eaff5c6f975da322e44a4dd8275d0e7a81803aec8a1a3d9ae5f971ec"
     },
     {
       "path": "site/assets/machines/mercury_one1_370.webp",
-      "bytes": 4280,
-      "sha256": "5f0d64caddd970e110331891556475dc7abbb31d9038df09cc14991979edecdd"
+      "bytes": 14670,
+      "sha256": "8ffb511cef233a90537cccecb3089d262c9cb9edb198c0593a67e0d26e3a8213"
     },
     {
       "path": "site/assets/machines/micron_plus_r1_180.webp",
-      "bytes": 6344,
-      "sha256": "f7f96fe5a852b44d085d9d16e37d57285782118ec748eb814337a2d0d2e8660b"
+      "bytes": 20095,
+      "sha256": "9761ab802f704da5118158eca66538b7031f66f0661c4f3451ec96d80cb748c0"
     },
     {
       "path": "site/assets/machines/micron_r1_120.webp",
-      "bytes": 5758,
-      "sha256": "8026b76413cd4f1b14f112b3ee7fc3876d3a55c974068827f74b385da9839f8b"
+      "bytes": 18702,
+      "sha256": "24106bfdb4f25b5405d47f29d51cba1cf399c0e5483894b0da035434cfe9076c"
     },
     {
       "path": "site/assets/machines/positron_v322.webp",
-      "bytes": 4418,
-      "sha256": "64e7c969ca8722cd6ac058328e27ff4928e927aecea5b783c8cdbe26fa18c390"
+      "bytes": 14390,
+      "sha256": "e0b0934ba1011f4720ee2ec69d4047fb4d2d1a498a61d1730400f3fc83d28c73"
     },
     {
       "path": "site/assets/machines/ratrig_vcore31_300.webp",
-      "bytes": 6046,
-      "sha256": "67f3034543137fa950d306085853028c0252fe76be08a45b2d3fb8ca5da062f2"
+      "bytes": 14786,
+      "sha256": "6e77af887468883cb0719482468e2c360116ca0e3c68b4d519269d1c6b176ac9"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_300_corexy.webp",
-      "bytes": 4872,
-      "sha256": "45deb78f1727bed8dfac094cb961fc0a34df836904d5f0db758a124e8e6fb990"
+      "bytes": 15964,
+      "sha256": "6ea65ac0609231e6926de3cf13040788b2571eda6b459e9d67b157f122e71b7a"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_300_hybrid.webp",
-      "bytes": 4894,
-      "sha256": "fa070668d32d4857a27813c3ece7409df2535cb3ce1dd5a33e6fb4fdbcb6772f"
+      "bytes": 19302,
+      "sha256": "b6bd414c03aab6a39df71a7a00df23c9407e62e3a9a1df4d02e1a9cc2ba21485"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_300_idex.webp",
-      "bytes": 5180,
-      "sha256": "00c763ab3a7d95b4678dbe846c9eeb3e344aef48e70f87b6774863dc034ca3c6"
+      "bytes": 16550,
+      "sha256": "0694429cbafae02fa115936f82e2f9274036654375169ad14d9362b7e30c5508"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_400_corexy.webp",
-      "bytes": 4397,
-      "sha256": "0d1b34d988653ccc17ded35faf4d3cc06fbb8620cb4b2bf597153b54fe56a7e1"
+      "bytes": 15398,
+      "sha256": "7f5e0318f0a68a82ccc123f272c727b972884479e3226d26b19fc49285f1004e"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_400_hybrid.webp",
-      "bytes": 4528,
-      "sha256": "9c16d54c496c4a8fc574c8012e192fd849679ea9478829aedb1dc74935e36aed"
+      "bytes": 18542,
+      "sha256": "94c2d8755f0da9055a3d711dbd245aaa84139c6658247d19a6114a808d587606"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_400_idex.webp",
-      "bytes": 4918,
-      "sha256": "1339ee8240fea11685af929004f4ab505bcc750308d89eedeed7ea8abb11a32b"
+      "bytes": 15995,
+      "sha256": "eaa1c2b5c0a117f7db785e5c00b95d5b081cc73bd6d990d53e73359c19339e3d"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_500_corexy.webp",
-      "bytes": 4230,
-      "sha256": "9dd3c3865717ea2992a8adc1d83ee096b94aa3f20c48904489cf37c336e2c6d3"
+      "bytes": 14488,
+      "sha256": "54c60ace0d8ea8006f4ebd2facd6df8c8e5c5312376b9e8cb557eee42196b35c"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_500_hybrid.webp",
-      "bytes": 4136,
-      "sha256": "c2dd3cfe79926e384dceb5519d2f2872c92bc743dbe34191ce2ef7d887e2d640"
+      "bytes": 18181,
+      "sha256": "f350274372ca9be019da738bdb472a47f7aae216a61153fede8b779e73766b00"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_40_500_idex.webp",
-      "bytes": 4476,
-      "sha256": "70a9a53eecc4bf8eced3734c65a258f8a6dfbb3e16f0c9c3b1194ca6c63852d2"
+      "bytes": 15477,
+      "sha256": "26a7e2f6d70b30dfe30edc98cd9106f590cd185231760b2f47ef9b45736de2d2"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_300_corexy.webp",
-      "bytes": 4730,
-      "sha256": "53fa669f1f0ce32d029fc0863cf294778547df5743a73fcc20b51869783465d4"
+      "bytes": 15740,
+      "sha256": "bd6476db15e4174bab7f9f379337c374a69749cb9d49ef1d88e8ef0fd4e881bd"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_300_hybrid.webp",
-      "bytes": 4782,
-      "sha256": "77dbb6057a2dc6aa234681b3ff60897078b0fdae72fb53af816f4d3015ddc1c7"
+      "bytes": 19053,
+      "sha256": "50e4915f36b7d10110bc35243c994e521ba706519e700b0f42be431dd828c84c"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_300_idex.webp",
-      "bytes": 5192,
-      "sha256": "c89de08a1658a2ac3a24d4c2314d71b1e668521575c2c47bc0af27ceb83a455e"
+      "bytes": 16488,
+      "sha256": "1de7c0bdc38ef3cfad36e2e99e7d9a440e5c1ebc9e30086499e9d000a1649655"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_400_corexy.webp",
-      "bytes": 4328,
-      "sha256": "51316b410f36d791123b93d34740eb0e3548f95d3fc9fd013faf6baff0951b34"
+      "bytes": 14872,
+      "sha256": "f3f6374754be325544a275bad8b0a70caa987fef8be8f0f2fedbb08a449a7853"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_400_hybrid.webp",
-      "bytes": 4502,
-      "sha256": "ae0c84d1a5977f7d075764a1b2d836f2e775f7e371339be3b8624b50eea1f381"
+      "bytes": 18342,
+      "sha256": "a619dd9c53e89990173ef2de953d7538a4e12f9251be0e64557940f331f073c6"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_400_idex.webp",
-      "bytes": 4724,
-      "sha256": "9750ad1d7b9c2a26ea1796e514b38d559e033568207cbef293cc1fa77eda2181"
+      "bytes": 15694,
+      "sha256": "5bf9cd698523dc9db6928ce07902b8f3f0de826c8cfd0f6e7f1cbc81ca6c22ef"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_500_corexy.webp",
-      "bytes": 3924,
-      "sha256": "248b6fb749af014df60d0b2e698c431a16dcbd4318463f802cda546b5510c51c"
+      "bytes": 14120,
+      "sha256": "c509b02910b9b0931e8b098275c30377b2f4f1d3b1d98a84092258f52b306cd5"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_500_hybrid.webp",
-      "bytes": 4118,
-      "sha256": "1929f53a82a10db63aaca8be9c84534f214d5e874a21debe6bbbdc9fa0ae7635"
+      "bytes": 17866,
+      "sha256": "5556d92f3ae487eec945b760ef03d8eb7330d2a97d64e4053e21d3185b73f04a"
     },
     {
       "path": "site/assets/machines/ratrig_vcore_41_500_idex.webp",
-      "bytes": 4450,
-      "sha256": "6aeae66994339f9859a64562fa47be1ed167e9ded21dc93e91c832786c081b8c"
+      "bytes": 14972,
+      "sha256": "c11b2a86b2cd3da4b017db09c6f6cc3e12aa4b0f78e1d29378ec2aca7e0922cf"
     },
     {
       "path": "site/assets/machines/ratrig_vminion_180.webp",
-      "bytes": 3394,
-      "sha256": "4df710c47d16fef1019d99ad7a1189511e78a46d8399c6e56b58e2d5281d94da"
+      "bytes": 18294,
+      "sha256": "c7a85a6479133d786bea8d8adcba6fec7786962eaa77a08981954935f1f43a50"
     },
     {
       "path": "site/assets/machines/remorph_beta1_307.webp",
-      "bytes": 3522,
-      "sha256": "5544c083dfcb2c5677daf53c9842cd0d4a27c49c28e3db81ae8db5825d98cbb3"
+      "bytes": 14220,
+      "sha256": "608805d59d025db0ac75127ecf1ab05a48a077fb34bf1f2681570c6fd060f891"
     },
     {
       "path": "site/assets/machines/rh3d_e3ng_v12_235.cpu-projection.json",
@@ -4110,8 +4115,8 @@
     },
     {
       "path": "site/assets/machines/rh3d_e3ng_v12_235.webp",
-      "bytes": 10146,
-      "sha256": "ec5255556749d8b6e96df8b6af1ab69c930dd6825dd8578006f290be2bab344f"
+      "bytes": 15222,
+      "sha256": "875a4e38cdfe1b92045de87d297839e2a8c2c83a5d59f097de609c91515ed935"
     },
     {
       "path": "site/assets/machines/rh3d_virtu_may_230.axis829.cpu-projection.json",
@@ -4130,73 +4135,73 @@
     },
     {
       "path": "site/assets/machines/rh3d_virtu_may_230.webp",
-      "bytes": 9816,
-      "sha256": "afb050237b776c4af0388bd77831abc88355d4f7d3c484aea5de5fc355ba51ed"
+      "bytes": 14854,
+      "sha256": "593a0714556bbe69147be18c66618e57bad10b8c1b867a6f7247eff3a4a20547"
     },
     {
       "path": "site/assets/machines/rook_mk2_120.webp",
-      "bytes": 5320,
-      "sha256": "228a6e6e4742b86270b45cfddba7eed97cfd4d14fbf8db34c8442f6f591040b0"
+      "bytes": 16177,
+      "sha256": "2ff787ad962607fcb2c7cb928c559307b146d1f2b4b99a95ce34c449a56ab614"
     },
     {
       "path": "site/assets/machines/satsuma180_v10.webp",
-      "bytes": 4754,
-      "sha256": "b4c0999102d4b5fe64ab98983be44f6676eae9912b81138042065c94c6492008"
+      "bytes": 16722,
+      "sha256": "0c587d1a17b10de319a279d5adfe13b4ac94d5ca0b5d6e560a3541c6eb5f7cfd"
     },
     {
       "path": "site/assets/machines/siboor_sboom_220.webp",
-      "bytes": 3544,
-      "sha256": "7c8a9927ec068e36434ec19734d93a466ae1060b9fb09e324bc14ad6ca1f90e9"
+      "bytes": 11106,
+      "sha256": "3825788367c31f35aa76a34191e313bac0b8e50b60423a540cf23693b1225a03"
     },
     {
       "path": "site/assets/machines/siboor_trident_300.webp",
-      "bytes": 4648,
-      "sha256": "f0700194bf5c228ac50594db7831607463c48938c0d7bd06cf6f69d8e3fb4c2a"
+      "bytes": 17649,
+      "sha256": "4b1e80eee8deda9ce469f18bbf989ac7dd053b3200ec42997c07be8274a3703b"
     },
     {
       "path": "site/assets/machines/siboor_trident_350.webp",
-      "bytes": 5030,
-      "sha256": "95bc4962df935f1672ef972e735eeb7f4a7c20e813abc81d5659ce25699c59ca"
+      "bytes": 17917,
+      "sha256": "32bc387ede2f20fed01fdf65a58381f7d5e2a79a4e1ebdd1671b8455933baf52"
     },
     {
       "path": "site/assets/machines/siboor_v24_350.webp",
-      "bytes": 4114,
-      "sha256": "d6c8b7aefcead333f793978cceb338e445f7103f9e6a89263516e73bc6ac4204"
+      "bytes": 17116,
+      "sha256": "5089d833556f9576229de23c9c23322cc098d087cb4680b399b13aae21a4aafe"
     },
     {
       "path": "site/assets/machines/snakeoil_3s_kp3s_180.webp",
-      "bytes": 2576,
-      "sha256": "40b0ea45965a2710490ce6fa50bf1ce014e569c7ca60f6c6a8ef0f75e95b8059"
+      "bytes": 9524,
+      "sha256": "f36509dcb7a935dabbd344435d1ecdeaae0d2eff2ae8c7f088afec751f98c5b7"
     },
     {
       "path": "site/assets/machines/snakeoil_proosaxy.webp",
-      "bytes": 4460,
-      "sha256": "0cfc7491c2b5c4cd8768f0d9cf64726c4a0fd1ddd825f35c4b87f7b9fbe9f936"
+      "bytes": 16349,
+      "sha256": "c0e87addbef68561693ab9c6471753e91780623f7a9408752019b59d460584dd"
     },
     {
       "path": "site/assets/machines/snakeoil_xy_180.webp",
-      "bytes": 3732,
-      "sha256": "27ffd53cda3964650fbc82aa427cb8d0406df19c89528005d702bace62fd89bc"
+      "bytes": 18592,
+      "sha256": "104045c671004950f1309f841c9eb5e466c51678f0895d1d29780bc9d473e038"
     },
     {
       "path": "site/assets/machines/snakeoil_xy_idex.webp",
-      "bytes": 3860,
-      "sha256": "75f90ed8020e10f5edcf797c5a972aeb6cd411bd0fcdcce493accaa1ffe4d8db"
+      "bytes": 18598,
+      "sha256": "0e5fa116fb0ccad3cc7406d6201fd00d34af663044328ff745d7040a08a63738"
     },
     {
       "path": "site/assets/machines/sovol_sv08_350.webp",
-      "bytes": 4358,
-      "sha256": "9dbf3c4d49b17bc1f5f15bbe7e63a2b8378311be2e934488c92314dfdb957255"
+      "bytes": 13828,
+      "sha256": "2685c4885cdb3bba19bd354990f759ed887609c8e5db7f7a8118f6017cead284"
     },
     {
       "path": "site/assets/machines/the100_v11_165.webp",
-      "bytes": 4230,
-      "sha256": "23ccb65e9b051b1b9229d549af0d607d6ca5d3ba4d66fa896b47d23fb2bb65aa"
+      "bytes": 13462,
+      "sha256": "c56dfc0fe99c13752e3200dc37744665c84bcb8af8a50f4664fd6df6479e978e"
     },
     {
       "path": "site/assets/machines/tictac_21_120.webp",
-      "bytes": 4240,
-      "sha256": "b3f586de21c0ac9a494085c1749dd0bd485a50999753aa70312da2b06680a974"
+      "bytes": 14253,
+      "sha256": "d6aafff2b8d268dbdd091f66df06dc0725df1bd0a1a4f51cb9f2e4831e8da2a5"
     },
     {
       "path": "site/assets/machines/voron_switchwire_250.cpu-projection.json",
@@ -4205,98 +4210,98 @@
     },
     {
       "path": "site/assets/machines/voron_switchwire_250.webp",
-      "bytes": 6335,
-      "sha256": "63d0c44f195f72a38edb766a8d2c0539718a19e6000dcaa9adbab982372337a9"
+      "bytes": 10732,
+      "sha256": "a3bbf00bb7911f94997dc2e9f324d30ca2f26aa8d19b34f467b70091c0073c45"
     },
     {
       "path": "site/assets/machines/voron_trident_1000_custom.webp",
-      "bytes": 3144,
-      "sha256": "c76d59ccfa75cb22e4c3964cb8a774591b95155bb60a9faf8d9f8ac7144e2df7"
+      "bytes": 10150,
+      "sha256": "27c9110bb92fd9268e32cacd9eef3b31a8faca01a30a64df2ed091648b78fa79"
     },
     {
       "path": "site/assets/machines/voron_trident_250.webp",
-      "bytes": 4106,
-      "sha256": "40ed2630c4535c7f88f63f7229206703a17bf080bc778344bfc6369904a615da"
+      "bytes": 14860,
+      "sha256": "5d30e590fdc5b04a6f806df511bc116ce8e9228c45e2f3d0c043453bf3ed09ba"
     },
     {
       "path": "site/assets/machines/voron_trident_300.webp",
-      "bytes": 4280,
-      "sha256": "aa1dda3e30024349bab22fab1bb792867f775a50489cec0d33754797701a377c"
+      "bytes": 15490,
+      "sha256": "8103a2cb0ee0184526662b830b97b668096238c319847e03644f6d5eb461b770"
     },
     {
       "path": "site/assets/machines/voron_trident_350.webp",
-      "bytes": 4408,
-      "sha256": "61547dec1a4f423f0e0b1e2beb712094d6ecf9584648e3880d22639a58830863"
+      "bytes": 16065,
+      "sha256": "ca5eb01a3d639b15db31df8098596afc121c414eb7dea2a834fbc42b6936d84c"
     },
     {
       "path": "site/assets/machines/voron_trident_350_half_z.webp",
-      "bytes": 7258,
-      "sha256": "2b51783c24309df854ab5babb97f79efcff033a08a68a9be3bd7da12acfc1aed"
+      "bytes": 15966,
+      "sha256": "0e6fc6275a9cc42ea75871788cd895d1f02143c172bfff555d98d6ca7e410ac2"
     },
     {
       "path": "site/assets/machines/voron_trident_500_custom.webp",
-      "bytes": 6610,
-      "sha256": "87ea50d058dc5afdea9e2a114ce9fe326e1cea9b96a5839165d0e9c77d37f712"
+      "bytes": 11740,
+      "sha256": "184b5a8e6dfb59ff2d3ccc676313011dbbff6f3c530abb2911aee8ca69b48c62"
     },
     {
       "path": "site/assets/machines/voron_v02_120.webp",
-      "bytes": 5275,
-      "sha256": "369cbb5a84ca8521a1c31b66ce7adcff4bb4e2760a3cf41f4fb82e04d3d1c255"
+      "bytes": 13712,
+      "sha256": "7e247f23543bb493c451d1f4bbdb53bda2ce232580832e34819d1082227986e5"
     },
     {
       "path": "site/assets/machines/voron_v02r1_120.webp",
-      "bytes": 5224,
-      "sha256": "0ef9d6ac499a8635100481db713931c4334e8d8253243b02d6b70329afeeeb52"
+      "bytes": 13640,
+      "sha256": "6b041f643f5dda9927b274d9c397f549d2cabc0a47d2b14652dd6a1c5c536a15"
     },
     {
       "path": "site/assets/machines/voron_v24_1000_custom.webp",
-      "bytes": 3924,
-      "sha256": "5691b625d8df77ceb0eef27ed20d01447720a4087006737aa94f73f217ed3c18"
+      "bytes": 12202,
+      "sha256": "6072aa33fbd3abe9922df257d1b8483f2a39c1d4bd2e51ab256c058873717333"
     },
     {
       "path": "site/assets/machines/voron_v24_250_ldo_cnc.webp",
-      "bytes": 6800,
-      "sha256": "eccf2504788f90b39cdbad34452fed70d9379fc16bac82ea591e02a779c0f4e0"
+      "bytes": 15621,
+      "sha256": "113bb406b210597fdb4843de2a1cec758c37bf3b157e08ede306b21791124ed8"
     },
     {
       "path": "site/assets/machines/voron_v24_250_printed.webp",
-      "bytes": 6680,
-      "sha256": "cef608c17797710af969d7cf813124175b1b39ca956caef32a46819e4c0a3cbd"
+      "bytes": 15658,
+      "sha256": "293276e2e418df0a0b6f16f02993b7d41eb16000099f16adb6890bda0462aeb4"
     },
     {
       "path": "site/assets/machines/voron_v24_300_ldo_cnc.webp",
-      "bytes": 6413,
-      "sha256": "b9fd0dec51ec06948807c00a52daf5a4fcfc8902456023e18bb9fdea559455cd"
+      "bytes": 15154,
+      "sha256": "32da991c090eeba8c03b1380fa9bc8cf642506c6b87294677ba3cd4fbec6d748"
     },
     {
       "path": "site/assets/machines/voron_v24_300_printed.webp",
-      "bytes": 6208,
-      "sha256": "b8c057cde7b1227ef8aacd7ee9d348e57b672709d9af728c173df3277855701e"
+      "bytes": 15343,
+      "sha256": "723dcc4c934d817b4b33823d6f023387643a9e6181220511e38282da86bb923e"
     },
     {
       "path": "site/assets/machines/voron_v24_350_half_z.webp",
-      "bytes": 7348,
-      "sha256": "b7c7a3e2514fbae0eeddb8604e4868e460a8d0be8c5434ce303511275ef42b3b"
+      "bytes": 18865,
+      "sha256": "0c8f6a6ccb4ca79bf259c2a2bd852f084269d4a7b81e32ec62ee65c1be6cd6db"
     },
     {
       "path": "site/assets/machines/voron_v24_350_ldo_cnc.webp",
-      "bytes": 5928,
-      "sha256": "85682b818ea0bd36d79febee9c33e3f9a29f8a9c876af4146e426bb92d146262"
+      "bytes": 14607,
+      "sha256": "2c0dc17c50fb26daab8e3831661493f1de1a8c603ea19634abe67c7f55a025d4"
     },
     {
       "path": "site/assets/machines/voron_v24_350_printed.webp",
-      "bytes": 5854,
-      "sha256": "4465addfa8ee167ecfc59a3c8249aaf888b4906f18cd316d5c1ed30893ab8143"
+      "bytes": 14526,
+      "sha256": "e7e908a7c5745b6f951cce94e35553f511f3690e04f408892167c3da69702235"
     },
     {
       "path": "site/assets/machines/voron_v24_500_custom.webp",
-      "bytes": 5232,
-      "sha256": "c5d718ee17066a8cf72c6611ed1ab4221b8a37017e4de7f22f5838240863c6f5"
+      "bytes": 13788,
+      "sha256": "2fda8dc6cca654168b5b2c22d544abc09f14f9a74fa1566b6b106dcdece81ae4"
     },
     {
       "path": "site/assets/machines/vzbot_330_printed.webp",
-      "bytes": 3944,
-      "sha256": "550a9a893a92d6ea6f529cef4b0b43bcfdac6978cab219eb13142f9007bc8caa"
+      "bytes": 15493,
+      "sha256": "c024cac1ea3da34e7d0b6fa7ff604f173f582bee273393c5533c565a5b87f970"
     },
     {
       "path": "site/assets/social/3d-print-rig-preview.png",
@@ -6321,12 +6326,12 @@
     {
       "path": "site/layout/index.html",
       "bytes": 12897,
-      "sha256": "792edff461d420bc9748bf37fb5c2d0b9addd5f835ce843302da9b036e8935ee"
+      "sha256": "74e95726d87c2a729ad7706e4f646f753b57b8f03e5c7ea70c7a0610fac97125"
     },
     {
       "path": "site/layout/layout-app.mjs",
       "bytes": 61181,
-      "sha256": "e29a515465e8495ea26e1e15554e8ec6708521f53f35cc44b1a3dd245956eefd"
+      "sha256": "aae5128eb87ff5ad4a7bc5c002ee1a76171dce2959d3b5406d89ae9822d15651"
     },
     {
       "path": "site/layout/layout-array.mjs",
@@ -6375,8 +6380,8 @@
     },
     {
       "path": "site/layout/layout-catalog.json",
-      "bytes": 502610,
-      "sha256": "0108020688a33f93fc4d98b4336def9c38ff224426639eafb1cbb0ca4fe897be"
+      "bytes": 502677,
+      "sha256": "462a631a51f4ca585bd3c440bd8c5d61d8b1e2b2ac4e795e4eea5b9ed2add536"
     },
     {
       "path": "site/layout/layout-clipboard.mjs",
@@ -8480,13 +8485,13 @@
     },
     {
       "path": "site/viewer/machine-gallery.css",
-      "bytes": 14488,
-      "sha256": "e54462f9b04c8404c4587bc455308c8e3eb8c436e7d4463596455a49ce71bda1"
+      "bytes": 16430,
+      "sha256": "8d83a80c03d8806b280c9cd9f32fab9bd84e50aa677d95d2244bf9d476e448b9"
     },
     {
       "path": "site/viewer/machine-gallery.mjs",
-      "bytes": 30564,
-      "sha256": "d6392e8671057f54b2aa6e7ba3934bcb4e4cb849b2210f66ab387adc8c51be1e"
+      "bytes": 31202,
+      "sha256": "333a0d0aad4f9e3de3e0c5c384bac32ee46c6bbaf9f85319471d946ef8fc6ae9"
     },
     {
       "path": "site/viewer/machine-head-model.mjs",
@@ -8501,7 +8506,7 @@
     {
       "path": "site/viewer/machines.html",
       "bytes": 8378,
-      "sha256": "710065be20cbdf224c80e4393b74f3048b22cb48442a074f38c1da95135f3422"
+      "sha256": "70dc61fcf282e1f7c3e4dee0672ed04f7fa56db7c372f0ce04798eeb47731a14"
     },
     {
       "path": "site/viewer/machines.js",

@@ -137,7 +137,7 @@ assert.throws(()=>catalogFetchOffset(app+'\n'+"fetch(new URL('./layout-catalog.j
 assert(start>=0&&loading>start&&catalogFetch>loading,'Loading state precedes catalog fetch');
 assert(!app.slice(start,catalogFetch).includes("desktop-only"));
 assert(read('layout/layout-language.mjs').includes('#layout-language'));
-const watched=new Set(['viewer/layout-nav.mjs','viewer/workspace-ui.mjs','viewer/workspace-router.mjs','viewer/machine-gallery.mjs']);
+const watched=new Set(['layout/layout-catalog.json','viewer/layout-nav.mjs','viewer/workspace-ui.mjs','viewer/workspace-router.mjs','viewer/machine-gallery.mjs']);
 const sources=[];
 function scan(folder){for(const entry of fs.readdirSync(folder,{withFileTypes:true})){const file=path.join(folder,entry.name);if(entry.isDirectory())scan(file);else if(/\.(?:mjs|js|html|css)$/u.test(entry.name)){const relative=path.relative(site,file).replaceAll('\\','/');sources.push({file,relative});if(relative.startsWith('layout/'))watched.add(relative);}}}
 scan(site);let edges=0;

@@ -5,7 +5,7 @@ import {setupLayoutNavigation} from './layout-nav.mjs?v=e7628d0107bad79893e5';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
-export const gallerySchema = 'machine-thumbnails/113';
+export const gallerySchema = 'machine-thumbnails/114';
 export const galleryIndexPath = '../assets/machines/index.json';
 const hashPattern = /^[a-f0-9]{64}$/u;
 const idPattern = /^[a-z0-9_]+$/u;
@@ -36,7 +36,7 @@ export function validateGallery(index) {
     const native = registered.get(row?.id);
     if (!native || seen.has(row.id) || row.family !== native.family || row.size !== native.size || row.page !== native.page
       || typeof row.label !== 'string' || !row.label.trim() || row.thumbnail !== row.id + '.webp'
-      || row.width !== 320 || row.height !== 240 || !hashPattern.test(row.thumbnail_sha256)
+      || row.width !== 640 || row.height !== 480 || !hashPattern.test(row.thumbnail_sha256)
       || !Number.isSafeInteger(row.thumbnail_bytes) || row.thumbnail_bytes <= 0
       || !Array.isArray(row.model_pins) || !row.model_pins.length
       || row.model_pins.some(pin => !hashPattern.test(pin?.model_sha256) || !hashPattern.test(pin?.stored_model_sha256)
@@ -242,7 +242,18 @@ function setupGalleryJumps({document, window, filters, grid, message}) {
   find.append(label);
   dock.append(find);
   grid.before(resume);
-  grid.after(dock);
+  // Keep the shortcut next to the count on phones. A floating button can
+  // obscure the bottom row of a card, especially with browser controls open.
+  const phone = window.matchMedia?.('(max-width: 620px) and (min-height: 420px)');
+  const counts = document.getElementById('galleryStatus')?.parentElement;
+  function placeShortcut() {
+    const focused = document.activeElement === find;
+    if (phone?.matches && counts) counts.append(dock);
+    else grid.after(dock);
+    if (focused) find.focus({preventScroll: true});
+  }
+  placeShortcut();
+  phone?.addEventListener?.('change', placeShortcut);
   filters.tabIndex = -1;
   filters.setAttribute('aria-labelledby', 'collectionTitle');
 
@@ -285,6 +296,7 @@ function setupGalleryJumps({document, window, filters, grid, message}) {
     available = canJump;
     label.textContent = message('gallery.search');
     find.title = label.textContent;
+    find.setAttribute('aria-label', label.textContent);
     if (!available || (anchor && !grid.contains(anchor.target))) anchor = null;
     if ((!anchor && document.activeElement === resume) || (!available && document.activeElement === find))
       filters.focus({preventScroll: true});

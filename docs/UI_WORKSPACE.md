@@ -99,7 +99,7 @@ selected language. The Printer link restores a valid printer URL remembered in
 the current browser session, including its saved selection. Each card opens its
 exact registered machine and page without inventing a configuration.
 
-`site/assets/machines/index.json` has schema `machine-thumbnails/113`. Its
+`site/assets/machines/index.json` has schema `machine-thumbnails/114`. Its
 machine records name the exact ID, label, family, registered size, page and
 `<id>.webp` thumbnail, with image size, byte count and SHA-256 plus recorded
 decoded/stored model and companion hashes. The inventory must equal the current
@@ -108,11 +108,11 @@ printers; unavailable CAD registrations are excluded. Family and vendor
 names come from the production machine registry and are checked against the
 actual generated support targets when auditing an assembled site.
 
-These are static 320 × 240 viewer-exported images, loaded lazily. The gallery
+These static 640 × 480 WebP images use the registered geometry, studio lighting and a reflective floor. Images load lazily. The gallery
 does not preload CAD, create WebGL scenes or render substitute images. Image
 URLs include the first 20 characters of their thumbnail SHA-256 to invalidate
-stale previews when an exported model changes. Neutral
-thumbnail mattes keep the original previews readable in both themes.
+stale previews when an exported model changes. On phones, each preview spans the width of its card. The bookmark and related actions sit below it.
+The per-machine render records in `scripts/machine-studio-renders.json` identify the input geometry, submitted triangles, camera and output. A render captures one pose and does not certify motion or mechanical clearance.
 
 Run `node scripts/test_machine_gallery.mjs --source-only` for focused source,
 translation and interaction checks. Run `node scripts/test_machine_gallery.mjs`

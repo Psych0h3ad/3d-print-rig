@@ -28,7 +28,7 @@ const [coverage, source, html, css, moduleSource] = await Promise.all([
 ]);
 const records = new Map(coverage.machines.map(row => [row.id, row]));
 const available = machineChoices.filter(row => row.available !== false), unavailable = machineChoices.filter(row => row.available === false);
-assert.equal(gallerySchema, 'machine-thumbnails/113', 'Keep the exact thumbnail schema');
+assert.equal(gallerySchema, 'machine-thumbnails/114', 'Keep the exact thumbnail schema');
 assert.equal(records.size, available.length, 'Release coverage must include every current available machine');
 assert.deepEqual(available.map(row => row.id).sort(), [...records.keys()].sort(), 'Source registrations must equal current actual model coverage, including V0 and community printers');
 assert.equal(unavailable.length, 6, 'Six CAD-missing registrations stay outside the collection');
@@ -106,7 +106,7 @@ for (const loaded of ['i18n.mjs', 'display-preferences.mjs', ...supportedLanguag
 const fixture = {schema: gallerySchema, machines: available.map(row => {
   const reviewed = records.get(row.id), companions = reviewed.companion_sha256 || {};
   return {id: row.id, label: row.label, family: row.family, size: row.size, page: row.page, thumbnail: row.id + '.webp',
-    width: 320, height: 240, thumbnail_bytes: 1, thumbnail_sha256: 'a'.repeat(64),
+    width: 640, height: 480, thumbnail_bytes: 1, thumbnail_sha256: 'a'.repeat(64),
     model_pins: [{model_sha256: reviewed.model_sha256, stored_model_sha256: reviewed.stored_model_sha256,
       companion_sha256: companions, companions_sha256: canonicalHash(companions)}]};
 })};
@@ -148,7 +148,8 @@ for (const mutate of [index => {index.schema = 'old'}, index => {index.machines.
   index => {index.machines[0].id = unavailable[0].id}, index => {index.machines[0].family = 'wrong'}, index => {index.machines[0].size += 1},
   index => {index.machines[0].page = 'javascript:alert(1)'}, index => {index.machines[0].thumbnail = '../other.webp'},
   index => {index.machines[0].thumbnail_bytes = 0}, index => {index.machines[0].thumbnail_sha256 = 'bad'},
-  index => {index.machines[0].width = 1}, index => {index.machines[0].model_pins = []},
+  index => {index.machines[0].width = 1}, index => {index.machines[0].height = 240},
+  index => {Object.assign(index.machines[0], {width: 320, height: 240})}, index => {index.machines[0].model_pins = []},
   index => {index.machines[0].model_pins[0].model_sha256 = 'bad'}]) {
   const index = structuredClone(fixture); mutate(index); assert.throws(() => validateGallery(index));
 }
@@ -258,7 +259,7 @@ for (const language of supportedLanguages) {
   assert(env.ids.machineGrid.children.length > 0 && env.ids.machineGrid.children.length < available.length);
   for (const card of env.ids.machineGrid.children) {
     const image = descendants(card).find(node => node.tagName === 'IMG');
-    assert.equal(image.loading, 'lazy'); assert.equal(image.decoding, 'async'); assert.equal(image.width, 320); assert.equal(image.height, 240);
+    assert.equal(image.loading, 'lazy'); assert.equal(image.decoding, 'async'); assert.equal(image.width, 640); assert.equal(image.height, 480);
     assert(image.alt.includes('350') || image.alt.includes('300')); assert.equal(new URL(card.children[0].href).searchParams.get('lang'), language);
   }
   for (const link of env.links) assert.equal(new URL(link.href).searchParams.get('lang'), language);
@@ -358,6 +359,35 @@ for (const language of supportedLanguages) {
 }
 const favoriteKey = '3d-print-rig:favorite-machines:v1', cnc = 'voron_v24_350_ldo_cnc';
 const mountFixture = env => mountGallery({...env, fetcher: async () => ({ok: true, json: async () => fixture})});
+// A change in orientation moves the same accessible control between the
+// counters and the desktop dock. It must keep its label and return target.
+{
+  const env = environment('?analytics=off&lang=en'), media = new EventTarget();
+  media.matches = true;
+  env.window.matchMedia = query => {
+    assert.match(query, /max-width: 620px.*min-height: 420px/u);
+    return media;
+  };
+  const counts = new Element('div');
+  counts.append(env.ids.gallerySaved, env.ids.galleryStatus);
+  let desktop;
+  env.ids.machineGrid.after = dock => {
+    if (dock.parentElement === counts) counts.removeChild(dock);
+    desktop = dock;
+  };
+  await mountFixture(env);
+  const dock = counts.children[2], find = dock.children[0];
+  assert.equal(find.getAttribute('aria-label'), 'Find a machine');
+  assert.equal(find.getAttribute('aria-controls'), 'galleryFilters');
+  assert.equal(desktop, undefined);
+  media.matches = false;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(desktop, dock);
+  assert.equal(counts.children.length, 2);
+  media.matches = true;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(counts.children[2].children[0], find);
+}
 const pinFor = (env, id) => env.ids.machineGrid.children.find(item => item.children[0].dataset.machine === id).querySelector('[data-favorite]');
 // Node EventTarget has no bubbling or layout. Model the nested click target
 // and supply viewport positions before and after the filtered grid is laid out.
@@ -955,24 +985,44 @@ assert(actualEnvironment.ids.machineGrid.children.some(card => new URL(card.chil
 assert.deepEqual(actual.map(row => row.id).sort(), [...records.keys()].sort());
 function webpSize(bytes) {
   assert.equal(bytes.readUInt32LE(4), bytes.length - 8, 'Complete WebP container');
-  for (let offset = 12; offset + 8 <= bytes.length;) {
+  let canvas, frame;
+  for (let offset = 12; offset < bytes.length;) {
+    assert(offset + 8 <= bytes.length, 'Complete WebP chunk header');
     const chunk = bytes.toString('ascii', offset, offset + 4), length = bytes.readUInt32LE(offset + 4), start = offset + 8;
-    assert(start + length <= bytes.length, 'Complete WebP chunk');
+    const next = start + length + (length % 2);
+    assert(next <= bytes.length, 'Complete WebP chunk with padding');
+    assert(!['ANIM', 'ANMF'].includes(chunk), 'Thumbnails are static');
     if (chunk === 'VP8X') {
-      assert(length >= 10); assert.equal(bytes[start] & 2, 0, 'Thumbnails are static');
-      return [bytes.readUIntLE(start + 4, 3) + 1, bytes.readUIntLE(start + 7, 3) + 1];
-    }
-    if (chunk === 'VP8 ') {
+      assert.equal(offset, 12, 'VP8X must be first');
+      assert.equal(length, 10); assert.equal(bytes[start] & 2, 0, 'Thumbnails are static');
+      canvas = [bytes.readUIntLE(start + 4, 3) + 1, bytes.readUIntLE(start + 7, 3) + 1];
+    } else if (chunk === 'VP8 ') {
+      assert(!frame, 'One WebP frame');
       assert(length >= 10); assert.equal(bytes.toString('hex', start + 3, start + 6), '9d012a');
-      return [bytes.readUInt16LE(start + 6) & 0x3fff, bytes.readUInt16LE(start + 8) & 0x3fff];
-    }
-    if (chunk === 'VP8L') {
+      frame = [bytes.readUInt16LE(start + 6) & 0x3fff, bytes.readUInt16LE(start + 8) & 0x3fff];
+    } else if (chunk === 'VP8L') {
+      assert(!frame, 'One WebP frame');
       assert(length >= 5); assert.equal(bytes[start], 0x2f);
-      const bits = bytes.readUInt32LE(start + 1); return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+      const bits = bytes.readUInt32LE(start + 1); assert.equal(bits >>> 29, 0);
+      frame = [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
     }
-    offset = start + length + (length % 2);
+    offset = next;
   }
-  throw Error('Missing WebP image dimensions');
+  assert(frame, 'Missing WebP frame');
+  if (canvas) assert.deepEqual(frame, canvas, 'WebP frame and canvas dimensions differ');
+  return frame;
+}
+// A VP8X canvas alone used to satisfy the dimensions check. These fixtures
+// exercise the container parser only, without decoding any pixels.
+{
+  const canvas = Buffer.alloc(30);
+  canvas.write('RIFF', 0); canvas.writeUInt32LE(22, 4); canvas.write('WEBPVP8X', 8);
+  canvas.writeUInt32LE(10, 16); canvas.writeUIntLE(319, 24, 3); canvas.writeUIntLE(239, 27, 3);
+  assert.throws(() => webpSize(canvas), /Missing WebP frame/);
+  const mismatch = Buffer.concat([canvas, Buffer.alloc(18)]);
+  mismatch.writeUInt32LE(mismatch.length - 8, 4); mismatch.write('VP8 ', 30); mismatch.writeUInt32LE(10, 34);
+  mismatch.write('9d012a', 41, 'hex'); mismatch.writeUInt16LE(160, 44); mismatch.writeUInt16LE(120, 46);
+  assert.throws(() => webpSize(mismatch), /WebP frame and canvas dimensions differ/);
 }
 let imageBytes = 0;
 for (const row of actual) {
@@ -987,7 +1037,7 @@ for (const row of actual) {
   const image = await fs.readFile(path.join(site, 'assets/machines', row.thumbnail));
   assert.equal(image.length, row.thumbnail_bytes, row.id + ' image byte count'); assert.equal(digest(image), row.thumbnail_sha256, row.id + ' actual WebP hash');
   assert.equal(image.toString('ascii', 0, 4), 'RIFF'); assert.equal(image.toString('ascii', 8, 12), 'WEBP');
-  assert.deepEqual(webpSize(image), [320, 240], row.id + ' actual image dimensions'); imageBytes += image.length;
+  assert.deepEqual(webpSize(image), [640, 480], row.id + ' actual image dimensions'); imageBytes += image.length;
   const registeredPage = path.resolve(site, 'viewer', row.page === './' ? 'index.html' : row.page);
   assert((await fs.stat(registeredPage)).isFile(), row.id + ' registered viewer page exists');
 }
