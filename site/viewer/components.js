@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=60a7d735d1839720f500';
+import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=f344947d93626fe59c20';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -147,10 +147,11 @@ try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cach
  const chooseCategory=id=>install(categoryHistory.get(id)||catalog.items.find(p=>componentCategory(p)===id).id);
  const picks=$('#printedMods'),search=$('#printedSearch');
  if(picks&&search){
-  const drawer=$('#printedLibrary'),counter=$('#printedCount');
+  const drawer=$('#printedLibrary'),counter=$('#printedCount'),topic=$('#printedTopic');
+  topic.replaceChildren(...printedTopics().map(t=>option(t.id,t.label)));
   function renderResults(){
-   const results=searchPrintedMods(search.value);
-   counter.textContent=search.value.trim()?results.length+' / '+printedGroups.length:
+   const results=searchPrintedMods(search.value,topic.value);
+   counter.textContent=search.value.trim()||topic.value?results.length+' / '+printedGroups.length:
     printedGroups.length+' · '+results.reduce((n,r)=>n+r.items.length,0)+' STL';
    picks.replaceChildren();modButtons.clear();
    for(const {group,items} of results){
@@ -167,14 +168,14 @@ try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cach
      const remembered=categoryHistory.get(group.id);
      const next=search.value.trim()?items[0]:items.find(r=>r.id===remembered)||items[0];
      drawer.open=false;drawer.querySelector('summary').focus({preventScroll:true});
-     if(search.value){search.value='';renderResults()}
+     if(search.value||topic.value){search.value='';topic.value='';renderResults()}
      install(next.id);
     };
     modButtons.set(group.id,button);picks.append(button);
    }
    picks.scrollTop=0;
   }
-  search.oninput=renderResults;
+  search.oninput=topic.onchange=renderResults;
   search.onkeydown=e=>{
    if(e.isComposing)return;
    if(e.key==='Enter'&&modButtons.size===1){e.preventDefault();picks.firstElementChild.click()}

@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1423168,
-      "sha256": "a24db327cc69a309ccee0fdc6f50360f6b70964b6146e72ea38efb81c188d42f"
+      "sha256": "b03321c4c021167b476419aec9d8ff6280d2496d8cb0e405b93bc4475d2c1dd1"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2835,8 +2835,8 @@
     },
     {
       "path": "scripts/test_printed_mods.mjs",
-      "bytes": 3661,
-      "sha256": "c521d1a45ad2e2c745d947110aa6548b355a8cdd3d658582bfe6d9e79f5fcf54"
+      "bytes": 5141,
+      "sha256": "6a9078e7e49cbb986810b1e114b967e96a5af3b92f099ff5d41a86b3771d410c"
     },
     {
       "path": "scripts/test_printer_gantry.mjs",
@@ -7945,13 +7945,13 @@
     },
     {
       "path": "site/viewer/components.html",
-      "bytes": 6126,
-      "sha256": "d528b7c0896d02986ea2fcf1ca666a9dfc3880b041cc5a6a76ff82e486d2dc4b"
+      "bytes": 6195,
+      "sha256": "50e0de8d88aa0ffc50b1ba72a0743c36d9708f3bf686bc7dd077f3c0982912e7"
     },
     {
       "path": "site/viewer/components.js",
-      "bytes": 16408,
-      "sha256": "84f86b7af6e00a3bf87566ef9dfdc3b9976acfa27a18be86abcd90789b0c8c0a"
+      "bytes": 16589,
+      "sha256": "86be38d74e51c1d036b5851e71067f99cd5c1337299f8441bc96db4fe16a7922"
     },
     {
       "path": "site/viewer/configuration-draft.mjs",
@@ -8880,18 +8880,18 @@
     },
     {
       "path": "site/viewer/printed-mod-sources.mjs",
-      "bytes": 46984,
-      "sha256": "72167b1eefba19dd50c76ceb36774981eccd5cfe3d4c85c194872b3201cb5219"
+      "bytes": 143999,
+      "sha256": "82f52e010cc1e56d7a6361996af41c3fe79307a09cb7070bcba978ab58d6ec72"
     },
     {
       "path": "site/viewer/printed-mods.css",
-      "bytes": 2088,
-      "sha256": "8973ba31099439f0f8565281954adae47349b794c0dca4331b25994f684cffe0"
+      "bytes": 2203,
+      "sha256": "4c684472d92094fb37548344d3ca9a8ad81c94237d1f6595eb1d82595bfe1a41"
     },
     {
       "path": "site/viewer/printed-mods.mjs",
-      "bytes": 10634,
-      "sha256": "60a7d735d1839720f5001635952d7e2faceaf1746bc2c4d7f9af99ee76adfcef"
+      "bytes": 26568,
+      "sha256": "f344947d93626fe59c203979ce6e98107f9451233bfcd7e4c9b23cd5af93a0c8"
     },
     {
       "path": "site/viewer/printer-camera-presets.mjs",

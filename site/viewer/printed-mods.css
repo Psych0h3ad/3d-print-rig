@@ -5,7 +5,8 @@
 }
 #printedLibrary[open] summary { margin-bottom:0 }
 #printedCount { margin-right:auto; font-size:12px; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums }
-#printedSearch { width:calc(100% - 16px); margin:0 8px 6px; padding:9px 12px; font-size:16px; border-radius:6px }
+#printedTopic,#printedSearch { box-sizing:border-box; width:calc(100% - 16px); margin:0 8px 6px; padding:9px 12px; font-size:16px; border-radius:6px; min-height:42px }
+#printedTopic { padding-right:30px; text-overflow:ellipsis }
 #printedMods { max-height:min(28dvh,240px); overflow:auto; overscroll-behavior:contain; padding:0 6px 6px; scrollbar-width:thin }
 #printedMods:empty { padding:8px 12px; text-align:center }
 #printedMods:empty::after { content:'0 MOD' }

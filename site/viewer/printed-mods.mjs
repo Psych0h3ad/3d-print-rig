@@ -1,4 +1,4 @@
-import {printedModSources} from './printed-mod-sources.mjs?v=72167b1eefba19dd50c7';
+import {printedModSources} from './printed-mod-sources.mjs?v=82f52e010cc1e56d7a63';
 import {beginModelLoading,readModelBytes} from './model-progress.mjs?v=beaef781095b6f56b290';
 
 // These independent originals stay on the authors' pinned revisions. They have
@@ -41,13 +41,108 @@ const projects={
  btt_sensor:vu("BTT Smart Filament Sensor","Empusas","printer_mods/Empusas/BTT_Filament_Motion_Sensor_Mount/README.md"),
  ab_precision:vu("Precision A/B drives","Badnoob","printer_mods/Badnoob/Precision_AB_Drive/readme.md"),
  ge5c:vu("V2.4 GE5C Z joints","hartk1213","printer_mods/hartk1213/Voron2.4_GE5C/readme.md"),
- sw_tension:vu("Switchwire Y belt tensioner","Mckurt","printer_mods/Mckurt/Switchwire_Y_Belt_Tensioner/Readme.md")
+ sw_tension:vu("Switchwire Y belt tensioner","Mckurt","printer_mods/Mckurt/Switchwire_Y_Belt_Tensioner/Readme.md"),
+ mantis_5015:vu("Mantis Dual 5015 · V2.4","Long (mandryd), Annex Engineering (Quickdraw Probe, Sherpa Mini), JosAr (gantry dock), Woenn and Netweaver (brace concepts)","printer_mods/Long/Mantis_Dual_5015/readme.md"),
+ loudowl:vu("LoudOwl dual 5015 · Fan housing","Baltojikale (LoudOwl aka Stabby), VoronDesign (Afterburner)","printer_mods/Baltojikale/LoudOwl_aka_Stabby/README.md"),
+ lgx_dual_rail:vu("V0.1 LGX · Dual rail carriage","MikesMods, Bondtech (LGX), VoronDesign (V0.1)","printer_mods/MikesMods/LGX_mount_for_V0.1_with_2nd_X_rail/README.md"),
+ lgx_covers:vu("Afterburner LGX · Cover set","geoffreyyoung, Nemgrea (LGX mounts), craxoor (PCB cover inspiration), VoronDesign (Afterburner)","printer_mods/geoffreyyoung/lgx/README.md"),
+ vu_sammynorway_lgx_stealthburner_connector_cover:vu("Stealthburner LGX Connector Cover","sammynorway, craxoor (Afterburner PCB Cover), VoronDesign (Stealthburner)","printer_mods/sammynorway/LGX-stealthburner-connector-cover/README.md"),
+ vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as:vu("Switchwire LDO-42STH20-1004AS2 Cover","hhammarstrand, VoronDesign (Switchwire Afterburner)","printer_mods/hhammarstrand/afterburner_connector_cover_42STH20-1004AS/README.md"),
+ vu_arkeet_magnet_fan_cover:vu("Afterburner Magnetic Hotend Fan Cover","arkeet (inspired by ModCables101)","printer_mods/arkeet/magnet-fan-cover/README.md"),
+ vu_jappaj_fansaver:vu("V0.1 Mini Afterburner FanSaver","jappaj (MiniAB FanSaver)","printer_mods/jappaj/FanSaver/README.md"),
+ boxturtle:["BoxTurtle V1.1 · Feed modules","Armored Turtle","ArmoredTurtle/BoxTurtle","1fc4b19c7b252addc492e818803caa12c3cd38c0","LICENSE.md","README.md"],
+ vu_nomsplease_v0_pocket_watch_rear_relocation:vu("Voron V0 Pocket Watch Rear Mount","Nomsplease, VoronDesign (Pocket Watch)","printer_mods/Nomsplease/V0_pocket_watch_rear_relocation/README.md"),
+ vu_elcrni_trident_internal_spool_holder:vu("Trident 300 & 350 Internal Spool Mount","elcrni","printer_mods/elcrni/Trident_Internal_Spool_Holder/README.md"),
+ vu_loganfraser_horseshoespoolholder:vu("Horseshoe Spool Holder for Voron","LoganFraser","printer_mods/LoganFraser/HorseshoeSpoolHolder/readme.md"),
+ vu_al3ph_filament_runout:vu("FilamentDet Runout Sensor Housing","al3ph","printer_mods/al3ph/filament_runout/README.md"),
+ vu_bobbleheed_filament_runout:vu("Bowden Retainer Runout Sensor Housing","bobbleheed","printer_mods/bobbleheed/Filament_Runout/README.md"),
+ vu_bladescraper_designs_cornerpanel_spoolholder:vu("V0.2 Rear Corner Spool Holder","BladeScraper-Designs","printer_mods/BladeScraper-Designs/CornerPanel_SpoolHolder/readme.md"),
+ vu_bladescraper_designs_horizontal_spool_holder:vu("V2.4 Top Rail Spool Holder","BladeScraper-Designs (VoronDesign stock holder)","printer_mods/BladeScraper-Designs/Horizontal-Spool-Holder/readme.md"),
+ vu_bluebear_bowden_fence:vu("V0.2 Bowden Tube Fence","BlueBear","printer_mods/BlueBear/Bowden_Fence/README.md"),
+ vu_galvanic_bowden_tube_guide:vu("Swivel Bowden Tube and CAN Bus Guide","Galvanic","printer_mods/Galvanic/Bowden_Tube_Guide/Readme.md"),
+ vu_jasrags_sw_fee_slot_filament_passthrough:vu("Switchwire Reverse Bowden Feed Slot","Jasrags (VoronDesign Switchwire feed slot)","printer_mods/Jasrags/sw_fee_slot_filament_passthrough/README.md"),
+ vu_kiloqubit_v0_reverse_bowden_mount:vu("V0 Reverse Bowden Mount","KiloQubit","printer_mods/KiloQubit/V0_reverse_bowden_mount/README.md"),
+ vu_henrikssn_parametric_spool_holder:vu("Voron Parametric Spool Holder","henrikssn","printer_mods/henrikssn/parametric_spool_holder/README.md"),
+ tap_r8:["Voron Tap R8","Voron Design","VoronDesign/Voron-Tap","29e900094a0f094aad88493c76ec5a6d39f94812","LICENSE","README.md"],
+ klicky_v2:vu("Klicky Probe v2","JosAr (jlas1), oc_geek, TurBoxxs. Inspiration from Quickdraw (Annex Engineering), Euclid Probe (nionio6915) and early work by Mental.","printer_mods/JosAr/Klicky-Probe/README.md"),
+ vu_polar_ted_v0_1_its_not_a_sexbolt_switch:vu("V0.1 Nozzle-Actuated Z Endstop","Polar-Ted, hartk1213 (SexBolt Z Endstop), Dingushippo (alternate washer placement)","printer_mods/Polar-Ted/V0.1_Its_Not_a_Sexbolt_switch/README.MD"),
+ vu_hartk1213_voron2_4_y_endstop_relocation:vu("V2.4 A-Drive Y Endstop Relocation","hartk1213, arkeet (MGN12 toolhead X endstop)","printer_mods/hartk1213/Voron2.4_Y_Endstop_Relocation/README.md"),
+ vu_andre_mini_afterburner_adxl345_mount:vu("Mini Afterburner ADXL345 Mount","Andre","printer_mods/Andre/Mini_Afterburner_ADXL345_Mount/README.md"),
+ vu_3dpandme_thermistor_holder_zero:vu("Voron V0 Extended Thermistor Holder","3dpandme, remixed from samwiseg0's extrusion thermistor mount","printer_mods/3dpandme/Thermistor_holder_zero/README.md"),
+ vu_bladescraper_designs_microswitch_pod_with_conector:vu("V2.4 JST-XH Microswitch Pod","BladeScraper-Designs","printer_mods/BladeScraper-Designs/Microswitch_Pod_With_Conector/readme.md"),
+ vu_padok_chain_anchor_adxl345_mount:vu("Afterburner ADXL345 Chain Anchor","padok, Voron Design (Afterburner chain anchor)","printer_mods/padok/chain_anchor-ADXL345_mount/README.md"),
+ vu_teookie_ab_dial_indicator_mount:vu("Afterburner Dial Indicator Mount","teookie","printer_mods/teookie/AB_dial_indicator_mount/readme.md"),
+ vu_al3ph_pl05_mount:vu("V0.2 PL05N2 Magnetic Probe Mount","al3ph","printer_mods/al3ph/pl05_mount/README.md"),
+ vu_arkeet_dti_mount:vu("Afterburner Dial Test Indicator Mount","arkeet","printer_mods/arkeet/dti-mount/README.md"),
+ vu_ferdi360_2_4_bedfan_backplates:vu("Voron 2.4 Bed Fan Backplates","Ferdi360","printer_mods/Ferdi360/2.4_Bedfan_Backplates/README.md"),
+ vu_see1807_voron_v0_exhaust_and_led_mod:vu("Voron V0 TopHat Exhaust and LED Mounts","See1807","printer_mods/See1807/Voron_V0_Exhaust_and_LED_Mod/README.md"),
+ vu_stvptrsn_side_fan_support_no_tape:vu("V2.4 Tape-Free 60 mm Side Fan Mount","StvPtrsn","printer_mods/StvPtrsn/Side_Fan_Support_No_Tape/README.md"),
+ vu_khay_v2_200_4020_electronics_fan:vu("V2 200 mm Electronics Fan Skirt (4020)","khay (based on Voron Design side fan support)","printer_mods/khay/V2-200_4020_Electronics_Fan/README.md"),
+ vu_obomaker3d_c17_ext_cartridge:vu("C17-EXT HEPA and Carbon Cartridge","OboMaker3D (C17-EXT), Voron Dev Team (acknowledged)","printer_mods/OboMaker3D/C17-EXT-CARTRIDGE/Readme.md"),
+ vu_falo_magnetic_grill_cover:vu("V2.4 Magnetic Exhaust Grille Cover","falo (feedback from Lanman1)","printer_mods/falo/magnetic_grill_cover/README.md"),
+ vu_42bios_exhaust_filter_housing_side:vu("V2.4 Side-Port G1/8 Exhaust Housing","42bios","printer_mods/42bios/exhaust_filter_housing_side/README.md"),
+ vu_zzp8202_double_gear_ratio_z:vu("V2.4 8:1 Z Drive With GE5C Joints","ZZP8202","printer_mods/ZZP8202/Double_GEAR_ratio_Z/README.md"),
+ vu_nhchiu_v0_1_movable_pulley_z:vu("V0.1 Movable Pulley Z Drive","nhchiu, Voron Design (M4 gear), zalupa (Kirigami adapter), christophmuellerorg (Kirigami bed), theFPVgeek and MathematicalPotato (prior designs)","printer_mods/nhchiu/V0.1_Movable_Pulley_Z/README.md"),
+ vu_ruiqimao_v0_2_mgn9c_x:vu("V0.2 MGN9C X Axis","ruiqimao","printer_mods/ruiqimao/V0.2_MGN9C_X/README.md"),
+ vu_phalanx_other_v2_idlers:vu("V2.4 Wide Toolhead Front Idlers","Phalanx, Voron Design (V2.4 lower Z belt clip)","printer_mods/Phalanx/Other-V2-Idlers/README.md"),
+ vu_dr_info_v2_4_z_drive_motor_tensioner_mod:vu("V2.4 Braced Z Drive Motor Tensioner","Dr-Info (maintainer), edwardyeeks (original), skohls (V2.4r2 plates), Team Dropbear","printer_mods/Dr-Info/V2.4_z_drive_motor_tensioner_mod/README.md"),
+ vu_ellis_short_z_joints:vu("V2.4 Short Z Joints","Ellis","printer_mods/Ellis/Short_Z_Joints/README.md"),
+ vu_spaghetti_bolognese_z_drive_motor_mount:vu("V2.4 Z Motor Mount With Tensioner","Spaghetti-Bolognese","printer_mods/Spaghetti-Bolognese/Z_drive_motor_mount/README.md"),
+ vu_arkeet_mgn12:vu("V2.4 Single MGN12H X Axis","arkeet, joshmurrah, hartk","printer_mods/arkeet/mgn12/README.md"),
+ vu_buzzdalf_ytension:vu("Ender 3 Switchwire Y Belt Tensioner","buzzdalf, Gizzle (Ender 3 Pro Switchwire conversion)","printer_mods/buzzdalf/ytension/README.md"),
+ vu_yenda_vsw_more_robust_belt_paths:vu("Switchwire XZ Belt Alignment Mounts","yenda, Hymness1 (frame alignment note)","printer_mods/yenda/vsw_more_robust_belt_paths/readme.md"),
+ vu_tallman5_z_locks:vu("V2.4 Z Locks for Gantry Assembly","tallman5","printer_mods/tallman5/z-locks/readme.md"),
+ vu_itzo1978_pei_stop:vu("V2.4r2 PEI Sheet Stops","Itzo1978","printer_mods/Itzo1978/PEI_Stop/README.md"),
+ vu_majarspeed_hartk_mount_galileo:vu("Galileo Hartk Toolhead PCB Mount","Majarspeed, hartk1213 (Afterburner Toolhead PCB)","printer_mods/Majarspeed/Hartk_Mount_Galileo/README.md"),
+ vu_falo_toolhead_pcb_to_can:vu("Afterburner PCB to CAN Board Mount","falo, VoronDesign (Afterburner Toolhead PCB), bondus (Huvud), Mellow (FLY-SHT42), hartk1213 (Galileo body)","printer_mods/falo/toolhead_pcb_to_can/README.md"),
+ vu_samwiseg0_ab_plug_microfit_1x4:vu("Voron 2.4 A/B Motor Micro-Fit 1x4","samwiseg0, Rama (Ramalama2, Voron-2-Mods)","printer_mods/samwiseg0/ab_plug_microfit_1x4/README.md"),
+ vu_mapleleafmakers_umbilical_collar:vu("Voron V0 Adjustable Umbilical Collar","MapleLeafMakers","printer_mods/MapleLeafMakers/Umbilical_Collar/README.md"),
+ vu_minsekt_rear_umbilical:vu("V2.4 Rear Umbilical & Y Endstop Mount","Minsekt, based on Selliot79's umbilical design with hartk1213's Y endstop position","printer_mods/Minsekt/Rear_Umbilical/README.md"),
+ vu_dr_info_lever_connector_mount_side_fan_support:vu("V2.4 & Trident Lever Connector Mount","Dr-Info","printer_mods/Dr-Info/Lever_Connector_Mount_Side_Fan_Support/README.md"),
+ vu_iakabos_v0_beltchain:vu("V0 Z Cable Belt Chain","Iakabos, Tinpec (stock chain)","printer_mods/Iakabos/V0_beltchain/README.md"),
+ vu_alexandert_moss_270_clamping_hinges:vu("V2.4 270° Clamping Door Hinges","AlexanderT-Moss (based on chrisrgonzales' 270° hinge)","printer_mods/AlexanderT-Moss/270-Clamping-Hinges/README.md"),
+ vu_msiemons_tophathingev0_1:vu("V0 Top Hat Hinges","MSiemons","printer_mods/MSiemons/TophatHingeV0.1/readme.md"),
+ vu_printopal_magnetic_top_panel:vu("V1.8 and V2.4 Magnetic Top Panel","Printopal","printer_mods/Printopal/Magnetic_top_panel/readme.md"),
+ vu_sjack1209_fridge_door_light_switch:vu("V2.4 and Trident Door Switch Mount","Sjack1209","printer_mods/Sjack1209/Fridge_Door_Light_Switch/README.md"),
+ vu_zzp8202_pull_out_electrical_store:vu("V2.4r1 350 mm Electronics Drawer","ZZP8202","printer_mods/ZZP8202/Pull-out_electrical_store/README.md"),
+ vu_baccula_revo_skirt_nozzle_holder:vu("V2.4 350 Revo 4-Nozzle Skirt","baccula (remix of Andre's Revo_Nozzle_Skirt_Trident)","printer_mods/baccula/revo_skirt_nozzle_holder/README.md"),
+ vu_andre_v0_neopixel_front_bed_mount:vu("V0.1 NeoPixel Front Bed Mount","Andre","printer_mods/Andre/V0_Neopixel_Front_Bed_Mount/README.md"),
+ vu_kenadydwag44_sw_lightbar:vu("Switchwire LED Light Bar","KenadyDwag44","printer_mods/KenadyDwag44/sw_lightbar/README.md"),
+ vu_koios_v0_c920_tophat_mount:vu("V0 Logitech C920 Top Hat Mount","Koios","printer_mods/Koios/V0_C920_Tophat_Mount/README.md"),
+ vu_mapleleafmakers_matchstick_diffusers:vu("V0 Matchstick LED Mounts & Diffusers","MapleLeafMakers (Voron Design's Daylight on a Matchstick and Rainbow on a Matchstick)","printer_mods/MapleLeafMakers/Matchstick_Diffusers/README.md"),
+ vu_reemuson_sw_cyd_screen_case:vu("Switchwire CYD Screen Case","Reemuson (CYD-Klipper and Cheap Yellow Display)","printer_mods/Reemuson/SW_CYD_Screen_Case/README.md"),
+ vu_ademuri_lights_camera_voron:vu("V0.1 LED Strip and Pi Camera Rails","ademuri","printer_mods/ademuri/Lights_Camera_Voron/README.md"),
+ vu_chri_kai_in_angry_cam_usb:vu("V2.4 Angry CAM USB V2.0 Mount","chri.kai.in","printer_mods/chri.kai.in/Angry_CAM_USB/ReadMe.md"),
+ vu_hartk1213_voron0_2_2_8_wavesharedisplay:vu("V0.2 Waveshare 2.8-inch DSI Mount","hartk1213 (mount testing by DragonKitty)","printer_mods/hartk1213/Voron0.2_2.8_WaveshareDisplay/README.md"),
+ vu_requ1em00_kirigami_led_bed_front:vu("V0 Kirigami LED Bed Front","reQu1em00 (Kosh42EFG's bed front for christophmuellerorg's Kirigami Bed)","printer_mods/reQu1em00/Kirigami_LED_Bed_Front/README.md")
 };
-export const printedGroups=Object.entries(projects).map(([name,[label]])=>({id:'mod-'+name,label:'MOD · '+label,title:label}));
+const topics={
+ head:["reaper","ab_bn","mini_lgx","dragon_v0","nova_ab","sb_rapido","ab_bmo","sb_crazy_dragon","sb_crazy_mozzie","sb_zodiac","ab_turbo","sb_lizard","sb_ender","mantis_5015","loudowl","lgx_dual_rail","lgx_covers","vu_sammynorway_lgx_stealthburner_connector_cover","vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as","vu_arkeet_magnet_fan_cover","vu_jappaj_fansaver"],
+ feed:["voron_m4","goshxtruder","pocketwatch_17","lgx_chain","sherpa_dd","jetpack_v0","refill_please","runout_unklicky","btt_sensor","boxturtle","vu_nomsplease_v0_pocket_watch_rear_relocation","vu_elcrni_trident_internal_spool_holder","vu_loganfraser_horseshoespoolholder","vu_al3ph_filament_runout","vu_bobbleheed_filament_runout","vu_bladescraper_designs_cornerpanel_spoolholder","vu_bladescraper_designs_horizontal_spool_holder","vu_bluebear_bowden_fence","vu_galvanic_bowden_tube_guide","vu_jasrags_sw_fee_slot_filament_passthrough","vu_kiloqubit_v0_reverse_bowden_mount","vu_henrikssn_parametric_spool_holder"],
+ probe:["miniab_pinda","sw_crtouch","tap_r8","klicky_v2","vu_polar_ted_v0_1_its_not_a_sexbolt_switch","vu_hartk1213_voron2_4_y_endstop_relocation","vu_andre_mini_afterburner_adxl345_mount","vu_3dpandme_thermistor_holder_zero","vu_bladescraper_designs_microswitch_pod_with_conector","vu_padok_chain_anchor_adxl345_mount","vu_teookie_ab_dial_indicator_mount","vu_al3ph_pl05_mount","vu_arkeet_dti_mount"],
+ air:["fannypack","tophat_filter","ellis_fan","v24_exhaust","hepa_exhaust","duct_120","sw_dual_fan","vu_ferdi360_2_4_bedfan_backplates","vu_see1807_voron_v0_exhaust_and_led_mod","vu_stvptrsn_side_fan_support_no_tape","vu_khay_v2_200_4020_electronics_fan","vu_obomaker3d_c17_ext_cartridge","vu_falo_magnetic_grill_cover","vu_42bios_exhaust_filter_housing_side"],
+ motion:["ab_precision","ge5c","sw_tension","vu_zzp8202_double_gear_ratio_z","vu_nhchiu_v0_1_movable_pulley_z","vu_ruiqimao_v0_2_mgn9c_x","vu_phalanx_other_v2_idlers","vu_dr_info_v2_4_z_drive_motor_tensioner_mod","vu_ellis_short_z_joints","vu_spaghetti_bolognese_z_drive_motor_mount","vu_arkeet_mgn12","vu_buzzdalf_ytension","vu_yenda_vsw_more_robust_belt_paths","vu_tallman5_z_locks","vu_itzo1978_pei_stop"],
+ wire:["miniab_strain","sb_cw1_pcb","lgx_can","vu_majarspeed_hartk_mount_galileo","vu_falo_toolhead_pcb_to_can","vu_samwiseg0_ab_plug_microfit_1x4","vu_mapleleafmakers_umbilical_collar","vu_minsekt_rear_umbilical","vu_dr_info_lever_connector_mount_side_fan_support","vu_iakabos_v0_beltchain"],
+ case:["vu_alexandert_moss_270_clamping_hinges","vu_msiemons_tophathingev0_1","vu_printopal_magnetic_top_panel","vu_sjack1209_fridge_door_light_switch","vu_zzp8202_pull_out_electrical_store","vu_baccula_revo_skirt_nozzle_holder"],
+ light:["vu_andre_v0_neopixel_front_bed_mount","vu_kenadydwag44_sw_lightbar","vu_koios_v0_c920_tophat_mount","vu_mapleleafmakers_matchstick_diffusers","vu_reemuson_sw_cyd_screen_case","vu_ademuri_lights_camera_voron","vu_chri_kai_in_angry_cam_usb","vu_hartk1213_voron0_2_2_8_wavesharedisplay","vu_requ1em00_kirigami_led_bed_front"]
+};
+const topicNames=['すべての項目','ツールヘッド','フィラメント供給経路','マウント・センサー','冷却','ベッド・ガントリー','配線・基板','外装・ドア','照明と表示'];
+export function printedTopics(){
+ return ['',...Object.keys(topics)].map((id,i)=>({id,label:topicNames[i],count:id?topics[id].length:printedGroups.length}));
+}
+const topicByProject=new Map();
+for(const [topic,names] of Object.entries(topics)){
+ for(const name of names){
+  if(!Object.hasOwn(projects,name)||topicByProject.has(name))throw Error('Invalid MOD topic');
+  topicByProject.set(name,topic);
+ }
+}
+if(topicByProject.size!==Object.keys(projects).length)throw Error('Unclassified MOD');
+export const printedGroups=Object.entries(projects).map(([name,[label]])=>({id:'mod-'+name,label:'MOD · '+label,title:label,topic:topicByProject.get(name)}));
 const parts=new Map();
 for(const [id,project,section,option,path,bytes,sha,dimensions] of printedModSources){
  const [title,manufacturer,repo,commit,license,guide]=projects[project];
- if(!/^[a-z0-9_]+$/.test(id)||parts.has(id)||!path.endsWith('.stl')||path.includes('..')||/[\\:?#]/.test(path)||
+ if(!/^[a-z0-9_]+$/.test(id)||parts.has(id)||!path.toLowerCase().endsWith('.stl')||path.includes('..')||/[\\:?#]/.test(path)||
    !/^[a-f0-9]{64}$/.test(sha)||!/^[a-f0-9]{40}$/.test(commit)||!Number.isSafeInteger(bytes)||bytes<=84||bytes>20000000||(bytes-84)%50)throw Error('Invalid MOD source');
  const file=path.split('/').map(encodeURIComponent).join('/');
  const origin='https://github.com/'+repo+'/blob/'+commit+'/';
@@ -70,9 +165,9 @@ const indexed=printedGroups.map(group=>({
   item,key:compact([item.label,item.section,item.manufacturer,decodeURIComponent(item.raw.split('/').at(-1))].join(' '))
  }))
 }));
-export function searchPrintedMods(query=''){
+export function searchPrintedMods(query='',topic=''){
  const terms=query.trim().split(/\s+/).map(compact).filter(Boolean);
- return indexed.map(({group,rows})=>({
+ return indexed.filter(({group})=>!topic||group.topic===topic).map(({group,rows})=>({
   group,items:rows.filter(({key})=>terms.every(term=>key.includes(term))).map(r=>r.item)
  })).filter(result=>result.items.length);
 }
