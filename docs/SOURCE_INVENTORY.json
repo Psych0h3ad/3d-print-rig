@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 1985,
-      "sha256": "282ee4e543e545252c90e4a77487ca9a8b7ffa9561a9570f174a54c304d78357"
+      "bytes": 2230,
+      "sha256": "3ca188d014c2261fdf014755c3a065cf40df47767bd8bfa14fbead4701eb9f7e"
     },
     {
       "path": ".github/workflows/source-check.yml",
@@ -500,8 +500,8 @@
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
-      "bytes": 71600,
-      "sha256": "c18c8ae4a70bd54e42953e0645a80478b92a755c3f0f9ea75e23a09a31a964c7"
+      "bytes": 72221,
+      "sha256": "eeef5c7f686868c8b683bc5d8b5f21a712378eb3a13e7f89d1f51256ca59af21"
     },
     {
       "path": "docs/TRANSLATING.md",
@@ -1782,6 +1782,11 @@
       "path": "scripts/test_build_evidence.py",
       "bytes": 19076,
       "sha256": "18fd1e29424b98fbf2931c39922cbf44e4c6a2ae809db2cf17576389db3de41e"
+    },
+    {
+      "path": "scripts/test_cad_references.py",
+      "bytes": 5146,
+      "sha256": "b1f99589c8580ba2e0f4b1380fa4af5c91e73f1818ce99bff3195aa849213a43"
     },
     {
       "path": "scripts/test_camera_consumer_restore.mjs",
@@ -7539,6 +7544,76 @@
       "sha256": "c23e68b9b0c3450bb4909302f0802636013cc83189772527c9d55647be9e264e"
     },
     {
+      "path": "site/references/catalog.mjs",
+      "bytes": 642,
+      "sha256": "2747062e429a92050a5db8074deb477fcf72e7c1588aeba9ec3a07d2a6d2678e"
+    },
+    {
+      "path": "site/references/fixed-loader.mjs",
+      "bytes": 3759,
+      "sha256": "bc3785939418e320c6300ade4991689b30d9af1f0b97d594478e0ae5380174a1"
+    },
+    {
+      "path": "site/references/index.json",
+      "bytes": 16896,
+      "sha256": "cc30886ba57a3064c3233f8b6942c3b3d61a7b16654c5a6fefd0b56b6fdae1a8"
+    },
+    {
+      "path": "site/references/inspect.css",
+      "bytes": 11925,
+      "sha256": "cd83bdb5f669a6207191012a0daca97232ec0bb104eb5f9fe88a84e04b6ad978"
+    },
+    {
+      "path": "site/references/inspect.html",
+      "bytes": 8517,
+      "sha256": "f1d7ded81d51f14ce91addacc6625ea987b522951ee1a08f55da5e3aa9579b74"
+    },
+    {
+      "path": "site/references/inspect.mjs",
+      "bytes": 37376,
+      "sha256": "2b7a37b217031b400723c4c279f56ea57535c92f6784b65a98f3e038611b6c08"
+    },
+    {
+      "path": "site/references/legacy.webp",
+      "bytes": 16258,
+      "sha256": "71d3a7d564feae635cab086ace6157753d0356d8ec8aa0a64cdf0e9cb4a473e6"
+    },
+    {
+      "path": "site/references/reference-copy.mjs",
+      "bytes": 12362,
+      "sha256": "96c5ab96c49e8b335060f08ea361bf898324f92ae38231584553e8ec94d9969d"
+    },
+    {
+      "path": "site/references/salad180.webp",
+      "bytes": 17989,
+      "sha256": "7a837ddef0d295f12adb775dcd5008f2c733d127e04d1f8f1dbd9d6f05018cc4"
+    },
+    {
+      "path": "site/references/shelf.css",
+      "bytes": 3978,
+      "sha256": "17072f8b5c66fe0d325162c32f299c130916373550052e7760f88735cf14c484"
+    },
+    {
+      "path": "site/references/shelf.mjs",
+      "bytes": 5073,
+      "sha256": "073ef57323a4d3997830117f8b21b1ee289a6c617f71e12d7b320dcf55b5bdad"
+    },
+    {
+      "path": "site/references/tri120.webp",
+      "bytes": 19466,
+      "sha256": "ade9a2025797241758cf1795c53bc6ef2dd356812286f6a025e48eb81c4f466a"
+    },
+    {
+      "path": "site/references/tridex.webp",
+      "bytes": 18292,
+      "sha256": "1a0bba4186ccdb9176e652c9ef249600c83b60a78e2edd30fe339d5efecdc010"
+    },
+    {
+      "path": "site/references/velta.webp",
+      "bytes": 11476,
+      "sha256": "8ff5b923e92f5dcafff9f79ae3fa70aed100beb5c7a2a163db17a0c55675d400"
+    },
+    {
       "path": "site/sitemap.xml",
       "bytes": 2753,
       "sha256": "4a7a7a13d7d79749d69b836f35a1a80d2758e676339ad45fba239fa72f101311"
@@ -8505,8 +8580,8 @@
     },
     {
       "path": "site/viewer/machines.html",
-      "bytes": 8378,
-      "sha256": "70dc61fcf282e1f7c3e4dee0672ed04f7fa56db7c372f0ce04798eeb47731a14"
+      "bytes": 8545,
+      "sha256": "956b19d34921d6509d276cab09277fb90309920819329618f7ead8b17d6d843d"
     },
     {
       "path": "site/viewer/machines.js",

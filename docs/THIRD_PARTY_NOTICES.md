@@ -10,6 +10,14 @@ Anthropic にも他社と同じ利用条件が適用されます。1.1 を選ぶ
 
 過去の MIT 許諾、下記の第三者素材、[カスタム STEP](CUSTOM_STEP.md) に同梱する既存の再生成ツール3本の MIT 条件は変わりません。
 
+## マシン一覧の静止CAD
+
+Tridex v13、VORON Legacy、Salad Fork 1.1（180 mm）、Tri-Zero Alpha 6（120 mm）、
+Doron-Velta R2 v20 のフレームは、各プロジェクトの公開 STEP から作成しました。
+変換後のモデルとそのプレビューには GPLv3 を適用します。
+[原作者、各版の CAD、ライセンス全文、変換方法と変更点](https://github.com/Psych0h3ad/3d-print-rig-community-models/tree/888cb4d03f4a5884a030d487c424febb495d0141/cad-references-v1)
+を公開しています。これらのモデルに 3D Print Rig 独自の利用制限は適用しません。
+
 ## UI設計の参考資料
 
 Layoutの余白、寸法フィールド、プリセットの選択表示と文脈に応じたパネル構成は、
