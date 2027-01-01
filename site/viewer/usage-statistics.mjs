@@ -1,6 +1,6 @@
 import {createReviewExclusion,createUsageAnalytics} from './usage-analytics.mjs?v=877d9ea014aad81d549a';
 import {usageAnalyticsConfig} from './usage-analytics-config.mjs?v=54e6c921795b1e6b18ff';
-import {messageSource} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {messageSource} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {onWorkspaceDispose, workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 
 import {statisticsConsentKey,statisticsReviewKey,statisticsPreference,storeStatisticsConsent} from './statistics-preference.mjs?v=1b1834ea1af087078b93';

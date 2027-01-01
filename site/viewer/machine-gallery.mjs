@@ -1,7 +1,7 @@
 import {favoriteKey,favoriteText,readFavorites,bookmark} from './machine-favorites.mjs?v=11cc0eb4bdea9dbc1a3c';
-import {setupUsageStatistics} from './usage-statistics.mjs?v=88f5d31bd18daf341a77';
-import {t as layoutText} from '../layout/layout-i18n.mjs?v=8e1694e1bf84c875d059';
-import {setupLayoutNavigation} from './layout-nav.mjs?v=e7628d0107bad79893e5';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=688b1529cd09c24ad2c6';
+import {t as layoutText} from '../layout/layout-i18n.mjs?v=e6c976efe05295c4f1e0';
+import {setupLayoutNavigation} from './layout-nav.mjs?v=da5f410237bf6cae722b';
 import {machineChoices, machineFamilies, machineVendors} from './machines.js?v=52194532becddcb79e8a';
 import {normalizeLanguage, languageURL} from './languages.mjs?v=cc941088315db1bd6d22';
 
@@ -347,7 +347,7 @@ export async function mountGallery({document = globalThis.document, window = glo
   search.value = term;
   let requestedFamily = query.get('family') || '';
   const [{setupLanguage, translate, formatMessage}, {setupHeaderThemeToggle, applyDisplay, displayKey}] = services || await Promise.all([
-    import('./i18n.mjs?v=ff1495c0b7c44262c183'), import('./display-preferences.mjs?v=8f347468def25922153c'),
+    import('./i18n.mjs?v=64a80c51f1942d31d4f1'), import('./display-preferences.mjs?v=8f347468def25922153c'),
   ]);
   const lang = setupLanguage({document, window});
   setupLayoutNavigation(document.querySelector('[data-gallery-nav]'), {document, window});

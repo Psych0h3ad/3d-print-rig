@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {catalogResponse} from '../site/viewer/catalog-transport.mjs';
+import {fileView} from '../site/viewer/machine-shared-links.mjs';
 import {messageIdFor} from '../site/viewer/i18n.mjs';
 import * as THREE from '../site/viewer/vendor-r180/three.module.js';
 import {settleCameraPose} from '../site/viewer/responsive-camera.mjs';
@@ -780,7 +781,7 @@ async function parentIntegrationReview(){
    range(source,' async function setInstallation(id){',' for(const[id,kind]of ')+
    range(source,' function describe(){',' workspaceListen(window,');
   function startupFactory(initialization){return new Function('env',`
-   const {$,document,fetch,catalogResponse,loadCommunity,evaCommunityIndex,withHeadAdditions,applyEvaOptionsProfile,
+   const {$,document,fileView,fetch,catalogResponse,loadCommunity,evaCommunityIndex,withHeadAdditions,applyEvaOptionsProfile,
     createEvaOptionsController,GLTFLoader,scene,scope,machine,communityConfiguration,communityMotionEnabled,
     workspaceTask,history,location,render,view,resize,setupPublicInfo,setupRenderExport,setupGcodePanel,
     displacementGcodeSettings,displacementCoordinateNote,unavailableCoordinateNote,t,grid,communitySchema,
@@ -827,7 +828,7 @@ async function parentIntegrationReview(){
     &&typeof $('x').oninput==='function'&&!$('saveConfiguration').disabled&&!$('openRender').disabled;
    const io=dependencies(f,{fail:asset=>{attempts.push(asset.component_id);timing.push({controls_connected:controlsReady(),render_export_setups:exports});
     if(broken)throw Error('Injected selected head download failure')}});
-   const noop=()=>{},env={$,document,catalogResponse:(path,url,options)=>catalogResponse(path,url,options,env.fetch),fetch:async name=>({ok:true,json:async()=>name.includes('EVA_OPTIONS.json')?f.registry:{}}),loadCommunity:async()=>c,
+   const noop=()=>{},env={$,document,fileView,catalogResponse:(path,url,options)=>catalogResponse(path,url,options,env.fetch),fetch:async name=>({ok:true,json:async()=>name.includes('EVA_OPTIONS.json')?f.registry:{}}),loadCommunity:async()=>c,
     evaCommunityIndex:x=>x,withHeadAdditions:()=>f.heads,applyEvaOptionsProfile,
     createEvaOptionsController:(current,options)=>controller=createEvaOptionsController(current,{...options,...io}),
     GLTFLoader:class{},scene:new THREE.Scene(),scope:{disposed:false,cleanup(){}},machine:f.host.machine_id,
@@ -837,7 +838,7 @@ async function parentIntegrationReview(){
     communitySchema,THREE,renderer:{},camera:{position:new THREE.Vector3(1,1,1),up:new THREE.Vector3(0,1,0),lookAt(){}},
     controls:{target:new THREE.Vector3(),update(){}},descriptions:{},sourceNotices:{},validateCommunityState,
     lighting:noop,rememberDisplayControl:noop,messageIdFor,exportSetups:()=>exports};
-   return {f,c,ui:factory(env),attempts,timing,allowDownloads(){broken=false},get controller(){return controller}};
+   return {f,c,ui:factory(env),scope:env.scope,attempts,timing,allowDownloads(){broken=false},get controller(){return controller}};
   }
   function usable(row){
    assert.equal(row.page_error,null,'Selected head failure aborted native startup');
@@ -847,6 +848,7 @@ async function parentIntegrationReview(){
   function selection(test,row,id){
    assert.equal(row.configuration,id);assert.equal(row.selector,id);assert.equal(row.url_configuration,id);
    assert.equal(test.controller.active,id);assert.deepEqual(row.axes,test.c.adapter.getAxes());
+   assert.equal(test.scope.sharedView.capture().configuration,id,'Share must use the installed EVA head');
   }
   for(const generation of [2,3]){
    for(const scenario of ['native_default','linked_success','linked_failure']){

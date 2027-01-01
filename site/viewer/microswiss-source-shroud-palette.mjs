@@ -44,5 +44,8 @@ export function mountSourceShroudPalette(before,onChange=()=>{}){
  const input=document.createElement('input');input.type='color';input.value='#24272c';input.setAttribute('aria-label','ベース');label.append(input);field.append(label);section.append(summary,field);before.closest('aside').append(section);
  try{const saved=JSON.parse(localStorage.getItem('3d-print-rig-head-palette')||'null');if(/^#[0-9a-f]{6}$/i.test(saved?.base))input.value=saved.base}catch{}
  const apply=()=>{current?.setPalette({base:input.value});onChange()};input.addEventListener('input',apply);
- return {select(adapter){current=adapter;section.hidden=!adapter;apply()},dispose(){input.removeEventListener('input',apply);section.remove()}};
+ return {
+  capture:()=>current?{base:input.value}:{},
+  restore(value){if(!current)return;if(!/^#[0-9a-f]{6}$/i.test(value.base))throw Error('Invalid base color');input.value=value.base;apply()},
+  select(adapter){current=adapter;section.hidden=!adapter;apply()},dispose(){input.removeEventListener('input',apply);section.remove()}};
 }

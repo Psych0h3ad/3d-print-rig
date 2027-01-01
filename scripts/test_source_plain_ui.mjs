@@ -7,7 +7,12 @@ import {sourceCreditRecords} from '../site/viewer/source-assembly-references.mjs
 import {sourceRevision} from './build_locales.mjs';
 const source=await fs.readFile(new URL('../site/viewer/source-assembly.mjs',import.meta.url),'utf8');
 const html=await fs.readFile(new URL('../site/viewer/community.html',import.meta.url),'utf8');
-const bootstrap=code=>code.slice(code.indexOf(' const job=coordinator.start(),index=await loadSourceIndex'),code.lastIndexOf(" await load('full');"));
+function bootstrap(code){
+ const start=code.indexOf(' const job=coordinator.start(),index=await loadSourceIndex');
+ const end=code.indexOf(" await load(scope.sharedHead?'head':'full');",start);
+ assert(start>=0&&end>start,'Source metadata bootstrap boundaries changed');
+ return code.slice(start,end);
+}
 assert(bootstrap(source).includes('sourceReference.replaceChildren'));
 class Element{
  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.textContent='';}

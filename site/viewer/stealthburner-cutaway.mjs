@@ -1,8 +1,8 @@
-import {setupUsageStatistics} from './usage-statistics.mjs?v=88f5d31bd18daf341a77';
+import {setupUsageStatistics} from './usage-statistics.mjs?v=688b1529cd09c24ad2c6';
 import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {setupLanguage,formatMessage} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {setupLanguage,formatMessage} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {setupHeaderThemeToggle} from './display-preferences.mjs?v=8f347468def25922153c';
 import {createModelProgress,readModelBytes} from './model-progress.mjs?v=beaef781095b6f56b290';
 import {cutawaySource} from './stealthburner-cutaway-source.mjs';

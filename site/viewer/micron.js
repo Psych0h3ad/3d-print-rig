@@ -1,3 +1,4 @@
+import {paletteView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -8,9 +9,9 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {createMicronAdapter} from './micron-adapter.mjs?v=c8d1c557b6589c52d28a';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
-import {setupGrid} from './grid-control.js?v=workspace-belts-1';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=7816a896fdac2d205378';
 export async function mount(scope){
@@ -45,6 +46,7 @@ try{
  $('#frameFinish').disabled=false;$('#frameFinish').onchange=()=>{if($('#frameFinish').value==='custom')return;palette.frame=$('#frameFinish').value==='silver'?'#b9bec4':profile.appearance.palette_defaults.frame;applyPalette();save()};$('#resetPalette').disabled=false;$('#resetPalette').onclick=()=>{palette={base:null,accent:null,frame:null};applyPalette();save()};applyPalette();
  setupGcodePanel({container:document.querySelector('aside'),profile,adapter,scene,render,getLimits:displayedMachineLimits,setPose:xyz=>{for(const [i,a]of ['x','y','z'].entries())$('#'+a).value=xyz[i];applyPose()}});
  setupRenderExport({renderer,scene,camera,controls:orbit,name:id,afterRender:render});$('#status').hidden=true;document.body.dataset.ready='true';document.body.dataset.parts=String(manifest.parts.length);applyPose();resize();
+ scope.sharedView=paletteView(id,camera,orbit,()=>palette,value=>{palette={...value};applyPalette()});
 }catch(e){$('#status').textContent='読込エラー: '+e.message;document.body.dataset.error=e.message;console.error(e)}
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);

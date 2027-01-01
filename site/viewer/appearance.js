@@ -79,5 +79,8 @@ export function setupAppearance(stockMeshes,optionalScene,spec){
  };
  $('#appearanceScope').textContent=`印刷部品：ベース${spec.groups.base.length}点・アクセント${spec.groups.accent.length}点。フレーム${spec.groups.frame.length}本（ドア・ベッド支持材を含む）。Discoの印刷ブラケットとXolの印刷部品も配色に連動します。`;
  registerMeshes(stockMeshes);
- return {registerMeshes,colors:()=>({...state})};
+ return {registerMeshes,colors:()=>({...state}),finish:()=>cncFinish,preview(colors,finish){
+  if(!roles.every(k=>validColor(colors[k]))||!['black','silver'].includes(finish))throw Error('Invalid appearance');
+  state={...colors};cncFinish=finish;apply();$('#appearanceStatus').textContent='この画面に適用中';
+ }};
 }

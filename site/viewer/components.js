@@ -8,14 +8,14 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
 import {renderProductLinks} from './product-links.js?v=ba0e9d9c9326819ea0fb';
 import {componentCategories,componentCategory,componentViews,resolveComponentView,componentViewKeys,resolveComponentItem} from './v0-mod-library.mjs?v=abb4fafb1e86da0d3633';
 import {frameHeadBounds} from './head-camera.mjs?v=47ec56c126168b690489';
 import {partKey} from './head-assembly.js';
-import {hasMicroSwissSourceShroud,createSourceShroudPalette,mountSourceShroudPalette} from './microswiss-source-shroud-palette.mjs?v=f014e574106d0f8792bc';
+import {hasMicroSwissSourceShroud,createSourceShroudPalette,mountSourceShroudPalette} from './microswiss-source-shroud-palette.mjs?v=813b07f53326c676cac9';
 export async function mount(scope){
 const $=s=>document.querySelector(s),stage=$('#stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor('#edf1f5');renderer.toneMapping=THREE.ACESFilmicToneMapping;stage.append(renderer.domElement);
@@ -134,4 +134,6 @@ try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cach
 }catch(e){$('#loading').textContent=e.message;$('#componentStatus').textContent=e.message;document.body.dataset.ready='error';console.error(e)}resize();
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);
+scope.sharedView={machine:'components',camera,controls,busy:()=>busy||!current,
+ capture:()=>sourcePalette.capture(),restore:value=>sourcePalette.restore(value)};
 }

@@ -61,7 +61,24 @@ export const DESKTOP_PRINTERS=Object.freeze([
     label:base.label+' + QIDI BOX',boxBase:base.id,roofMm:h,boxZMm:base.variant.startsWith('q2')?-38:-12,
     dimensionsMm:Object.freeze({...base.dimensionsMm,height:h+234})})];
 }));
-export const getDesktopPrinter=id=>DESKTOP_PRINTERS.find(m=>m.id===id);
+
+// Static assemblies in references/index.json. Keep the rig IDs in room files.
+// Width, depth, height are the whole assembly in its exported pose, rounded
+// to 0.001 mm. Avoid rounding floating point noise up to another 0.1 mm in UI.
+export const CAD_PLACEMENTS=Object.freeze([
+  ['tridex','Tridex · v13',530,513,588,'FrankenVoron/Tridex','e81abf1519dcd1ead141bc3ad16c281365a4d6df','IDEX'],
+  ['legacy','VORON Legacy',507,491.944,628.963,'VoronDesign/Voron-Legacy','f89a32d7e21395170373096b9fd7d5918b2facdd',''],
+  ['salad180','Salad Fork 1.1 · 180',341.45,394.524,470.05,'PrintersForAnts/Salad_Fork','194efb6e01a3322a893c5dad8d26a2e0d4a55a3d','Salad Fork 180'],
+  ['tri120','Tri-Zero · Alpha 6',241.3,348.322,408,'zruncho3d/tri-zero','16ffa62ee27fda8cd667a1c7c67d906c60a2dd72','Tri Zero 120'],
+  ['velta','Doron Velta R2 · v20',362.626,390.104,624.75,'rogerlz/Doron-Velta','a82c296ccb510cbbfe7076c85b129f3d522aef9e','delta']
+].map(([variant,label,width,depth,height,repository,revision,alias])=>{
+  const project='https://github.com/'+repository;
+  return Object.freeze({id:'reference_'+variant,variant,label,category:'printer',family:'cad',available:true,
+    dimensionsMm:Object.freeze({width,depth,height}),frameOnly:variant==='velta',
+    source:repository+' @ '+revision.slice(0,10),sourceURL:project+'/tree/'+revision,
+    license:'GPL-3.0',licenseURL:project+'/blob/'+revision+'/LICENSE',alias});
+}));
+export const getDesktopPrinter=id=>DESKTOP_PRINTERS.find(m=>m.id===id)??CAD_PLACEMENTS.find(m=>m.id===id);
 
 const pitch=0x0d1015,black=0x191c21,coal=0x282c33,slate=0x41444a,grey=0x7b8088,
   silver=0xb6b9be,white=0xebecef,steel=0x979ea6,blue=0x66bfff,green=0x7bc840,smoke=0x2b3441;
@@ -69,6 +86,7 @@ const sides=[-1,1],pi=Math.PI;
 export function createDesktopPrinter(T,row){
   const spec=getDesktopPrinter(row.id);
   if(!spec||spec.variant!==row.variant)throw new RangeError('Unknown Layout model');
+  if(spec.family==='cad')return createCadPlacement(T,spec);
   if(spec.boxBase){
     const base=createDesktopPrinter(T,getDesktopPrinter(spec.boxBase));
     const box=createDesktopPrinter(T,getDesktopPrinter(spec.family==='creality'?'creality-cfs':'qidi-box'));
@@ -2507,4 +2525,427 @@ export function createToolheadLeads(T,id,variant,topCover=false){
   if(hood)mesh.add(hood);
   mesh.castShadow=mesh.receiveShadow=true;
   return mesh;
+}
+
+// Fixed planning previews. Coordinates below are mm, Y up, +Z towards the door.
+// Landmarks are from the numbered manifest leaves, using the matching GLB
+// node and root matrices, POSITION bounds and material colours. Centre the
+// complete assembly on XZ, including projecting handles, tubes and holders.
+// Keep the three finish batches local to the usual Layout preview cache.
+function createCadPlacement(T,spec){
+  const batches=new Map(),root=new T.Group();
+  const {emit,block,rod,vec,profile,metal,glass}=createModelParts(T,batches);
+  const pane=0xbac8cf,rail=0xcbcbcb,off=0x161a1d,graphite=0x404040,mid=0x818181;
+  const {width,depth,height}=spec.dimensionsMm;
+
+  // The central web and four lips leave a slot along all four faces.
+  function extrusion(axis,length,size,x,y,z,color){
+    const lip=size*.36,offset=(size-lip)/2;
+    function section(a,b,u,v){
+      if(axis==='x')block(length,a,b,x,y+u,z+v,color,metal);
+      if(axis==='y')block(a,length,b,x+u,y,z+v,color,metal);
+      if(axis==='z')block(a,b,length,x+u,y+v,z,color,metal);
+    }
+    section(size*.75,size*.75,0,0);
+    for(const i of sides)for(const j of sides)section(lip,lip,i*offset,j*offset);
+  }
+  function strut(a,b,d,color,round=false){
+    const start=vec(...a),end=vec(...b),line=end.clone().sub(start),length=line.length();
+    const g=round?new T.CylinderGeometry(d/2,d/2,length,10):new T.BoxGeometry(d,length,d);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(vec(0,1,0),line.normalize()));
+    emit(g.translate(...start.lerp(end,.5).toArray()),color);
+  }
+  function fan(x,y,z,r,axis='z',rim=graphite,sign=1){
+    const face=(radius,step,c)=>rod(radius,1,x+(axis==='x'?sign*step:0),y,
+      z+(axis==='z'?sign*step:0),c,axis,metal,20);
+    face(r,0,rim);face(.84*r,.9,off);face(.34*r,1.8,mid);
+    for(let i=0;i<7;i++){
+      const angle=i*2*pi/7;
+      const point=(a,d)=>{
+        const u=r*d*Math.cos(a),v=r*d*Math.sin(a);
+        return axis==='x'?[x+sign*1.6,y+v,z+u]:[x+u,y+v,z+sign*1.6];
+      };
+      strut(point(angle,.3),point(angle+.46,.78),r*.15,graphite);
+    }
+  }
+  function vents(x,y,z,count,pitch){
+    for(let i=0;i<count;i++)for(const j of sides)
+      rod(pitch*.43,1,x+(i-(count-1)/2+j*.19)*pitch,y+j*pitch*.46,z,off,'z',metal,6);
+  }
+  function handle(x,y,z,color){
+    block(10,72,8,x,y,z-4,color);
+    for(const s of sides)strut([x,y+s*34,z-4],[x,y+s*49,z-23],8,color);
+  }
+  function tower(x,y,z,h,w,d,color){
+    // Cowling outline, indented lower ducts and the two front fan openings.
+    const a=w/2,b=h/2;
+    profile([[-a,-.47*b],[-.77*a,-b],[-.43*a,-b],[-.27*a,-.75*b],[.27*a,-.75*b],
+      [.43*a,-b],[.77*a,-b],[a,-.47*b],[a,.64*b],[.62*a,b],[-.62*a,b],[-a,.64*b]],
+      d,x,y,z,color);
+    const front=z+d/2+.35;
+    fan(x,y-.31*b,front,.32*w);
+    fan(x,y+.54*b,front,.23*w,'z',color);
+    block(w*.82,h*.64,24,x,y+b*.33,z-d/2-12,graphite);
+  }
+  const parts={T,emit,block,rod,profile,metal,glass,pane,rail,off,graphite,mid,
+    extrusion,strut,fan,vents,handle,tower,width,height,depth};
+  switch(spec.variant){
+    case 'tridex':tridexPreview(parts);break;
+    case 'legacy':legacyPreview(parts);break;
+    case 'salad180':saladPreview(parts);break;
+    case 'tri120':triZeroPreview(parts);break;
+    case 'velta':veltaPreview(parts);break;
+    default:throw new RangeError('Unknown CAD reference');
+  }
+  root.name=spec.label;
+  for(const [finish,{p,n,c,i}] of batches){
+    const geometry=new T.BufferGeometry();
+    for(const [key,data] of [['position',p],['normal',n],['color',c]])
+      geometry.setAttribute(key,new T.Float32BufferAttribute(data,3));
+    geometry.setIndex(i);
+    const clear=finish===glass;
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:clear?.18:.48,
+      metalness:finish===metal?.35:.04,transparent:clear,opacity:clear?.17:1,depthWrite:!clear});
+    const mesh=new T.Mesh(geometry,material);
+    mesh.name=finish;mesh.castShadow=mesh.receiveShadow=!clear;root.add(mesh);
+  }
+  return root;
+}
+
+// Tridex v13. Leaves 512–695 frame, 737–902 panels, 1265/1297 independent heads.
+function tridexPreview({block,rod,metal,glass,pane,rail,off,graphite,extrusion,fan,vents,tower}){
+  const red=0xd60e00,frame=0x191919;
+  for(const s of sides){
+    const x=s*245;
+    for(const z of [-154.5,235.5]){
+      extrusion('y',500,20,x,331,z,frame);
+      const f=z>0?1:-1;
+      block(46,67,45,s*232,48.5,40.5+f*182.5,graphite);
+      block(43,7.4,45,s*233.5,11.3,40.5+f*182.5,red);
+      rod(19.5,19,s*231.5,9.5,40.5+f*179.5,off);
+      block(10,35,20,s*260,331,z,graphite);
+    }
+    for(const y of [91,441,571]){
+      extrusion('z',370,20,x,y,40.5,frame);
+      if(y!==441)block(10,20,35,s*260,y,40.5,graphite);
+    }
+    block(20,7,35,x,584.5,40.5,graphite);
+    block(3,473,383,s*259.5,331,40.5,pane,glass);
+    block(241,473,3,s*120.75,331,247,pane,glass);
+    for(const y of [114,331,548]){
+      block(26.6,40,6.6,s*241.3,y,249.2,graphite);
+      rod(3,2,x,y,253,rail,'z');
+    }
+    for(const y of [94.5,567.5])block(39,27,7,s*20,y,253,graphite);
+    block(20,66,320,x,48.5,40.5,graphite);
+    for(const z of [-19.5,100.5])fan(s*255.6,50,z,30,'x',0xc43527,s);
+    block(164,66,20,s*141.5,48.5,235.5,graphite);
+    vents(s*137,48,245.7,8,18);
+    block(9,300,6.5,x,260,222.25,rail,metal);
+    block(57,35.9,49,s*226.76,376.9,201,graphite);
+    block(57,4,49,s*226.76,356.95,201,red);
+    block(50,32,44,s*192,441,-138.67,red);
+    block(46,40,51,s*232,436,216,graphite);
+    block(55,41,47,s*223,436,-42,graphite);
+    block(53,59,26,s*100,488,-34,off);
+    tower(s*100,455.86,19.3,126.8,65.14,31.8,red);
+  }
+  for(const z of [-154.5,235.5]){
+    for(const y of [91,571])extrusion('x',470,20,0,y,z,frame);
+    block(35,7,20,0,584.5,z,graphite);
+  }
+  extrusion('y',330,20,0,266,-154.5,frame);
+  extrusion('x',340,20,0,441,-150.5,frame);
+  extrusion('x',430,20,0,441,-55.5,frame);
+  block(400,12,8,0,441,-42.7,rail,metal);
+  block(9,300,6.5,0,260,-141.25,rail,metal);
+  for(const [x,z] of [[-213,203.5],[213,203.5],[0,-114.6]]){
+    block(42.2,40.6,42.2,x,79.7,z,rail,metal);
+    rod(4,333,x,231.5,z,rail);
+  }
+  block(33,40,85,0,375,-121,frame);
+  extrusion('x',470,20,0,357.65,164.7,frame);
+  extrusion('z',232,20,0,357.65,38.8,frame);
+  block(254,6.35,254,0,378.83,79.7,0xf5f5f6,metal);
+  block(254,1.5,254,0,382.75,79.7,off);
+  block(254,.75,262,0,383.88,83.7,0xc88e07,metal);
+  block(469,3,369,0,99.5,40.5,frame);
+  block(483,473,3,0,331,-167,frame);
+  block(483,3,383,0,583.5,40.5,pane,glass);
+  block(430,66,20,0,48.5,-154.5,graphite);
+  block(117,68,19,0,47,236,red);
+  block(103,48,2,0,46,246,off);
+  block(58,39,1,-13,46,247.5,0x303740);
+  rod(14,7,33,46,250,graphite,'z');
+  block(155,144,45,0,489,-191,graphite);
+  block(135,73,7,0,496,-212.3,red);
+  block(13,45.4,12,248.5,481,-164,graphite);
+  for(const y of [471.61,490.41])rod(3,92,248.5,y,-210.5,rail,'z');
+  block(13,34,4,248.5,481,-254.5,graphite);
+}
+
+// Legacy: the open front cross member (6) sits below the top rails. The
+// outboard spool support (538) shifts the frame 48.5 mm left of centre.
+function legacyPreview({T,emit,block,rod,metal,rail,off,mid,extrusion,fan,height,depth}){
+  const frame=0x6c6b6b,cx=-48.5,cz=24;
+  for(const s of sides){
+    const x=cx+s*195,z=cz+s*195;
+    for(const f of sides)extrusion('y',370,20,x,205,cz+f*195,frame);
+    for(const y of [10,400]){
+      extrusion('z',370,20,x,y,cz,frame);
+      extrusion('x',370,20,cx,y===400&&s===1?340:y,z,frame);
+      for(const f of sides)block(20,20,20,x,y,cz+195*f,frame,metal);
+    }
+    const sx=cx+156*s;
+    block(42,40.6,42,sx,30.25,49,mid,metal);
+    rod(4,333,sx,178,49,rail);
+    for(const f of sides){
+      const rz=49+75*f;
+      rod(4,320,sx,201.25,rz,0xf5f5f6);
+      for(const y of [33.6,371])block(59,39,20,sx+19*s,y,rz,mid);
+      block(62,44,44,sx-18*s,274,49+60*f,mid);
+      block(16,15,16,sx-51*s,299,49+60*f,rail,metal);
+    }
+    block(20,20,130,cx+133*s,273.5,49,rail,metal);
+    for(const h of [380,420]){
+      rod(4,320,cx+175*s,h,36,rail,'z');
+      block(34,20,59,cx+158*s,h,29,mid);
+    }
+    block(35,60,11,cx+168*s,400,64,mid);
+    block(79,30,63,cx+145*s,400,-149.5,mid);
+    block(42,49,42,cx+139*s,362.5,-139,off);
+    block(38,36,35,cx+175*s,400,205,mid);
+    rod(8,13,cx+175*s,419,205,rail);
+  }
+  block(228.6,6.35,228.6,-48.7,308.67,49,0xf5f5f6,metal);
+  block(228.6,1.02,228.6,-48.7,312.46,49,0xc69f4a,metal);
+  block(215,136,60,29,74.2,-151,mid);
+  block(215,115,30,-126,82.5,-166,rail,metal);
+  fan(89,81,-181.5,30,'z',mid,-1);
+  block(124,54,31,69,55,213,mid);
+  block(58,38,3,53,60,230,off);
+  rod(14.96,18,103,70,depth/2-9,off,'z');
+  for(const h of [380,420])rod(4,320,cx,h,9.8,rail,'x');
+  block(44,69,44,cx,405,21,mid);
+  block(44,85,22,cx,464,30,mid);
+  block(60,58,38,cx,393,64,mid);
+  block(55,59,44,cx,452,57,mid);
+  block(55,59,16,cx,452,87,0xffffff);
+  block(60.58,66,12,cx,397,89.5,0xffffff);
+  fan(cx,403,96,20);fan(cx,458,96,15);
+  block(98,12,13,204.5,151,-167.5,mid);
+  for(const y of [141.77,160.57])rod(2,86,209.5,y,-167.5,rail,'x');
+  for(const x of [162.5,247.5])block(12,45,13,x,151,-167.5,mid);
+  block(14,66.83,84.98,182.9,342,-depth/2+42.49,mid);
+  block(41,46,46,159,351,-222,off);
+  rod(25,16,194,351,-183,rail,'x');
+  block(23,67,38,171,342,-180,mid);
+  // Leaf 777 is the tallest part. Set the crown from the exported tube
+  // bound, independently of the sampling of the curved centreline.
+  const path=new T.CatmullRomCurve3([new T.Vector3(cx,503,36),new T.Vector3(-35,577,28),
+    new T.Vector3(53,627,-61),new T.Vector3(153,580,-161),new T.Vector3(168,375,-179)]);
+  const tube=new T.TubeGeometry(path,40,2,8,false);
+  tube.computeBoundingBox();tube.translate(0,height-tube.boundingBox.max.y,0);
+  emit(tube,0xdde0e3);
+}
+
+// Salad Fork 180: 15 mm extrusions (1–5, 45–74), three lead screws,
+// green cowling (616), skirt and corner retainers (728–1016).
+function saladPreview({block,rod,metal,glass,pane,rail,off,graphite,mid,extrusion,fan,vents,tower,width,depth,height}){
+  const green=0x99e98d,al=0xa0a0a0,cx=-1.67,cz=-7.26;
+  for(const s of sides){
+    const x=cx+s*152.5,z=cz+s*167.5;
+    for(const y of [67,452]){
+      extrusion('x',290,15,cx,y,z,al);
+      extrusion('z',320,15,x,y,cz,al);
+    }
+    for(const f of sides){
+      const post=cz+f*167.5;
+      extrusion('y',400,15,x,259.5,post,al);
+      rod(9,9,cx+s*145.2,4.5,cz+f*160,graphite);
+      block(28,51,28,cx+s*145,34.5,cz+f*160,green);
+      block(15,46,101,x,37,cz+f*102,green);
+      for(const y of [80,448]){
+        block(41,41,9,cx+148.5*s,y,cz+179.5*f,green);
+        block(9,41,39,cx+164.5*s,y,cz+162.5*f,green);
+        rod(3,2,x,y,cz+185*f,rail,'z');
+      }
+      block(41,9,32,cx+148.5*s,464,cz+159*f,green);
+    }
+    extrusion('z',320,15,x,313,cz,al);
+    block(7,4.8,250,x,303,-19,rail,metal);
+    block(7,200,4.8,x,180.5,150.34,rail,metal);
+    block(53.3,26.8,48,cx+s*134.35,226,128.46,green);
+    block(65,11,65,cx+127.5*s,75,135,green);
+    block(87,27,35,cx+116.5*s,313,-161.75,green);
+    block(39,53,39,cx+114.5*s,275,-161.75,graphite);
+    block(34,23,33,cx+138*s,303,-26.5,green);
+    block(27,26,35,x,313,136,green);
+    block(13,47,103,cx+153.5*s,36.7,cz,green);
+    for(const f of sides)fan(cx+s*160.5,36.2,cz+28*f,20,'x',mid,s);
+    block(95,46.5,15,cx+90*s,37.25,160.24,green);
+    vents(cx+90*s,37,168,7,12);
+    block(3,382,332,cx+164.1*s,259.5,cz,pane,glass);
+  }
+  extrusion('y',229,15,cx,189,cz-167.5,al);
+  block(7,200,4.8,cx,180.5,-165,rail,metal);
+  block(80,21,70,cx,70,-147,green);
+  for(const [x,z] of [[-124.67,130.74],[121.33,130.74],[cx,-139.11]]){
+    block(42.3,41,42.3,x,64,z,mid,metal);rod(4,185,x,177,z,rail);
+  }
+  block(38,26,64,cx,217,-130,green);
+  extrusion('x',290,15,cx,216.88,95.46,al);
+  extrusion('z',190,15,cx,216.88,-7.04,al);
+  block(180,6.15,187.9,cx,235.46,11.51,al,metal);
+  for(const s of sides)for(const f of sides)rod(4,8,cx+80*s,228.38,11.5+80*f,rail);
+  extrusion('x',260,15,cx,312.9,-26.53,al);
+  block(230,9,6.5,cx,313,-15.78,rail,metal);
+  tower(cx,323.54,12.59,98.56,57.95,36.14,green);
+  block(289,3,319,cx,73,cz,0x606060);
+  block(300,380,3,cx,259.5,-186.36,0x606060);
+  block(302,382,3,cx,259.5,171.84,pane,glass);
+  block(305,3,335,.32,463.6,-8.76,pane,glass);
+  block(33.5,56,9.5,width/2-16.75,260.5,172.5,green);
+  rod(2.85,13.65,-width/2+6.825,452,-157,rail,'x');
+  rod(2.85,41.65,-165.18,height-20.825,171.24,graphite);
+  block(110,70,11,cx,424.5,-185.76,green);
+  rod(5.94,9.5,cx,419.5,-depth/2+4.75,mid,'z');
+  block(317,46,15,cx,37,-174.76,green);
+  block(84,46,15,cx,37,160,green);
+  block(84.4,39,29,cx,40,178.7,green);
+  block(40,23,2,-16,43,194,mid);
+  rod(10,11,17.58,46.35,depth/2-5.5,mid,'z');
+  block(10,12,1,31,38,193.5,off);
+}
+
+// Tri-Zero Alpha 6. The clear panes belong to the raised, tapered top hat
+// (1355–1363). The lower opening has corner hardware and a left pull.
+function triZeroPreview({T,emit,block,rod,metal,glass,pane,rail,off,graphite,mid,
+  extrusion,strut,fan,handle,tower,width,depth}){
+  const green=0x008000,cz=31.16;
+  for(const s of sides){
+    const x=s*107.5;
+    for(const f of sides){
+      const z=cz+107.5*f;
+      extrusion('y',200,15,x,175,z,green);
+      rod(19,21,94*s,10.5,cz+94*f,graphite);
+      block(43.2,4,42,s*93.4,23,cz+94*f,mid);
+      block(f>0?56:43,50,95,s*(f>0?87:93.4),50,cz+f*67.5,graphite);
+      for(const [y,h] of [[90,30],[291.5,63]]){
+        block(33,h,5,s*102,y,cz+117*f,mid);
+        block(5,h,33,s*116.5,y,cz+102*f,mid);
+      }
+      rod(4,9.65,s*(width/2-4.825),315.5,cz+f*92.5,graphite,'x');
+      strut([112*s,323,cz+111*f],[100*s,388,cz+111*f],13,mid);
+      strut([100*s,388,cz+111*f],[90*s,400,cz+111*f],12,mid);
+    }
+    for(const y of [82.5,267.5,315.5])extrusion('z',200,15,x,y,cz,green);
+    extrusion('y',200,15,s*34.5,175,-24.34,green);
+    block(4.8,7,150,s*97.6,267.5,44.16,rail,metal);
+    block(7,150,4.8,x,165,128.76,rail,metal);
+    block(7,150,4.8,s*34.5,165,-14.44,rail,metal);
+    block(12.4,212.2,6,s*92.8,151.4,127.66,off);
+    block(22,26,20,s*95,227,123,mid);
+    for(const y of [287,296])block(3,6,210,s*109,y,cz,0x472703);
+    block(61,48,50,s*84.5,299,-58.84,mid);
+    block(35,54,35,s*82.5,250,-64.34,graphite);
+    fan(s*115.5,50,cz,20,'x',mid,s);
+    block(15,50,40,x,50,cz,graphite);
+    block(14,14,220,s*94,401,cz,mid);
+    block(181,14,14,0,401,cz+s*111,mid);
+    block(200,73,2,0,359,cz+s*116,pane,glass);
+    emit(new T.BoxGeometry(2,73,207).rotateZ(s*.175).translate(s*109.59,359.08,cz),pane,glass);
+  }
+  block(181,2,212,0,405,cz,pane,glass);
+  for(const [y,z] of [[82.5,138.66],[82.5,-39.34],[267.5,-39.34],[289.5,-24.04]])
+    extrusion('x',200,15,0,y,z,green);
+  block(150,6.5,9,1,300.25,-24.04,rail,metal);
+  block(36,37,28,-9,300,-21.54,graphite);
+  tower(-10.03,298.02,6.92,92.83,53,36.49,mid);
+  block(118,50,14.5,0,50,138.91,graphite);
+  block(230,170,3,0,177.23,-33.35,graphite);
+  block(212,248,3,0,199.61,-85.42,graphite);
+  block(209,3,172,0,82.5,50.16,graphite);
+  block(102,30.8,22.5,7,227,-15.99,graphite);
+  extrusion('x',200,15,0,221.7,111.26,0x056e11);
+  extrusion('z',100,15,0,221.7,46.67,0x056e11);
+  block(100,1.5,100,0,240.45,69.76,0xe77108);
+  block(120,6.15,120,0,244.28,69.76,0xeff0f1,metal);
+  block(120,1.5,120,0,248.1,69.76,rail);
+  block(120,.5,125,0,249.1,72.26,graphite,metal);
+  for(const x of [-48,48])rod(3,12,x,235,111,rail);
+  handle(-95.5,177.04,depth/2,mid);
+  for(const z of [-83,-depth/2+3])block(9,39.4,6,110,185.35,z,mid);
+  for(const y of [175.95,194.75])rod(2.1,91,110,y,-127.66,rail,'z');
+}
+
+// Doron Velta R2 frame. The six links (67, 78, 147, 158, 227, 238)
+// terminate at the supplied bearings. This export contains no toolhead.
+function veltaPreview({T,emit,block,rod,profile,metal,glass,pane,rail,off,graphite,
+  mid,strut,handle,width,depth,height}){
+  const cx=width/2-176.72,cz=depth/2-143.26,red=0xc00000,trim=0x464646;
+  // The spool arm and the rear Bowden bracket shift the centre of the
+  // triangular frame away from the centre of the rectangular envelope.
+  const cap=[[-171.59,88],[-24,-173],[-11,-184.29],[11,-184.29],[24,-173],
+    [171.59,88],[171.59,102],[151,117.21],[-151,117.21],[-171.59,102]];
+  for(const y of [20.6,106.6,532.6,621.6])
+    profile(cap,3,cx,y,cz,y===20.6?mid:graphite,true);
+  for(const s of sides){
+    rod(2.85,4.65,cx+s*148.75,height-2.325,cz+85.86,rail);
+    rod(19.5,19,cx+s*138.7,9.5,cz+80.06,off);
+    // Opposite corner cheeks (16, 90) project beyond the top panel.
+    block(28.17,60.8,34.36,cx+s*(176.72-28.17/2),s>0?589.7:49.4,cz+42.07,0xa0a0a0,metal);
+  }
+  rod(19.5,19,cx,9.5,cz-160.18,off);
+  for(const [y,h,r,c] of [[127.35,1.5,85,0xa24100],[130.6,5,100,0xf5f5f6],
+    [133.85,1.5,99.7,0x272727],[135.1,1,100,0xf4e5a7]])rod(r,h,cx,y,cz,c,'y',metal,48);
+  for(let j=0;j<3;j++){
+    const a=j*2*pi/3;
+    function place(g,x,y,z,c,finish){
+      emit(g.translate(x,y,z).rotateY(a).translate(cx,0,cz),c,finish);
+    }
+    function bar(w,h,d,x,y,z,c,finish){
+      place(new T.BoxGeometry(w,h,d),x,y,z,c,finish);
+    }
+    function joint(x,y,z){
+      return [cx+x*Math.cos(a)+z*Math.sin(a),y,cz+z*Math.cos(a)-x*Math.sin(a)];
+    }
+    // Front and two slanted sides. The opposite tower is drawn in the
+    // same local coordinates so all three pairs of ball links converge.
+    for(const y of [95.1,544.1])bar(235,20,40,0,y,97.21,graphite,metal);
+    bar(252,423,3,0,319.6,115.49,pane,glass);
+    for(const y of [52.5,586.7]){
+      bar(229,66.8,20,0,y,107.21,trim);
+      for(let k=-5;k<=5;k++)for(const s of sides)
+        place(new T.CylinderGeometry(8.9,8.9,1,6).rotateX(pi/2),k*19+s*4.5,y+s*9,117.42,off);
+      for(const s of sides)bar(28,60.8,4,s*112,y,119,mid,metal);
+    }
+    bar(20,500,20,0,319.55,-162.29,graphite,metal);
+    bar(9,350,6.5,0,j===1?343.1:348,-149.04,rail,metal);
+    bar(13.48,530.6,9,0,327.5,-131.23,off);
+    bar(43.2,42.9,15.5,0,436.53,-134.46,trim);
+    for(const s of sides){
+      const upper=joint(s*27.6,430.84,-127.42),lower=joint(s*27.6,279.16,-32.42);
+      strut(upper,lower,6,0x191919,true);
+      strut(joint(s*27.6,448,-138),joint(s*27.6,415,-117.5),9,rail,true);
+      strut(joint(s*27.6,295,-42.4),joint(s*27.6,262,-21.7),9,rail,true);
+    }
+    bar(64,9,14,0,448,-136,trim);
+    bar(70,37,34,0,126.5,-116,red);
+    bar(64,37,34,0,512.5,-122,red);
+    bar(52,7.4,42,0,15.3,-158,red);
+    // Corner covers narrow towards each tip of the triangular cap.
+    for(const [y,h,c] of [[63.5,89,trim],[182,148,trim],[321,130,j===0?trim:red],
+      [458.55,145.1,trim],[575.6,89,trim]]){
+      bar(30,h,31,0,y,-168,c);
+      for(const s of sides)
+        place(new T.BoxGeometry(13,h,54).rotateY(s*pi/6),s*22,y,-155,c);
+    }
+  }
+  handle(cx-121.54,319.6,depth/2,trim);
+  for(const y of [182.2,458.71])block(21,23,14,cx+118,y,cz+120,red);
+  block(128,20,24,cx,544.16,cz-163,graphite);
+  block(17,20,76,cx,544.16,-depth/2+38,graphite);
+  strut([-width/2+5,550,cz-105],[cx-98,550,cz-46],9,trim);
+  block(10,32,10,-width/2+5,550,cz-105,trim);
 }

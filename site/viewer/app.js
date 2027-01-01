@@ -1,13 +1,14 @@
+import {paletteView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {loadSource47Data,checkedSource47Data} from './source47/source47-data.mjs';
 import {createFullMachineSource47} from './source47/source47-full-machine.mjs?v=4dba57e073613dd6bf47';
-import {alphaReference,alphaLimits,alphaBedReferenceDrop} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
-import {assertSiboorNativeModule,siboorAlphaModuleOptions,siboorAlphaPose,siboorAlphaContext} from './trinity-alpha-siboor-r2.mjs?v=0d9ba4551565ad052ab5';
+import {alphaReference,alphaLimits,alphaBedReferenceDrop} from './trinity-alpha-installation.mjs?v=fae213b2adb9123cda27';
+import {assertSiboorNativeModule,siboorAlphaModuleOptions,siboorAlphaPose,siboorAlphaContext} from './trinity-alpha-siboor-r2.mjs?v=d8b3bbd0285c96451f62';
 import {contentSHA256} from './mount-validation.mjs';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {workspaceListen,workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {loadMonolithMachines} from './monolith-machine.js?v=ac40c56b70168ee91bf6';
-import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=6181bc5cdc189d9041ae';
+import {loadMonolithMachines} from './monolith-machine.js?v=d4c3cc7258124505a453';
+import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=bdcd54a8d781572a0a6e';
 import {bankBedReferenceDrop} from './changer-bank-model.mjs?v=4e75647d43710dbcb9a6';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {framePrinterView} from './printer-camera-presets.mjs?v=422e786c99788d7f0ba9';
@@ -16,25 +17,25 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {loadFrameMods,withFrameMods} from './frame-mods.js?v=9ac90ea97765515056d1';
-import {setupGrid} from './grid-control.js';
+import {loadFrameMods,withFrameMods} from './frame-mods.js?v=491b7e76d5e53e2b98a6';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupLighting} from './lighting.js?v=862e543a80e7bae14e03';
 import {setupFlexible} from './flexible.js?v=37fd0f2d1bdfe5ac356f';
 import {createTridentBelts} from './trident-belts.mjs?v=36cbfcd85e770a25e822';
 import {createBedChain} from './bed-chain.mjs?v=5c6ddd46ac13e6974c73';
 import {createPrinterBelts,printerBeltOwner} from './printer-gantry.mjs';
-import {setupConfigurations} from './configurations.js?v=8bb382350b54edc4edf9';
-import {setupAccessories} from './accessories.js?v=28a5b9aa2eb43eb33257';
-import {setupAppearance} from './appearance.js';
+import {setupConfigurations} from './configurations.js?v=c6079cc7adde9fac041d';
+import {setupAccessories} from './accessories.js?v=919b8273c63940f26e92';
+import {setupAppearance} from './appearance.js?v=11842ce86df865e652d5';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=9c088660afc13b8beb77';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=144ac8e579f672663527';
 import {setupChangerBank} from './changer-bank.js?v=17e0414acca67867959e';
-import {expandedPrinterCatalog} from './machine-head-model.mjs?v=fc02f9adba9d31a824b8';
+import {expandedPrinterCatalog} from './machine-head-model.mjs?v=51f27be04acc253e12cc';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {createHeadMarkers} from './head-markers.mjs';
-import {siboorMachine,loadSiboorAssembly} from './siboor-machine.mjs?v=c0ca8116c08a80a2e68e';
+import {siboorMachine,loadSiboorAssembly} from './siboor-machine.mjs?v=5aebceab4f2421c67399';
 export async function mount(scope){
 const {id:machine,size,gantryId,maxX,maxY}=siboorMachine();
 document.querySelector('h1').textContent='Trident / '+size;
@@ -237,7 +238,7 @@ async function loadGLB(url){return workspaceTask(async()=>{
  throw last;
 });}
 setupPublicInfo({machineId:machine});
-loadSiboorAssembly(machine).then(async([manifest,routes,g,endstops,colorOptions,configs,r2Meta])=>{return workspaceTask(async()=>{
+const assemblyReady=loadSiboorAssembly(machine).then(async([manifest,routes,g,endstops,colorOptions,configs,r2Meta])=>{return workspaceTask(async()=>{
  const headData=await loadMachineHeadCatalog(machine);registration=manifest.motion_preview.endstop_registration;catalog=await loadMonolithMachines(expandedPrinterCatalog(withFrameMods(configs,frameMods),headData.heads,headData.registry,machine),headData);catalog.bank_data=headData.bank;installedHeads=createMachineHeads(scene,{...catalog,base_assets:headData.heads.base_assets},{render:()=>{renderRequested=true}});ensureMachineHeadControls({gantry:true,monolithUnavailable:catalog.monolith_unavailable});r2Registration=r2Meta;stockRows=manifest.parts;
  refX=registration.switches.X.cad_reference_display_coordinate_mm;refY=registration.switches.Y.cad_reference_display_coordinate_mm;
  const lookup=new Map(manifest.parts.map(r=>[r.key,r]));model=g.scene;model.add(endstops.scene);scene.add(model);
@@ -261,7 +262,14 @@ loadSiboorAssembly(machine).then(async([manifest,routes,g,endstops,colorOptions,
  for(const s of ['#door','#x','#y','#z','#demo','#reset','#home','#focusX','#focusY','#releaseSwitch','#focusZ'])$(s).disabled=false;
  accessories=setupAccessories(catalog,{load:asset,update:()=>refreshCurrentPose(),stockNodes:parts});
  headMarkers=createHeadMarkers(scene,{rig:installedHeads,fixture:key=>parts.get(key),render:()=>{renderRequested=true},setPose:xyz=>{program?.invalidate();stop();unfocus();if(xyz.some((n,i)=>n<Number($('#'+['x','y','z'][i]).min)-1e-7||n>Number($('#'+['x','y','z'][i]).max)+1e-7))return false;$('#head').checked=true;$('#panels').checked=true;showHead();setPose(...xyz);return true}});
- toolBank=setupChangerBank({catalog,rig:installedHeads,data:headData.bank,extras:{...accessories,onSettled:()=>{if(source47?.active&&source47.matches(activeConfig))source47.refreshRenderedPose();else setPose(current.x,current.y,current.z)}}});ready=true;const originalOptions=toolBank.options;toolBank.options={...originalOptions,getExtras:()=>({...originalOptions.getExtras?.(),...(source47?.active?{source47_v15:source47.saveState()}:{})}),validateExtras:data=>{originalOptions.validateExtras?.(data);if(data.source47_v15)source47.validateState(data.source47_v15)},applyExtras:async data=>{await originalOptions.applyExtras?.(data);if(data.source47_v15){if(!source47.matches(activeConfig))throw Error('Source47 state requires exact ACE350 head');source47.restoreState(data.source47_v15)}}};$('#loading').remove();await toolBank.bind(await setupConfigurations(catalog,installConfiguration,{...toolBank.options,inspectPose:headMarkers.inspect}));
+ toolBank=setupChangerBank({catalog,rig:installedHeads,data:headData.bank,extras:{...accessories,onSettled:()=>{if(source47?.active&&source47.matches(activeConfig))source47.refreshRenderedPose();else setPose(current.x,current.y,current.z)}}});ready=true;const originalOptions=toolBank.options;toolBank.options={...originalOptions,getExtras:()=>({...originalOptions.getExtras?.(),...(source47?.active?{source47_v15:source47.saveState()}:{})}),validateExtras:data=>{originalOptions.validateExtras?.(data);if(data.source47_v15)source47.validateState(data.source47_v15)},applyExtras:async data=>{await originalOptions.applyExtras?.(data);if(data.source47_v15){if(!source47.matches(activeConfig))throw Error('Source47 state requires exact ACE350 head');source47.restoreState(data.source47_v15)}}};$('#loading').remove();const controller=await setupConfigurations(catalog,installConfiguration,{...toolBank.options,getSharedExtras:originalOptions.getExtras,inspectPose:headMarkers.inspect});
+ await toolBank.bind(controller);
+ const preset=controller.sharedConfiguration;
+ scope.sharedView=paletteView(machine,camera,controls,appearance.colors,(colors,data)=>{appearance.preview(colors,data.cnc_finish);renderRequested=true},{
+  busy:preset.busy,
+  capture:()=>({...preset.capture(),cnc_finish:appearance.finish()}),
+  async restore(data){return ['black','silver'].includes(data.cnc_finish)&&preset.restore(data)}
+ },{allowOriginal:false});
  const programFrame=()=>({nozzle_mm:activeConfig.fit.nozzle_mm,reference_xyz_mm:[refX,refY,0],moving_bed_z:true});
  program=setupGcodePanel({container:document.querySelector('aside'),scene,render:()=>{renderRequested=true},getPose:()=>[current.x,current.y,current.z],getPendingPose:()=>source47?.matches(activeConfig)&&source47.pendingCount?source47.requestedPose:null,getLimits:displayedMachineLimits,toNozzle:xyz=>programPoint(programFrame(),xyz),pathOffset:xyz=>programPathOffset(programFrame(),xyz),getContext:()=>siboorAlphaContext({configuration:activeConfig.id,bank:installedHeads.bankState},activeConfig),setPose:xyz=>setPose(...xyz),beforePlayback:()=>{stop();unfocus()}});
  setupRenderExport({renderer,scene,camera,controls,beforeRender:stop,afterRender:()=>{renderRequested=true},name:'SIBOOR_Trident_'+size});
@@ -312,5 +320,5 @@ renderer.setAnimationLoop(t=>{
  if(focusAxis){const p=marker.position.clone().project(camera);callout.style.left=(sidebarWidth()+(p.x+1)*viewWidth()/2+12)+'px';callout.style.top=(stage.getBoundingClientRect().top+(1-p.y)*viewHeight()/2-30)+'px'}
  if(renderRequested){installedHeads?.setPalette(appearance?.colors()||{});renderer.render(scene,camera);renderRequested=false;$('#badge').dataset.renderedFrames=++renderedFrames}
 });
-
+await assemblyReady;
 }

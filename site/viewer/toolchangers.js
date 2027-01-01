@@ -1,3 +1,4 @@
+import {benchView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
@@ -9,7 +10,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {changerDimensions,changerChoice,changerChoices,changerPlacement} from './toolchanger-model.js?v=workspace-belts-1';
 export async function mount(scope){
@@ -58,4 +59,5 @@ setupPublicInfo({includeDownloads:false});setupRenderExport({renderer,scene,came
 try{const r=await fetch('../TOOLCHANGER_CONFIGURATIONS.json?v=horizontal-sc-67',{cache:'no-cache'});if(!r.ok)throw Error('交換機構カタログを取得できません');catalog=await r.json();for(const k of changerDimensions)$('#'+k).onchange=()=>install(changerChoice(catalog,Object.fromEntries(changerDimensions.map(k=>[k,$('#'+k).value])),k));for(const s of catalog.sources){const a=document.createElement('a');a.textContent=s.repository+' · '+s.commit.slice(0,12);a.href=s.url+'/tree/'+s.commit;a.target='_blank';a.rel='noopener';$('#changerSources').append(a,document.createElement('br'))}const wanted=new URLSearchParams(location.search).get('changer');await install(catalog.variants.find(v=>v.id===wanted)||catalog.variants.find(v=>v.id==='stealthchanger_standard_6_stealthburner')||catalog.variants[0])}catch(e){$('#loading').textContent=e.message;console.error(e)}resize();
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);
+scope.sharedView=benchView('toolchangers',camera,controls,()=>busy||!actual,['base','accent'],appearance);
 }

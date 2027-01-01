@@ -1,3 +1,4 @@
+import {fileView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
@@ -11,7 +12,7 @@ import {loadCrossant,disposeCrossant} from './crossant-loader.mjs?v=2f9fde96818e
 import {crossantSchema,crossantGroups,validateCrossantState} from './crossant-state.mjs?v=92bcc54e0fa49212ee08';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 export async function mount(scope){
 const $=id=>document.getElementById(id),stage=$('stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));
@@ -59,11 +60,11 @@ function advance(t){
 }
 const currentCrossant=()=>current;
 function captureCrossantState(){return {...structuredClone(state),schema:crossantSchema,machine:current.profile.machine_id,camera:{position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray()}}}
-function restoreCrossantState(data){
+function restoreCrossantState(data,{shared=false}={}){
  validateCrossantState(current.profile,data);const old=captureCrossantState();stop();
  try{current.adapter.setPose(data.pose)}catch(e){current.adapter.setPose(old.pose);throw e}
  clearMarks();state={covers:true,coverThickness:3,...structuredClone(data)};current.covers.setVisible(state.covers);current.covers.setThickness(state.coverThickness);current.adapter.setPalette(state.palette);current.adapter.setBeltsVisible(state.belts);current.chain.setVisible(state.chain);for(const k of crossantGroups)current.adapter.setGroupVisible(k,state.groups[k]);grid.visible=state.grid;
- camera.position.fromArray(state.camera.position);camera.up.fromArray(state.camera.up);controls.target.fromArray(state.camera.target);camera.lookAt(controls.target);sync();lighting();rememberDisplayControl();return captureCrossantState();
+ camera.position.fromArray(state.camera.position);camera.up.fromArray(state.camera.up);controls.target.fromArray(state.camera.target);camera.lookAt(controls.target);sync();lighting();if(!shared)rememberDisplayControl();return captureCrossantState();
 }
 for(const a of ['x','y','z'])$(a).oninput=()=>action(()=>{stop();setCrossantPose({...current.adapter.getPose(),[a]:Number($(a).value)})});
 $('nominal').onchange=()=>action(()=>{stop();state.nominal=$('nominal').checked;const p={...current.adapter.getPose()};for(const[i,a]of ['x','y','z'].entries())p[a]=Math.max(range()['XYZ'[i]][0],Math.min(range()['XYZ'[i]][1],p[a]));clearMarks();setCrossantPose(p)});
@@ -98,6 +99,7 @@ try{
    getPose:()=>['x','y','z'].map(a=>current.adapter.getPose()[a]),getLimits:range,getContext:()=>({machine,nominal:state.nominal,asset_identity:current.replay_asset_identity}),beforePlayback:stop,
    setPose:xyz=>setCrossantPose(Object.fromEntries(['x','y','z'].map((a,i)=>[a,xyz[i]])))});
   await setupPublicInfo({includeDownloads:false});setupRenderExport({three:THREE,renderer,scene,camera,controls,name:machine});
+  scope.sharedView=fileView(machine,camera,controls,captureCrossantState,restoreCrossantState,['pose','nominal','groups','belts','chain','covers','coverThickness']);
  }
 }catch(e){if(!disposed){$('status').hidden=false;$('status').textContent=e.message;document.body.dataset.assetStatus='error';document.body.dataset.error=e.message;console.error(e)}}
 

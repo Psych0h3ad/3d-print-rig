@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {register} from 'node:module';
+import {fileView} from '../site/viewer/machine-shared-links.mjs';
 register('./three-test-loader.mjs',import.meta.url);
 const THREE=await import('../site/viewer/vendor-r180/three.module.js');
 const {OrbitControls}=await import('../site/viewer/vendor-r180/OrbitControls.js');
@@ -31,7 +32,11 @@ const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const metrics=(camera,controls,saved)=>({positionError:distance(camera.position.toArray(),saved.position),targetError:distance(controls.target.toArray(),saved.target),upError:distance(camera.up.toArray(),saved.up)});
 const stable=m=>m.positionError<1e-10&&m.targetError<1e-10&&m.upError<1e-12;
 function extract(source,family){
- const expression=family==='community'?/async function restore\(data\)\{([^\r\n]*)\}/:family==='positron'?/function restore\(data\)\{([^\r\n]*)\}/:/function restoreRatRigConfiguration\(data\)\{\r?\n([^\r\n]*)\r?\n\}/;
+ const expression={
+  community:/async function restore\(data,\{shared=false\}=\{\}\)\{[^\r\n]*\}/,
+  positron:/function restore\(data,\{shared=false\}=\{\}\)\{[^\r\n]*\}/,
+  ratrig:/function restoreRatRigConfiguration\(data,\{shared=false\}=\{\}\)\{\r?\n[^\r\n]*\r?\n\}/,
+ }[family];
  const match=source.match(expression);assert(match,'Exact consumer function missing: '+family);return match[0];
 }
 function savedData(family,up=[0,1,0],choice='A'){
@@ -57,7 +62,24 @@ function environment(family,runtime,options={}){
   sync:()=>record('sync'),captureRatRigConfiguration:()=>({camera:snap(runtime.camera,runtime.controls)})};
  return {ctx,calls,elements,grid,current,release:()=>{assert(release,'No installation await to release');release();}};
 }
-function compile(source,family,ctx){return new Function(...Object.keys(ctx),'let state,animation="running";return ('+extract(source,family)+');')(...Object.values(ctx));}
+function compile(source,family,ctx,shared=false){
+ const restore=new Function(...Object.keys(ctx),'let state,animation="running";return ('+extract(source,family)+');')(...Object.values(ctx));
+ if(!shared)return restore;
+ // Execute the shipped registration as well, so dropping the shared flag or
+ // losing the nested RatRig view in either direction fails this exercise.
+ const registration=family==='ratrig'?/^ scope\.sharedView=\{\r?\n[\s\S]*?^ \};/m:/^  scope\.sharedView=fileView\([^\r\n]*\);/m;
+ const match=source.match(registration);assert(match,'Shared view registration missing: '+family);
+ let saved;
+ const capture=()=>structuredClone(saved),scope={},machine=savedData(family).machine;
+ const dependencies={scope,machine,camera:ctx.camera,controls:ctx.controls,current:ctx.current,busy:false,
+  fileView,capture,restore,captureRatRigConfiguration:capture,restoreRatRigConfiguration:restore};
+ new Function(...Object.keys(dependencies),match[0])(...Object.values(dependencies));
+ assert.equal(scope.sharedView.machine,machine);
+ return data=>{
+  saved=data;
+  return scope.sharedView.restore(scope.sharedView.capture(),data.camera??data.view.camera);
+ };
+}
 for(const family of families){
  const candidate=await fs.readFile(new URL('../site/viewer/'+familyPaths[family],import.meta.url),'utf8');
  const body=extract(candidate,family);assert.equal(body.split('settleCameraPose(camera,controls)').length,2,'Restore must settle the public controls');
@@ -66,8 +88,8 @@ for(const family of families){
  const sources={base,candidate};
  for(const [width,height] of [[1000,600],[390,844]])for(const up of [[0,1,0],[0,0,-1]]){
   const results={};
-  for(const mode of ['base','candidate']){
-   const runtime=setup(width,height),env=environment(family,runtime),restore=compile(sources[mode],family,env.ctx),savedA=savedData(family,up,'A');
+  for(const mode of ['base','candidate','shared']){
+   const runtime=setup(width,height),env=environment(family,runtime),restore=compile(mode==='base'?base:candidate,family,env.ctx,mode==='shared'),savedA=savedData(family,up,'A');
    const expectedCamera=()=>savedA.camera??savedA.view.camera;
    runtime.gesture();await restore(savedA);
    const afterRestore=metrics(runtime.camera,runtime.controls,expectedCamera());
@@ -81,7 +103,8 @@ for(const family of families){
     assert.equal(runtime.controls.enableDamping,true);assert.equal(runtime.controls.autoRotate,false);
     assert.equal(runtime.camera.zoom,1.3);assert.equal(runtime.camera.aspect,width/height);
     assert.deepEqual(runtime.camera.view,{enabled:true,fullWidth:width,fullHeight:height,offsetX:12,offsetY:-8,width,height});
-    assert.equal(env.grid.visible,true);assert.equal(env.calls.filter(row=>row.name==='remember').length,3);
+    assert.equal(env.grid.visible,true);assert.equal(env.calls.filter(row=>row.name==='remember').length,mode==='shared'?0:3);
+    if(family==='community')assert.equal(env.calls.filter(row=>row.name==='install').length,mode==='shared'?0:3,'Only file restore should repeat installation');
     assert(env.calls.some(row=>row.name===(family==='community'?'axes':family==='positron'?'fold':'rig')),'Assembly state side effects lost');
    }
    results[mode]={afterRestore,after180Ticks:afterTicks};runtime.controls.dispose();
@@ -89,11 +112,11 @@ for(const family of families){
   cases.push({family,width,height,up,results});
  }
  // Existing invalid-input validators run before any camera or assembly changes.
- for(const kind of ['wrong-schema','nonfinite-camera','wrong-machine']){
-  const runtime=setup(1000,600),env=environment(family,runtime),restore=compile(sources.candidate,family,env.ctx),data=savedData(family),before=snap(runtime.camera,runtime.controls);
+ for(const shared of [false,true])for(const kind of ['wrong-schema','nonfinite-camera','wrong-machine']){
+  const runtime=setup(1000,600),env=environment(family,runtime),restore=compile(sources.candidate,family,env.ctx,shared),data=savedData(family),before=snap(runtime.camera,runtime.controls);
   if(kind==='wrong-schema')data.schema='obsolete';else if(kind==='wrong-machine')data.machine='other';else(data.camera??data.view.camera).position[0]=NaN;
-  await assert.rejects(async()=>restore(data));assert.deepEqual(snap(runtime.camera,runtime.controls),before);assert.equal(env.calls.filter(row=>row.name!=='invalidate').length,0);
-  negative.push({family,kind,rejectedBeforeMutation:true});runtime.controls.dispose();
+  await assert.rejects(async()=>restore(data));assert.deepEqual(snap(runtime.camera,runtime.controls),before);assert.equal(env.calls.length,0,'Rejected data must not invalidate playback or mutate assembly state');
+  negative.push({family,kind,shared,rejectedBeforeMutation:true});runtime.controls.dispose();
  }
  if(family==='community'){
   const runtime=setup(390,844),env=environment(family,runtime,{deferred:true}),restore=compile(sources.candidate,family,env.ctx),data=savedData(family),pending=restore(data);
@@ -101,4 +124,4 @@ for(const family of families){
   const r2=setup(1000,600),e2=environment(family,r2,{stale:true}),before=snap(r2.camera,r2.controls);await compile(sources.candidate,family,e2.ctx)(data);assert.deepEqual(snap(r2.camera,r2.controls),before);assert.equal(e2.calls.filter(row=>row.name!=='install').length,0);negative.push({family,kind:'stale-install-no-camera-write',preserved:true});r2.controls.dispose();
  }
 }
-console.log(JSON.stringify({passed:true,cases:cases.length,negative:negative.length,scope:'Shipped Community/Positron/RatRig consumer restore bodies, existing validators and real r180 controls; bounded DOM/adapter fixtures, not model/physical fit.'}));
+console.log(JSON.stringify({passed:true,cases:cases.length,negative:negative.length,scope:'Shipped Community/Positron/RatRig file and shared-link restore paths, existing validators and real r180 controls; bounded DOM/adapter fixtures, not model/physical fit.'}));

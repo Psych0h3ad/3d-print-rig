@@ -1,3 +1,4 @@
+import {fileView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {virtualSettingsFromAdapter} from './virtual-printer-emulator.mjs?v=82f4d419283bf6313caf';
 import {unavailableCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
@@ -10,12 +11,12 @@ import {loadPositron} from './positron-loader.mjs?v=b64f79151c6cb05dc1d7';
 import {positronSchema,validatePositronState} from './positron-state.mjs?v=8296d1b775fbca04462f';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
-import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {translate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {rememberDisplayControl} from './display-preferences.mjs?v=8f347468def25922153c';
 import {workspaceFrame,workspaceListen,workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect,frameResponsiveView,settleCameraPose} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 
 const foldSteps=['ガラスベッドを外す','ベッドのネジを外す','Vホルダーを外す','ラッチを下げ、支柱のネジを外す','ヘッドを右端へ移動','Vホルダーを収納姿勢へ','ピンをJ字溝の回転位置へ移動','支柱を倒す','ヘッドを収納位置へ戻す','外したネジを左右の収納穴に差し込む','折り畳み完了'];
 export async function mount(scope){
@@ -43,7 +44,7 @@ export async function mount(scope){
   controls.target.copy(center);camera.up.set(0,kind==='top'?0:1,kind==='top'?-1:0);camera.position.copy(center).add(direction.normalize().multiplyScalar(distance));camera.lookAt(center);frameResponsiveView(camera,controls);controls.update();render();
  }
  function capture(){return {...structuredClone(state),schema:positronSchema,machine,camera:{position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray()}}}
- function restore(data){validatePositronState(data);stop();state=structuredClone(data);current.adapter.setPalette(state.palette);current.adapter.setAccessoriesVisible(state.accessories);for(const c of ['base','accent','frame'])$(c).value=state.palette[c];$('accessories').checked=state.accessories;$('night').checked=state.night;$('gridVisible').checked=state.grid;grid.visible=state.grid;setFold(state.fold);camera.position.fromArray(state.camera.position);camera.up.fromArray(state.camera.up);controls.target.fromArray(state.camera.target);settleCameraPose(camera,controls);lighting();rememberDisplayControl()}
+ function restore(data,{shared=false}={}){validatePositronState(data);stop();state=structuredClone(data);current.adapter.setPalette(state.palette);current.adapter.setAccessoriesVisible(state.accessories);for(const c of ['base','accent','frame'])$(c).value=state.palette[c];$('accessories').checked=state.accessories;$('night').checked=state.night;$('gridVisible').checked=state.grid;grid.visible=state.grid;setFold(state.fold);camera.position.fromArray(state.camera.position);camera.up.fromArray(state.camera.up);controls.target.fromArray(state.camera.target);settleCameraPose(camera,controls);lighting();if(!shared)rememberDisplayControl()}
  for(const[id,kind]of [['iso','iso'],['front','front'],['top','top'],['focusHead','head']])$(id).onclick=()=>view(kind);
  $('night').onchange=$('night').oninput=()=>{if(state)state.night=$('night').checked;lighting()};lighting();
  setupMachineNavigation(machine);
@@ -63,5 +64,6 @@ export async function mount(scope){
    getPose:()=>[0,0,0],getLimits:()=>({X:[0,0],Y:[0,0],Z:[0,0]}),getFirmwareSettings:()=>virtualSettingsFromAdapter({motionEnabled:false}),
    getContext:()=>({machine,fold:current.adapter.getFold(),asset_identity:current.replay_asset_identity}),beforePlayback:stop,setPose:()=>{}});
   $('badge').textContent=current.manifest.parts.length.toLocaleString()+' PARTS · POSITRON V3.2.2';document.body.dataset.ready='true';document.body.dataset.parts=current.manifest.parts.length;$('status').hidden=true;
+  scope.sharedView=fileView(machine,camera,controls,capture,restore,['fold','accessories']);
  }catch(error){$('status').textContent=t('モデルの読込に失敗しました。機種を選び直してください。');document.body.dataset.error=error.message;throw error}
 }

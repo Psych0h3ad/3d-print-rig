@@ -12,10 +12,10 @@ import {loadExtraMachine} from './extra-machine-loader.mjs?v=c57003e05d00c49566e
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {sceneLightingState} from './scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {applyNativeMotionProfile,loadNativeMotionProfile} from './native-motion-profile.mjs?v=91532eb992519143f437';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=5c474334d2573f052ef3';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=b7eeb97ed2c520b877dc';
 export async function mount(scope){
  const $=id=>document.getElementById(id),stage=$('stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;stage.append(renderer.domElement);
@@ -46,7 +46,7 @@ export async function mount(scope){
   const nativeMotion=setupNativeMotionControls({adapter,profile,camera,controls,render,scope,onPose:enclosure,
    getDisplay:()=>Object.fromEntries(displayKeys.map(k=>[k,$(k).checked])),
    validateDisplay:d=>{if(!d||displayKeys.some(k=>typeof d[k]!=='boolean'))throw Error('Invalid display setting')},
-   setDisplay:d=>{for(const k of displayKeys){$(k).checked=d[k];$(k).dispatchEvent(new Event('input'));$(k).dispatchEvent(new Event('change'))}grid.visible=d.gridVisible;lighting();enclosure()}
+   setDisplay:d=>{for(const k of displayKeys){$(k).checked=d[k];if(scope.restoringView&&k==='night')continue;$(k).dispatchEvent(new Event('input'));$(k).dispatchEvent(new Event('change'))}grid.visible=d.gridVisible;lighting();enclosure()}
   });
   setupGcodePanel({container:document.querySelector('aside'),profile,adapter,scene,render,drawPath:false,coordinateNote:displacementCoordinateNote,
    getPose:()=>['x','y','z'].map(a=>adapter.getAxes()[a]),getLimits:()=>displacementGcodeSettings(profile,adapter.getAxes()).limits,

@@ -13261,6 +13261,18 @@
     "gallery.return_position": {
       "source_revision": "f11859033bb155908bbe",
       "text": "Zurück zur letzten Position"
+    },
+    "workspace.shared_included": {
+      "source_revision": "270c082718d0a2d3b226",
+      "text": "Der Link enthält die aktuelle Konfiguration und Kameraposition."
+    },
+    "workspace.shared_invalid": {
+      "source_revision": "732c37b26f120ddfeeb5",
+      "text": "Die geteilte Ansicht konnte nicht wiederhergestellt werden."
+    },
+    "workspace.shared_fallback": {
+      "source_revision": "968c1b50ba653c48eb7a",
+      "text": "Nur der Seitenlink ist verfügbar."
     }
   }
 }
