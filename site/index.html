@@ -29,7 +29,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f7fa">
 <link rel="icon" type="image/svg+xml" href="./assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2">
-<link rel="stylesheet" href="./home/home.css?v=98f49017f09a243253f5">
+<link rel="stylesheet" href="./home/home.css?v=f1f9a24566b0369522d2">
 <link rel="stylesheet" href="./viewer/usage-statistics.css?v=b011c06fb2056c08d819">
 <noscript><style>.destination-art{display:none}</style></noscript>
 </head>
@@ -38,7 +38,15 @@
 <header class="masthead">
 <a class="brand" href="./" aria-label="3D Print Rig"><img src="./assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2" width="34" height="34" alt=""><span>3D PRINT RIG</span></a>
 <nav aria-label="3D Print Rig"><a href="./viewer/machines.html" data-home-copy="navPrinters">Printers</a><a href="./layout/" data-home-copy="navLayout">Layout</a><a href="./viewer/components.html" data-home-copy="navParts">Parts &amp; Mods</a><a href="./support/" data-home-copy="navSupport">Combinations</a></nav>
-<div class="header-tools"><a class="git" href="https://github.com/Psych0h3ad/3d-print-rig">GitHub <span class="link-icon" aria-hidden="true"></span></a><select id="homeLanguage" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="ko">한국어</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select></div>
+<div class="header-tools"><a class="git" href="https://github.com/Psych0h3ad/3d-print-rig">GitHub <span class="link-icon" aria-hidden="true"></span></a>
+  <div class="language-tools">
+    <button type="button" id="homeEnglish" class="english-shortcut" lang="en" hidden>English</button>
+    <div class="language-picker">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M2.5 12h19"/></svg>
+      <select id="homeLanguage" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="ko">한국어</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select>
+    </div>
+  </div>
+</div>
 </header>
 <main id="main">
 <section class="hero">
@@ -105,6 +113,6 @@
   "zh-Hans": {"open3D":"在 3D 视图中打开","searchLoading":"正在加载打印机…","searchEmpty":"没有匹配的打印机。请尝试搜索型号或尺寸。","searchError":"暂时无法显示建议。请前往打印机列表选择。","heroBody":"对比打印机配置，查看零件细节，在 3D 空间里规划工作区。","heroAction":"浏览打印机","heroSecondary":"规划工作区","choose":"配置工具","printerBody":"对比不同配置，保存你的方案。","layoutBody":"摆放打印机和家具，设置门窗位置。","partsBody":"查看打印头、龙门架和原始文件。","toolheads":"配置打印头","gantries":"配置龙门架","compatibility":"查看支持的组合","wallpapers":"CAD 壁纸","scope":"模型仅供外观参考。可用零件和导出格式因机型而异，组装前请核对原始资料。","makersTitle":"面向创客与制造商","makersBody":"欢迎分享模型，也可以联系我们洽谈商业用途的赞助。","contact":"联系我们","headline":"先看效果，","highlight":"再动手组装。","variants":{"printed":"标准打印结构","ldo":"LDO CNC AWD 参考","r2":"标准 R2 打印结构","mods":"比较修改项","half":"Z 高度减半","custom":"自定义"}},
   "zh-Hant": {"open3D":"在 3D 檢視中開啟","searchLoading":"正在載入印表機…","searchEmpty":"找不到相符的印表機。請試著搜尋型號或尺寸。","searchError":"暫時無法顯示建議。請前往印表機清單選取。","heroBody":"比較印表機配置、查看零件細節，在 3D 空間裡規劃工作區。","heroAction":"瀏覽印表機","heroSecondary":"規劃工作區","choose":"配置工具","printerBody":"比較不同配置，儲存你的方案。","layoutBody":"擺放印表機和家具，設定門窗位置。","partsBody":"查看列印頭、龍門架和原始檔案。","toolheads":"設定列印頭","gantries":"設定龍門架","compatibility":"查看支援的組合","wallpapers":"CAD 桌布","scope":"模型僅供外觀參考。可用零件和匯出格式因機型而異，組裝前請核對原始資料。","makersTitle":"給創客與製造商","makersBody":"歡迎分享模型，也可以與我們洽談商業用途的贊助。","contact":"聯絡我們","headline":"先看效果，","highlight":"再動手組裝。","variants":{"printed":"標準列印結構","ldo":"LDO CNC AWD 參考","r2":"標準 R2 列印結構","mods":"比較修改項","half":"Z 高度減半","custom":"自定義"}}
 }</script>
-<script type="module" src="./home/home.mjs?v=8e9238ac2566f20715c2"></script>
+<script type="module" src="./home/home.mjs?v=695a75a71df49289b859"></script>
 </body>
 </html>
