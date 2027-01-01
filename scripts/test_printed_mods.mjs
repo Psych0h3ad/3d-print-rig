@@ -8,8 +8,8 @@ const catalog=JSON.parse(read('COMPONENT_LIBRARY.json')),before=JSON.stringify(c
 const merged=withPrintedMods(catalog),rows=merged.items.slice(catalog.items.length);
 assert.equal(JSON.stringify(catalog),before);
 assert.equal(merged.assets,catalog.assets);
-assert.equal(rows.length,538);
-assert.equal(printedGroups.length,110);
+assert.equal(rows.length,671);
+assert.equal(printedGroups.length,111);
 const previews=new Set();
 for(const group of printedGroups){
  const part=rows.find(r=>r.id===group.preview);
@@ -30,6 +30,29 @@ const independent=new Map([
 for(const group of printedGroups.slice(4)){
  const members=rows.filter(r=>componentCategory(r)===group.id);
  assert(members.length);
+ if(group.id==='mod-lineux_hotswap'){
+  const root='https://github.com/3dfiyMyLife/Lineux-Hotswap/blob/f39bc28c4a563cfc3b396459e01b48810812492f/';
+  assert.equal(members.length,133);
+  assert.equal(new Set(members.map(m=>m.section)).size,12);
+  const paths=new Set();
+  for(const part of members){
+   assert.equal(part.guide_url,root+'STLs/README.md');
+   assert.equal(part.license_url,root+'LICENSE');
+   assert.equal(part.sectioned,true);
+   assert(Object.isFrozen(part.source_variants));
+   for(const url of [part.source_url,...part.source_variants]){
+    assert(url.startsWith(root+'STLs/'));
+    assert(!paths.has(url));paths.add(url);
+    assert.equal(new URL(url).href,url);
+   }
+  }
+  assert.equal(paths.size,177);
+  for(const path of ['Carriage/Voron/Carriage/[a]_carriage_base.stl','Carriage/Voron/Part Cooling/duct.stl',
+   'Carriage/Voron Cnc Tap/Part Cooling/[a]_carriage_duct.stl','Carriage/Voron Cnc Tap/Toolboard/pug_front.stl',
+   'Carriage/Voron Cnc Tap/Toolboard/pug_back.stl','Carriage/Vzbot330/Part Cooling/5015_adapter.stl',
+   'Carriage/Vzbot330/Probe/btt_eddy_mount.stl'])assert(!paths.has(root+'STLs/'+path.split('/').map(encodeURIComponent).join('/')));
+  continue;
+ }
  const guide=members[0].guide_url,folder=guide.slice(0,guide.lastIndexOf('/')+1);
  if(independent.has(group.id)){
   const [repo,commit,license]=independent.get(group.id),base='https://github.com/'+repo+'/blob/'+commit+'/';
@@ -67,8 +90,23 @@ assert.deepEqual(matches('ender-3 standard cw2'),['sb_ender_standard_rear_cw2'])
 assert.deepEqual(matches('Nashuar duct'),['dragon_v0_blower_duct_left','dragon_v0_blower_duct_right']);
 assert.deepEqual(matches('unknownpart01234'),[]);
 assert.deepEqual(matches('AB-BN 4020 rapido'),[]);
+const lineux=q=>searchPrintedMods('Lineux Hotswap '+q,'head').flatMap(g=>g.items);
+assert.equal(lineux('Toolhead').length,1);
+assert.equal(lineux('Dockslide Trident').length,0);
+assert.equal(lineux('Dockslide 350').length,10);
+assert.equal(lineux('Dockslide VzBot').length,11);
+assert.equal(lineux('CNC Tap PUG back').length,0);
+assert.equal(lineux('Rapido HF mount').length,1);
+assert.equal(lineux('Rapido UHF mount').length,1);
+assert.equal(lineux('Rapido X mount').length,1);
+assert.equal(new Set(['HF','UHF','X'].map(v=>lineux('Rapido '+v+' mount')[0].id)).size,3);
+for(const v of ['HF','UHF','X'])assert.equal(lineux('Rapido '+v+' wire cover').length,1);
+assert.equal(lineux('Rapido HF UHF').length,0);
+assert.equal(lineux('Rapido X wire cover')[0].id,lineux('Rapido UHF wire cover')[0].id);
+assert.notEqual(lineux('Rapido HF wire cover')[0].id,lineux('Rapido UHF wire cover')[0].id);
+assert.equal(searchPrintedMods('Lineux Hotswap','feed').length,0);
 const pin=createHash('sha256').update(read('viewer/printed-mod-sources.mjs').replaceAll('\r\n','\n')).digest('hex');
-assert.equal(pin,'82f52e010cc1e56d7a6361996af41c3fe79307a09cb7070bcba978ab58d6ec72');
+assert.equal(pin,'27f60adf877e19dec661e64f71aa71dc1d2054c53a5286774c70ffc3e75a8ffb');
 for(const r of rows){
  assert.equal(resolveComponentItem(merged.items,r.id),r);
  assert.equal(r.machine_installation_verified,false);

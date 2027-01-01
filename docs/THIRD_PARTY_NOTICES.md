@@ -463,6 +463,19 @@ Stock V0.2 and V0.2r1 use native placement, colors, transparent panels and singl
 
 [VCProjects/LDO_AWD](https://github.com/VCProjects/LDO_AWD/tree/946c81462a966bab11b8b9722dad83876d2b8b59), commit `946c81462a966bab11b8b9722dad83876d2b8b59`, GPLv3. Original license and README: `site/licenses/ldo_cnc_awd/`. These size-specific assemblies retain VoronDesign R2 printed XY/Z joints and use 211 native CNC drive parts. They are LDO references, not kit-identical SIBOOR AUG or ChaoticLab models. Individual extrusion/rail/plate dimensions are adjusted; hardware is not globally scaled. Editable parts, manifests, original CAD and provenance are in the V2.4 source archive.
 
+## Lineux Hotswap
+
+[3dfiyMyLife, Lineux Hotswap](https://github.com/3dfiyMyLife/Lineux-Hotswap/tree/f39bc28c4a563cfc3b396459e01b48810812492f)
+provides the [printed parts](https://github.com/3dfiyMyLife/Lineux-Hotswap/tree/f39bc28c4a563cfc3b396459e01b48810812492f/STLs)
+under [GPL-3.0](https://github.com/3dfiyMyLife/Lineux-Hotswap/blob/f39bc28c4a563cfc3b396459e01b48810812492f/LICENSE).
+The viewer downloads selected original STLs on demand, checks their hashes,
+and displays them individually. The preview renders the original toolhead STL.
+The author credits Voron, VzBot, Vitalii3D-xyz and FYSETC for underlying designs.
+See the [project notes](https://github.com/3dfiyMyLife/Lineux-Hotswap/blob/f39bc28c4a563cfc3b396459e01b48810812492f/README.md)
+for individual credits. Separate hardware and firmware retain their own terms.
+The selection includes print supports as supplied. It does not register a
+printer installation, tool change sequence, or dock compatibility.
+
 ## Additional heads, boards and FYSETC references
 
 - [3dfiyMyLife/Lineux-Toolchanger](https://github.com/3dfiyMyLife/Lineux-Toolchanger/tree/033836a9984ec543c6bb61394352f6f029d251c0) — `033836a9984ec543c6bb61394352f6f029d251c0`; GPL-3.0. Scope: Tiga native head assemblies, dedicated extruder brackets and archived Dragon Burner v36. Attribution files: `site/licenses/lineux/`.

@@ -1,4 +1,4 @@
-import {printedModSources} from './printed-mod-sources.mjs?v=82f52e010cc1e56d7a63';
+import {printedModSources} from './printed-mod-sources.mjs?v=27f60adf877e19dec661';
 import {beginModelLoading,readModelBytes} from './model-progress.mjs?v=beaef781095b6f56b290';
 
 // These independent originals stay on the authors' pinned revisions. They have
@@ -114,10 +114,11 @@ const projects={
  vu_ademuri_lights_camera_voron:vu("V0.1 LED Strip and Pi Camera Rails","ademuri","printer_mods/ademuri/Lights_Camera_Voron/README.md"),
  vu_chri_kai_in_angry_cam_usb:vu("V2.4 Angry CAM USB V2.0 Mount","chri.kai.in","printer_mods/chri.kai.in/Angry_CAM_USB/ReadMe.md"),
  vu_hartk1213_voron0_2_2_8_wavesharedisplay:vu("V0.2 Waveshare 2.8-inch DSI Mount","hartk1213 (mount testing by DragonKitty)","printer_mods/hartk1213/Voron0.2_2.8_WaveshareDisplay/README.md"),
- vu_requ1em00_kirigami_led_bed_front:vu("V0 Kirigami LED Bed Front","reQu1em00 (Kosh42EFG's bed front for christophmuellerorg's Kirigami Bed)","printer_mods/reQu1em00/Kirigami_LED_Bed_Front/README.md")
+ vu_requ1em00_kirigami_led_bed_front:vu("V0 Kirigami LED Bed Front","reQu1em00 (Kosh42EFG's bed front for christophmuellerorg's Kirigami Bed)","printer_mods/reQu1em00/Kirigami_LED_Bed_Front/README.md"),
+ lineux_hotswap:['Lineux Hotswap','3dfiyMyLife','3dfiyMyLife/Lineux-Hotswap','f39bc28c4a563cfc3b396459e01b48810812492f','LICENSE','STLs/README.md'],
 };
 const topics={
- head:["reaper","ab_bn","mini_lgx","dragon_v0","nova_ab","sb_rapido","ab_bmo","sb_crazy_dragon","sb_crazy_mozzie","sb_zodiac","ab_turbo","sb_lizard","sb_ender","mantis_5015","loudowl","lgx_dual_rail","lgx_covers","vu_sammynorway_lgx_stealthburner_connector_cover","vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as","vu_arkeet_magnet_fan_cover","vu_jappaj_fansaver"],
+ head:["reaper","ab_bn","mini_lgx","dragon_v0","nova_ab","sb_rapido","ab_bmo","sb_crazy_dragon","sb_crazy_mozzie","sb_zodiac","ab_turbo","sb_lizard","sb_ender","mantis_5015","loudowl","lgx_dual_rail","lgx_covers","vu_sammynorway_lgx_stealthburner_connector_cover","vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as","vu_arkeet_magnet_fan_cover","vu_jappaj_fansaver","lineux_hotswap"],
  feed:["voron_m4","goshxtruder","pocketwatch_17","lgx_chain","sherpa_dd","jetpack_v0","refill_please","runout_unklicky","btt_sensor","boxturtle","vu_nomsplease_v0_pocket_watch_rear_relocation","vu_elcrni_trident_internal_spool_holder","vu_loganfraser_horseshoespoolholder","vu_al3ph_filament_runout","vu_bobbleheed_filament_runout","vu_bladescraper_designs_cornerpanel_spoolholder","vu_bladescraper_designs_horizontal_spool_holder","vu_bluebear_bowden_fence","vu_galvanic_bowden_tube_guide","vu_jasrags_sw_fee_slot_filament_passthrough","vu_kiloqubit_v0_reverse_bowden_mount","vu_henrikssn_parametric_spool_holder"],
  probe:["miniab_pinda","sw_crtouch","tap_r8","klicky_v2","vu_polar_ted_v0_1_its_not_a_sexbolt_switch","vu_hartk1213_voron2_4_y_endstop_relocation","vu_andre_mini_afterburner_adxl345_mount","vu_3dpandme_thermistor_holder_zero","vu_bladescraper_designs_microswitch_pod_with_conector","vu_padok_chain_anchor_adxl345_mount","vu_teookie_ab_dial_indicator_mount","vu_al3ph_pl05_mount","vu_arkeet_dti_mount"],
  air:["fannypack","tophat_filter","ellis_fan","v24_exhaust","hepa_exhaust","duct_120","sw_dual_fan","vu_ferdi360_2_4_bedfan_backplates","vu_see1807_voron_v0_exhaust_and_led_mod","vu_stvptrsn_side_fan_support_no_tape","vu_khay_v2_200_4020_electronics_fan","vu_obomaker3d_c17_ext_cartridge","vu_falo_magnetic_grill_cover","vu_42bios_exhaust_filter_housing_side"],
@@ -250,17 +251,21 @@ const previews={
  vu_chri_kai_in_angry_cam_usb:"vu_chri_kai_in_angry_cam_usb_c7f5a780ae3b",
  vu_hartk1213_voron0_2_2_8_wavesharedisplay:"vu_hartk1213_voron0_2_2_8_wavesharedisplay_cc5529ed4b33",
  vu_requ1em00_kirigami_led_bed_front:"vu_requ1em00_kirigami_led_bed_front_d311eea0ecee",
+ lineux_hotswap:'lineux_hotswap_2771e29e6816a698',
 };
 export const printedGroups=Object.entries(projects).map(([name,[label]])=>({id:'mod-'+name,label:'MOD · '+label,title:label,topic:topicByProject.get(name),preview:previews[name]}));
 const parts=new Map();
-for(const [id,project,section,option,path,bytes,sha,dimensions] of printedModSources){
+for(const [id,project,section,option,path,bytes,sha,dimensions,aliases=[]] of printedModSources){
  const [title,manufacturer,repo,commit,license,guide]=projects[project];
  if(!/^[a-z0-9_]+$/.test(id)||parts.has(id)||!path.toLowerCase().endsWith('.stl')||path.includes('..')||/[\\:?#]/.test(path)||
    !/^[a-f0-9]{64}$/.test(sha)||!/^[a-f0-9]{40}$/.test(commit)||!Number.isSafeInteger(bytes)||bytes<=84||bytes>20000000||(bytes-84)%50)throw Error('Invalid MOD source');
- const file=path.split('/').map(encodeURIComponent).join('/');
+ const encode=p=>p.split('/').map(encodeURIComponent).join('/');
+ const file=encode(path);
+ if(aliases.some(p=>!p.startsWith('STLs/')||!p.endsWith('.stl')||p.includes('..')||/[\\:?#]/.test(p)))throw Error('Invalid MOD variant source');
  const origin='https://github.com/'+repo+'/blob/'+commit+'/';
  const cc=project==='goshxtruder';
  parts.set(id,Object.freeze({id,kind:'mod-'+project,module:'printed_'+id,section,option,label:title+' · '+option,
+  ...(project==='lineux_hotswap'?{sectioned:true,source_variants:Object.freeze(aliases.map(p=>origin+encode(p)))}:{}),
   printed:true,manufacturer,representation:'STL',machine_installation_verified:false,
   source_version:title,source_commit:commit,source_url:origin+file,source_sha256:sha,
   guide_url:guide?origin+guide.split('/').map(encodeURIComponent).join('/'):null,
@@ -275,13 +280,20 @@ const compact=s=>s.normalize('NFKC').toLowerCase().replace(/[\s._+\-/]+/g,'');
 const indexed=printedGroups.map(group=>({
  group,
  rows:[...parts.values()].filter(p=>p.kind===group.id).map(item=>({
-  item,key:compact([item.label,item.section,item.manufacturer,decodeURIComponent(item.raw.split('/').at(-1))].join(' '))
+  item,keys:[item.raw,...(item.source_variants||[])].map(url=>{
+   const path=decodeURIComponent(item.sectioned?url.split('/STLs/').at(-1):url.split('/').at(-1));
+   return compact([item.sectioned?item.source_version:item.label,item.section,item.manufacturer,path].join(' '));
+  })
  }))
 }));
 export function searchPrintedMods(query='',topic=''){
  const terms=query.trim().split(/\s+/).map(compact).filter(Boolean);
+ // Match each Lineux file path independently, including identical files with
+ // different names. HF must not match UHF, nor X the project name itself.
+ const matches=(key,term)=>key.includes(term);
+ const variantMatches=(key,term)=>['hf','uhf','x'].includes(term)?key.includes('rapido'+term):matches(key,term);
  return indexed.filter(({group})=>!topic||group.topic===topic).map(({group,rows})=>({
-  group,items:rows.filter(({key})=>terms.every(term=>key.includes(term))).map(r=>r.item)
+  group,items:rows.filter(({item,keys})=>keys.some(key=>terms.every(term=>item.sectioned?variantMatches(key,term):matches(key,term)))).map(r=>r.item)
  })).filter(result=>result.items.length);
 }
 

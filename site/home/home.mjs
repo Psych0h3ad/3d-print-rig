@@ -147,6 +147,7 @@ export function setupHome({document=globalThis.document,window=globalThis.window
  const projectMessages=JSON.parse(document.getElementById('projectNoticeCopy')?.textContent||'{}');
  const pageMessages=JSON.parse(document.getElementById('homePageCopy').textContent);
  const select=document.getElementById('homeLanguage');
+ const english=document.getElementById('homeEnglish');
  const search=document.querySelector('form[role=search]');
  const renderSearch=setupPrinterSearch({document,window,form:search});
  if(new URL(window.location.href).searchParams.getAll('analytics').includes('off')){
@@ -168,16 +169,22 @@ export function setupHome({document=globalThis.document,window=globalThis.window
   for(const node of document.querySelectorAll('[data-home-copy]'))node.textContent=copy[node.dataset.homeCopy];
   for(const node of document.querySelectorAll('[data-home-label]'))node.setAttribute('aria-label',copy[node.dataset.homeLabel]);
   theme.setAttribute('aria-label',copy.darkMode);theme.title=copy.darkMode;
-  select.value=language;select.setAttribute('aria-label',copy.language);
+  select.value=language;select.lang=language;select.setAttribute('aria-label',copy.language);
+  english.hidden=language==='en';
   for(const [node,href]of links)if(!href.startsWith('#'))node.href=homeDestination(href,window.location.href,language);
   consent?.render();
  }
- select.addEventListener('change',()=>{
-  language=chooseLanguage({query:select.value});
+ function switchLanguage(value){
+  language=chooseLanguage({query:value});
   try{window.localStorage.setItem('3d-print-rig-language',language);}catch{}
   const url=new URL(window.location.href);url.searchParams.set('lang',language);window.history.replaceState(null,'',url);render();
+ }
+ select.addEventListener('change',()=>switchLanguage(select.value));
+ english.addEventListener('click',()=>{
+  switchLanguage('en');
+  select.focus({preventScroll:true});
  });
- for(const [value,label]of Object.entries(languageNames)){const option=select.querySelector('option[value="'+value+'"]');if(option)option.textContent=label;}
+ for(const [value,label]of Object.entries(languageNames)){const option=select.querySelector('option[value="'+value+'"]');if(option){option.lang=value;option.textContent=label;}}
  preparePreviews(document,window);
  render();const analytics=startHomeAnalytics({window,document});
  consent=setupHomeConsent({window,document,analytics,copy:()=>homeMessages[language]});

@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=79dbeaeee133523b199e';
+import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=de83ecfd7ff1f3f1339f';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -74,9 +74,18 @@ function applySelection(entry,wanted){try{setSelection(entry,wanted)}catch(e){$(
 function componentOptions(category,selected){
  $('#componentCategory').value=category;
  const items=catalog.items.filter(p=>componentCategory(p)===category);
+ const sections=$('#printedSection'),active=items.find(p=>p.id===selected)||items[0];
+ $('#printedSectionOptions').hidden=!active?.sectioned;
+ if(active?.sectioned){
+  const labels=[...new Set(items.map(p=>p.section))];
+  sections.replaceChildren(...labels.map(label=>option(label,label)));
+  sections.value=active.section;
+  sections.onchange=()=>install(items.find(p=>p.section===sections.value).id);
+ }else{sections.onchange=null;sections.replaceChildren()}
  const groups=new Map(),choices=[];
  for(const p of items){
-  if(!p.printed){choices.push(option(p.id,p.label));continue}
+  if(p.sectioned&&p.section!==active.section)continue;
+  if(!p.printed||p.sectioned){choices.push(option(p.id,p.sectioned?p.option:p.label));continue}
   if(!groups.has(p.section)){
    const group=document.createElement('optgroup');group.label=p.section;
    groups.set(p.section,group);choices.push(group);
@@ -92,7 +101,7 @@ async function install(id,initial=false){return workspaceTask(async()=>{
  const item=resolveComponentItem(catalog.items,id);
  const previous=currentItem;busy=true;
  for(const button of modButtons.values())button.disabled=true;
- for(const selector of ['#component','#componentCategory','#componentView','#componentPart'])$(selector).disabled=true;
+ for(const selector of ['#component','#componentCategory','#printedSection','#componentView','#componentPart'])$(selector).disabled=true;
  $('#openRender').disabled=true;
  $('#loading').textContent='CADを読み込み中…';$('#loading').hidden=false;document.body.dataset.ready='false';
  try{
@@ -128,6 +137,10 @@ async function install(id,initial=false){return workspaceTask(async()=>{
   if(item.source_extents_mm)details.append(paragraph('原本XYZ外寸：'+item.source_extents_mm.map(v=>v.toFixed(2)).join(' × ')+' mm'));
   if(item.source_commit)details.append(paragraph('取得commit：'+item.source_commit));details.append(paragraph((item.source_sha256_label||'原本 SHA256')+'：'+item.source_sha256),paragraph(item.license));
   for(const [label,url] of [['原本の配布元',item.source_url],['STEP / '+item.manufacturer,item.source_cad_url],['配布条件',item.license_url]])if(url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';details.append(a,document.createTextNode('　'))}
+  for(const url of item.source_variants||[]){
+   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   a.textContent=decodeURIComponent(url.split('/STLs/').at(-1));details.append(document.createElement('br'),a,document.createTextNode('　'));
+  }
   if(item.guide_url){const a=document.createElement('a');a.href=item.guide_url;a.textContent='README';a.target='_blank';a.rel='noopener noreferrer';details.append(a)}
   $('#componentScope').textContent=(item.notes||'').replace('複数の候補が同じ原本座標に重なるため、部品を一つずつ選んで表示します。','選んだ原本・バリエーションだけを表示します。');$('#loading').hidden=true;renderProductLinks($('#componentProductLinks'),{component:item.id});
   releasePrintedMod(scene,cached,previous,item);
@@ -137,7 +150,7 @@ async function install(id,initial=false){return workspaceTask(async()=>{
   if(previous){sourcePalette.select(cached.get(previous.module).sourceShroudPalette);currentItem=previous;current=cached.get(previous.module).root;current.visible=true;componentOptions(componentCategory(previous),previous.id);document.body.dataset.ready='true'}
   else document.body.dataset.ready='error';
   $('#loading').textContent=e.message;$('#componentStatus').textContent=previous?'読込に失敗しました。直前の部品を表示中。':'読込に失敗しました';console.error(e);
- }finally{busy=false;$('#openRender').disabled=!current;for(const button of modButtons.values())button.disabled=false;for(const selector of ['#component','#componentCategory','#componentView','#componentPart'])$(selector).disabled=false}
+ }finally{busy=false;$('#openRender').disabled=!current;for(const button of modButtons.values())button.disabled=false;for(const selector of ['#component','#componentCategory','#printedSection','#componentView','#componentPart'])$(selector).disabled=false}
 });}
 for(const id of ['iso','front','side'])$('#'+id).onclick=()=>{view=id;fit()};$('#fit').onclick=fit;
 setupPublicInfo({includeDownloads:false});setupRenderExport({renderer,scene,camera,controls,name:'3D_Print_Rig_Component',beforeRender:()=>{if(!current||busy)throw Error('原本の部品がありません')},afterRender:()=>{dirty=true}});

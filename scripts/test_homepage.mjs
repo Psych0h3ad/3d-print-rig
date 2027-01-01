@@ -8,6 +8,13 @@ import {storeStatisticsConsent,statisticsConsentKey} from '../site/viewer/statis
 const root=new URL('../site/',import.meta.url),read=name=>fs.readFileSync(new URL(name,root),'utf8');
 const html=read('index.html');
 const css=read('home/home.css');
+const languagePicker=html.match(/<div class="language-tools">([\s\S]*?)<\/select>/u)?.[1];
+assert.match(languagePicker,/<button type="button" id="homeEnglish"[^>]*lang="en" hidden>English<\/button>/u);
+assert.match(languagePicker,/<svg aria-hidden="true"[^>]+>/u);
+assert.deepEqual([...languagePicker.matchAll(/<option value="([^"]+)">/gu)].map(m=>m[1]).sort(),Object.keys(sharedMessages).sort());
+const homeSource=read('home/home.mjs');
+assert.match(homeSource,/english\.hidden=language==='en'/u);
+assert.match(homeSource,/english\.addEventListener\('click',[\s\S]*?switchLanguage\('en'\)/u);
 const pageCopy=JSON.parse(html.match(/<script type="application\/json" id="homePageCopy">([\s\S]+?)<\/script>/u)[1]);
 assert.deepEqual(Object.keys(pageCopy).sort(),Object.keys(sharedMessages).sort());
 const homeMessages=Object.fromEntries(Object.entries(sharedMessages).map(([lang,shared])=>{
