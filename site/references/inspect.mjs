@@ -855,7 +855,7 @@ async function start() {
   selector.replaceChildren(...machines.map(machine => new Option(machine.label || machine.id, machine.id)));
   const params = new URL(location.href).searchParams;
   const ids = params.getAll('id');
-  const id = ids.length === 1 && !params.has('machine') ? ids[0] : '';
+  const id = ids.length > 1 || params.has('machine') ? '' : (ids[0] ?? machines[0].id);
   item = items.get(id);
   if (!item) {
     const option = new Option('—', '');

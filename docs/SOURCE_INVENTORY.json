@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1418592,
-      "sha256": "8c934610e0533ebeac175906919e50ebe26c755d64dd88ee604529f4d455c7be"
+      "bytes": 1421189,
+      "sha256": "485ced76e572c7055bcd8f76b684d2c373e995ecf87994f7699f195dd1003e50"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -1090,8 +1090,8 @@
     },
     {
       "path": "scripts/build_seo.py",
-      "bytes": 15609,
-      "sha256": "1741f853aeb40970f6ab21c6d1efcf9ed118976118ba9475c049a2f617fb02d6"
+      "bytes": 15888,
+      "sha256": "ec89f8072f11cc7d28117bf8ad87798ae15d579ab8de045d843930336e94f583"
     },
     {
       "path": "scripts/build_site.py",
@@ -1525,8 +1525,8 @@
     },
     {
       "path": "scripts/machine_review_inputs.mjs",
-      "bytes": 1676,
-      "sha256": "a290491de96a35a125eb0d157db4fba3df596d4f12b869655d9d336de1cc43df"
+      "bytes": 1703,
+      "sha256": "696a7488eaa412a5ca6fc1546911bfd83e166d27bcc025c6b223c67021e74a41"
     },
     {
       "path": "scripts/merge_component_library.py",
@@ -3440,8 +3440,8 @@
     },
     {
       "path": "scripts/test_validation_bundle.mjs",
-      "bytes": 3705,
-      "sha256": "9db8e33ad9eecb578fb97029ef9dc4161f592c3181988f1b759bee040a8055dc"
+      "bytes": 3842,
+      "sha256": "a415e3a5ea0bad3774c09537f8ec8c0dad7f8990e1de19f2219c5d15fdfbe79e"
     },
     {
       "path": "scripts/test_viewer_mesh_quality_scope.mjs",
@@ -7565,13 +7565,13 @@
     },
     {
       "path": "site/references/inspect.html",
-      "bytes": 8557,
-      "sha256": "288da8a79e058f9e9a63e3533b8fac99f6695fad0f6079039d8fdbd4ab262191"
+      "bytes": 11387,
+      "sha256": "81b756d0835f2cbc64993b28e0727d2b3c09b20d05a7a669c2a12e29d2a61d01"
     },
     {
       "path": "site/references/inspect.mjs",
-      "bytes": 39054,
-      "sha256": "ce508e1104b7e8bf1543d19dc2737966d74ba447f8e7661167dac17af42d0180"
+      "bytes": 39071,
+      "sha256": "2645cb188097d767fc02b994e31e86b7b425b3ed85b338ecffed76f1a81887c7"
     },
     {
       "path": "site/references/legacy.webp",
@@ -7615,8 +7615,8 @@
     },
     {
       "path": "site/sitemap.xml",
-      "bytes": 2753,
-      "sha256": "4a7a7a13d7d79749d69b836f35a1a80d2758e676339ad45fba239fa72f101311"
+      "bytes": 2843,
+      "sha256": "c7743cfdc6960def6781346a447ffcc758228d63dbc9b0d08e9e3d3acb74927b"
     },
     {
       "path": "site/source-assembly-assets/metadata-rebind-e3ng508.json",

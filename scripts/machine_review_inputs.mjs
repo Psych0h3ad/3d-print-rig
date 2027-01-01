@@ -23,6 +23,7 @@ export function machineReviewInputs(reviewRoot=root){
   }
  }
  visit('site/viewer');
+ visit('site/references');
  visit('site/layout');
  visit('site/home');
  pin('site/index.html');
