@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=f344947d93626fe59c20';
+import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=79dbeaeee133523b199e';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -156,8 +156,13 @@ try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cach
    picks.replaceChildren();modButtons.clear();
    for(const {group,items} of results){
     const button=document.createElement('button'),count=document.createElement('small');
-    button.type='button';button.textContent=group.title;
-    count.textContent=String(items.length);button.append(count);
+    const photo=document.createElement('img');
+    const sample=items.find(r=>r.id===group.preview)||catalog.items.find(r=>r.id===group.preview);
+    photo.width=60;photo.height=46;photo.alt='';photo.loading='lazy';photo.decoding='async';
+    photo.src='./mod-previews/'+group.preview+'.webp';
+    photo.title=sample.label+' · '+sample.manufacturer+' · '+sample.license;
+    button.type='button';count.textContent=String(items.length);
+    button.append(photo,document.createTextNode(group.title),count);
     if(search.value.trim()){
      const part=document.createElement('span');part.textContent=items[0].option;button.append(part);
     }
@@ -166,7 +171,7 @@ try{const r=await fetch('../COMPONENT_LIBRARY.json?v=trident-clearance-35',{cach
     button.onclick=()=>{
      if(busy)return;
      const remembered=categoryHistory.get(group.id);
-     const next=search.value.trim()?items[0]:items.find(r=>r.id===remembered)||items[0];
+     const next=search.value.trim()?items[0]:items.find(r=>r.id===remembered)||sample;
      drawer.open=false;drawer.querySelector('summary').focus({preventScroll:true});
      if(search.value||topic.value){search.value='';topic.value='';renderResults()}
      install(next.id);

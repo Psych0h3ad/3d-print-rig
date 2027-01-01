@@ -10,6 +10,15 @@ assert.equal(JSON.stringify(catalog),before);
 assert.equal(merged.assets,catalog.assets);
 assert.equal(rows.length,538);
 assert.equal(printedGroups.length,110);
+const previews=new Set();
+for(const group of printedGroups){
+ const part=rows.find(r=>r.id===group.preview);
+ assert.equal(part.kind,group.id);
+ const image=fs.readFileSync(new URL('../site/viewer/mod-previews/'+part.id+'.webp',import.meta.url));
+ assert.equal(image.toString('ascii',8,12),'WEBP');
+ previews.add(createHash('sha256').update(image).digest('hex'));
+}
+assert.equal(previews.size,printedGroups.length);
 assert.equal(new Set(rows.map(r=>r.source_sha256)).size,rows.length);
 assert.equal(new Set(rows.map(r=>r.raw)).size,rows.length);
 assert.deepEqual(printedGroups.slice(0,4).map(g=>rows.filter(r=>componentCategory(r)===g.id).length),[44,15,11,6]);
