@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+<!-- Generated SEO: scripts/build_seo.py -->
+<title>Explore open printer assemblies in 3D · 3D Print Rig</title>
+<meta name="description" content="Inspect original CAD assemblies from five open printer projects. Search individual parts by name or STEP number and view their placement from different angles.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Explore open printer assemblies in 3D · 3D Print Rig">
+<meta name="twitter:description" content="Inspect original CAD assemblies from five open printer projects. Search individual parts by name or STEP number and view their placement from different angles.">
+<meta name="twitter:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta name="twitter:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="3D Print Rig">
+<meta property="og:title" content="Explore open printer assemblies in 3D · 3D Print Rig">
+<meta property="og:description" content="Inspect original CAD assemblies from five open printer projects. Search individual parts by name or STEP number and view their placement from different angles.">
+<meta property="og:url" content="https://psych0h3ad.github.io/3d-print-rig/references/inspect.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<link rel="canonical" href="https://psych0h3ad.github.io/3d-print-rig/references/inspect.html">
+<link rel="sitemap" type="application/xml" href="https://psych0h3ad.github.io/3d-print-rig/sitemap.xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://psych0h3ad.github.io/3d-print-rig/references/inspect.html#page","name":"Explore open printer assemblies in 3D \u00b7 3D Print Rig","description":"Inspect original CAD assemblies from five open printer projects. Search individual parts by name or STEP number and view their placement from different angles.","url":"https://psych0h3ad.github.io/3d-print-rig/references/inspect.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://psych0h3ad.github.io/3d-print-rig/#website","name":"3D Print Rig","url":"https://psych0h3ad.github.io/3d-print-rig/"}}</script>
+<!-- End generated SEO -->
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg">
+  <link rel="stylesheet" href="./inspect.css?v=cd83bdb5f669a6207191">
+  <script type="importmap">{"imports":{"three":"../viewer/vendor-r180/three.module.js"}}</script>
+  <script type="module" src="./inspect.mjs?v=2645cb188097d767fc02"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" id="home" href="../viewer/machines.html#reference-machines">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      <img src="../assets/brand/rig-mark.svg" width="34" height="34" alt="">
+      <strong>3D Print Rig</strong>
+      <span data-text="home">Printers</span>
+    </a>
+    <label class="machine">
+      <span class="sr-only" data-text="printer">Printer</span>
+      <select id="machine" disabled><option value="">…</option></select>
+    </label>
+    <div class="header-actions">
+      <label class="language-picker">
+        <span class="sr-only" data-text="language">Language</span>
+        <select id="viewerLanguage" name="lang"></select>
+      </label>
+      <button id="theme" type="button">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <span id="themeLabel" class="sr-only">Dark</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="work">
+      <h1 class="sr-only" id="title">CAD preview</h1>
+      <nav class="tools" data-label="views">
+        <div class="presets">
+          <button data-view="studio" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12L3 7m9 5 9-5"/></svg>
+            <span data-text="studio">Studio</span>
+          </button>
+          <button data-view="front" data-text="front" disabled>Front</button>
+          <button data-view="right" data-text="right" disabled>Right</button>
+          <button data-view="back" data-text="back" disabled>Back</button>
+          <button data-view="top" data-text="top" disabled>Top</button>
+        </div>
+        <button id="reset" data-label="reset" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+          <span data-text="reset">Reset view</span>
+        </button>
+      </nav>
+      <div id="stage">
+        <canvas id="canvas" tabindex="-1" aria-labelledby="title" aria-describedby="help keys"></canvas>
+        <svg id="axes" viewBox="-48 -48 96 96" aria-hidden="true" hidden>
+          <g class="x"><line/><text>X</text></g>
+          <g class="y"><line/><text>Y</text></g>
+          <g class="z"><line/><text>Z</text></g>
+          <circle r="3"/>
+        </svg>
+        <div class="zoom">
+          <button id="zoomIn" data-label="zoomIn" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+          </button>
+          <button id="zoomOut" data-label="zoomOut" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+        <div id="status">
+          <div id="message" role="status" aria-atomic="true">Loading assembly…</div>
+          <button id="retry" data-text="retry" hidden>Retry</button>
+          <noscript>JavaScript is required to open the 3D viewer.</noscript>
+        </div>
+      </div>
+      <div class="foot">
+        <div id="help">
+          <span class="mouse" data-text="mouse"></span>
+          <span class="mouse" data-text="pan"></span>
+          <span class="touch" data-text="touch"></span>
+          <span class="touch" data-text="touchPan"></span>
+        </div>
+        <span id="keys" data-text="keys"></span>
+        <span id="projection"></span>
+      </div>
+    </div>
+    <aside aria-labelledby="title">
+      <section class="parts-panel" aria-labelledby="partsTitle">
+        <h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8l3.4 9 1.5-4.1 4.1-1.5L8 8Z"/></svg>
+          <span id="partsTitle" data-text="parts">Parts</span>
+          <button id="clear" data-text="clear" hidden>Clear selection</button>
+        </h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          <input type="search" id="query" autocomplete="off" enterkeyhint="search" spellcheck="false"
+            aria-label="Search parts or numbers" aria-describedby="queryHelp" aria-controls="selection" disabled>
+        </label>
+        <span class="sr-only" id="queryHelp" data-text="queryHelp"></span>
+        <div id="searchControls" hidden>
+          <output id="results" for="query"></output>
+          <button id="prev" data-label="previous" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <button id="next" data-label="next" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <p id="empty" data-text="none"></p>
+        <div id="selection" hidden>
+          <dl>
+            <dt data-text="selected">Selected part</dt>
+            <dd id="nodeName" aria-live="polite" dir="auto"></dd>
+            <dt data-text="meshName">Mesh</dt><dd id="meshName" dir="auto"></dd>
+            <dt data-text="path">Assembly</dt><dd id="path" dir="auto"></dd>
+            <dt id="sourceIndexLabel" data-text="number">CAD number</dt><dd id="sourceIndex"></dd>
+          </dl>
+          <p data-text="occlusion"></p>
+          <p id="indices"></p>
+          <button id="focus">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="4"/></svg>
+            <span data-text="focus">Focus on part</span>
+          </button>
+        </div>
+      </section>
+      <section aria-labelledby="boundsTitle">
+        <h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M7 16 19 4m-7 0h7v7M7 10v6h6"/></svg>
+          <span id="boundsTitle" data-text="bounds">Dimensions</span><small>mm</small>
+        </h2>
+        <table aria-labelledby="boundsTitle coordinates">
+          <caption id="coordinates" data-text="world">World coordinates in millimetres</caption>
+          <thead><tr>
+            <th scope="col" data-text="axis">Axis</th>
+            <th scope="col" data-text="minimum">Min</th>
+            <th scope="col" data-text="maximum">Max</th>
+            <th scope="col" data-text="size">Size</th>
+          </tr></thead>
+          <tbody id="bounds"></tbody>
+        </table>
+      </section>
+      <section class="metadata" aria-labelledby="previewTitle">
+        <h2>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5"/></svg>
+          <span id="previewTitle" data-text="preview">CAD preview</span>
+        </h2>
+        <dl class="counts">
+          <div><dt data-text="partCount">Parts</dt><dd id="parts">—</dd></div>
+          <div><dt data-text="meshes">Triangles</dt><dd id="triangles">—</dd></div>
+        </dl>
+        <p class="notice" data-text="viewOnly"></p>
+        <p id="notes" hidden></p>
+        <dl class="sources">
+          <dt data-text="source">Source</dt>
+          <dd><a id="source" target="_blank" rel="noopener noreferrer">—</a></dd>
+          <dt data-text="license">License</dt>
+          <dd><a id="license" target="_blank" rel="noopener noreferrer">—</a></dd>
+        </dl>
+        <div class="links">
+          <a id="credit" target="_blank" rel="noopener noreferrer" data-text="credits" hidden>Credits</a>
+          <a id="cad" target="_blank" rel="noopener noreferrer" data-text="download" hidden>Download source</a>
+        </div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

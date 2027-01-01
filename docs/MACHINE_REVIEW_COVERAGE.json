@@ -3,7 +3,7 @@
   "review_revision": "v0-feet-manual-operations",
   "reviewed_on": "2026-11-01",
   "input_sha256": {
-    ".github/workflows/pages.yml": "282ee4e543e545252c90e4a77487ca9a8b7ffa9561a9570f174a54c304d78357",
+    ".github/workflows/pages.yml": "3ca188d014c2261fdf014755c3a065cf40df47767bd8bfa14fbead4701eb9f7e",
     ".github/workflows/source-check.yml": "1932aa069b6073bac1b2c21ae92ab062039dd565c3d2f77bc7fe7b4c83a3c54f",
     "scripts/assembly_part_review_audit.mjs": "3660b20efd632b0e7a7b2c987028055ec3fa05875f5330f40060a5d84010599f",
     "scripts/audit_a4t_printed_companions.mjs": "770c4e5da4eba20f0141952ac2afd961f70ca26fb3d6925abfd9361c8ac7287a",
@@ -69,7 +69,7 @@
     "scripts/build_approved_site.py": "942332095948e17cf619b8c689e795b4978c129f0521cc4309ab22e1f7a16f41",
     "scripts/build_configuration_catalog.py": "cb128a25a44434b63c62b30a33001c11ab7bd20e95dba90fa8bfa2139fe392ab",
     "scripts/build_locales.mjs": "04245c43fab330b6d8366f8f075afb5559acc0162bca4d716466e58c8d07dac8",
-    "scripts/build_seo.py": "1741f853aeb40970f6ab21c6d1efcf9ed118976118ba9475c049a2f617fb02d6",
+    "scripts/build_seo.py": "ec89f8072f11cc7d28117bf8ad87798ae15d579ab8de045d843930336e94f583",
     "scripts/build_site.py": "f90782736ac21514ca818a37c20b85046a829e250207be6d53c64beef543cb98",
     "scripts/build_support_catalog.mjs": "bc171f11eebce2f4a3dba4b9f7493620a69b0ec9a3ce84166dbb0c58d8151cfb",
     "scripts/build_toolhead_catalog.py": "e7391d2cc7748db94033069dc44b8365260d169176ee73a31cef249da5023e1a",
@@ -155,7 +155,7 @@
     "scripts/js-ui-literals.mjs": "e9abb5a6ad5ad38a2f802ff14d314da4ee223e1ee663e49f8c437a216a2346a8",
     "scripts/layout_equipment_inputs.py": "50537f4b10d81510d5f270ea5bbf94ffa4a8c64e1eddf865381d569736a1e195",
     "scripts/layout-built-three-loader.mjs": "44e4d33615dda728ccdb90b2bfa7a1d2f41c3b193a47135dd5640e6acd53040e",
-    "scripts/machine_review_inputs.mjs": "a290491de96a35a125eb0d157db4fba3df596d4f12b869655d9d336de1cc43df",
+    "scripts/machine_review_inputs.mjs": "696a7488eaa412a5ca6fc1546911bfd83e166d27bcc025c6b223c67021e74a41",
     "scripts/machine-studio-renders.json": "0e614da6b5b4016c14fcdab63dc214e656673eaad9bff39b29bea1157001b6ff",
     "scripts/merge_component_library.py": "89b30b162a6cf8b7a2de9fc1992475606d00d25bd17ab281c591ea05706c437b",
     "scripts/micron-flexible-test-fixtures.mjs": "4494efd9bbca9d723300c65c2388799651e2e67fa8bac9f0a9fef0b6ff9b6e24",
@@ -208,6 +208,7 @@
     "scripts/test_bed_chain_native_roots.mjs": "fb4eb3085cb4bfaa58d335690148e0df71795508736db07494f7a6fa22d16a29",
     "scripts/test_bed_chain.mjs": "13d44bc398cbf1e0510c5a86ad7e7d4224cda54c6cac4ade6755319824a0cbbf",
     "scripts/test_build_evidence.py": "18fd1e29424b98fbf2931c39922cbf44e4c6a2ae809db2cf17576389db3de41e",
+    "scripts/test_cad_references.py": "b1f99589c8580ba2e0f4b1380fa4af5c91e73f1818ce99bff3195aa849213a43",
     "scripts/test_camera_consumer_restore.mjs": "7cf58b4418967970b6d28a5284814aacf29fea51516807a3d42ce42dc9139f62",
     "scripts/test_camera_pose_restore.mjs": "19213b1876958be1fc24b691632b6e835bbd95b2ae65d0af88eb84548a35e6e5",
     "scripts/test_camera_presets.mjs": "cf3951525bda0f918a7c3cf156790fe8c8e1e2fb5a2b9293a5167884f844ee6f",
@@ -538,7 +539,7 @@
     "scripts/test_v24_native_drive_metadata.mjs": "a49a4971c21185a9f9c2aab43a010ee79379350721db995e70ed93c86195918d",
     "scripts/test_v24_ptfe.mjs": "5553465849ace986cbd71398200bb22df0c67c371602939f1aace81c66272ea9",
     "scripts/test_v24_service_route.mjs": "8c4cc585d60c11a10a898e0c28b4b7acdda980da95af3f014fbce51abc0e6cba",
-    "scripts/test_validation_bundle.mjs": "9db8e33ad9eecb578fb97029ef9dc4161f592c3181988f1b759bee040a8055dc",
+    "scripts/test_validation_bundle.mjs": "a415e3a5ea0bad3774c09537f8ec8c0dad7f8990e1de19f2219c5d15fdfbe79e",
     "scripts/test_viewer_mesh_quality_scope.mjs": "c66354a59faf658d580e2585ebf75e79eb3d2ee42c1c7613ed52f87c7b6c6f11",
     "scripts/test_viewer_quality_release.py": "e2433f0650b93d35bf3fc2d82a32c492ab334ed2624e197b21c4b237f2b6833e",
     "scripts/test_virtu_may_role.mjs": "9231a735a99ed4420603e60a0f8a27313693982de0f3685d3abadafb630454fb",
@@ -711,6 +712,15 @@
     "site/R2_ENDSTOP_REGISTRATION.json": "a9b207bd788dcf8f76ac5116b39a84aa1be748ce3cb9c4dc920f6b418d2ef1dc",
     "site/RATRIG_ASSETS.json": "375619f005c9ec4d5e68e598468264db9a97086e7a5340d79e1c2ef125a1425a",
     "site/REAR_ENCLOSURE_QA.json": "6173dc68d5a22fd08fa179797698687e74e8afbe9680e8428053bca24f843f0f",
+    "site/references/catalog.mjs": "2747062e429a92050a5db8074deb477fcf72e7c1588aeba9ec3a07d2a6d2678e",
+    "site/references/fixed-loader.mjs": "bc3785939418e320c6300ade4991689b30d9af1f0b97d594478e0ae5380174a1",
+    "site/references/index.json": "cc30886ba57a3064c3233f8b6942c3b3d61a7b16654c5a6fefd0b56b6fdae1a8",
+    "site/references/inspect.css": "cd83bdb5f669a6207191012a0daca97232ec0bb104eb5f9fe88a84e04b6ad978",
+    "site/references/inspect.html": "81b756d0835f2cbc64993b28e0727d2b3c09b20d05a7a669c2a12e29d2a61d01",
+    "site/references/inspect.mjs": "2645cb188097d767fc02b994e31e86b7b425b3ed85b338ecffed76f1a81887c7",
+    "site/references/reference-copy.mjs": "96c5ab96c49e8b335060f08ea361bf898324f92ae38231584553e8ec94d9969d",
+    "site/references/shelf.css": "17072f8b5c66fe0d325162c32f299c130916373550052e7760f88735cf14c484",
+    "site/references/shelf.mjs": "073ef57323a4d3997830117f8b21b1ee289a6c617f71e12d7b320dcf55b5bdad",
     "site/REQUESTED_MOD_INSTALLATIONS.json": "3899a24a7ebb9c223ae3fbea3b346e2314c0f4ac44ba894d691db512d900d7fc",
     "site/SIBOOR_TRIDENT_ASSETS.json": "9b10bebcaa3b326532fdac5ecc435c6414cf3d0402967ebc99944130b8a8f3b0",
     "site/SOURCE_ASSEMBLIES.json": "81428e5b5fd738c826de533ce5c80f348487377ef6b4f09ea2de02a02e072364",
@@ -890,7 +900,7 @@
     "site/viewer/machine-gallery.mjs": "333a0d0aad4f9e3de3e0c5c384bac32ee46c6bbaf9f85319471d946ef8fc6ae9",
     "site/viewer/machine-head-model.mjs": "fc02f9adba9d31a824b8e20a9ee20a9a4e598a873e8e8a1e3af670325d8270f5",
     "site/viewer/machine-heads.js": "9c088660afc13b8beb77b12e8fe5b808dc175d397dee6bc3240a717acc83c30b",
-    "site/viewer/machines.html": "70dc61fcf282e1f7c3e4dee0672ed04f7fa56db7c372f0ce04798eeb47731a14",
+    "site/viewer/machines.html": "956b19d34921d6509d276cab09277fb90309920819329618f7ead8b17d6d843d",
     "site/viewer/machines.js": "52194532becddcb79e8a74bd5e2f5b0e5c77cc23b4362f987a8dfbc23cefcb3a",
     "site/viewer/madmax-native-joint.mjs": "d39e974d7b782135b52a126b72a071d534bce4beb2acd82f6fe4f509cffd7b42",
     "site/viewer/madmax-ptfe.mjs": "5c6deded33e560c6e7b6c6b77ff7dfc468150b8b5dbb19ddf2c2c3874314dd28",
@@ -24057,5 +24067,52 @@
   "current_layout_room_review": {
     "scope": "Room lighting, surface textures, window and trim materials, floor edge, overview, editor controls and direct BQDry Solo container placement in the six existing Vault Main slots. The existing model pins, ordered admission values, machine geometry and saved plan format are unchanged.",
     "full_physical_fit_certified": false
+  },
+  "static_cad_references": {
+    "catalog": "site/references/index.json",
+    "scope": "Separate fixed assemblies for part inspection. No changes to registered configurations, motion or placement.",
+    "checks": "scripts/test_cad_references.py",
+    "models": [
+      {
+        "id": "tridex",
+        "occurrences": 1462,
+        "triangles": 2750481,
+        "model_sha256": "87eb4f8076632f6906a28c0ff95480f1b4b71602392b32fe03a136f0b2fe1178",
+        "motion": false,
+        "physical_fit_certified": false
+      },
+      {
+        "id": "legacy",
+        "occurrences": 777,
+        "triangles": 1357519,
+        "model_sha256": "2e46ad32dcfb13b7ec05be4b8e042597671fb6e9751380c4c22b94f2efc00e00",
+        "motion": false,
+        "physical_fit_certified": false
+      },
+      {
+        "id": "salad180",
+        "occurrences": 1100,
+        "triangles": 1161184,
+        "model_sha256": "2d879df139ec097a52960ccc12131f5f92321dd52318ef4090c420793c071e7a",
+        "motion": false,
+        "physical_fit_certified": false
+      },
+      {
+        "id": "tri120",
+        "occurrences": 1584,
+        "triangles": 1259171,
+        "model_sha256": "23489cfce10479173718c7bd6d494688d392e8644fc7039ddcbd610ab4db61ef",
+        "motion": false,
+        "physical_fit_certified": false
+      },
+      {
+        "id": "velta",
+        "occurrences": 344,
+        "triangles": 760348,
+        "model_sha256": "e6526d508158a474c76801be8ec25bebc6dd723fdff7cc980ca4940a6fad41d6",
+        "motion": false,
+        "physical_fit_certified": false
+      }
+    ]
   }
 }

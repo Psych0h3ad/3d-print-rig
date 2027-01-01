@@ -19,6 +19,8 @@ PAGES = {'modules/ab24/Afterburner.html': ('Afterburner · Clockwork 1 · 3D Pri
                           'Plan a room for your 3D printers. Import an SVG outline or draw the room, add desks and shelves, then arrange printers and export an image.'),
  'viewer/privacy.html': ('Privacy and cookies · 3D Print Rig',
                          'How 3D Print Rig handles optional analytics, cookies, public usage statistics and privacy requests.'),
+ 'references/inspect.html': ('Explore open printer assemblies in 3D · 3D Print Rig',
+                             'Inspect original CAD assemblies from five open printer projects. Search individual parts by name or STEP number and view their placement from different angles.'),
  'viewer/machines.html': ('3D printer gallery · 3D Print Rig',
                           'Choose a 3D printer by model and size. Open its 3D viewer from the thumbnail gallery.'),
  'index.html': ('3D Print Rig · Plan your next build',

@@ -34,6 +34,11 @@ jobs:
         env:
           RIG_VIEWER_QUALITY_CACHE: ${{ runner.temp }}/viewer-quality-cache
       - run: python3 scripts/check_approved_site_size.py --site _site
+      - name: Check the five static CAD assemblies against the built catalog
+        run: |
+          for id in tridex legacy salad180 tri120 velta; do
+            python3 scripts/test_cad_references.py --site _site --model "$id"
+          done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
