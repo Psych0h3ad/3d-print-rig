@@ -209,7 +209,17 @@ function resultLabel() {
 
 function localize() {
   document.documentElement.lang = languages.value = language;
-  t = {...copy[language], ...inspector[language]};
+  const occlusion = {
+    en: 'Blue stripes mark the part behind other objects.',
+    ja: 'ほかの部品の奥にある部分は青い斜線で表示します。',
+    es: 'Las líneas azules marcan las zonas ocultas por otras piezas.',
+    ko: '다른 부품에 가려진 부분은 파란색 사선으로 표시됩니다.',
+    ru: 'Синяя штриховка отмечает участки за другими деталями.',
+    de: 'Blaue Schraffuren markieren verdeckte Bereiche des Bauteils.',
+    'zh-Hans': '蓝色斜线表示被其他零件遮挡的部分。',
+    'zh-Hant': '藍色斜線表示被其他零件遮住的部分。'
+  };
+  t = {...copy[language], ...inspector[language], occlusion: occlusion[language]};
   numbers = new Intl.NumberFormat(language);
   lengths = new Intl.NumberFormat(language, {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false});
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
@@ -510,13 +520,33 @@ async function createViewer(rigIndex) {
 
   function select(mesh) {
     if (selected) {
+      selected.overlay.removeFromParent();
+      selected.overlay.material.dispose();
       materials(selected.mesh.material).forEach(material => material.dispose());
       selected.mesh.material = selected.original;
       selected = null;
     }
     if (mesh) {
       const original = mesh.material;
-      selected = {mesh, original};
+      // Depth-test the original triangles against the assembly. Only the hidden
+      // portions get the locator pattern. Do not raycast or cast shadows with it.
+      const overlay = new T.Mesh(mesh.geometry, new T.ShaderMaterial({
+        transparent: true,
+        depthFunc: T.GreaterDepth,
+        depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        uniforms: {ratio: {value: renderer.getPixelRatio()}},
+        vertexShader: 'void main() { gl_Position = projectionMatrix * (modelViewMatrix * vec4(position, 1.0)); }',
+        fragmentShader: `
+          uniform float ratio;
+          void main() {
+            float stripe = mod((gl_FragCoord.x + gl_FragCoord.y) / ratio, 8.0);
+            gl_FragColor = vec4(0.05, 0.64, 1.0, stripe < 2.5 ? 0.9 : 0.19);
+          }`
+      }));
+      overlay.renderOrder = 2;
+      mesh.add(overlay);
+      selected = {mesh, original, overlay};
       mesh.material = Array.isArray(original) ? original.map(highlight) : highlight(original);
       const {row, index} = model.records.get(mesh);
       $('nodeName').textContent = row.name || mesh.name || '—';

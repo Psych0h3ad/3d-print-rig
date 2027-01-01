@@ -7565,13 +7565,13 @@
     },
     {
       "path": "site/references/inspect.html",
-      "bytes": 8517,
-      "sha256": "f1d7ded81d51f14ce91addacc6625ea987b522951ee1a08f55da5e3aa9579b74"
+      "bytes": 8557,
+      "sha256": "288da8a79e058f9e9a63e3533b8fac99f6695fad0f6079039d8fdbd4ab262191"
     },
     {
       "path": "site/references/inspect.mjs",
-      "bytes": 37376,
-      "sha256": "2b7a37b217031b400723c4c279f56ea57535c92f6784b65a98f3e038611b6c08"
+      "bytes": 39054,
+      "sha256": "ce508e1104b7e8bf1543d19dc2737966d74ba447f8e7661167dac17af42d0180"
     },
     {
       "path": "site/references/legacy.webp",
