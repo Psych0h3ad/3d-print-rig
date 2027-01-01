@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1423168,
-      "sha256": "e685cd1a07791c4e5ad0e8752243e6d937706fcee4cf075e0155cbf236b8bd15"
+      "sha256": "f45e96e07ddde8bab8a11abc1e555342ca38f84d1d1748d1f4ec3bd1e58c87f9"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2680,8 +2680,8 @@
     },
     {
       "path": "scripts/test_machine_gallery.mjs",
-      "bytes": 68654,
-      "sha256": "a256eb286255286bc324839811533a99546132956f15da6f92baddae53d8596c"
+      "bytes": 68813,
+      "sha256": "6f3a93680cdda80455bf8e3d7baa66ff149b18b560d55f19267c577478b11e7b"
     },
     {
       "path": "scripts/test_machine_head_global_inputs.mjs",
@@ -8625,8 +8625,8 @@
     },
     {
       "path": "site/viewer/machine-gallery.css",
-      "bytes": 16430,
-      "sha256": "8d83a80c03d8806b280c9cd9f32fab9bd84e50aa677d95d2244bf9d476e448b9"
+      "bytes": 16448,
+      "sha256": "70bba3061be638a23825ddfcde74deb468e10cedc285c289569f516367619516"
     },
     {
       "path": "site/viewer/machine-gallery.mjs",
@@ -8651,7 +8651,7 @@
     {
       "path": "site/viewer/machines.html",
       "bytes": 8545,
-      "sha256": "97fa030474e9687118c543552432fa4559291aebd3d9c4d095e9f4a6460c9657"
+      "sha256": "3c6492f6b709e036e930f8568a2c9465b446b0925345390fa0a2393091e36d3a"
     },
     {
       "path": "site/viewer/machines.js",
