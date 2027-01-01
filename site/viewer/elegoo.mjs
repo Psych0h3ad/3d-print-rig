@@ -1,7 +1,7 @@
 import * as THREE from './vendor-r180/three.module.js';
 import {OrbitControls} from './vendor-r180/OrbitControls.js';
 import {RoomEnvironment} from './vendor-r180/RoomEnvironment.js';
-import {loadLanguage, formatMessage} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {loadLanguage, formatMessage} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {workspaceFrame, workspaceListen, WorkspaceResizeObserver, WorkspaceMutationObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect, frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
@@ -227,11 +227,17 @@ export async function mount(scope) {
   }
   const file = $('configurationFile'); $('loadConfiguration').disabled = false;
   const urls = new Set(); scope.cleanup(() => { for (const url of urls) URL.revokeObjectURL(url); });
+  const capture = () => ({schema: 'elegoo-static-view-v1', machine, model_sha256: row.files['model.glb'].decoded_sha256,
+      source_revision: row.source.revision, dark: $('night').checked, grid: $('gridVisible').checked});
+  scope.sharedView = {machine, camera, controls, render, busy: () => !loadReady, capture,
+    restore(data, pose) {
+      validateElegooView({...data, camera:pose}, row);
+      presets.clear();
+      $('night').checked = data.dark; $('gridVisible').checked = data.grid; display();
+    }};
   $('saveConfiguration').onclick = () => {
     if (!loadReady) return;
-    const data = {schema: 'elegoo-static-view-v1', machine, model_sha256: row.files['model.glb'].decoded_sha256,
-      source_revision: row.source.revision, dark: $('night').checked, grid: $('gridVisible').checked,
-      camera: {position: camera.position.toArray(), target: controls.target.toArray(), up: camera.up.toArray()}};
+    const data = {...capture(), camera: {position: camera.position.toArray(), target: controls.target.toArray(), up: camera.up.toArray()}};
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
     urls.add(url); element('a', null, {href: url, download: machine + '.json'}).click();
     setTimeout(() => { URL.revokeObjectURL(url); urls.delete(url); }, 0);

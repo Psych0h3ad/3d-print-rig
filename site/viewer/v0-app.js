@@ -22,15 +22,15 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {createV0Adapter} from './v0_adapter.mjs?v=d0de1de3b303ba8e0256';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
-import {setupGrid} from './grid-control.js?v=workspace-belts-1';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
 import {createAssemblyIndex} from './assembly-workbench-model.mjs?v=818f5a0b4bebe7ba6256';
 import {createAssemblyWorkbench} from './assembly-workbench.mjs?v=d2002c556372d40be726';
 import {createAssemblyPicker} from './assembly-picking.mjs?v=32b91919c45312facdd1';
-import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {formatMessage,translate as sourceTranslate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 const translate=(text,language=document.documentElement.lang||'en')=>translateV0ManualCopy(text,language,sourceTranslate);
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=['voron_v02r1_120','voron_v02_120'];
@@ -134,6 +134,15 @@ try{
  try{const mods=readV0ModsURL(initialURL,{machine_id:id,registry:installations.registry});if(mods&&await setV0Mods(mods))configurationFeedback('共有リンクのMod構成を復元しました')}catch(e){configurationFeedback(loadError('共有リンクの読込エラー:',e))}
  setupRenderExport({renderer,scene,camera,controls:orbit,name:id,afterRender:render});$('#status').hidden=true;document.body.dataset.ready='true';document.body.dataset.parts=String(manifest.parts.length);applyPose();resize();
  setupAssemblyControls(nativeAssetReceipts);
+ scope.sharedView={
+  machine:id,camera,controls:orbit,render,busy:()=>!!assemblyView||assemblyLocked,
+  capture:captureV0State,
+  restore(value){
+   const installed=installations.getState();
+   if(Object.keys(installed).some(key=>installed[key]!==value.mods[key]))return false;
+   return restoreV0State(value);
+  }
+ };
 }catch(e){$('#status').textContent='読込エラー: '+e.message;document.body.dataset.error=e.message;console.error(e)}
 
 function refreshMods(){if(!installations)return;const state=installations.getState();$('#tophatAngle').max=String(v0TophatMaxAngle(installations.registry,state));$('#tophatAngle').value=adapter.tophat.getAngle();$('#tophatAnglev').textContent=adapter.tophat.getAngle().toFixed(0)+'°';for(const[slot]of v0Slots)$('#mod-'+slot).value=state[slot];$('#installationStatus').replaceChildren(...installations.getNotes().map(note=>{const p=document.createElement('p');p.textContent=note;return p}));const selected=installations.registry.options.find(o=>o.id===state.toolhead&&o.slot==='toolhead');$('#headSummary').textContent=(selected?.label||'Mini Stealthburner / 統合BMG / Revo Voron')+' · 固定ガントリー・単一Zベッド';$('#installationStatus').classList.toggle('notice',state.handles==='stealth-handles');document.body.dataset.v0Mods=JSON.stringify(state)}
@@ -158,7 +167,8 @@ function commitV0State(value){
  if(value){
   palette={...value.palette};applyPalette();for(const[i,a]of ['x','y','z'].entries())$('#'+a).value=value.pose[i];
   for(const key of ['enclosure','belts']){$('#'+key).checked=value[key];$('#'+key).onchange()}
-  $('#gridVisible').checked=value.grid;$('#gridVisible').onchange();$('#doorAngle').value=value.door_angle_deg;$('#doorAngle').oninput();$('#tophatAngle').value=value.tophat_angle_deg;$('#tophatAngle').oninput();
+  $('#gridVisible').checked=value.grid;
+  if(scope.restoringView)$('#gridVisible').dispatchEvent(new Event('rig-preview-grid'));else $('#gridVisible').onchange();$('#doorAngle').value=value.door_angle_deg;$('#doorAngle').oninput();$('#tophatAngle').value=value.tophat_angle_deg;$('#tophatAngle').oninput();
  }
  applyPose();
  // Sharing and embed controls already preserve the page's query parameters.

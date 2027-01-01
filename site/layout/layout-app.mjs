@@ -1,7 +1,7 @@
 import {beginLayoutStatistics,setupLayoutStatistics} from './layout-statistics.mjs?v=3e2a76cbb897e3cbd830';
 let statistics,layoutAnalytics;
 import {getStation} from './layout-stations.mjs?v=335a844135abf6961846';
-import {DESKTOP_PRINTERS} from './layout-desktop-printers.mjs?v=e2af7643e53147adad78';
+import {DESKTOP_PRINTERS,CAD_PLACEMENTS} from './layout-desktop-printers.mjs?v=c95fc01e5ed2850c393c';
 import {BAMBU,PANDA_PERCH} from './layout-bambu.mjs?v=fdc8e8ef5f7a40a8f1b8';
 import {DRYERS} from './layout-dryers.mjs?v=d906ce3c3c16122e0548';
 import {getBqDry} from './layout-biqu-bqdry.mjs?v=db9845671582c7d6c326';
@@ -10,20 +10,20 @@ import {getWhalenRack,whalenLimits} from './layout-whalen-racks.mjs?v=6b81acfba4
 import {catalogSurface,prepareWhalenSplit,createDefaultLayout,createDesk,createShelf,createPopStation,createBiquPopStation,createCatalog,applyAction,applyWorldMove,resolveWorldMove,resolveWorldRotation,resolveSupportedPrinterRotation,placementViolations,deriveScene,worldTransform,validatePlacement,serializeLayout,parseLayout,getPopStationMigrations} from './layout-state.mjs?v=2e866a959c6a9496e061';
 import {equipmentRows as suppliedEquipmentRows} from './layout-equipment.mjs?v=1a44b9490add3138ce6b';
 import {prepareLayoutEquipmentPreview,needsEquipmentPreview,isEquipmentPreviewPreparedFor as isLayoutEquipmentPreviewPrepared} from './layout-equipment-preview.mjs?v=de6ed3b47a406e5c653a';
-import {createLayoutUI} from './layout-ui.mjs?v=6a473e3c4b9f1bdc7901';
-import {setupLayoutLanguage} from './layout-language.mjs?v=053865bf9d95156f1699';
+import {createLayoutUI} from './layout-ui.mjs?v=0ac1bdf98cd5c6be6140';
+import {setupLayoutLanguage} from './layout-language.mjs?v=a301180e311659471de2';
 import {proposePlacement} from './layout-placement.mjs?v=895f4f77274c2827585f';
 import {arrangeLayout,alignmentTargets,renameGroup,ungroup,removeGroup,groupInfo,transformGroup,resolveGroupMove,resolveGroupRotation,
   captureGroupTemplate,groupTemplateInfo,proposeGroupPlacement,parseGroupLibrary,GROUP_LIBRARY_LIMIT} from './layout-groups.mjs?v=0a2f13ff80cc207545b0';
 import {captureLayoutClipboard,encodeLayoutClipboard,decodeLayoutClipboard,regroupLayoutSelection} from './layout-clipboard.mjs?v=9996a0cad7eb37a6542f';
-import {placementStatus} from './layout-placement-feedback.mjs?v=d762bf6586802ffa4e22';
+import {placementStatus} from './layout-placement-feedback.mjs?v=074d87250a2d7345276b';
 import {readDisplay,saveDisplay,applyDisplay} from '../viewer/display-preferences.mjs?v=8f347468def25922153c';
 import {createLayoutBuildToolbar} from './layout-build-toolbar.mjs?v=61553ffbf4db320c724e';
 import {newRoomOpening} from './layout-openings.mjs?v=d9067043b36a340dd901';
 import {createOpeningBlueprint} from './layout-opening-blueprint.mjs?v=9f00a849e44af23d5fa3';
 import {setupLayoutPanel} from './layout-panel-layout.mjs?v=1f07ecd4dd5c4dcbdad8';
 
-const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...PANDA_PERCH,...DESKTOP_PRINTERS];
+const equipmentRows = [...suppliedEquipmentRows,...DRYERS,...BAMBU,...PANDA_PERCH,...DESKTOP_PRINTERS,...CAD_PLACEMENTS];
 const storageKey='3d-print-rig-layout-v2',legacyStorageKey='3d-print-rig-layout-v1',maxFileBytes=2*1024*1024;
 const groupLibraryKey='3d-print-rig-layout-sets-v1';let groupLibrary=[],savedGroupLibrary=null;
 const $=selector=>document.querySelector(selector);
@@ -413,7 +413,7 @@ async function toggleDetail(id){
   let asset;
   try{
     message(()=>t('layout.details_loading',{name:ui.catalogName(row.id)}),false,{detailId:null,renderProgress:null});
-    const loader=await import('./layout-machine-loader.mjs?v=76a49138fab0469cda2f');
+    const loader=await import('./layout-machine-loader.mjs?v=f353487ec48665eea67e');
     signal.throwIfAborted();
     asset=await loader.loadLayoutMachine(row.id,{signal});
     signal.throwIfAborted();
@@ -439,7 +439,7 @@ async function render(previewOnly=false){
   try{
     // Export and live inspection share a one-model loader. Release before streaming.
     if(!floorplan){view.clearDetail?.();ui.setStatus({detailId:null});}
-    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=76a49138fab0469cda2f')).loadLayoutMachine;
+    const loadLayoutMachine=floorplan||previewOnly?undefined:(await import('./layout-machine-loader.mjs?v=f353487ec48665eea67e')).loadLayoutMachine;
     let lastPercent=0;
     const result=await view.exportImage({previewOnly,loadMachine:loadLayoutMachine,width:1920,signal:operation.signal,onProgress:p=>{
       if(floorplan){message(()=>t('layout.render.planLoading'),false,{renderProgress:null});return;}
@@ -742,7 +742,7 @@ async function start(){
   }catch{message(()=>t('layout.error.savedPlan'),true);}
   loadGroupLibrary();
   if(!await ensureEquipmentPreview(state)||disposed)return;
-  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=5eef92c95a5cdbea7c99');
+  const {createLayoutRenderer}=await import('./layout-renderer.mjs?v=458d817cca0a292306de');
   ui=createLayoutUI({sceneFor:plan=>deriveScene(plan,catalog),container:$('#layout-sidebar'),onAction:act,t:language.t,catalog:rows,
     onReveal:()=>panelLayout?.reveal(),
     onToolsRefresh:()=>buildTools?.setState({busy,roomEditing,placementKind:placement?.kind,openingTool:activeOpeningTool}),
@@ -783,7 +783,8 @@ async function start(){
   view.setOptions({dark:dark(),walls:$('#layout-walls')?.checked??true,grid:$('#layout-grid')?.checked??true,measurements:$('#layout-measurements')?.checked??true});updateLanguage();
   // A gallery link opens a choice. It must never mutate a saved room or start placement.
   const requested=new URLSearchParams(window.location?.search).getAll('catalog');
-  if(requested.length===1&&raw.machines.some(row=>row.id===requested[0]))ui.openPrinterCatalog(requested[0]);
+  if(requested.length===1&&(raw.machines.some(row=>row.id===requested[0])||
+    equipmentRows.some(row=>row.family==='cad'&&row.id===requested[0])))ui.openPrinterCatalog(requested[0]);
   document.body.dataset.layoutReady='true';
   statistics=setupLayoutStatistics({window,document,analytics:layoutAnalytics});
   if(Number.isFinite(navigator.deviceMemory)&&navigator.deviceMemory<=4)message(()=>t('layout.memoryHint'));

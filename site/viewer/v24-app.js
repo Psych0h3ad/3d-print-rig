@@ -1,16 +1,17 @@
+import {paletteView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {contentSHA256} from './mount-validation.mjs';
-import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=86b817ed33f1c75fafac';
+import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=321e46b3a4d2ab1abb14';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {workspaceFrame,WorkspaceResizeObserver,workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import * as THREE from 'three';
-import {loadFrameMods,withFrameMods} from './frame-mods.js?v=9ac90ea97765515056d1';
+import {loadFrameMods,withFrameMods} from './frame-mods.js?v=491b7e76d5e53e2b98a6';
 import {setupLighting} from './lighting.js?v=862e543a80e7bae14e03';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=7816a896fdac2d205378';
-import {setupAccessories} from './accessories.js?v=28a5b9aa2eb43eb33257';
-import {setupGrid} from './grid-control.js?v=workspace-belts-1';
+import {setupAccessories} from './accessories.js?v=919b8273c63940f26e92';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupProbeMounts} from './probe-mounts.js?v=517d139912b21c017b1b';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -18,8 +19,8 @@ import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {createV24Adapter} from './v24_adapter.mjs?v=a185b2e795a7d3f736ac';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
-import {setupV24MachineHeads} from './machine-heads.js?v=9c088660afc13b8beb77';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
+import {setupV24MachineHeads} from './machine-heads.js?v=144ac8e579f672663527';
 export async function mount(scope){
 setupMachineNavigation('siboor_v24_350');
 setupPublicInfo();
@@ -95,7 +96,7 @@ try{
   for(const {mesh,role,color} of modMeshes){mesh.material.color.copy(color);if(role)mesh.material.color.set(palette[role]||profile.appearance.palette_defaults[role])}
   for(const role of ['base','accent','frame']){const value=palette[role]||profile.appearance.palette_defaults[role];$('#'+role).value=value;$('#'+role+'Hex').value=value;$('#'+role+'Hex').removeAttribute('aria-invalid');document.body.dataset[role+'Color']=palette[role]||'original'}
   document.body.dataset.protectedChanges=String(protectedMaterials.filter(m=>!m.color.equals(originals.get(m))).length);
-  $('#paletteStatus').textContent=Object.values(palette).some(Boolean)?'この機種の配色を保存済み':'標準CADの配色';render();
+  $('#paletteStatus').textContent=Object.values(palette).some(Boolean)?(scope.restoringView?'この画面に配色を適用中':'この機種の配色を保存済み'):'標準CADの配色';render();
   $('#frameFinish').disabled=false;$('#frameFinish').value=palette.frame==='#b9bec4'?'silver':!palette.frame||palette.frame==='#25282d'?'black':'custom';
  }
  function savePalette(){try{localStorage.setItem(storageKey,JSON.stringify({machine_id:profile.machine_id,colors:palette}))}catch{$('#paletteStatus').textContent='この画面に配色を適用中'}}
@@ -116,6 +117,7 @@ try{
  document.body.dataset.xyBeltWidthMm=profile.xy_belt_width_mm;document.body.dataset.zBeltWidthMm=profile.z_belt_width_mm;
  $('#beltWidths').textContent=`XYベルト ${profile.xy_belt_width_mm} mm ／ Zベルト ${profile.z_belt_width_mm} mm`;
  $('#badge').textContent='V2.4 R2 / 350 · '+manifest.parts.length.toLocaleString()+' PARTS';status.hidden=true;applyPose();resize();
+ scope.sharedView=paletteView('siboor_v24_350',camera,orbit,()=>palette,value=>{palette={...value};applyPalette()},machineHeads.sharedConfiguration);
 }catch(e){status.textContent='読込エラー: '+e.message;document.body.dataset.error=e.message;console.error(e)}
 
 }

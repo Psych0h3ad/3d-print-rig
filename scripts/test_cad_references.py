@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 from urllib.request import urlopen
 
@@ -65,6 +66,12 @@ def check_model(db, model):
     spec = db['rigIndex']['machines'][model['rig']]
     with tempfile.TemporaryDirectory() as directory:
         manifest, profile, body = [fetch(spec['files'][name], Path(directory) / name) for name in FILES]
+        if model['id'] == 'tridex':
+            for name, raw in zip(FILES, (manifest, profile, body), strict=True):
+                (Path(directory) / name).write_bytes(raw)
+            subprocess.run(['node', '--max-old-space-size=176', '--max-semi-space-size=1',
+                            str(Path(__file__).with_name('audit_tridex_motion.mjs')), directory],
+                           timeout=120, check=True)
     manifest, profile = json.loads(manifest), json.loads(profile)
     require(profile['motion_preview'] is False and not profile['axes'] and profile['preview_only'] is True, 'Motion')
     require(profile['machine_id'] == manifest['machine_id'] == model['rig'], 'Profile')

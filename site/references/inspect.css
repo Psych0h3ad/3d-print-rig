@@ -388,3 +388,83 @@ tbody th, td:last-child { font-weight: 650 }
   .tools button[aria-pressed="true"] { border-color: Highlight }
   #axes text { stroke: none; fill: CanvasText }
 }
+
+/* Keep the selected instrument next to the model at both screen sizes. */
+.work { grid-template-rows: auto minmax(190px,1fr) auto auto }
+#share { background: #315bf5; color: white; border: none; font-weight: 600; min-width: 44px }
+#share:hover { background: #456aff }
+#bench { background: var(--surface); border-top: 1px solid var(--line); min-width: 0 }
+#modes, .line, .tabs, .slider { display: flex; align-items: center; gap: 6px; min-width: 0 }
+#modes { padding: 6px var(--pad); font-weight: 600; font-size: 13px }
+#modes button { border-color: transparent; padding-inline: 12px; min-height: 42px }
+#rebuild { margin-left: auto; color: var(--muted) }
+#place { min-width: 44px; min-height: 44px; gap: 7px; padding: 7px 10px; display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 8px; background: var(--tint) }
+@media (max-width: 1140px) { #place span { display: none } }
+@media (max-width: 410px) { #modes #rebuild { padding-inline: 0 } }
+#modes [aria-expanded="true"], .panel [aria-pressed="true"], #highlightAll[aria-pressed="true"] {
+  background: var(--tint); color: var(--accent); border-color: color-mix(in srgb,var(--accent) 25%,var(--tint));
+}
+.panel { padding: 8px var(--pad) 12px; border-top: 1px solid var(--line); background: var(--paper); font-size: 13px }
+.panel p, #viewLink p { color: var(--muted); font-size: 12px; line-height: 1.45 }
+.line { justify-content: space-between }
+.panel .line { flex-wrap: wrap }
+.panel button { font-weight: 600; min-height: 40px }
+.tabs { flex-wrap: wrap; gap: 4px }
+.slider { display: grid; grid-template-columns: minmax(90px, 20%) 1fr minmax(72px, auto); gap: 12px; font-weight: 600 }
+.slider input { width: 100%; margin: 0; min-height: 42px; cursor: pointer; touch-action: pan-y; accent-color: var(--accent) }
+.slider output { font: 600 13px/1.4 ui-monospace,Consolas,monospace; text-align: right; color: var(--accent) }
+#viewWarning { color: var(--error); padding: 8px var(--pad) }
+.occurrences { margin-bottom: 14px; display: grid; gap: 6px }
+#instanceCount { flex: 1; color: var(--muted) }
+.occurrences .line button { width: 44px; min-height: 44px }
+.occurrences .paint button { width: auto; font-size: 12px; padding-inline: 8px }
+.paint { flex-wrap: wrap }
+.paint label { flex: 1; color: var(--muted) }
+#tint { cursor: pointer; padding: 3px; width: 50px }
+#highlightAll, #copyLink { width: 100%; font-weight: 650; color: var(--accent); border-color: var(--accent) }
+#viewLink { background: var(--surface); color: var(--ink); width: min(440px,92vw); padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 54px #0b173433 }
+#viewLink::backdrop { background: #0a102680 }
+#viewLink h2 { font-size: 19px; margin: 0 }
+#dismiss { width: 44px; border: 0 }
+#viewLink p { margin-top: 6px; font-size: 14px }
+#linkText { width: 100%; padding: 10px; margin: 18px 0 10px; font: 14px ui-monospace,monospace }
+#copyLink, #play { background: var(--accent); color: var(--surface) }
+@media (max-width: 1190px) { #share span { display: none } }
+@media (min-width: 841px) and (max-height: 730px) {
+  .work:has(.panel:not([hidden])) .foot { display: none }
+  .panel { max-height: 32vh; overflow: auto }
+}
+@media (max-width: 840px), (max-height: 510px) {
+  .work { grid-template-rows: auto max(290px, 51svh) auto auto }
+  .work:has(.panel:not([hidden])) { grid-template-rows: auto max(246px, 38svh) auto auto }
+  #modes { padding: 5px 9px; gap: 2px }
+  #modes button { min-height: 44px; padding-inline: 8px; font-size: 13px }
+  #rebuild span { display: none }
+  #rebuild { min-width: 44px }
+  .panel { padding: 6px 12px 10px }
+  .panel button { padding: 6px 9px; min-height: 44px }
+  .slider { grid-template-columns: minmax(70px,23%) 1fr minmax(62px,auto); gap: 6px }
+  #machine, #viewerLanguage, #linkText { font-size: 16px }
+}
+@media (min-width: 691px) and (max-width: 840px) {
+  header { grid-template-columns: minmax(0,1fr) 35vw auto; gap: 8px }
+}
+@media (max-width: 450px) {
+  .header-actions { gap: 5px }
+  #share { padding: 0; width: 44px; min-height: 44px }
+  .brand strong { font-size: 12px }
+  .brand img { width: 23px; height: 23px }
+  header { gap: 5px }
+  .language-picker { width: 94px }
+  #modes :is(#idex,#cut,#explode) { flex: auto; gap: 5px; padding-inline: 4px; overflow-wrap: anywhere }
+  #angles .slider, .panel .line, .panel button { font-size: 12px }
+}
+@media (max-width: 365px) {
+  .brand strong, .brand span, #modes :is(#cut,#explode,#idex) svg { display: none }
+}
+@media (max-width: 500px) {
+  #modes:has(#idex:not([hidden])) button { padding-inline: 5px }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .work, .work:has(.panel:not([hidden])) { grid-template-rows: auto max(220px,68svh) auto auto }
+}

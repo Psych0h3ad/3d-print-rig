@@ -1,7 +1,8 @@
-import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {beginMachineSharing, isMachineFragment, restoreMachineLink} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
+import {translate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {WorkspaceScope, activateScope} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {bindWorkspaceNavigation, setWorkspaceLeaving, workspaceTarget, workspaceURL, replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
-import {setupWorkspace} from './workspace-ui.mjs?v=82a31b83ef4b094dba9b';
+import {setupWorkspace} from './workspace-ui.mjs?v=70ce4bc89d91aa7ceda1';
 import {applyDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {machinePage} from './machines.js?v=52194532becddcb79e8a';
 
@@ -63,18 +64,29 @@ async function installStyles(parsed, url) {
 }
 function start(controller, view) {
   scope = new WorkspaceScope(); activateScope(scope); applyDisplay();
+  const incoming = location.href, url = new URL(incoming);
+  beginMachineSharing(scope);
+  if (isMachineFragment(url.hash) && !url.searchParams.has('embed')) {
+    url.hash = '';
+    replaceWorkspaceURL(history.state, '', url);
+  }
   setupWorkspace();
   const previousTab = document.getElementById(view?.tab);
   if (previousTab && !previousTab.hidden) previousTab.click();
-  const mounted = scope.task(() => controller.mount(scope));
-  mounted.then(() => {
+  const owner = scope;
+  const mounted = owner.task(async () => {
+    await controller.mount(owner);
+    if (owner.disposed) return;
     // Controllers with their own lighting now see the shared setting.
-    const night = document.querySelector('#night');
+    // Synthetic input events also persist some controllers' preferences.
+    const night = isMachineFragment(new URL(incoming).hash) ? null : document.querySelector('#night');
     night?.dispatchEvent(new Event('input', {bubbles: true}));
     night?.dispatchEvent(new Event('change', {bubbles: true}));
     const tab = document.getElementById(view?.tab);
     if (tab && !tab.hidden) tab.click();
-  }, error => { console.error(error); notice(text('モデルの読込に失敗しました。機種を選び直してください。', 'Could not load the model. Choose a printer to retry.'), true); });
+    await restoreMachineLink(owner, incoming);
+  });
+  mounted.catch(error => { console.error(error); notice(text('モデルの読込に失敗しました。機種を選び直してください。', 'Could not load the model. Choose a printer to retry.'), true); });
   return mounted;
 }
 async function navigate(value, mode = 'push') {
@@ -82,7 +94,7 @@ async function navigate(value, mode = 'push') {
   if (!target) return false;
   if (mode === 'push' && target.href === location.href) return true;
   const previousURL = workspaceURL(), previous = new URL(previousURL);
-  if (mode === 'pop' && previous.pathname === target.pathname && previous.search === target.search && !document.querySelector('.workspace[inert]')) {
+  if (mode === 'pop' && previous.pathname === target.pathname && previous.search === target.search && !isMachineFragment(target.hash) && !document.querySelector('.workspace[inert]')) {
     replaceWorkspaceURL(null, '', target); return true;
   }
   const token = ++sequence, view = rememberView();
@@ -148,7 +160,7 @@ const canonical = machinePage(new URL(location.href).searchParams.get('machine')
 const currentPage = location.pathname.split('/').pop() || 'index.html';
 const destination = canonical && new URL(canonical, location.href);
 if (currentPage === 'index.html' && destination && destination.pathname !== location.pathname && destination.pathname.split('/').pop()) {
-  destination.search = location.search; await navigate(destination, 'replace');
+  destination.search = location.search; destination.hash = location.hash; await navigate(destination, 'replace');
 } else {
   const {controller} = await prepare(new URL(location.href));
   await start(controller);

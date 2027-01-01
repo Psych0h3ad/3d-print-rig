@@ -86,6 +86,7 @@ const uiGcode=await uiModule('viewer/gcode-machine-bindings.mjs');
 const uiProgress=await uiModule('viewer/model-progress.mjs'),uiCommunity=await uiModule('viewer/community-state.mjs');
 const uiRegistry=await uiModule('viewer/source-assembly-registry.mjs'),uiSourceText=await uiModule('viewer/source-assembly-ui-text.mjs');
 const uiElegoo=await uiModule('viewer/elegoo-catalog.mjs');
+const {fileView}=await uiModule('viewer/machine-shared-links.mjs');
 const uiSourceCopy=await uiModule('viewer/source-assembly-messages.mjs'),uiLayoutText=await uiModule('layout/layout-i18n.mjs');
 const uiLayoutState=await uiModule('layout/layout-state.mjs'),uiLayout=await uiModule('layout/layout-ui.mjs');
 const {needsEquipmentPreview:uiNeedsEquipmentPreview}=await uiModule('layout/layout-equipment-preview.mjs');
@@ -133,7 +134,7 @@ async function communityStatusFixture({lang='en',machine='voron_switchwire_250',
   if(eva){profile.eva_installation={configuration:'eva-source'};profile.configurations['eva-source']={label:'EVA',source_license_notices:['GPL-3.0']}}
   return {root,profile,manifest:{native_leaf_count:1,reference_leaves:[]},adapter:{nodes:new Map([['fixture',mesh]]),records:new Map([['fixture',{group:'head'}]]),setPalette(){},setReferences(){},setConfiguration:id=>id,getAxes:()=>({...axes}),setAxes:next=>(axes={...next})}};
  }
- const dependencies={catalogResponse:(path,url,options)=>catalogResponse(path,url,options,dependencies.fetch),
+ const dependencies={fileView,catalogResponse:(path,url,options)=>catalogResponse(path,url,options,dependencies.fetch),
   displacementGcodeSettings:uiGcode.displacementGcodeSettings,displacementCoordinateNote:uiGcode.displacementCoordinateNote,unavailableCoordinateNote:uiGcode.unavailableCoordinateNote,THREE:{...uiThree,WebGLRenderer:StatusRenderer,PMREMGenerator:StatusPMREM},OrbitControls:StatusControls,RoomEnvironment:class extends uiThree.Scene{},document:doc,window:win,location:loc,history:win.history,devicePixelRatio:1,
   translate:uiI18n.translate,loadLanguage:uiI18n.loadLanguage,messageIdFor:uiI18n.messageIdFor,isSourceAssemblyMachine:uiRegistry.isSourceAssemblyMachine,isElegooMachine:uiElegoo.isElegooMachine,communitySchema:uiCommunity.communitySchema,communityConfiguration:uiCommunity.communityConfiguration,communityMotionEnabled:uiCommunity.communityMotionEnabled,
   sceneLightingState:()=>({background:'#eeeeee',environmentIntensity:1,exposure:1,ambientIntensity:.3}),setResponsiveAspect(){},frameResponsiveView(){},setupMachineNavigation(){},setupGcodePanel(){},setupRenderExport(){stats.exports++},
@@ -150,7 +151,9 @@ async function communityStatusFixture({lang='en',machine='voron_switchwire_250',
 for(const lang of ['en','ja','es','ko','ru','de']){
  const f=await communityStatusFixture({lang}),scope=f.makeScope(),mounting=f.mount(scope);await statusTick(()=>f.jobs.length===1);const j=f.jobs[0];
  assert.notEqual(f.doc.body.dataset.ready,'true');assert.equal(f.node('status').hidden,false);assert.equal(f.node('openRender').disabled,true);j.tracker.update('fixture',{loaded:25,total:100});assert.equal(f.doc.querySelector('output').textContent,'25%');j.tracker.assembling();j.resolve();await statusTick(()=>f.stats.publicInfo===1);
- assert.notEqual(f.doc.body.dataset.ready,'true');assert.equal(f.node('status').hidden,false);assert.equal(f.node('openRender').disabled,true);f.releaseInfo();await mounting;
+ assert.notEqual(f.doc.body.dataset.ready,'true');assert.equal(f.node('status').hidden,false);assert.equal(f.node('openRender').disabled,true);assert.equal(scope.sharedView,undefined);f.releaseInfo();await mounting;
+ assert.equal(scope.sharedView.machine,'voron_switchwire_250');
+ assert.equal(scope.sharedView.capture().configuration,'stock');
  assert.equal(f.node('sourceModelNotice').hidden,true,'Completed native view retained inspector loading paragraph');assert.equal(f.node('sourceModelNotice').textContent,'');assert.equal(f.node('sourceModelNotice').getAttribute('data-i18n-id'),null);
  assert.equal(f.doc.body.dataset.ready,'true');assert.equal(f.node('status').hidden,true);assert.equal(f.node('status').textContent,'');assert.equal(f.node('status').getAttribute('data-i18n-id'),null);assert.equal(f.node('openRender').disabled,false);assert.equal(f.node('sourceNotice').hidden,false);assert(f.node('sourceNotice').textContent.includes('92cc013ca2af94e6c09950dbe05c0973ee49aa00'));assert.equal(f.node('sourceLicenseNotice').textContent,'GPL-3.0');
  for(const next of ['ru','ja','en','es','ko','de']){await f.language.setLanguage(next);await f.flushEvents();assert.equal(f.node('status').textContent,'');assert.equal(f.node('sourceModelNotice').textContent,'');assert.equal(f.node('sourceNotice').hidden,false)}
@@ -159,7 +162,7 @@ for(const lang of ['en','ja','es','ko','ru','de']){
 for(const failure of ['catalog','load','publicInfo']){
  const f=await communityStatusFixture({failure:failure==='load'?null:failure}),scope=f.makeScope(),mounting=f.mount(scope);mounting.catch(()=>{});
  if(failure==='load'){await statusTick(()=>f.jobs.length===1);f.jobs[0].reject(Error('Controlled transfer failure'))}else if(failure==='publicInfo'){await statusTick(()=>f.jobs.length===1);f.jobs[0].resolve();await statusTick(()=>f.stats.publicInfo===1);f.releaseInfo()}
- await assert.rejects(mounting);assert.equal(f.doc.body.dataset.ready,'false');assert.equal(f.node('status').hidden,false);assert.equal(f.node('openRender').disabled,true);
+ await assert.rejects(mounting);assert.equal(scope.sharedView,undefined);assert.equal(f.doc.body.dataset.ready,'false');assert.equal(f.node('status').hidden,false);assert.equal(f.node('openRender').disabled,true);
  for(const lang of ['en','ja','es','ko','ru','de']){await f.language.setLanguage(lang);await f.flushEvents();assert.equal(f.node('status').textContent,uiI18n.formatMessage('navigation.load_failed',{},lang));assert.equal(f.node('status').hidden,false)}
  f.close();uiCases.push({id:'community-visible-failure-'+failure,pass:true});
 }

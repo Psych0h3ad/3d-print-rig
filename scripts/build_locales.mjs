@@ -140,11 +140,17 @@ async function cacheReferences(outputs){
  await scan(viewer);await scan(resolve(viewer,'../fun'));await scan(resolve(viewer,'../support'));
  // Layout owns its message dictionary; include its source importers in cache propagation.
  await scan(resolve(viewer,'../layout'));
+ const references=resolve(viewer,'../references');
+ await scan(references);
  await scan(resolve(viewer,'../home'));
  await scan(resolve(viewer,'../embed'));
  const afterburner=resolve(viewer,'../modules/ab24/Afterburner.html');files.set(afterburner,await fs.readFile(afterburner,'utf8'));
  const homeIndex=resolve(viewer,'../index.html');files.set(homeIndex,await fs.readFile(homeIndex,'utf8'));
  const changed=new Map(Object.entries(outputs).map(([name,text])=>[fileURLToPath(new URL(name,root)),text]));
+ for(const [path,text] of files)if(path.startsWith(references+sep))changed.set(path,text);
+ for(const name of ['machine-shared-links.mjs','appearance.js','grid-control.js','native-motion-controls.mjs','microswiss-source-shroud-palette.mjs','configurations.js','machine-heads.js']){
+  const path=resolve(viewer,name);changed.set(path,files.get(path));
+ }
  for(const name of ['step-surface-selection.mjs','step-surface-package.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const name of ['yavoth-cowl-assets.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}
  for(const name of ['responsive-camera.mjs','head-camera.mjs','source-assembly-view-state.mjs','stealthburner-cutaway.mjs']){const path=resolve(viewer,name);changed.set(path,await fs.readFile(path,'utf8'));}

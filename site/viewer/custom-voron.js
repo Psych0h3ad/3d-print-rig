@@ -1,4 +1,5 @@
-import {setupReferenceHead} from './afterburner-reference.mjs?v=b1c8e297c7cab165c2fc';
+import {referenceQuery,shareFields} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=5dee6f0c9065b568e735';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import * as THREE from 'three';
@@ -14,12 +15,12 @@ import {validateCustomState} from './custom-voron-state.mjs?v=4b6132fe80a74098a8
 import {workspaceFrame,workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
-import {setupGrid} from './grid-control.js';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
 import {programPoint,programPathOffset} from './gcode-timeline.mjs?v=a07bc2dcf7216407fe8c';
-import {formatMessage,translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {formatMessage,translate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 export async function mount(scope){
  const $=id=>document.getElementById(id),id=new URL(location.href).searchParams.get('machine')||'voron_v24_500_custom';setupMachineNavigation(id);
  const assemblyMachineId=['voron_v24_500_custom','voron_trident_500_custom'].includes(id)?id:null;
@@ -40,7 +41,7 @@ export async function mount(scope){
  const storage='3d-print-rig-custom-voron-'+id,validColor=v=>/^#[a-f0-9]{6}$/i.test(v);
  function state(){return {schema:'custom-voron-1',machine_id:id,...referenceHead?.state(),axes:['x','y','z'].map(a=>Number($(a).value)),colors:{...palette},panels:$('enclosure').checked,belts:$('belts').checked,grid:$('gridVisible').checked}}
  function validate(s){try{return validateCustomState(s,id,profile)}catch{throw Error(t('構成JSONの項目が不足しています。'))}}
- async function restore(s){validate(s);if(referenceHead){await referenceHead.ensure(s.configuration);referenceHead.apply(s.configuration)}else if(s.configuration!==undefined)throw Error('Unexpected head configuration');program?.invalidate();palette={...s.colors};for(const[i,a]of ['x','y','z'].entries())$(a).value=s.axes[i];$('enclosure').checked=s.panels;$('belts').checked=s.belts;$('gridVisible').checked=s.grid;$('enclosure').onchange();$('gridVisible').dispatchEvent(new Event('change'));applyPalette();applyPose()}
+ async function restore(s){validate(s);if(referenceHead){referenceHead.validate(s.configuration,s.stock_routes);await referenceHead.ensure(s.configuration);referenceHead.apply(s.configuration,s.stock_routes)}else if(s.configuration!==undefined)throw Error('Unexpected head configuration');program?.invalidate();palette={...s.colors};for(const[i,a]of ['x','y','z'].entries())$(a).value=s.axes[i];$('enclosure').checked=s.panels;$('belts').checked=s.belts;$('gridVisible').checked=s.grid;$('enclosure').onchange();$('gridVisible').dispatchEvent(new Event(scope.restoringView?'rig-preview-grid':'change'));applyPalette();applyPose()}
  try{
   const loaded=await loadCustomVoron(id);({profile,manifest}=loaded);scene.add(loaded.root);const rows=new Map(manifest.parts.map(p=>[p.key,p])),trident=profile.kinematics==='trident';
   loaded.root.traverse(mesh=>{const key=mesh.userData?.part_key;if(rows.has(key)&&mesh.parent?.userData?.part_key!==key)nodes.set(key,mesh);if(!mesh.isMesh)return;const row=rows.get(key);if(!row)throw Error('Unregistered custom VORON part');mesh.material=Array.isArray(mesh.material)?mesh.material.map(m=>m.clone()):mesh.material.clone();for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){if(material.transparent)material.depthWrite=false;materials.push({material,original:material.color.clone(),role:appearanceRole(row)})}});
@@ -67,5 +68,7 @@ export async function mount(scope){
   applyPose();applyPalette();view('iso');resize();setupSceneDisplay(scene,renderer,camera,scope,THREE);
   const frame=()=>({nozzle_mm:profile.nozzle_tip_mm||[0,-36.1,309.0136+(profile.frame_outer_mm[2]-500)],reference_xyz_mm:profile.display_reference_xyz_mm,moving_bed_z:trident});program=setupGcodePanel({container:document.querySelector('aside'),scene,render,getPose:()=>['x','y','z'].map(a=>Number($(a).value)),getLimits:()=>profile.display_limits_mm,toNozzle:xyz=>programPoint(frame(),xyz),pathOffset:xyz=>programPathOffset(frame(),xyz),getContext:()=>referenceHead?.state().configuration||id,setPose:xyz=>{for(const[i,a]of ['x','y','z'].entries())$(a).value=xyz[i];applyPose()}});
   setupRenderExport({renderer,scene,camera,controls,name:id,afterRender:render});$('status').hidden=true;document.body.dataset.ready='true';document.body.dataset.parts=String(manifest.parts.length);
+  scope.sharedView={machine:id,camera,controls,render,query:referenceQuery,
+   capture:()=>({...state(),colors:shareFields(palette,['base','accent','frame'])}),restore};
  }catch(e){$('status').textContent=t('読込エラー: ')+e.message;document.body.dataset.error=e.message;console.error(e)}
 }

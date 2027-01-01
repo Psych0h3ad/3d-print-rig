@@ -30,9 +30,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src 'self'; base-uri 'none'; form-action 'none'">
     <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg">
-  <link rel="stylesheet" href="./inspect.css?v=cd83bdb5f669a6207191">
+  <link rel="stylesheet" href="./inspect.css?v=f3998ac8d2d8b6905ee8">
   <script type="importmap">{"imports":{"three":"../viewer/vendor-r180/three.module.js"}}</script>
-  <script type="module" src="./inspect.mjs?v=2645cb188097d767fc02"></script>
+  <script type="module" src="./inspect.mjs?v=a98b8d1b9ab7b3b47972"></script>
 </head>
 <body>
   <header>
@@ -47,6 +47,10 @@
       <select id="machine" disabled><option value="">…</option></select>
     </label>
     <div class="header-actions">
+      <button id="share" type="button" data-label="shareView" aria-haspopup="dialog" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3"/></svg>
+        <span data-text="shareView">Share view</span>
+      </button>
       <label class="language-picker">
         <span class="sr-only" data-text="language">Language</span>
         <select id="viewerLanguage" name="lang"></select>
@@ -99,6 +103,68 @@
           <noscript>JavaScript is required to open the 3D viewer.</noscript>
         </div>
       </div>
+      <div id="bench">
+        <nav id="modes" data-label="toolsTitle">
+          <button id="explode" aria-controls="explosionPane" aria-expanded="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            <span data-text="explode">Explode</span>
+          </button>
+          <button id="cut" aria-controls="cutPane" aria-expanded="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9M4 4v16h16v-8M1 18 23 6M9 14v6m5-9v9m5-12v3M16 4h4v2"/></svg>
+            <span data-text="section">Section</span>
+          </button>
+          <button id="idex" aria-controls="motionPane" aria-expanded="false" hidden disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 6h22M4 6v7l3 3 3-3V6m4 0v7l3 3 3-3V6M4 20h16m-3-2 3 2-3 2M7 18l-3 2 3 2"/></svg>
+            <span data-text="motion">IDEX</span>
+          </button>
+          <button id="rebuild" data-label="resetTools" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.4 11a9 9 0 1 1 2.1 7"/></svg>
+            <span data-text="resetTools">Reassemble</span>
+          </button>
+          <a id="place" data-label="layoutOpen" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13v7H4V4h7M4 12h6v8M14 4h6v6m0-6-8 8"/></svg>
+            <span data-text="layoutOpen"></span>
+          </a>
+        </nav>
+        <div id="explosionPane" class="panel" hidden>
+          <label class="slider"><span data-text="spread"></span><input id="spread" type="range" min="0" max="100" value="0"><output for="spread">0%</output></label>
+          <p data-text="spreadNote"></p>
+        </div>
+        <div id="cutPane" class="panel" hidden>
+          <div class="line">
+            <div class="tabs" id="cutAxes">
+              <button data-plane="x">X</button><button data-plane="y">Y</button><button data-plane="z">Z</button>
+              <button data-plane="free" data-text="axisFree">Free</button>
+            </div>
+            <button id="flip" data-text="flip" aria-pressed="false">Reverse</button>
+          </div>
+          <label class="slider"><span data-text="offset"></span><input id="offset" type="range" min="0" max="100" value="50"><output for="offset">50%</output></label>
+          <div id="angles" hidden>
+            <label class="slider"><span data-text="angleA"></span><input id="azimuth" type="range" min="-180" max="180" value="45"><output for="azimuth"></output></label>
+            <label class="slider"><span data-text="angleE"></span><input id="elevation" type="range" min="-90" max="90" value="20"><output for="elevation"></output></label>
+          </div>
+          <p data-text="cutNote"></p>
+        </div>
+        <div id="motionPane" class="panel" hidden>
+          <div class="line">
+            <div class="tabs" id="pairModes">
+              <button data-pair="independent" data-text="independent"></button>
+              <button data-pair="copy" data-text="duplicate"></button>
+              <button data-pair="mirror" data-text="mirror"></button>
+            </div>
+            <div class="tabs">
+              <button id="dock" data-text="dock"></button>
+              <button id="origin" data-text="origin"></button>
+              <button id="play" data-text="play"></button>
+            </div>
+          </div>
+          <label class="slider"><span data-text="leftHead"></span><input id="t0" type="range"><output for="t0"></output></label>
+          <label class="slider"><span data-text="rightHead"></span><input id="t1" type="range"><output for="t1"></output></label>
+          <label class="slider"><span>Y</span><input id="y" type="range"><output for="y"></output></label>
+          <p data-text="unitInfo"></p><p data-text="idle"></p>
+        </div>
+        <div id="viewWarning" role="status" data-text="invalidView" hidden></div>
+      </div>
       <div class="foot">
         <div id="help">
           <span class="mouse" data-text="mouse"></span>
@@ -134,6 +200,19 @@
         </div>
         <p id="empty" data-text="none"></p>
         <div id="selection" hidden>
+          <div class="occurrences">
+            <div class="line">
+              <span id="instanceCount"></span>
+              <button id="prevPart" data-label="prevPart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <button id="nextPart" data-label="nextPart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <button id="highlightAll" aria-pressed="false"></button>
+            <div class="line paint">
+              <label for="tint" data-text="color"></label>
+              <input id="tint" type="color" value="#244eff">
+              <button id="unpaint" data-text="originalColor"></button>
+            </div>
+          </div>
           <dl>
             <dt data-text="selected">Selected part</dt>
             <dd id="nodeName" aria-live="polite" dir="auto"></dd>
@@ -189,5 +268,14 @@
       </section>
     </aside>
   </main>
+  <dialog id="viewLink" aria-labelledby="linkTitle">
+    <div class="line">
+      <h2 id="linkTitle" data-text="shareView"></h2>
+      <button id="dismiss" data-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p data-text="shareInfo"></p>
+    <input readonly type="url" data-label="shareView" id="linkText" spellcheck="false">
+    <button id="copyLink" data-text="copyView" aria-live="polite"></button>
+  </dialog>
 </body>
 </html>

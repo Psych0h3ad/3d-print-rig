@@ -13261,6 +13261,18 @@
     "gallery.return_position": {
       "source_revision": "f11859033bb155908bbe",
       "text": "К прежней позиции"
+    },
+    "workspace.shared_included": {
+      "source_revision": "270c082718d0a2d3b226",
+      "text": "Ссылка содержит текущую конфигурацию и положение камеры."
+    },
+    "workspace.shared_invalid": {
+      "source_revision": "732c37b26f120ddfeeb5",
+      "text": "Не удалось восстановить вид по ссылке."
+    },
+    "workspace.shared_fallback": {
+      "source_revision": "968c1b50ba653c48eb7a",
+      "text": "Можно поделиться только ссылкой на страницу."
     }
   }
 }

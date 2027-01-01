@@ -1,6 +1,11 @@
 import {catalog} from './catalog.mjs?v=2747062e429a92050a5d';
-import {copy} from './reference-copy.mjs?v=96c5ab96c49e8b335060';
-import {chooseLanguage, languageNames, supportedLanguages} from '../viewer/languages.mjs';
+import {copy} from './reference-copy.mjs?v=00b0f3103e926c2d3837';
+import {chooseLanguage, languageNames, supportedLanguages} from '../viewer/languages.mjs?v=cc941088315db1bd6d22';
+import {toolCopy} from './tools-copy.mjs?v=d7f2a3022bb3f6538fb7';
+import {createExplosion} from './explode.mjs?v=945289bc685560b179e0';
+import {createTridexMotion} from './tridex-motion.mjs?v=892187c4fe8e005e29f2';
+import {createSection} from './section.mjs?v=b1f68bbc3eed41c9f1c4';
+import {encodeView, decodeView} from './view-link.mjs?v=d9fbe8a8c47dd7eeb9f4';
 
 // Labels specific to inspection, in addition to the shared gallery copy.
 const inspector = {
@@ -110,7 +115,8 @@ const selector = $('machine');
 const query = $('query');
 const languages = $('viewerLanguage');
 const views = [...document.querySelectorAll('[data-view]')];
-const controls = [...views, $('reset'), $('zoomIn'), $('zoomOut'), query];
+const controls = [...views, $('reset'), $('zoomIn'), $('zoomOut'), query, $('share'), ...$('modes').querySelectorAll('button')];
+let updateLabels;
 const directionLabels = {front: '−Y', right: '+X', back: '+Y', top: '+Z'};
 let language = chooseLanguage({query: new URL(location.href).searchParams.get('lang')});
 let t, numbers, lengths;
@@ -167,7 +173,14 @@ function metadata() {
   const label = item?.label || item?.id;
   $('title').textContent = label ? label + ' · ' + t.preview : t.preview;
   document.title = $('title').textContent + ' · 3D Print Rig';
+  $('place').hidden = !item;
   if (!item) return;
+  const layout = new URL('../layout/index.html', location.href);
+  layout.searchParams.set('catalog', item.rig);
+  layout.searchParams.set('lang', language);
+  if (new URLSearchParams(location.search).getAll('analytics').includes('off')) layout.searchParams.set('analytics','off');
+  $('place').href = layout.href;
+  $('place').title = t.layoutOpen;
   $('parts').textContent = numbers.format(item.parts);
   $('triangles').textContent = numbers.format(item.triangles);
   link('source', item.url, describe(item.source) || t.source);
@@ -219,7 +232,9 @@ function localize() {
     'zh-Hans': '蓝色斜线表示被其他零件遮挡的部分。',
     'zh-Hant': '藍色斜線表示被其他零件遮住的部分。'
   };
-  t = {...copy[language], ...inspector[language], occlusion: occlusion[language]};
+  const {left: leftHead, right: rightHead, ...tools} = toolCopy[language];
+  const dock = {en:'Park', ja:'退避', es:'Aparcar', ko:'대기 위치', ru:'Парковка', de:'Parken', 'zh-Hans':'停靠', 'zh-Hant':'停靠'};
+  t = {...copy[language], ...inspector[language], ...tools, leftHead, rightHead, dock: dock[language], occlusion: occlusion[language]};
   numbers = new Intl.NumberFormat(language);
   lengths = new Intl.NumberFormat(language, {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false});
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
@@ -244,6 +259,7 @@ function localize() {
   showBounds(model?.box);
   projectionLabel();
   resultLabel();
+  updateLabels?.();
 }
 
 for (const value of supportedLanguages) {
@@ -284,6 +300,7 @@ function ready() {
   canvas.tabIndex = 0;
   body.dataset.checked = model.sha256;
   body.dataset.ready = model.id;
+  $('rebuild').disabled = !$('modes').querySelector('[aria-expanded="true"]');
 }
 
 async function createViewer(rigIndex) {
@@ -349,7 +366,12 @@ async function createViewer(rigIndex) {
   directional(0xdfedff, .67, 6, -1, 3);
   directional(0xeaf6ff, 1.55, 1, 5, 4);
 
-  let request, selected, gesture;
+  let request, selected, gesture, explosion, motion, envelope;
+  const section = createSection(T, renderer, scene);
+  const paints = new Map();
+  const overlays = [];
+  let mode = '', plane = 'x', flipped = false, pair = 'independent', all = false;
+  let pose, playFrame = 0;
   let width = 0, height = 0, frame = 0;
   let fitting = false, fitted = false, halfHeight = 1;
   const offset = new T.Vector3(), forward = new T.Vector3();
@@ -382,7 +404,8 @@ async function createViewer(rigIndex) {
     frame = 0;
     if (!model || !width || !height || renderer.getContext().isContextLost()) return;
     try {
-      const {center, radius, id} = model;
+      const {center, radius} = envelope || model;
+      const {id} = model;
       const depth = offset.subVectors(center, camera.position).dot(camera.getWorldDirection(forward));
       camera.near = Math.max(radius * .00005, depth - radius * 1.02);
       camera.far = Math.max(camera.near + radius, depth + radius * 1.02);
@@ -422,7 +445,7 @@ async function createViewer(rigIndex) {
     camera = name === 'studio' ? studio : ortho;
     orbit.object = camera;
     camera.zoom = 1;
-    const {center, radius, half} = model;
+    const {center, radius, half} = envelope || model;
     const back = new T.Vector3(...directions[name]).normalize();
     const right = new T.Vector3().crossVectors(camera.up, back).normalize();
     const up = new T.Vector3().crossVectors(back, right);
@@ -509,46 +532,86 @@ async function createViewer(rigIndex) {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   const materials = value => Array.isArray(value) ? value : [value];
-  function highlight(original) {
+  function highlight(original, tint) {
     const copy = original.clone();
-    copy.color?.set(0x188fff);
-    copy.emissive?.set(0x0067cc);
-    if (copy.emissive) copy.emissiveIntensity = 1;
+    copy.color?.set(tint ?? 0x188fff);
+    copy.emissive?.set(tint ?? 0x0067cc);
+    if (copy.emissive) copy.emissiveIntensity = tint == null ? 1 : .24;
     if (copy.transparent) copy.opacity = Math.max(.65, copy.opacity);
     return copy;
   }
 
-  function select(mesh) {
-    if (selected) {
-      selected.overlay.removeFromParent();
-      selected.overlay.material.dispose();
-      materials(selected.mesh.material).forEach(material => material.dispose());
-      selected.mesh.material = selected.original;
-      selected = null;
-    }
-    if (mesh) {
+  function mark(mesh) {
       const original = mesh.material;
       // Depth-test the original triangles against the assembly. Only the hidden
       // portions get the locator pattern. Do not raycast or cast shadows with it.
       const overlay = new T.Mesh(mesh.geometry, new T.ShaderMaterial({
         transparent: true,
+        clipping: true,
         depthFunc: T.GreaterDepth,
         depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
         uniforms: {ratio: {value: renderer.getPixelRatio()}},
-        vertexShader: 'void main() { gl_Position = projectionMatrix * (modelViewMatrix * vec4(position, 1.0)); }',
+        vertexShader: `
+          #include <clipping_planes_pars_vertex>
+          void main() {
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }`,
         fragmentShader: `
+          #include <clipping_planes_pars_fragment>
           uniform float ratio;
           void main() {
+            #include <clipping_planes_fragment>
             float stripe = mod((gl_FragCoord.x + gl_FragCoord.y) / ratio, 8.0);
             gl_FragColor = vec4(0.05, 0.64, 1.0, stripe < 2.5 ? 0.9 : 0.19);
           }`
       }));
       overlay.renderOrder = 2;
       mesh.add(overlay);
-      selected = {mesh, original, overlay};
-      mesh.material = Array.isArray(original) ? original.map(highlight) : highlight(original);
+      overlays.push({mesh, original, overlay});
+      const tint = paints.get(mesh)?.tint;
+      const lit = m => highlight(m, tint);
+      mesh.material = Array.isArray(original) ? original.map(lit) : lit(original);
+  }
+
+  function unmark() {
+    for (const {mesh, original, overlay} of overlays) {
+      overlay.removeFromParent();
+      overlay.material.dispose();
+      materials(mesh.material).forEach(m => m.dispose());
+      mesh.material = original;
+    }
+    overlays.length = 0;
+  }
+
+  function selectionLabels() {
+    if (!selected) return;
+    const n = numbers.format(selected.peers.length);
+    $('instanceCount').textContent = t.instances.replace('{n}', n);
+    $('highlightAll').textContent = all ? t.single : t.allInstances.replace('{n}', n);
+    $('highlightAll').setAttribute('aria-pressed', String(all));
+    for (const id of ['highlightAll','prevPart','nextPart']) $(id).hidden = selected.peers.length < 2;
+    $('unpaint').disabled = !targets().some(mesh => paints.has(mesh));
+  }
+
+  function targets() {
+    return all ? selected.peers : [selected.mesh];
+  }
+
+  function select(mesh, group = false) {
+    unmark();
+    selected = null;
+    all = false;
+    if (mesh) {
       const {row, index} = model.records.get(mesh);
+      const peers = model.byStep.get(row.source.step_id);
+      selected = {mesh, peers};
+      all = group && peers.length > 1;
+      $('tint').value = '#' + materials(mesh.material)[0].color.getHexString();
+      targets().forEach(mark);
+      selectionLabels();
       $('nodeName').textContent = row.name || mesh.name || '—';
       $('meshName').textContent = row.mesh_name || mesh.name || '—';
       $('path').textContent = mesh.userData.sourceLabel || row.source_label || '—';
@@ -562,6 +625,46 @@ async function createViewer(rigIndex) {
     $('empty').hidden = !!selected || !$('searchControls').hidden;
     redraw();
   }
+
+  function paint(mesh, tint) {
+    if (paints.has(mesh)) {
+      materials(mesh.material).forEach(m => m.dispose());
+      mesh.material = paints.get(mesh).original;
+      paints.delete(mesh);
+    }
+    if (tint == null) return;
+    paints.set(mesh, {original: mesh.material, tint});
+    const color = m => {
+      const copy = m.clone();
+      copy.color.setHex(tint);
+      return copy;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(color) : color(mesh.material);
+  }
+
+  function paintSelection(tint) {
+    if (!selected) return;
+    unmark();
+    for (const mesh of targets()) paint(mesh, tint);
+    select(selected.mesh, all);
+  }
+
+  $('tint').onchange = () => paintSelection(parseInt($('tint').value.slice(1),16));
+  $('unpaint').onclick = () => paintSelection(null);
+  function revealStage() {
+    if (stage.getBoundingClientRect().top < 0) stage.parentElement.scrollIntoView({block: 'start'});
+  }
+  $('highlightAll').onclick = () => {
+    select(selected.mesh, !all);
+    revealStage();
+  };
+  function advance(delta) {
+    const {mesh, peers} = selected;
+    clearQuery();
+    select(peers[(peers.indexOf(mesh) + delta + peers.length) % peers.length]);
+  }
+  $('prevPart').onclick = () => advance(-1);
+  $('nextPart').onclick = () => advance(1);
 
   function clearQuery() {
     found = [];
@@ -616,14 +719,15 @@ async function createViewer(rigIndex) {
   $('next').onclick = () => search(1);
   $('clear').onclick = clearSelection;
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.isComposing && orbit.enabled && event.target.tagName !== 'SELECT') {
+    if (event.key === 'Escape' && !event.isComposing && orbit.enabled && !$('viewLink').open && event.target.tagName !== 'SELECT') {
       clearSelection();
     }
   });
 
   $('focus').onclick = () => {
     if (!selected || !orbit.enabled) return;
-    const box = new T.Box3().setFromObject(selected.mesh, true);
+    const box = new T.Box3();
+    for (const mesh of targets()) box.expandByObject(mesh, true);
     const r = Math.max(box.getSize(new T.Vector3()).length() * .5, model.radius * .005);
     const dir = camera.position.clone().sub(orbit.target).normalize();
     box.getCenter(orbit.target);
@@ -665,7 +769,7 @@ async function createViewer(rigIndex) {
     camera.updateMatrixWorld();
     ray.setFromCamera(pointer, camera);
     clearQuery();
-    select(ray.intersectObjects(model.meshes, false)[0]?.object);
+    select(ray.intersectObjects(model.meshes, false).find(hit => section.accept(hit.point))?.object);
   });
 
   function dispose(root) {
@@ -686,7 +790,240 @@ async function createViewer(rigIndex) {
     }
   }
 
+  const panels = {explode: 'explosionPane', cut: 'cutPane', idex: 'motionPane'};
+  function updatePanels() {
+    for (const [key, id] of Object.entries(panels)) {
+      $(key).setAttribute('aria-expanded', String(mode === key));
+      $(id).hidden = key !== mode;
+    }
+    $('rebuild').disabled = !mode;
+  }
+
+  function slider(id, value, suffix, precision = 0) {
+    $(id).value = value;
+    $(id).nextElementSibling.value = value.toFixed(precision) + suffix;
+  }
+
+  function spread(fraction) {
+    slider('spread', fraction, '%');
+    explosion.apply(fraction / 100);
+    const box = new T.Box3().setFromObject(model.root);
+    const center = box.getCenter(new T.Vector3());
+    const half = box.getSize(new T.Vector3()).multiplyScalar(.5);
+    envelope = fraction ? {center, half, radius: half.length(), box} : null;
+    light(envelope || model);
+    if (fitted) fit(view);
+    redraw();
+  }
+
+  function cut(axis, amount, azimuth, elevation, flip) {
+    plane = axis;
+    flipped = flip;
+    for (const btn of $('cutAxes').children) btn.setAttribute('aria-pressed', String(btn.dataset.plane === axis));
+    $('angles').hidden = axis !== 'free';
+    $('flip').setAttribute('aria-pressed', String(flip));
+    slider('offset', amount, '%');
+    slider('azimuth', azimuth, '°');
+    slider('elevation', elevation, '°');
+    section.apply({axis, azimuth, elevation, fraction: amount / 100, flip}, model.box);
+    redraw();
+  }
+
+  function editPlane(axis, flip) {
+    cut(axis, $('offset').valueAsNumber, $('azimuth').valueAsNumber, $('elevation').valueAsNumber, flip);
+  }
+  for (const btn of $('cutAxes').children) btn.onclick = () => editPlane(btn.dataset.plane, flipped);
+  $('flip').onclick = () => editPlane(plane, !flipped);
+  for (const id of ['azimuth','elevation','offset']) $(id).oninput = () => editPlane(plane, flipped);
+  $('spread').oninput = () => spread($('spread').valueAsNumber);
+
+  function updatePlayLabel() {
+    $('play').textContent = playFrame ? t.pause : t.play;
+    $('play').setAttribute('aria-pressed', String(!!playFrame));
+  }
+  updateLabels = () => { selectionLabels(); updatePlayLabel(); };
+
+  function stopPlayback() {
+    if (playFrame) cancelAnimationFrame(playFrame);
+    playFrame = 0;
+    updatePlayLabel();
+  }
+  function position(patch) {
+    pose = motion.apply(patch);
+    pair = pose.mode;
+    const limits = motion.describe(pair);
+    for (const key of ['t0','t1','y']) {
+      const {min, max, home} = limits[key];
+      const lo = key === 't1' && pair === 'independent' ? pose.t0 + limits.minGap : min;
+      const hi = key === 't0' && pair === 'independent' ? pose.t1 - limits.minGap : max;
+      const element = $(key);
+      element.min = (lo - home).toFixed(2);
+      element.max = (hi - home).toFixed(2);
+      element.step = '.01';
+      element.disabled = key === 't1' && pair !== 'independent';
+      slider(key, +(pose[key] - home).toFixed(2), '', 2);
+    }
+    for (const btn of $('pairModes').children) btn.setAttribute('aria-pressed', String(btn.dataset.pair === pair));
+    renderer.shadowMap.needsUpdate = true;
+    redraw();
+  }
+  for (const key of ['t0','t1','y']) $(key).oninput = () => {
+    stopPlayback();
+    position({[key]: $(key).valueAsNumber + motion.describe(pair)[key].home});
+  };
+  for (const btn of $('pairModes').children) btn.onclick = () => {
+    stopPlayback();
+    position({mode: btn.dataset.pair});
+  };
+  $('origin').onclick = () => { stopPlayback(); position(motion.restore()); };
+  $('dock').onclick = () => {
+    stopPlayback();
+    const {t0, t1} = motion.describe();
+    position({mode: 'independent', t0: t0.min, t1: t1.max});
+  };
+  $('play').onclick = () => {
+    if (playFrame) return stopPlayback();
+    const {t0, t1, y, minGap} = motion.describe(pair);
+    const initial = pose, startTime = performance.now();
+    // Restrict independent sweeps to disjoint lanes. The same bounds also
+    // apply to their interpolation from the current, possibly offset pose.
+    const half = (t0.min + t1.max) / 2;
+    function tick(now) {
+      if (!motion || mode !== 'idex' || document.hidden) return stopPlayback();
+      const time = Math.max(0, now - startTime) * .001;
+      const blend = Math.min(1, time / 1.4);
+      const sample = (a, b, c, phase) => a + blend * (b + (c - b) * (.5 + .44 * Math.sin(phase)) - a);
+      const independent = pair === 'independent';
+      const next = {
+        t0: sample(initial.t0, t0.min, independent ? half - minGap / 2 : t0.max, time * 1.48),
+        y: sample(initial.y, y.min, y.max, time * .85),
+      };
+      if (independent) next.t1 = sample(initial.t1, half + minGap / 2, t1.max, time * 1.12 + 1);
+      position(next);
+      playFrame = requestAnimationFrame(tick);
+    }
+    playFrame = requestAnimationFrame(tick);
+    updatePlayLabel();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlayback(); });
+
+  function switchTool(key, values) {
+    stopPlayback();
+    if (mode === 'cut') section.clear();
+    if (mode === 'idex') motion.restore();
+    if (mode === 'explode') {
+      explosion.restore();
+      envelope = null;
+      light(model);
+      if (fitted) fit(view);
+    }
+    mode = key;
+    updatePanels();
+    resize();
+    if (key === 'explode') spread(values?.[1] ?? 55);
+    if (key === 'cut') cut(...(values?.slice(1) ?? ['x', 50, 45, 20, false]));
+    if (key === 'idex') {
+      const stock = motion.restore();
+      position(values ? {mode: values[1], t0: values[2], t1: values[3], y: values[4]} : stock);
+    }
+    renderer.shadowMap.needsUpdate = true;
+    redraw();
+  }
+  for (const key of Object.keys(panels)) $(key).onclick = () => {
+    switchTool(key === mode ? '' : key);
+    revealStage();
+  };
+  $('rebuild').onclick = () => { switchTool(''); fit('studio'); };
+
+  function panelState() {
+    if (mode === 'explode') return [mode, $('spread').valueAsNumber];
+    if (mode === 'cut') return [mode, plane, $('offset').valueAsNumber, $('azimuth').valueAsNumber, $('elevation').valueAsNumber, flipped];
+    if (mode === 'idex') return [mode, pair, pose.t0, pose.t1, pose.y];
+    return [''];
+  }
+
+  function viewLink() {
+    const record = selected && model.records.get(selected.mesh);
+    const pick = record ? [record.index, record.row.source.step_id, all] : null;
+    const colors = Array.from(paints, ([mesh, {tint}]) => [model.records.get(mesh).index, tint]);
+    const link = new URL(location.pathname, location.origin);
+    link.searchParams.set('id', model.id);
+    link.searchParams.set('lang', language);
+    if (new URLSearchParams(location.search).getAll('analytics').includes('off')) link.searchParams.set('analytics','off');
+    link.hash = encodeView([model.id, model.sha256, view, camera.position.toArray(), orbit.target.toArray(),
+      camera.zoom, pick, panelState(), colors, document.documentElement.dataset.theme]);
+    return link.href;
+  }
+  $('share').onclick = () => {
+    stopPlayback();
+    $('linkText').value = viewLink();
+    $('copyLink').textContent = t.copyView;
+    $('viewLink').showModal();
+    $('linkText').select();
+  };
+  $('dismiss').onclick = () => $('viewLink').close();
+  $('copyLink').onclick = async () => {
+    const link = $('linkText').value;
+    try {
+      await navigator.clipboard.writeText(link);
+      if ($('linkText').value === link) $('copyLink').textContent = t.copied;
+    } catch {
+      $('linkText').focus();
+      $('linkText').select();
+    }
+  };
+
+  function restoreFragment() {
+    if (!location.hash.startsWith('#cad')) return;
+    const nodes = [...model.records.keys()];
+    const steps = nodes.map(mesh => model.records.get(mesh).row.source.step_id);
+    const state = decodeView(location.hash, model, steps);
+    $('viewWarning').hidden = true;
+    if (!state || (state.panel[0] === 'idex' && !motion)) {
+      $('viewWarning').hidden = false;
+      return;
+    }
+    const {panel, selected: pick} = state;
+    switchTool(panel[0], panel);
+    if (JSON.stringify(panelState()) !== JSON.stringify(panel)) {
+      switchTool('');
+      $('viewWarning').hidden = false;
+      return;
+    }
+    document.documentElement.dataset.theme = state.theme;
+    themeLabel();
+    for (const [index, tint] of state.colors) paint(nodes[index], tint);
+    if (pick) select(nodes[pick[0]], pick[2]);
+    fit(state.view);
+    fitted = false;
+    camera.position.fromArray(state.position);
+    orbit.target.fromArray(state.target);
+    camera.zoom = state.zoom;
+    projection();
+    orbit.update();
+    redraw();
+  }
+  window.addEventListener('hashchange', () => {
+    if (!model || !orbit.enabled) return;
+    clearSelection();
+    for (const mesh of paints.keys()) paint(mesh, null);
+    switchTool('');
+    fit('studio');
+    $('viewWarning').hidden = true;
+    restoreFragment();
+  });
+
   function unload() {
+    stopPlayback();
+    section.clear();
+    explosion = motion = pose = envelope = null;
+    mode = '';
+    updatePanels();
+    $('idex').hidden = true;
+    $('viewLink').close();
+    $('viewWarning').hidden = true;
+    unmark();
+    for (const mesh of paints.keys()) paint(mesh, null);
     orbit.enabled = false;
     gesture = null;
     if (frame) cancelAnimationFrame(frame);
@@ -787,11 +1124,16 @@ async function createViewer(rigIndex) {
         half.toArray().some((v, i) => Math.abs(2 * v - dimensions[i]) > 1e-7)) {
       throw new Error('Unexpected model bounds');
     }
-    return {id: item.id, sha256: file.decoded_sha256, root, records, meshes, box, center, half, radius};
+    const byStep = new Map();
+    for (const [mesh, {row}] of records) {
+      const step = row.source.step_id;
+      if (!byStep.has(step)) byStep.set(step, []);
+      byStep.get(step).push(mesh);
+    }
+    return {id: item.id, sha256: file.decoded_sha256, root, records, meshes, box, center, half, radius, byStep};
   }
 
-  function display() {
-    const {root, center, radius, box} = model;
+  function light({center, radius, box}) {
     key.target.position.copy(center);
     key.position.copy(center).addScaledVector(new T.Vector3(-3, -4, 12).normalize(), radius * 3);
     Object.assign(key.shadow.camera, {
@@ -802,9 +1144,18 @@ async function createViewer(rigIndex) {
     platform.scale.setScalar(radius * 5);
     platform.position.set(center.x, center.y, box.min.z - .2);
     renderer.shadowMap.needsUpdate = true;
-    scene.add(root);
-    showBounds(box);
+  }
+
+  function display() {
+    scene.add(model.root);
+    light(model);
+    showBounds(model.box);
+    explosion = createExplosion(T, model);
+    motion = createTridexMotion(T, model);
+    $('idex').hidden = !motion;
+    resize();
     fit('studio');
+    restoreFragment();
   }
 
   return async function load(item) {
@@ -869,6 +1220,7 @@ async function start() {
   selector.addEventListener('change', () => {
     item = items.get(selector.value);
     if (!item) return;
+    if (location.hash.startsWith('#cad')) history.replaceState(history.state, '', location.pathname + location.search);
     changeParam('id', item.id);
     metadata();
     status('loading');

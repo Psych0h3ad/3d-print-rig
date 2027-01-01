@@ -6,6 +6,6 @@ export function setupGrid(scene,update){
  const input=document.querySelector('#gridVisible'),key='3d-print-rig-grid-visible';
  let visible=false;try{visible=localStorage.getItem(key)==='true'}catch{}
  function apply(){grid.visible=input.checked;document.body.dataset.gridVisible=String(grid.visible);update()}
- input.checked=visible;apply();input.onchange=()=>{try{localStorage.setItem(key,String(input.checked))}catch{}apply()};
+ input.checked=visible;apply();input.addEventListener('rig-preview-grid',apply);input.onchange=()=>{try{localStorage.setItem(key,String(input.checked))}catch{}apply()};
  return grid;
 }

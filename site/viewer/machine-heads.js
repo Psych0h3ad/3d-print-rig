@@ -1,5 +1,5 @@
 import {afterburnerHosts,registerAfterburner,showAfterburnerReference} from './afterburner-cw1.mjs?v=f4d46af5bba0eb0da9f3';
-import {messageSource} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {messageSource} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 import {captureAssemblyState} from './assembly-transaction.mjs';
 import {createInactiveHeadCache,canRestoreInactiveHeadIndices} from './inactive-head-cache.mjs';
 import {bindLedSource} from './led-source-binding.mjs';
@@ -12,23 +12,23 @@ import {madmaxJointAssetSpec,madmaxJointApplies,captureMadmaxJoint,setMadmaxJoin
 import {madmaxPtfeAssetSpec} from './madmax-ptfe.mjs?v=5c6deded33e560c6e7b6';
 import {withRapidoXUhfCover,setRapidoXUhfSurface} from './rapido-x-uhf-cover.mjs?v=8b458475dac84cfcd8c7';
 import {v24NativeDriveMetadata} from './v24-drive-metadata.mjs?v=dbdf9f37cb0849ffc262';
-import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=86b817ed33f1c75fafac';
-import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
-import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=0d9ba4551565ad052ab5';
-import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
+import {alphaNativeHostModelOptions,augmentTrinityAlphaHosts,TRINITY_ALPHA_HOST_SOURCE,alphaResetPose,alphaRangeNotice,alphaResetLabel} from './trinity-alpha-host-extensions.mjs?v=321e46b3a4d2ab1abb14';
+import {alphaReference,alphaLimits} from './trinity-alpha-installation.mjs?v=fae213b2adb9123cda27';
+import {augmentTrinitySiboorR2,TRINITY_SIBOOR_SOURCE} from './trinity-alpha-siboor-r2.mjs?v=d8b3bbd0285c96451f62';
+import {augmentTrinityAlpha,TRINITY_ALPHA_SOURCE} from './trinity-alpha-installation.mjs?v=fae213b2adb9123cda27';
 import {workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {createCatalogRequests} from './catalog-requests.mjs?v=67d5846941c853a21981';
-import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=6181bc5cdc189d9041ae';
-import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=ac40c56b70168ee91bf6';
+import {monolithDisplayLimits} from './monolith-machine-model.mjs?v=bdcd54a8d781572a0a6e';
+import {loadMonolithMachines,createMonolithGantry,stockGantryVisibility} from './monolith-machine.js?v=d4c3cc7258124505a453';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {partKey} from './head-assembly.js';
-import {v24HeadCatalog} from './machine-head-model.mjs?v=fc02f9adba9d31a824b8';
-import {setupConfigurations} from './configurations.js?v=8bb382350b54edc4edf9';
+import {v24HeadCatalog} from './machine-head-model.mjs?v=51f27be04acc253e12cc';
+import {setupConfigurations} from './configurations.js?v=c6079cc7adde9fac041d';
 
-import {loadSiboorRegistration} from './siboor-catalog.mjs?v=a856353023dd785e6de5';
+import {loadSiboorRegistration} from './siboor-catalog.mjs?v=ac2617da5f3bbec35cc5';
 import {stockProbeFit} from './probe-mounts.js?v=517d139912b21c017b1b';
 
 import {xolEmbeddedBoard,sbEmbeddedBoard,withEmbeddedBoards} from './embedded-boards.mjs';
@@ -223,5 +223,5 @@ export async function setupV24MachineHeads({machine,profile,adapter,scene,render
  const controls=await setupConfigurations(catalog,install,{...toolBank.options,inspectPose,onSettled:v=>{toolBank.options.onSettled?.(v);onSettled(v)}});
  await toolBank.bind(controls);
  if(!installed&&!allowInitialFailure)throw Error('ヘッド構成を表示できませんでした');
- return {rig,panel,catalog,get ready(){return !!controls.current},update:pose=>{rig.setDelta(pose.cad_delta_xyz_mm);rig.gantry.setFlexibleVisible(document.querySelector('#belts')?.checked??true);visibility();gantryVisibility.update();for(const marker of markers.children)marker.update()},setPalette:value=>rig.setPalette(value),focus:(camera,controls)=>rig.focus(camera,controls),get custom(){return custom},get monolith(){return !!rig.gantry.active},get variant(){return rig.active}};
+ return {rig,panel,catalog,sharedConfiguration:controls.sharedConfiguration,get ready(){return !!controls.current},update:pose=>{rig.setDelta(pose.cad_delta_xyz_mm);rig.gantry.setFlexibleVisible(document.querySelector('#belts')?.checked??true);visibility();gantryVisibility.update();for(const marker of markers.children)marker.update()},setPalette:value=>rig.setPalette(value),focus:(camera,controls)=>rig.focus(camera,controls),get custom(){return custom},get monolith(){return !!rig.gantry.active},get variant(){return rig.active}};
 });}

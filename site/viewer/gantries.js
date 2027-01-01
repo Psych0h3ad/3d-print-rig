@@ -1,9 +1,10 @@
+import {benchView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {loadMonolithData} from './monolith-machine.js?v=ac40c56b70168ee91bf6';
+import {loadMonolithData} from './monolith-machine.js?v=d4c3cc7258124505a453';
 import {machineChoices,machinePage} from './machines.js?v=52194532becddcb79e8a';
 import {monolithBeltClip} from './monolith-belt-clip.mjs?v=workspace-belts-1';
 import {setSphinxBeltAttachment} from './sphinx-belt-attachment.mjs?v=bdb8120966adce0a6a64';
@@ -12,11 +13,11 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=9c088660afc13b8beb77';
-import {monolithHeadCatalog} from './monolith-head-model.mjs?v=15ca4ba54f72593e4544';
-import {setupConfigurations} from './configurations.js?v=8bb382350b54edc4edf9';
+import {loadMachineHeadCatalog,createMachineHeads,ensureMachineHeadControls} from './machine-heads.js?v=144ac8e579f672663527';
+import {monolithHeadCatalog} from './monolith-head-model.mjs?v=868d3ad09a0b845296b7';
+import {setupConfigurations} from './configurations.js?v=c6079cc7adde9fac041d';
 import {gantryDimensions,gantryChoice,gantryAssets} from './gantry-model.js?v=workspace-belts-1';
 export async function mount(scope){
 const $=s=>document.querySelector(s),stage=$('#stage'),scene=scope.scene(new THREE.Scene()),bench=new THREE.Group();scene.add(bench);scene.background=new THREE.Color('#edf1f5');
@@ -53,4 +54,5 @@ function printerLink(){
 $('#monolithMachine').onchange=printerLink;
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);
+scope.sharedView=benchView('gantries',camera,controls,()=>busy||!actualHead||controller.sharedConfiguration.busy(),['base','accent','frame'],appearance);
 }

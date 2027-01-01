@@ -16688,6 +16688,21 @@
       "kind": "message",
       "ja": "前の位置に戻る",
       "en": "Back to previous position"
+    },
+    "workspace.shared_included": {
+      "kind": "message",
+      "ja": "現在の構成と視点をリンクに含めました。",
+      "en": "Link includes the current configuration and camera."
+    },
+    "workspace.shared_invalid": {
+      "kind": "message",
+      "ja": "共有された表示を復元できませんでした。",
+      "en": "Could not restore this shared view."
+    },
+    "workspace.shared_fallback": {
+      "kind": "message",
+      "ja": "ページのリンクのみ共有できます。",
+      "en": "Only the page link is available."
     }
   }
 }

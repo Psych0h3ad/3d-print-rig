@@ -694,7 +694,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     addGear(dryer,label);
   }
   if(byMachine.has(VAULT_SOLO_MACHINE_ID))addGear(byMachine.get(VAULT_SOLO_MACHINE_ID),'layout.bqdry.addSoloContainer');
-  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO'],['axiloop','AXILOOP'],['voron','VORON']]){
+  for(const [family,title] of [['bambu','Bambu Lab'],['qidi','QIDI'],['creality','Creality'],['flashforge','Flashforge'],['elegoo','ELEGOO'],['axiloop','AXILOOP'],['voron','VORON'],['cad','CAD']]){
     const options=machines.filter(m=>family==='voron'?m.id.startsWith('voron_'):m.family===family);
     if(!options.length)continue;
     if(family==='bambu'&&byMachine.has('bambu-ams-ht'))options.push(byMachine.get('bambu-ams-ht'));
@@ -737,7 +737,8 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const m=item.machine,label=machineLabel(m);
       const alias=m.family==='axiloop'?'MC 8 '+m.variant.replace('-',' '):m.id.startsWith('voron_v24_')?'V24 V2.4 2.4':m.id.startsWith('voron_v02')?'V0 V0.2 V02':m.id==='bambu-e1'?tr('layout.e1.alias'):m.id==='elegoo-centauri-carbon'?'CC1 CC 1 Centauri Carbon 1':m.id==='elegoo-centauri-carbon-2-combo'?'CC2 CC 2':'';
       item.name.textContent=item.option.textContent=label;
-      item.searchText=compactSearch([label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':''].join(' '));
+      const cad=m.family==='cad'?['CAD',m.source,m.alias].join(' '):'';
+      item.searchText=compactSearch([label,m.label!==label?m.label:'',m.id,alias,m.perch?'BIQU':'',cad].join(' '));
     }
     for(const {options,select}of brands.values()){
       const opts=select.options;
@@ -1055,6 +1056,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
   }
 
   function machineLabel(m) {
+    if(m?.family==='cad')return m.label+' · '+(m.frameOnly?tr('layout.cad.frame'):'CAD');
     if(m?.id?.startsWith('voron_')&&m.label){
       const [model,variant]=m.label.split(' · ');
       const key=({'standard printed assembly':'printed','R2 standard printed assembly':'r2',
@@ -1065,7 +1067,7 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
     if(m?.category==='filament-dryer'&&['base','container'].includes(m.component))return tr(`layout.bqdry.${m.component}`,{name:m.label});
     return String(m?.label || m?.name || m?.title || m?.id || '');
   }
-  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo','axiloop'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
+  function selectedSourceURL(m){if(['bambu','qidi','creality','flashforge','elegoo','axiloop','cad'].includes(m?.family)||m?.category==='filament-dryer')return m.sourceURL;return printerSourcesURL(m,doc.location?.href||doc.defaultView?.location?.href,doc.documentElement?.lang||'en');}
   function entities() { return [...(state?.furniture||[]),...(state?.printers||[])]; }
   function groups() { return Array.isArray(state?.groups)?state.groups:[]; }
   function isGroup(e) { return groups().some(g=>g.id===e.id); }
@@ -1683,7 +1685,9 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const m=byMachine.get(e.machineId);
       const mounted=state.furniture.some(f=>f.id===e.attachment.parentId&&f.type==='popstation_mini');
       if(m){const profile=resolvePrinterEquipment(state,e,catalog);editor.append(el('p','layout-help',tr('layout.machineSize',{width:fixedOne(profile.widthMm),depth:fixedOne(profile.depthMm),height:fixedOne(profile.heightMm)})));}
-      if(m?.id==='creality-cfs'||(m?.family==='creality'&&m.boxBase))
+      if(m?.family==='cad')
+        editor.append(copy(el('p','layout-help'),m.frameOnly?'layout.cad.velta':'layout.cad.notice'));
+      else if(m?.id==='creality-cfs'||(m?.family==='creality'&&m.boxBase))
         editor.append(copy(el('p','layout-help'),'layout.cfs.notice'));
       else if(m?.boxBase||m?.id==='qidi-box'||m?.id==='qidi-polar-cooler')
         editor.append(copy(el('p','layout-help'),m.id==='qidi-box'||m.boxBase?'layout.qidi.boxNotice':'layout.qidi.coolerNotice'));
@@ -1709,7 +1713,13 @@ export function createLayoutUI({sceneFor,container, onAction, t, catalog = [], o
       const href=selectedSourceURL(m);
       if(href){
         const link=el('a','layout-printer-source-link');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
-        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';link.append(icon('source'),copy(el('span'),isAccessory(e)?'layout.equipmentSources':'layout.openPrinterSources'));editor.append(link);
+        link.dataset.layoutSourceLink='';link.dataset.layoutLink='';
+        link.append(icon('source'),m.family==='cad'?el('span','',m.source):copy(el('span'),isAccessory(e)?'layout.equipmentSources':'layout.openPrinterSources'));
+        editor.append(link);
+        if(m.family==='cad'){
+          const license=el('a','layout-printer-source-link',m.license);
+          license.href=m.licenseURL;license.target='_blank';license.rel='noopener noreferrer';editor.append(license);
+        }
       }
     }
     if(e.type==='desk'&&e.modelId){

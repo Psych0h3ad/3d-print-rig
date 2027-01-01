@@ -4,10 +4,10 @@ import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
 import {workspaceTask,WorkspaceResizeObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {loadMonolithData} from './monolith-machine.js?v=ac40c56b70168ee91bf6';
+import {loadMonolithData} from './monolith-machine.js?v=d4c3cc7258124505a453';
 import {setupChangerBank} from './changer-bank.js?v=17e0414acca67867959e';
-import {createMachineHeads,loadMachineHeadCatalog} from './machine-heads.js?v=9c088660afc13b8beb77';
-import {headPrinterLink} from './head-navigation.mjs?v=79d77c30a11b4520565d';
+import {createMachineHeads,loadMachineHeadCatalog} from './machine-heads.js?v=144ac8e579f672663527';
+import {headPrinterLink} from './head-navigation.mjs?v=1262833d16c07a71d6ee';
 import {headBuilderDimensions} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {appearanceRole} from './appearance-role.mjs?v=cec2fd2240d0ce2ccfe3';
 import {headPrintedCounts,visibleInAsset} from './head-printed-parts.mjs?v=8f8ed3d5c06ff2b0f6c8';
@@ -16,8 +16,8 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
-import {setupConfigurations} from './configurations.js?v=8bb382350b54edc4edf9';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupConfigurations} from './configurations.js?v=c6079cc7adde9fac041d';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
 import {headPlan,headPlacement,partKey,headCombinationCount} from './head-assembly.js?v=workspace-belts-1';
 import {validateEvaMetadata,bindEvaMeshIdentities} from './eva-heads.mjs?v=b53ce6925a6fec3b5b10';
@@ -26,9 +26,9 @@ import {setRapidoXUhfSurface} from './rapido-x-uhf-cover.mjs?v=8b458475dac84cfcd
 import {contentSHA256} from './mount-validation.mjs';
 import {probeCheck,probeMetrics,probeGuide,headInspectionState,headBodyCollisionNotes} from './probe-checks.js?v=0f70f5c099338db857e7';
 import {renderProductLinks} from './product-links.js?v=ba0e9d9c9326819ea0fb';
-import {setupHeadBuilder} from './builder-ui.mjs?v=6c731aeca1633f44776f';
+import {setupHeadBuilder} from './builder-ui.mjs?v=ec8d150250b09ae1dde8';
 import {validateBuilderExtras} from './toolhead-builder.mjs?v=3485ae44508351aa951e';
-import {setupSurfaceStep} from './step-surface-ui.mjs?v=224b8a1885463b30459c';
+import {setupSurfaceStep} from './step-surface-ui.mjs?v=bb09ba2c354a6fb3a376';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
 export async function mount(scope){
 let machineRegistry,toolBank,bankRig;
@@ -68,7 +68,7 @@ for(const role of ['base','accent']){const value='#'+paletteQuery.get(role);if(v
 const extras=()=>({head_builder:{palette:{...colors},see_inside:$('#seeInside').checked,dock:$('#headShowDock').checked,rail:$('#headShowRail').checked}});
 async function restoreExtras(data){return workspaceTask(async()=>{
  if(!data.head_builder)return;validateBuilderExtras(data);const b=data.head_builder;colors={...b.palette};
- $('#seeInside').checked=b.see_inside;$('#headShowDock').checked=b.dock;$('#headShowRail').checked=b.rail;saveColors();changerDisplay();visibleBounds();fit();
+ $('#seeInside').checked=b.see_inside;$('#headShowDock').checked=b.dock;$('#headShowRail').checked=b.rail;if(scope.openingSharedView||scope.restoringView)appearance();else saveColors();changerDisplay();visibleBounds();fit();
 });}
 
 function appearance(){
@@ -240,6 +240,15 @@ try{
  toolBank=setupChangerBank({before:$('#assemblyScope'),catalog:bankCatalog,rig:bankAdapter,data:headData.bank,extras:{presentation:'toolhead',getExtras:extras,applyExtras:restoreExtras,validateExtras:validateBuilderExtras,onSettled:()=>{builder?.update();if(ready){appearance();visibleBounds();fit()}}}});
  const controller=await setupConfigurations(catalog,install,toolBank.options);await toolBank.bind(controller);
  if(!ready)throw Error('ヘッドのCADを表示できませんでした');
+ scope.sharedView={
+  machine:'toolheads',camera,controls,busy:controller.sharedConfiguration.busy,
+  capture:()=>({configuration:controller.current.id,head_builder:{...extras().head_builder,palette:{base:colors.base,accent:colors.accent}}}),
+  restore(value){
+   const {palette}=value.head_builder;
+   if(Object.keys(palette).length!==2||!['base','accent'].every(k=>validColor(palette[k])&&palette[k].toLowerCase()===colors[k].toLowerCase()))return false;
+   return restoreExtras(value);
+  }
+ };
  let pins=[];try{const r=await fetch('../PUBLIC_CATALOG.json?v=8000f498a3c0193b06bb');if(r.ok)pins=(await r.json()).sources||[]}catch{}
  builder=setupHeadBuilder(catalog,{getVariant:()=>currentVariant,getMetadata:()=>new Map([...cached].filter(([,p])=>p.loaded).map(([id,p])=>[id,p.loaded.meta])),getExtras:()=>toolBank.options.getExtras(),pins,selectVariant:id=>controller.selectVariant(id),isBusy:()=>controller.busy});
  setupSurfaceStep({button:$('#buildSurfaceStep'),scope,isBusy:()=>controller.busy,getSnapshot:()=>({cached,bench,THREE,catalog,href:location.href,configuration:currentVariant.id,bankEnabled:toolBank.options.getExtras().tool_bank?.enabled===true})});

@@ -1,3 +1,4 @@
+import {benchView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
@@ -7,7 +8,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {e3ngSelection,e3ngPartVisible,e3ngURL} from './e3ng-model.mjs?v=workspace-belts-1';
 export async function mount(scope){
@@ -41,4 +42,5 @@ try{
 }catch(error){$('#loading').textContent=error.message;$('#e3Status').textContent='読み込みに失敗しました';document.body.dataset.ready='error';console.error(error)}
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);
+scope.sharedView=benchView('e3ng',camera,controls,()=>!ready,['base','accent','frame'],update);
 }

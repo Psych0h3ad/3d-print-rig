@@ -13261,6 +13261,18 @@
     "gallery.return_position": {
       "source_revision": "f11859033bb155908bbe",
       "text": "이전 위치로 돌아가기"
+    },
+    "workspace.shared_included": {
+      "source_revision": "270c082718d0a2d3b226",
+      "text": "현재 구성과 시점이 링크에 포함됩니다."
+    },
+    "workspace.shared_invalid": {
+      "source_revision": "732c37b26f120ddfeeb5",
+      "text": "공유된 화면을 복원할 수 없습니다."
+    },
+    "workspace.shared_fallback": {
+      "source_revision": "968c1b50ba653c48eb7a",
+      "text": "페이지 링크만 공유할 수 있습니다."
     }
   }
 }

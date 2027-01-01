@@ -15,7 +15,7 @@ import {ratRigSchema,validateRatRigConfiguration,ratRigAxisRanges} from './ratri
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {setResponsiveAspect,frameResponsiveView,settleCameraPose} from './responsive-camera.mjs?v=149a79a654914b2af652';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 export async function mount(scope){
 const $=id=>document.getElementById(id),stage=$('stage'),renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;stage.append(renderer.domElement);
@@ -63,8 +63,8 @@ function provenance(){
 }
 const currentRatRig=()=>current;
 const captureRatRigConfiguration=()=>({schema:ratRigSchema,machine:current.profile.machine_id,rig:current.adapter.getSnapshot(),view:{night:$('night').checked,grid:$('gridVisible').checked,camera:{position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray()}}});
-function restoreRatRigConfiguration(data){
- program?.invalidate();validateRatRigConfiguration(current.profile,data);current.adapter.restore(data.rig);$('night').checked=data.view.night;$('gridVisible').checked=data.view.grid;grid.visible=data.view.grid;camera.position.fromArray(data.view.camera.position);camera.up.fromArray(data.view.camera.up);controls.target.fromArray(data.view.camera.target);settleCameraPose(camera,controls);lighting();current.gcode=createRatRigGcodePreview(current.adapter,current.profile);sync();rememberDisplayControl();return captureRatRigConfiguration();
+function restoreRatRigConfiguration(data,{shared=false}={}){
+ validateRatRigConfiguration(current.profile,data);current.adapter.restore(data.rig);program?.invalidate();$('night').checked=data.view.night;$('gridVisible').checked=data.view.grid;grid.visible=data.view.grid;camera.position.fromArray(data.view.camera.position);camera.up.fromArray(data.view.camera.up);controls.target.fromArray(data.view.camera.target);settleCameraPose(camera,controls);lighting();current.gcode=createRatRigGcodePreview(current.adapter,current.profile);sync();if(!shared)rememberDisplayControl();return captureRatRigConfiguration();
 }
 async function loadMachine(id){return workspaceTask(async()=>{
  program?.invalidate();if(busy)throw Error('CADを読み込み中です。');const previous=current,previousInitial=initialSnapshot,previousView=current?captureRatRigConfiguration().view:null;setBusy(true);$('status').hidden=false;pending=new AbortController();let next;
@@ -103,6 +103,11 @@ try{
   getPose:()=>settings().initial,getLimits:()=>settings().limits,getFirmwareSettings:settings,
   getContext:()=>{const s=current.adapter.getSnapshot();return {machine:current.profile.machine_id,asset_identity:current.replay_asset_identity,mode:s.mode,copy_offset_mm:s.copy_offset_mm,mirror_sum_mm:s.mirror_sum_mm,secondary:s.mode==='independent'?s.pose.x1:null}},
   beforePlayback:()=>{if(busy)throw Error('CADまたは既存トレースの処理中です。');},setPose:xyz=>{current.adapter.setPose({x0:xyz[0],y:xyz[1],z:xyz[2]});sync()}});
+ scope.sharedView={
+  get machine(){return current.profile.machine_id},camera,controls,busy:()=>busy,
+  capture(){const {schema,machine,rig,view:{night,grid}}=captureRatRigConfiguration();return {schema,machine,rig,night,grid}},
+  restore({schema,machine,rig,night,grid},pose){return restoreRatRigConfiguration({schema,machine,rig,view:{night,grid,camera:pose}},{shared:true})}
+ };
 }catch(e){$('status').hidden=false;$('status').textContent=e.message;document.body.dataset.error=e.message;console.error(e)}
 
 instance = {currentRatRig,captureRatRigConfiguration,restoreRatRigConfiguration,loadMachine};

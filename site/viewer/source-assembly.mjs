@@ -1,10 +1,11 @@
+import {shareFields} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {e3ngSourceNotices,sourceColorLabel,sourceReferenceNoticeKeys} from './source-assembly-notices509.mjs?v=1b0b0ffd59e94029a27b';
 import{captureViewAppearance,transferViewAppearance}from'./source-assembly-runtime/view_appearance.mjs?v=c5ea5729242099e8769e';
 import {sourceControlBounds} from './source-control-bounds.mjs?v=fa6c992e2ca967f25ef5';
 import * as THREE from './vendor-r180/three.module.js?v=c8211c69345d2e9949dc';
 import{OrbitControls}from'./vendor-r180/OrbitControls.js?v=1c5dfa7751d7ab320ac0';
 import{RoomEnvironment}from'./vendor-r180/RoomEnvironment.js?v=c20f0b4677f6128a138d';
-import{loadLanguage}from'./i18n.mjs?v=ff1495c0b7c44262c183';
+import{loadLanguage}from'./i18n.mjs?v=64a80c51f1942d31d4f1';
 import{setupMachineNavigation}from'./machines.js?v=52194532becddcb79e8a';
 import{sceneLightingState}from'./scene-lighting-state.mjs?v=0e24bd8b53a400dfb636';
 import{readDisplay,rememberDisplayControl}from'./display-preferences.mjs?v=8f347468def25922153c';
@@ -12,19 +13,19 @@ import{workspaceFrame,workspaceListen,workspaceTask,WorkspaceResizeObserver}from
 import{setResponsiveAspect,frameResponsiveView}from'./responsive-camera.mjs?v=149a79a654914b2af652';
 import{setupRenderExport}from'./render-export.js?v=92d6e71ee392361a4f7d';
 import{sourceLanguages,sourceText}from'./source-assembly-messages.mjs?v=806e0655578bbd01c7ed';
-import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=3dd0d56e68d202f86e36';
+import{loadSourceIndex,loadSourcePacket,sourceHeadPlan,selectedSourcePacket,loadSourceAssembly}from'./source-assembly-loader.mjs?v=5e7b9a127668d8a41413';
 import{sourceReviewBounds}from'./source-assembly-runtime/receiver_guard309.mjs?v=e73d2df413e8fdcf045d';
 import{sourceMinimumContext,sourceMinimumState}from'./source-assembly-runtime/state.mjs?v=7f10c4eb159f371ed3d5';
 import{restoreCurrentAssemblyState}from'./source-assembly-runtime/restore_current_state.mjs?v=f99cb0b48f76601b38bf';
 import{releaseRoot}from'./source-assembly-runtime/resources.mjs?v=53e0f29aff2fcb720ede';
-import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=e7339ea5db7faa7afdce';
-import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=7aa058024a0ede3fefee';
+import{createLoadCoordinator,sourceProgressStatus}from'./source-assembly-runtime/loading.mjs?v=f9e8d1aa6d843ba3ee7f';
+import{requestModelChoice,createMemoryChoiceDialog}from'./source-assembly-runtime/large_model_warning.mjs?v=2cfe9c2eb29cccd5fc6d';
 import{sourceXYMessage}from'./source-assembly-runtime/source_XY309.mjs?v=6041f76c50e89015bbf8';
 import{captureCamera,restoreCamera}from './source-assembly-view-state.mjs?v=fd9ad51b6102c745bc55';
 import{bindSourceConfigurationLoad,selectSourceCameraPreset}from './source-assembly-configuration-ui.mjs?v=7887eb8d33c4a7f24aef';
 import{createSourceUIText,sourceCreditNote,sourceCreditLabel}from './source-assembly-ui-text.mjs?v=386688a1fdea46d3fd85';
 import{sourceReferencePanel,sourceCreditRecords}from './source-assembly-references.mjs?v=0a283a57ad3b7af595e8';
-import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=c28b22de8ed3e69cb0f7';
+import{setupE3NGModControls,captureE3NGModSelection,transferE3NGModSelection,appendE3NGModCredits}from './e3ng-mod-controls.mjs?v=8cfad8fe199150adb494';
 export async function mount(scope){
  await loadLanguage(document.documentElement.lang);if(scope.disposed)return;
  const $=id=>document.getElementById(id),lang=()=>document.documentElement.lang,t=k=>sourceText(k,lang()),machine=new URLSearchParams(location.search).get('machine');
@@ -106,6 +107,24 @@ export async function mount(scope){
  for(const s of sourceCreditRecords(packet))for(const host of[creditsList,sourceReferenceList]){const row=owned('li'),a=owned('a',{href:s.url,textContent:sourceCreditLabel(s),target:'_blank',rel:'noopener noreferrer'}),version=messages.dynamic(owned('small'),t=>sourceCreditNote(s,t));row.append(a,version);host.append(row);}
  for(const key of sourceReferenceNoticeKeys(packet))for(const host of[sourceReference,credits])host.append(text(owned('p',{className:'foot'}),key));
  if(packet.machine==='e3ng')for(const host of[sourceReference,credits])for(let i=0;i<e3ngSourceNotices('en',packet).length;i++)host.append(messages.dynamic(owned('p',{className:'foot'}),()=>e3ngSourceNotices(lang(),packet)[i]));
- await load('full');
+ await load(scope.sharedHead?'head':'full');
+ scope.sharedView={
+  machine,camera,controls,render,busy:()=>!active||sourceContextLost,
+  capture(){
+   const s=active.snapshot(),{model_sha256,inventory_sha256,appearance}=captureViewAppearance(s,active.packet);
+   const axes=value=>shareFields(value,['x','y','z']);
+   const mods=captureE3NGModSelection(machine,s);
+   return {view:mode,model_sha256,inventory_sha256,appearance,variant:s.variant,axes:axes(s.axes),
+    ...(s.review_axes?{review_axes:axes(s.review_axes)}:{}),...(s.probe_state?{probe_state:s.probe_state}:{}),
+    ...(mods?{e3ng_mods:mods}:{})};
+  },
+  restore({view,appearance,...state}){
+   if(view!==mode)return false;
+   const next=transferViewAppearance({...active.snapshot(),...state},active.packet,{
+    packet:active.packet.id,model_sha256:state.model_sha256,inventory_sha256:state.inventory_sha256,appearance
+   });
+   restoreCurrentAssemblyState(active,next);sync();selectSourceCameraPreset(tools);
+  }
+ };
  if(!scope.disposed)appendE3NGModCredits({hosts:[creditsList,sourceReferenceList],machine,packet,language:lang,owned,messages});
 }

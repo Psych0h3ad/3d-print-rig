@@ -1,5 +1,5 @@
 import {catalog} from './catalog.mjs?v=2747062e429a92050a5d';
-import {copy} from './reference-copy.mjs?v=96c5ab96c49e8b335060';
+import {copy} from './reference-copy.mjs?v=00b0f3103e926c2d3837';
 
 function element(tag, className) {
   const node = document.createElement(tag);

@@ -1,6 +1,7 @@
+import {referenceQuery} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {workspaceFrame,workspaceListen,workspaceTask} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {validateAxes} from './community-state.mjs?v=460b3fa78cc503ddb6e6';
-import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
+import {translate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
 export function setupNativeMotionControls({adapter,profile,camera,controls,render,scope,onPose=()=>{},prepareDisplay,getDisplay=()=>({}),setDisplay=()=>{},validateDisplay=()=>{}}){
  const $=id=>document.getElementById(id),zero=()=>Object.fromEntries(Object.keys(profile.axes).map(k=>[k,0])),t=s=>translate(s,document.documentElement.lang);let animation=null;
  function set(next){adapter.setAxes(next);for(const[k,v]of Object.entries(next)){$(k).value=v;$(k+'Value').textContent=v.toFixed(1)+' mm'}document.body.dataset.pose=JSON.stringify(next);onPose();render()}
@@ -23,6 +24,11 @@ export function setupNativeMotionControls({adapter,profile,camera,controls,rende
   const pending=prepareDisplay?.(data.display);return pending?pending.then(commit):commit();
  }
  if($('saveConfiguration')){
+  scope.sharedView={
+   machine:profile.machine_id,camera,controls,render,query:referenceQuery,
+   capture(){const {camera:pose,...state}=capture();return state},
+   restore:(data,pose)=>restore({...data,camera:pose})
+  };
   $('saveConfiguration').disabled=$('loadConfiguration').disabled=false;
   $('saveConfiguration').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(capture(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=profile.machine_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('configurationStatus').textContent=t('構成JSONを保存しました。')};
   $('loadConfiguration').onclick=()=>$('configurationFile').click();$('configurationFile').onchange=()=>workspaceTask(async()=>{const file=$('configurationFile').files?.[0];$('configurationFile').value='';if(!file)return;try{if(file.size>65536)throw Error('Configuration exceeds 64 KB');await restore(JSON.parse(await file.text()));$('configurationStatus').textContent=t('構成JSONを復元しました。')}catch(e){$('configurationStatus').textContent=e.message}});

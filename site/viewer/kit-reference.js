@@ -1,6 +1,6 @@
 import {displacementGcodeSettings,displacementCoordinateNote} from './gcode-machine-bindings.mjs?v=460777c3fc4d1a74bf27';
 import {setupGcodePanel} from './gcode-panel.js?v=7816a896fdac2d205378';
-import {setupReferenceHead} from './afterburner-reference.mjs?v=b1c8e297c7cab165c2fc';
+import {setupReferenceHead} from './afterburner-reference.mjs?v=5dee6f0c9065b568e735';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -11,11 +11,11 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {loadKitReference} from './kit-reference-loader.mjs?v=1e4ea653a75783c74b41';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
-import {setupGrid} from './grid-control.js?v=workspace-belts-1';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {createCommunityAdapter} from './community-adapter.mjs?v=bf2f8389de9daf3045e7';
-import {setupNativeMotionControls} from './native-motion-controls.mjs?v=5c474334d2573f052ef3';
+import {setupNativeMotionControls} from './native-motion-controls.mjs?v=b7eeb97ed2c520b877dc';
 export async function mount(scope){
 const $=s=>document.querySelector(s),id='fysetc_v24_250_pro',stage=$('#stage');
 setupMachineNavigation(id);setupPublicInfo({includeDownloads:false});
@@ -49,7 +49,7 @@ try{
   prepareDisplay:d=>referenceHead.ensure(d?.configuration),
   getDisplay:()=>({...referenceHead.state(),...Object.fromEntries(displayKeys.map(k=>[k,$('#'+k).checked])),palette:{...palette}}),
   validateDisplay:d=>{referenceHead.validate(d?.configuration,d?.stock_routes);if(!d||displayKeys.some(k=>typeof d[k]!=='boolean')||!d.palette||Object.entries(d.palette).some(([k,v])=>!['base','accent','frame'].includes(k)||!/^#[a-f0-9]{6}$/i.test(v)))throw Error('Invalid display setting')},
-  setDisplay:d=>{referenceHead.apply(d?.configuration,d?.stock_routes);if(!d)return;for(const k of displayKeys){$('#'+k).checked=d[k];$('#'+k).dispatchEvent(new Event('change'))}for(const k of Object.keys(palette))delete palette[k];Object.assign(palette,d.palette);for(const[k,v]of Object.entries(palette))$('#'+k).value=v;appearance();enclosure()}
+  setDisplay:d=>{referenceHead.apply(d?.configuration,d?.stock_routes);if(!d)return;for(const k of displayKeys){$('#'+k).checked=d[k];if(scope.restoringView&&k==='night'){if(d.night)scene.background.set('#101820');else renderer.getClearColor(scene.background);continue;}$('#'+k).dispatchEvent(new Event(scope.restoringView&&k==='gridVisible'?'rig-preview-grid':'change'))}for(const k of Object.keys(palette))delete palette[k];Object.assign(palette,d.palette);for(const[k,v]of Object.entries(palette))$('#'+k).value=v;appearance();enclosure()}
  });
  setupGcodePanel({container:document.querySelector('aside'),profile,adapter,scene,render,drawPath:false,coordinateNote:displacementCoordinateNote,
   getPose:()=>['x','y','z'].map(a=>adapter.getAxes()[a]),getLimits:()=>displacementGcodeSettings(profile,adapter.getAxes()).limits,

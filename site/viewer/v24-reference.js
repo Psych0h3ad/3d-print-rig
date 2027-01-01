@@ -1,5 +1,6 @@
+import {paletteView} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {contentSHA256} from './mount-validation.mjs';
-import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=86b817ed33f1c75fafac';
+import {alphaResetPose,alphaHostContext,alphaNozzlePosition,alphaNativeHostModelOptions} from './trinity-alpha-host-extensions.mjs?v=321e46b3a4d2ab1abb14';
 import {ensureWorkspaceEntry} from './workspace-entry.mjs';
 ensureWorkspaceEntry(import.meta.url);
 import {setupSceneDisplay} from './display-preferences.mjs?v=8f347468def25922153c';
@@ -12,11 +13,11 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {createV24Adapter} from './v24_matrix_adapter.mjs?v=4505d42f4dbfffc94454';
 import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
-import {setupGrid} from './grid-control.js';
+import {setupGrid} from './grid-control.js?v=33f69caf8a2565bc0806';
 import {setupRenderExport} from './render-export.js?v=92d6e71ee392361a4f7d';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupGcodePanel,displayedMachineLimits} from './gcode-panel.js?v=7816a896fdac2d205378';
-import {setupV24MachineHeads} from './machine-heads.js?v=9c088660afc13b8beb77';
+import {setupV24MachineHeads} from './machine-heads.js?v=144ac8e579f672663527';
 export async function mount(scope){
 const $=s=>document.querySelector(s),ids=[250,300,350].flatMap(size=>['printed','ldo_cnc'].map(structure=>`voron_v24_${size}_${structure}`));
 const wanted=new URLSearchParams(location.search).get('machine'),id=ids.includes(wanted)?wanted:ids[0];
@@ -54,6 +55,7 @@ try{
   renderExport??=setupRenderExport({renderer,scene,camera,controls:orbit,name:id,afterRender:render});$('#openRender').disabled=false;$('#status').hidden=true;$('#status').textContent='';delete document.body.dataset.error;document.body.dataset.ready='true';document.body.dataset.parts=String(manifest.parts.length);applyPalette();applyPose();resize();
  }
  machineHeads=await setupV24MachineHeads({machine:id,profile,adapter,scene,render,applyPose,nativeInputHashes,allowInitialFailure:true,onSettled:v=>{if(machineHeads)settleHead(!!v)},beforeInstall:()=>program?.invalidate(),onChange:v=>{program?.invalidate();$('#badge').textContent=$('#machineTitle').textContent+(v.machine_gantry?' · Monolith '+v.belt_width_mm+' mm':v.machine_head?' · ヘッド交換プレビュー':' · '+manifest.parts.length.toLocaleString()+' PARTS')}});settleHead(machineHeads.ready);
+ scope.sharedView=paletteView(id,camera,orbit,()=>palette,value=>{palette={...value};applyPalette()},machineHeads.sharedConfiguration);
 }catch(e){$('#status').textContent='読込エラー: '+e.message;document.body.dataset.error=e.message;console.error(e)}
 
 setupSceneDisplay(scene,renderer,camera,scope,THREE);

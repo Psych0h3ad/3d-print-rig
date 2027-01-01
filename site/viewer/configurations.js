@@ -1,17 +1,17 @@
-import {alphaProductNotice} from './trinity-alpha-installation.mjs?v=2ad52b5e717238e75797';
+import {alphaProductNotice} from './trinity-alpha-installation.mjs?v=fae213b2adb9123cda27';
 import {createConfigurationDraft,configurationLabels,configurationLabel} from './configuration-draft.mjs?v=23c8bce89058be78582d';
-import {setupConfigurationEditor} from './configuration-editor.mjs?v=9524ee4a7971f9bb738c';
+import {setupConfigurationEditor} from './configuration-editor.mjs?v=31dfedad097c7fb8c425';
 import {replaceWorkspaceURL} from './workspace-navigation.mjs?v=424451cc1e036690fee7';
 import {workspaceTask,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {translate} from './i18n.mjs?v=ff1495c0b7c44262c183';
-import {monolithConfigurationRequest} from './monolith-machine-model.mjs?v=6181bc5cdc189d9041ae';
+import {translate} from './i18n.mjs?v=64a80c51f1942d31d4f1';
+import {monolithConfigurationRequest} from './monolith-machine-model.mjs?v=bdcd54a8d781572a0a6e';
 import {catalogDimensions,collections,resolveVariant,configurationOptions,importedVariant,configurationById} from './configuration-model.js?v=0027ef1a336cef33a31b';
 import {probeCheck,probeOptionSuffix,headBodyCollisionNotes,headInspectionState} from './probe-checks.js?v=0f70f5c099338db857e7';
 import {renderProductLinks} from './product-links.js?v=ba0e9d9c9326819ea0fb';
 import {headWitnessCheck}from './head-validation.mjs?v=bba39d88e1b5b7f848c0';
 import {createHeadInspection}from './head-validation-ui.mjs?v=ae9dcf09c303efbdce96';
 
-export async function setupConfigurations(catalog,install,{presentation='printer',getExtras=()=>({}),applyExtras=async()=>{},validateExtras=()=>{},onSettled=()=>{},inspectPose,createEditor=setupConfigurationEditor,onDraft=()=>{}}={}){return workspaceTask(async()=>{
+export async function setupConfigurations(catalog,install,{presentation='printer',getExtras=()=>({}),getSharedExtras=getExtras,applyExtras=async()=>{},validateExtras=()=>{},onSettled=()=>{},inspectPose,createEditor=setupConfigurationEditor,onDraft=()=>{}}={}){return workspaceTask(async()=>{
  const $=s=>document.querySelector(s);
  const inspection=createHeadInspection($('#configStatus'),{setPose:inspectPose});
  let productTarget=$('#headProductLinks');if(!productTarget){productTarget=document.createElement('div');productTarget.id='configurationProductLinks';$('#configStatus').after(productTarget)}
@@ -124,5 +124,19 @@ export async function setupConfigurations(catalog,install,{presentation='printer
  menus(initial);await refresh(initial);
  if(actual&&catalog.machine_id!=='monolith_workbench'&&query.get('gantry')&&!requestedId&&!gantryRequest){$('#configStatus').textContent='指定されたガントリーはこの機体に未登録です。現在の表示：'+$('#configSummary').textContent;$('#configStatus').classList.add('notice')}
  if(actual&&requestedId&&!matched){$('#configStatus').textContent='指定された構成はこの機種に未登録です。現在の表示：'+$('#configSummary').textContent;$('#configStatus').classList.add('notice')}
- return {selectVariant:async(id,extras)=>{return workspaceTask(async()=>{const v=configurationById(catalog,id);if(!v)throw Error('構成のCADが未登録です。');const success=await refresh(v,extras);if(success)undoState=null;updateEditor();return success});},applyDraft,discardDraft,undo,stageChoice,get draft(){return draft},get current(){return actual},get busy(){return busy}};
+ // The canonical query has already installed the exact variant and tool
+ // bank. Only committed accessories are additional installation choices.
+ const sharedConfiguration={
+  busy:()=>busy||!actual||draft.pending,
+  capture:()=>{
+   const {accessories}=getSharedExtras();
+   return {configuration:actual.id,...(accessories?{accessories:[...accessories]}:{})};
+  },
+  async restore({configuration,accessories}){
+   if(this.busy()||configuration!==actual.id||importedVariant(catalog,{configuration})!==actual)return false;
+   if(!accessories||JSON.stringify(accessories)===JSON.stringify(getSharedExtras().accessories))return true;
+   return refresh(actual,{accessories});
+  },
+ };
+ return {sharedConfiguration,selectVariant:async(id,extras)=>{return workspaceTask(async()=>{const v=configurationById(catalog,id);if(!v)throw Error('構成のCADが未登録です。');const success=await refresh(v,extras);if(success)undoState=null;updateEditor();return success});},applyDraft,discardDraft,undo,stageChoice,get draft(){return draft},get current(){return actual},get busy(){return busy}};
 });}

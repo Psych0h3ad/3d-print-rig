@@ -1,5 +1,6 @@
+import {currentMachineLink, machineShareText} from './machine-shared-links.mjs?v=46e4b8ce8e30770ebd0a';
 import {workspaceTask,WorkspaceMutationObserver} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
-import {embedURL,iframeMarkup} from './embed-contract.mjs?v=efefdd1fb25011506d9b';
+import {embedPages,embedURL,iframeMarkup} from './embed-contract.mjs?v=efefdd1fb25011506d9b';
 export const siteLinks = Object.freeze({
   github: 'https://github.com/Psych0h3ad/3d-print-rig',
   x: 'https://www.x.com/YuTR0N',
@@ -64,7 +65,9 @@ export function setupWorkspaceSharing({navigation, actions, menu}) {
   const x = make('a', 'Xで共有'); x.target = '_blank'; x.rel = 'noopener noreferrer';
   const native = make('button', '端末で共有'); native.hidden = typeof navigator.share !== 'function';
   const status = make('p', '', 'foot'); status.id = 'pageShareStatus'; status.setAttribute('role', 'status');
-  controls.append(copy, x, native); body.append(selected, label, input, controls, status); dialog.append(heading, body);
+  const detail = make('p', '', 'foot');
+  detail.dataset.i18n = 'off';
+  controls.append(copy, x, native); body.append(selected, label, input, detail, controls, status); dialog.append(heading, body);
   const embed=make('section','','share-embed'),embedTitle=make('h3','サイトに埋め込む · アルファテスト');
   const embedNote=make('p','アルファテスト段階の機能です。機種・構成を維持して更新を自動反映します。開発中のため、表示や操作が変わる場合があります。','foot');
   const themeLabel=make('label','埋め込みの配色');themeLabel.htmlFor='embedTheme';
@@ -83,11 +86,16 @@ export function setupWorkspaceSharing({navigation, actions, menu}) {
     accent: document.querySelector('#accentColor')?.value,
   });
   function refresh() {
-    const data = current(); input.value = data.url; selected.textContent = document.querySelector('.inspector-heading h1')?.textContent || data.title;
+    const data = current(), link = currentMachineLink(data.url);
+    detail.textContent = machineShareText(link.included ? 0 : 2);
+    data.url = link.url; input.value = data.url; selected.textContent = document.querySelector('.inspector-heading h1')?.textContent || data.title;
     x.href = xShareURL(data); return data;
   }
   function refreshEmbed(){
-    const data=current(),url=embedURL(data.url,{theme:theme.value,machine:document.body.dataset.machineId});
+    const data=current(),page=new URL(data.url).pathname.split('/').pop() || 'index.html';
+    embed.hidden=!embedPages.has(page);
+    if(embed.hidden)return '';
+    const url=embedURL(data.url,{theme:theme.value,machine:document.body.dataset.machineId});
     code.value=iframeMarkup(url,data.title);preview.href=url;return code.value;
   }
   theme.onchange=refreshEmbed;code.onclick=()=>code.select();preview.onclick=refreshEmbed;

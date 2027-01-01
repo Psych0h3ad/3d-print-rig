@@ -10,7 +10,7 @@ import {setupMachineNavigation} from './machines.js?v=52194532becddcb79e8a';
 import {workspaceFrame,WorkspaceResizeObserver,workspaceListen} from './workspace-lifecycle.mjs?v=515fc62bbb4b109d92c0';
 import {setResponsiveAspect,frameResponsiveView} from './responsive-camera.mjs?v=149a79a654914b2af652';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
-import {setupPublicInfo} from './public-info.js?v=0ac6c25e50235f5d45e9';
+import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 export async function mount(scope){
  const $=id=>document.getElementById(id),id='remorph_beta1_307',stage=$('stage');
  const renderer=scope.renderer(new THREE.WebGLRenderer({antialias:true}));renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));stage.append(renderer.domElement);
@@ -48,6 +48,17 @@ export async function mount(scope){
    setPose:xyz=>{const out=adapter.setPose(Object.fromEntries(['x','y','z'].map((a,i)=>[a,xyz[i]])));for(const[i,a]of ['x','y','z'].entries()){$(a).value=xyz[i];$(a+'v').textContent=xyz[i].toFixed(2)+' mm'}$('motionStatus').textContent='XYZ · '+out.xyz_mm.map(v=>v.toFixed(2)).join(' / ')+' mm';document.body.dataset.pose=JSON.stringify(out);render()}});
   setupRenderExport({renderer,scene,camera,controls,name:id,beforeRender:()=>{},afterRender:render});$('openRender').disabled=false;
   document.body.dataset.machineId=id;document.body.dataset.ready='true';document.body.dataset.parts=loaded.manifest.parts.length;$('status').hidden=true;
+  scope.sharedView={
+   machine:id,camera,controls,render,
+   capture:()=>({frame:$('frame').value,axes:['x','y','z'].map(k=>Number($(k).value)),enclosure:$('enclosure').checked,flexible:$('flexible').checked}),
+   restore(data){
+    if(!/^#[a-f0-9]{6}$/i.test(data.frame)||data.axes.some((v,i)=>{const [a,b]=profile.display_limits_mm['XYZ'[i]];return v<a||v>b}))return false;
+    for(const [i,k]of ['x','y','z'].entries())$(k).value=data.axes[i];
+    $('frame').value=data.frame;$('frame').oninput();
+    for(const k of ['enclosure','flexible']){$(k).checked=data[k];$(k).onchange()}
+    pose();
+   }
+  };
   pose();floor();light(42);environment.setDark($('night').checked);resize();view('iso');
  }catch(error){$('status').textContent='CAD load failed: '+error.message;document.body.dataset.error=error.message;throw error}
 }
