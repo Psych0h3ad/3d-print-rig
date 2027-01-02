@@ -110,10 +110,10 @@ function bindMotion(T,raw,meshes) {
   for(const [i,v] of base){const o=lookup.get(i);o.matrix.copy(v);o.matrixWorldNeedsUpdate=true}
   for(const update of bands)update(0,0)
  }
- return (coords,aligned=false)=>{
+ return (coords,aligned=false,checkOnly=false)=>{
   if(!Array.isArray(coords)||coords.length!==3||coords.some((x,i)=>!Number.isFinite(x)||x<raw.limits[i][0]||x>raw.limits[i][1]))throw Error('Motion constraint')
   const [x,y,z]=coords
-  if(!x&&!y&&!z&&!(aligned&&raw.links)){zero();return raw.links?[0,0,0]:null}
+  if(!x&&!y&&!z&&!(aligned&&raw.links)){if(!checkOnly)zero();return raw.links?[0,0,0]:null}
   if(raw.links){
    flyerCheck(raw,coords)
    const s=solveDelta(raw,coords)
@@ -144,11 +144,13 @@ function bindMotion(T,raw,meshes) {
     }
     updates.push([arm,rotate(q,lower,l)])
    }
+   if(checkOnly)return
    apply(raw.head,r)
    raw.groups.forEach((g,i)=>apply(g,mat([0,0,s.dz[i]])))
    for(const [id,m]of updates)set(id,m)
    return s.dz
   }
+  if(checkOnly)return
   if(raw.roller){
    apply(raw.gantry,mat([x,0,0]));apply(raw.head,mat(raw.axis.map((v,i)=>v*y+(i===0?x:0))))
    const spin=new T.Quaternion().setFromAxisAngle(vec([1,0,0]),z*Math.PI/180)

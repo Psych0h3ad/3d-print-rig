@@ -139,3 +139,23 @@ html{scroll-padding-top:clamp(265px,44dvh,445px)}
 }
 @media(max-height:590px) and (max-width:760px){html{scroll-padding-top:0}
 }
+
+#flyShort button{touch-action:manipulation;min-height:44px}
+#tools{min-width:0}
+#tools button{min-height:44px;font-size:13px;line-height:1.25;overflow-wrap:anywhere;padding:6px 8px}
+#tools .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#tools .pair button{display:flex;align-items:center;justify-content:center;gap:6px}
+#tools svg{flex:none;width:17px;height:17px;fill:none;stroke:#1943c6;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#editor{margin-top:10px}
+#editor summary{color:#183369;cursor:pointer;font-size:14px;font-weight:650;line-height:1.5;padding:11px 0}
+#editor summary:focus-visible,#commands:focus-visible{outline:2px solid #2658cc;outline-offset:2px}
+#editor .commands{margin-top:5px;font:12px/1.5 Consolas,monospace}
+#commands{display:block;margin:10px 0;width:100%;min-height:104px;max-height:50dvh;resize:vertical;white-space:pre;font:16px/1.5 Consolas,monospace;color:#153161;background:#f5f8fd;border:1px solid #cbd7e9;border-radius:10px;padding:10px 14px}
+#progress{width:100%;height:7px;accent-color:#1b46d6}
+#runCode{width:100%;margin-top:8px;background:#1943c6;color:white;border-color:#1943c6}
+#tools [role=status]:not(:empty){margin-top:8px;color:#233f72;font-weight:600}
+@media(max-width:760px){
+ #editor{scroll-margin-top:8px}
+ #tools{padding-block:12px 6px}
+ #tools button{font-size:14px}
+}

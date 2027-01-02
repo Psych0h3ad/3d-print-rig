@@ -1,10 +1,13 @@
+import {compile,atTime,readPose,example,maxCodeBytes} from './motion-program.mjs?v=66a2e6f998a6cb577f5e'
+import {bindPadButton} from './motion-touch.mjs?v=188f9ffeeb6e0dd706a8'
+import {toolsCopy} from './motion-tools-copy.mjs?v=6520596f7759e5d3f78f'
 import * as T from 'three'
 import {GLTFLoader} from '../viewer/vendor-r180/GLTFLoader.js'
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js'
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js'
 import {chooseLanguage} from '../viewer/languages.mjs?v=cc941088315db1bd6d22'
 import {copy} from './motion-copy.mjs?v=a567efa88c47b262b519'
-import {bindMotion,flyPath,flyerRadius,flyerPoint,flyerSpan,flyerZ} from './motion-engine.mjs?v=7445645545073a47b1ef'
+import {bindMotion,flyPath,flyerRadius,flyerPoint,flyerSpan,flyerZ} from './motion-engine.mjs?v=f13b0f5b96f0c671bf24'
 
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -281,21 +284,169 @@ map.onkeydown=e=>{
  e.preventDefault()
  padPose(state.coords.map((x,i)=>x+state.spec.home[i]+(dir[i]||0)*(e.shiftKey?5:1)))
 }
-$('flyHome').onclick=()=>{if(state?.spec.links)padPose([0,0,state.coords[2]+state.spec.home[2]])}
-$('flyLow').onclick=()=>{if(state?.spec.links)padPose([0,0,.1])}
-$('flyTop').onclick=()=>{if(state?.spec.links)padPose([0,0,115])}
+bindPadButton($('flyHome'),()=>{if(state?.spec.links)padPose([0,0,state.coords[2]+state.spec.home[2]])})
+bindPadButton($('flyLow'),()=>{if(state?.spec.links)padPose([0,0,.1])})
+bindPadButton($('flyTop'),()=>{if(state?.spec.links)padPose([0,0,115])})
 
 
 let state=null,animation=0,runAt=0,lastTick=0
+const tools = toolsCopy[lang]
+for (const el of document.querySelectorAll('[data-tool]')) el.textContent = tools[el.dataset.tool]
+$('commands').setAttribute('aria-label',tools.program)
+const drafts = new Map()
+let program = null, elapsed = 0, playing = false, loadID = 0
+const fileLimit = 262144
+function toolsReady(active) {
+ for (const key of ['savePose','loadPose','runCode','openCode','commands','example']) $(key).disabled=!active
+}
+function resetRun(){
+ program=null
+ elapsed=0
+ playing=false
+ $('runCode').textContent=tools.run
+ $('codeStatus').textContent=''
+ $('progress').hidden=true
+}
+function pauseCode(){
+ cancelAnimationFrame(animation);animation=0
+ playing=false
+ $('runCode').textContent=tools.resume
+}
+function problem(e){
+ const msg=['wrong','invalid','syntax','range','limit'].includes(e.message)?tools[e.message]:tools.invalid
+ return e.line ? tools.line+' '+e.line+' · '+msg : msg
+}
+function codeFrame(now){
+ if(!playing || !state || !program)return
+ const dt=now-lastTick
+ lastTick=now
+ if(dt>=0 && dt<1200)elapsed+=dt
+ const step=atTime(program,elapsed)
+ if(!pose(step.coords,true)){
+  $('codeStatus').textContent=tools.line+' '+step.line+' · '+tools.range
+  return
+ }
+ $('progress').value=Math.min(1,elapsed/program.duration)
+ if(step.done){
+  animation=0;playing=false;program=null
+  $('runCode').textContent=tools.run
+  $('codeStatus').textContent=tools.done
+  return
+ }
+ $('codeStatus').textContent=tools.line+' '+step.line
+ animation=requestAnimationFrame(codeFrame)
+}
+$('runCode').onclick=()=>{
+ if(!state)return
+ if(playing){pauseCode();return}
+ if(!program){
+  stopMotion()
+  try {
+   program=compile($('commands').value,state.spec,state.coords,v=>state.move(v,true,true))
+  }catch(e){$('codeStatus').textContent=problem(e);return}
+ }
+ $('progress').hidden=false
+ $('progress').value=elapsed/program.duration
+ $('runCode').textContent=tools.pause
+ lastTick=performance.now()
+ playing=true
+ animation=requestAnimationFrame(codeFrame)
+}
+function editCode(){
+ loadID++
+ if(program)stopMotion()
+ else resetRun()
+ $('poseStatus').textContent=''
+ if(state)drafts.set(current,$('commands').value)
+}
+$('commands').oninput=editCode
+$('example').onclick=()=>{
+ if(!state)return
+ $('commands').value=example(state.spec)
+ editCode()
+}
+function planID(){
+ return rigs[current].planSha256 || 'local-v1'
+}
+function snapshot(){
+ return {
+  format:'3d-print-rig.motion.v1',key:current,model:state.spec.sha256,plan:planID(),
+  coords:state.coords.slice(),aligned:state.aligned,
+  part:selected?.userData.occurrence??null,eye:camera.position.toArray(),target:controls.target.toArray(),
+  view:$('caption').hidden?'':dir,code:$('commands').value
+ }
+}
+function decode(text){
+ return readPose(text,current,state.spec.sha256,planID(),(v,a)=>state.move(v,a,true),
+   id=>objs.some(o=>o.userData.occurrence===id))
+}
+$('savePose').onclick=()=>{
+ if(!state)return
+ loadID++
+ try{
+  if(playing)pauseCode()
+  else if(animation)stopMotion()
+  const text=JSON.stringify(snapshot())
+  if(new TextEncoder().encode($('commands').value).length>maxCodeBytes)throw Error('limit')
+  decode(text)
+  const a=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+  a.href=url;a.download='3d-print-rig-'+current+'-pose.json'
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  $('poseStatus').textContent=tools.saved
+ }catch(e){$('poseStatus').textContent=problem(e)}
+}
+function applySaved(data){
+ if(!pose(data.coords,data.aligned))throw Error('invalid')
+ controls.target.fromArray(data.target)
+ camera.position.fromArray(data.eye)
+ controls.update()
+ dir=data.view
+ mark(dir)
+ select(objs.find(o=>o.userData.occurrence===data.part)||null)
+ $('commands').value=data.code
+ drafts.set(current,data.code)
+ draw()
+}
+for(const [button,input,isPose]of [['loadPose','poseFile',true],['openCode','codeFile',false]]){
+ $(button).onclick=()=>$(input).click()
+ $(input).onchange=async()=>{
+  const file=$(input).files[0]
+  $(input).value=''
+  if(!file||!state)return
+  const id=++loadID
+  const status=$(isPose?'poseStatus':'codeStatus')
+  status.textContent=tools.busy
+  try{
+   if(file.size>(isPose?fileLimit:maxCodeBytes))throw Error('limit')
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+   if(id!==loadID)return
+   if(!isPose){
+    $('commands').value=text
+    editCode()
+    return
+   }
+   const data=decode(text)
+   const old=snapshot()
+   stopMotion()
+   try{applySaved(data)}catch(e){applySaved(old);throw e}
+   status.textContent=tools.restored
+  }catch(e){if(id===loadID)status.textContent=problem(e)}
+ }
+}
+
 function stopMotion(){
+ resetRun()
  cancelAnimationFrame(animation);animation=0
  $('play').textContent=t.play
 }
-function pose(v){
+function pose(v,aligned=!!animation){
  if(!state)return
  try{
   const sliders=state.sliders
-  const shifts=state.move(v,!!animation)
+  const shifts=state.move(v,aligned)
+  state.aligned=!!(state.spec.links && aligned)
   model.updateMatrixWorld(true);state.coords=v.slice()
   v.forEach((q,i)=>{
    sliders[i].value=q
@@ -304,7 +455,8 @@ function pose(v){
   if(shifts)showPad(v,sliders)
   $('readout').textContent=shifts?t.towers+'  '+'A '+shifts[0].toFixed(1)+'   B '+shifts[1].toFixed(1)+'   C '+shifts[2].toFixed(1)+' mm':''
   draw()
- }catch(e){stopMotion();$('status').textContent=t.error;console.error(e)}
+  return true
+ }catch(e){stopMotion();$('status').textContent=t.error;console.error(e);return false}
 }
 function attach(spec,move){
  const sliders=[]
@@ -321,7 +473,10 @@ function attach(spec,move){
    }else{const v=state.coords.slice();v[i]=+input.value;pose(v)}}
   row.append(label,input,out);$('axes').append(row);sliders.push(input)
  }
- state={move,spec,sliders,coords:[0,0,0]}
+ state={move,spec,sliders,coords:[0,0,0],aligned:false}
+ $('commands').value=drafts.get(current)??example(spec)
+ $('units').textContent=spec.links?tools.deltaAxes:spec.roller?tools.beltAxes:tools.coreAxes
+ toolsReady(true)
  $('home').disabled=$('play').disabled=false
  pose([0,0,0])
 }
@@ -343,8 +498,9 @@ function tick(t){
  if(animation)animation=requestAnimationFrame(tick)
 }
 $('play').onclick=()=>{
- if(animation){stopMotion();return}
+ if(animation && !playing){stopMotion();return}
  if(!state)return
+ stopMotion()
 
  state.start=state.coords.slice()
  const [x,y,z]=state.spec.stroke
@@ -352,11 +508,14 @@ $('play').onclick=()=>{
  runAt=lastTick=performance.now();$('play').textContent=t.stop;animation=requestAnimationFrame(tick)
 }
 $('home').onclick=()=>{stopMotion();pose([0,0,0]);select(null);fit('iso')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMotion()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pauseCode();else if(animation)stopMotion()}})
 function dispose(group){let g=new Set(),m=new Set();group.traverse(o=>{if(o.isMesh){g.add(o.geometry);m.add(o.material)}});for(const a of [...g,...m])a.dispose()}
 
 let controller
 async function show(k){
+ loadID++
+ toolsReady(false)
+ $('poseStatus').textContent=$('commands').value=$('units').textContent=''
  stopMotion()
  controller?.abort()
  controller=new AbortController()
