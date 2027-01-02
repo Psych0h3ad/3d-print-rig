@@ -301,3 +301,57 @@ import {placeBabyBelt} from '../site/references/motion-babybelt.mjs';
     assert.deepEqual(snapshot(),adapted);
   }
 }
+
+import {createBuild} from '../site/references/motion-build.mjs';
+import {buildCopy} from '../site/references/motion-build-copy.mjs';
+for (const language of supportedLanguages) {
+  assert.deepEqual(Object.keys(buildCopy[language]), Object.keys(buildCopy.en));
+  for (const value of Object.values(buildCopy[language])) assert.ok(value.trim());
+}
+for (const name of ['motion-build.mjs', 'motion-build-copy.mjs']) {
+  const h = createHash('sha256').update(read('references/'+name)).digest('hex').slice(0,20);
+  assert.ok(app.includes(name+'?v='+h));
+}
+{
+  const m = new T.MeshStandardMaterial({color:0x415263});
+  const meshes = ['Y Axis MGN12H:1','Y Axis MGN12H:1','X Axis MGN12H:1',
+    'Z Axis MGN12H L:1','Z Axis MGN12H R:1','Bed:1','XY GT2 Belts MGN12H:1'].map((description,i)=>{
+    const o = new T.Mesh(new T.BoxGeometry(), m);
+    o.userData = {description,occurrence:104+i};
+    return o;
+  });
+  assert.throws(()=>createBuild('m12',[...meshes,meshes[0]]));
+  assert.throws(()=>createBuild('m12',meshes.slice(1,-1)));
+  const b = createBuild('m12',meshes);
+  b.edit('paint',[104],'#d91a20');
+  b.edit('check',[105]);
+  b.edit('remove',[106]);
+  b.apply();
+  assert.equal(meshes[0].material.color.getHex(),0xd91a20);
+  assert.equal(meshes[1].material,m);
+  assert.equal(m.color.getHex(),0x415263);
+  assert.equal(meshes[2].visible,false);
+  assert.equal(b.edit('remove',[104,105,107,108,109,110]),false);
+  b.history(false);
+  b.view('assembly',1);
+  b.apply();
+  assert.deepEqual(meshes.map(o=>o.visible),[true,true,true,false,false,false,false]);
+  assert.equal(meshes[0].material.color.getHex(),0xa0a8b5);
+  b.view('assembly',1,false);
+  b.apply();
+  assert.equal(meshes[0].material.color.getHex(),0xd91a20);
+  b.history(true);
+  const original = b.snapshot();
+  assert.deepEqual(original.checked,[105]);
+  assert.deepEqual(original.removed,[106]);
+  for (const bad of [{colors:[[104,'red']]},{colors:[[104,'#ff2211'],[104,'#ffffff']]},
+    {checked:[105,105]},{removed:[-1]},{group:6},{mode:'other'},{dim:null}]) {
+    assert.throws(()=>b.restore({...original,...bad}));
+    assert.deepEqual(b.snapshot(),original);
+  }
+  b.edit('reset');
+  b.restore(JSON.parse(JSON.stringify(original)));
+  assert.deepEqual(b.snapshot(),original);
+  b.dispose();
+  for (const o of meshes) assert.ok(o.visible && o.material===m);
+}

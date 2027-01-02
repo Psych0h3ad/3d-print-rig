@@ -1,3 +1,5 @@
+import {createBuild} from './motion-build.mjs?v=b1b566059937e7cb7c49'
+import {buildCopy} from './motion-build-copy.mjs?v=d3e4c34df8d4baf37bb6'
 import {placeBabyBelt} from './motion-babybelt.mjs?v=17f072d252f2510d1478'
 import {compile,atTime,readPose,example,maxCodeBytes} from './motion-program.mjs?v=66a2e6f998a6cb577f5e'
 import {bindPadButton} from './motion-touch.mjs?v=188f9ffeeb6e0dd706a8'
@@ -199,7 +201,180 @@ function fit(k){
 function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fit('fit');draw()}
 new ResizeObserver(size).observe(canvas);size()
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{fit(b.dataset.dir)})
+const labels = buildCopy[lang]
+const buildDrafts = new Map()
+let build = null, picked = null
+for (const el of document.querySelectorAll('[data-build]')) el.textContent = labels[el.dataset.build]
+for (const key of ['prev','next']) $(key+'Group').setAttribute('aria-label',labels[key])
+$('part').setAttribute('aria-label',labels.part)
+$('findPart').placeholder = labels.search
+$('findPart').setAttribute('aria-label',labels.search)
+$('complete').setAttribute('aria-label',labels.checked)
+
+function switchBuild(next) {
+ if (build) {
+  buildDrafts.set(current,build.snapshot())
+  build.dispose()
+ }
+ build = next
+ picked = selected = null
+ $('findPart').value = ''
+ $('workMode').hidden = !build
+ $('work').hidden = true
+ $('motion').hidden = false
+ $('inspect').hidden = false
+ for (const key of ['save','load']) {
+  $(key+'Pose').querySelector('span').textContent = build ? labels[key] : tools[key]
+ }
+ if (!build) return
+ if (buildDrafts.has(current)) build.restore(buildDrafts.get(current))
+ $('group').replaceChildren(...build.groups.map(({name},i) =>
+  new Option((i+1)+'. '+name.replaceAll('_',' '),i)))
+ refreshBuild()
+}
+
+function targets() {
+ return picked === null ? build.groups[build.index].parts : [picked]
+}
+function partList() {
+ const q = $('findPart').value.toLowerCase().trim()
+ const options = [new Option(labels.all+' ('+build.groups[build.index].parts.length+')','')]
+ for (const [id,{group,o}] of build.ids) {
+  const data = o.userData, number = '#'+(id+1)
+  if (q ? !(data.description+' '+number+' STEP #'+data.bodyId).toLowerCase().includes(q) : group !== build.index) continue
+  const item = data.description.split(' > ').at(-1) || data.bodyName
+  const flag = build.removed.has(id) ? labels.removed : build.checked.has(id) ? labels.checked : ''
+  options.push(new Option([number,item,flag].filter(Boolean).join(' · '),id))
+ }
+ $('part').replaceChildren(...options)
+ $('part').value = picked ?? ''
+}
+function refreshBuild(highlight = false) {
+ const {mode,index,groups,ids,removed,checked,colors} = build
+ const review = mode === 'assembly'
+ const group = groups[index]
+ $('motion').hidden = mode !== 'motion'
+ $('work').hidden = mode === 'motion'
+ $('review').hidden = !review
+ for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b.dataset.mode === mode))
+ $('group').value = index
+ $('prevGroup').disabled = index === 0
+ $('nextGroup').disabled = index === groups.length-1
+ $('complete').max = ids.size
+ $('complete').value = checked.size
+ $('dim').checked = build.dim
+ $('count').textContent = (review ? labels.checked+' '+checked.size : labels.included+' '+(ids.size-removed.size))+' / '+ids.size
+ partList()
+ const searching = Boolean($('findPart').value.trim())
+ for (const el of $('swatches').children) el.disabled = searching
+ for (const id of ['paint','confirmPart','togglePart']) $(id).disabled = searching
+ $('part').disabled = searching && $('part').options.length === 1
+ if (searching) $('part').options[0].textContent = labels.part+' · '+($('part').options.length-1)
+ const batch = targets()
+ const gone = batch.every(i=>removed.has(i))
+ const done = batch.every(i=>checked.has(i))
+ $('togglePart').textContent = gone ? labels.restore : labels.remove
+ $('confirmPart').textContent = done ? labels.uncheck : labels.check
+ $('undo').disabled = !build.canUndo
+ $('redo').disabled = !build.canRedo
+ $('original').disabled = searching || !batch.some(id=>colors.has(id))
+ $('resetBuild').disabled = !colors.size && !removed.size && !checked.size
+ const first = batch[0]
+ const hex = id => colors.get(id) || '#'+ids.get(id).original.color.getHexString()
+ $('paint').value = hex(first)
+ for (const b of $('swatches').children) b.setAttribute('aria-pressed',String(batch.every(i=>hex(i) === b.value)))
+ $('workNote').textContent = review ? labels.note : labels.warn
+ selected = build.visible(picked) ? ids.get(picked).o : null
+ build.apply(picked,highlight && !colors.has(picked))
+ $('zoom').disabled = !selected
+ $('clear').disabled = picked === null
+ const obj = ids.get(picked)?.o
+ if (obj) {
+  const data = obj.userData, path = data.description.split(' > ')
+  $('selected').textContent = path.pop() || data.bodyName
+  $('parent').textContent = [...path,'STEP #'+data.bodyId,'#'+(picked+1),removed.has(picked)?labels.removed:''].filter(Boolean).join('  ·  ')
+ } else {
+  $('selected').textContent = mode === 'motion' ? t.tap : group.name.replaceAll('_',' ')
+  $('parent').textContent = ''
+ }
+ draw()
+}
+function changeMode(mode,index=build.index,part=null) {
+ loadID++
+ if (mode !== 'motion' && animation) stopMotion()
+ $('findPart').value = ''
+ picked = part
+ build.view(mode,index)
+ refreshBuild(picked !== null)
+}
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+ if (build && b.dataset.mode!==build.mode) changeMode(b.dataset.mode,build.index,picked)
+}
+$('group').onchange = e=>changeMode(build.mode,+e.target.value)
+$('prevGroup').onclick = ()=>changeMode(build.mode,build.index-1)
+$('nextGroup').onclick = ()=>changeMode(build.mode,build.index+1)
+$('dim').onchange = e=>{
+ build.view(build.mode,build.index,e.target.checked)
+ refreshBuild()
+}
+$('part').onchange = e=>{
+ if (!e.target.value) return changeMode(build.mode)
+ const id = +e.target.value
+ changeMode(build.mode,build.ids.get(id).group,id)
+}
+$('findPart').oninput = ()=>{
+ picked = null
+ refreshBuild()
+}
+function editBuild(action,color) {
+ if (!build || $('findPart').value.trim() && !['reset','undo','redo'].includes(action)) return
+ loadID++
+ $('poseStatus').textContent = ''
+ $('findPart').value = ''
+ if (action === 'undo' || action === 'redo') build.history(action === 'redo')
+ else if (!build.edit(action,targets(),color)) {
+  $('workNote').textContent = labels.keep
+  return
+ }
+ refreshBuild()
+}
+$('togglePart').onclick = ()=>editBuild('remove')
+$('confirmPart').onclick = ()=>editBuild('check')
+$('paint').onchange = e=>editBuild('paint',e.target.value)
+$('original').onclick = ()=>editBuild('paint',null)
+$('undo').onclick = ()=>editBuild('undo')
+$('redo').onclick = ()=>editBuild('redo')
+$('resetBuild').onclick = ()=>editBuild('reset')
+for (const value of ['#252b34','#f1f2ed','#df3742','#ff852c','#f3ca3c','#13a282','#255ae0']) {
+ const button = document.createElement('button')
+ button.value = value
+ button.setAttribute('aria-label',labels.color+' '+value)
+ button.onclick = ()=>editBuild('paint',value)
+ const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 36 36')
+ svg.setAttribute('aria-hidden','true')
+ const circle = document.createElementNS(svg.namespaceURI,'circle')
+ circle.setAttribute('cx','18')
+ circle.setAttribute('cy','18')
+ circle.setAttribute('r','15')
+ circle.setAttribute('fill',value)
+ svg.append(circle)
+ button.append(svg)
+ $('swatches').append(button)
+}
+
+
 function select(o){
+ if (build) {
+  const id = o?.userData.occurrence ?? null
+  if (id !== null) changeMode(build.mode==='motion'?'parts':build.mode,build.ids.get(id).group,id)
+  else {
+   picked = null
+   $('findPart').value = ''
+   refreshBuild()
+  }
+  return
+ }
  if(selected){selected.material.dispose();selected.material=prior}
  selected=o;$('clear').disabled=$('zoom').disabled=!o
  if(o){
@@ -223,7 +398,7 @@ canvas.addEventListener('pointerdown',e=>{stamp=e.isPrimary?[e.clientX,e.clientY
 canvas.addEventListener('pointerup',e=>{
  if(!stamp||!e.isPrimary||Math.hypot(e.clientX-stamp[0],e.clientY-stamp[1])>5)return
  const b=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-2*(e.clientY-b.top)/b.height),camera)
- select(ray.intersectObjects(objs,false)[0]?.object||null)
+ select(ray.intersectObjects(objs.filter(o=>o.visible),false)[0]?.object||null)
 })
 
 const map=$('flyPad')
@@ -372,14 +547,29 @@ function planID(){
 function snapshot(){
  return {
   format:'3d-print-rig.motion.v1',key:current,model:state.spec.sha256,plan:planID(),
+  ...(build ? {format:'3d-print-rig.motion.v2',build:build.snapshot(),picked} : {}),
   coords:state.coords.slice(),aligned:state.aligned,
   part:selected?.userData.occurrence??null,eye:camera.position.toArray(),target:controls.target.toArray(),
   view:$('caption').hidden?'':dir,code:$('commands').value
  }
 }
 function decode(text){
- return readPose(text,current,state.spec.sha256,planID(),(v,a)=>state.move(v,a,true),
+ const value=JSON.parse(text)
+ const extended=value?.format==='3d-print-rig.motion.v2'
+ if (extended && !build) throw Error('wrong')
+ const poseText=extended ? JSON.stringify({...value,format:'3d-print-rig.motion.v1'}) : text
+ const data=readPose(poseText,current,state.spec.sha256,planID(),(v,a)=>state.move(v,a,true),
    id=>objs.some(o=>o.userData.occurrence===id))
+ if (build) {
+  const id = extended ? value.picked : data.part
+  const group = id===null ? 0 : build.ids.get(id)?.group
+  const settings = extended ? build.validate(value.build) :
+    {group,mode:'motion',dim:true,colors:[],removed:[],checked:[]}
+  if (id!==null && (group===undefined || group!==settings.group)
+      || (settings.removed.includes(id) ? null : id)!==data.part) throw Error('invalid')
+  Object.assign(data,{build:settings,picked:id})
+ }
+ return data
 }
 $('savePose').onclick=()=>{
  if(!state)return
@@ -389,10 +579,11 @@ $('savePose').onclick=()=>{
   else if(animation)stopMotion()
   const text=JSON.stringify(snapshot())
   if(new TextEncoder().encode($('commands').value).length>maxCodeBytes)throw Error('limit')
+  if(new TextEncoder().encode(text).length>fileLimit)throw Error('limit')
   decode(text)
   const a=document.createElement('a')
   const url=URL.createObjectURL(new Blob([text],{type:'application/json'}))
-  a.href=url;a.download='3d-print-rig-'+current+'-pose.json'
+  a.href=url;a.download='3d-print-rig-'+current+(build?'-build.json':'-pose.json')
   document.body.append(a);a.click();a.remove()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
   $('poseStatus').textContent=tools.saved
@@ -405,7 +596,12 @@ function applySaved(data){
  controls.update()
  dir=data.view
  mark(dir)
- select(objs.find(o=>o.userData.occurrence===data.part)||null)
+ if (build) {
+  build.restore(data.build)
+  picked=data.picked
+  $('findPart').value=''
+  refreshBuild(true)
+ } else select(objs.find(o=>o.userData.occurrence===data.part)||null)
  $('commands').value=data.code
  drafts.set(current,data.code)
  draw()
@@ -530,6 +726,7 @@ async function show(k){
  $('alert').hidden=true
  $('status').textContent=t.loading
  canvas.dataset.loaded=''
+ if(build) switchBuild(null)
  select(null)
  if(model){scene.remove(model);dispose(model);model=null;objs=[]}
  floor.visible=pool.visible=false
@@ -569,6 +766,7 @@ async function show(k){
 
  $('status').textContent=''
  attach(plan,move)
+ if(info.gzBytes) switchBuild(createBuild(k,objs))
  fit('iso')
  renderer.render(scene,camera)
  canvas.dataset.loaded=k

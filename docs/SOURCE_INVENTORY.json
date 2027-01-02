@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1424459,
-      "sha256": "747a1e5f00136bf812d711f6f4e437c94adc35fc9a866c3701090f69d434e11a"
+      "bytes": 1424680,
+      "sha256": "b9a4a608612e4c8bb2e313c0bf82b8c7481c8c4f126f6511f956de86be776d63"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -335,8 +335,8 @@
     },
     {
       "path": "docs/MOTION_PREVIEWS.md",
-      "bytes": 1808,
-      "sha256": "03e75a2269d3fe6b0bbbca21f4d87a3848116f3d078120fe70c484e49057f49f"
+      "bytes": 2971,
+      "sha256": "2e94da451818ad9a51ac16452027ba1971c903a4346d2082abcd9122482f76c0"
     },
     {
       "path": "docs/NATIVE_MOTION.md",
@@ -2780,8 +2780,8 @@
     },
     {
       "path": "scripts/test_motion_references.mjs",
-      "bytes": 15882,
-      "sha256": "f08519d5a83cc659ab09ef30410417bafc2dbdd1261ccd8b44450d937f425dea"
+      "bytes": 18207,
+      "sha256": "e8e9422f23b81b19b3f344c5942a27ca907b64112e0450b8dd00848f435fa49f"
     },
     {
       "path": "scripts/test_mount_validation.mjs",
@@ -7644,6 +7644,16 @@
       "sha256": "17f072d252f2510d147809fc29f3923244bd6d8598110c25f52885ea34a13d26"
     },
     {
+      "path": "site/references/motion-build-copy.mjs",
+      "bytes": 5153,
+      "sha256": "d3e4c34df8d4baf37bb6fae8569cbcfc7acb8820c475ff159e4e881cac7f7c5d"
+    },
+    {
+      "path": "site/references/motion-build.mjs",
+      "bytes": 6860,
+      "sha256": "b1b566059937e7cb7c493cabd5604d23cbd32039d096e07bd8355b9e63ad8703"
+    },
+    {
       "path": "site/references/motion-copy.mjs",
       "bytes": 15163,
       "sha256": "a567efa88c47b262b5191a0ac9549ad479315aa53ecb9da65ca04f364ca0eaf1"
@@ -7695,18 +7705,18 @@
     },
     {
       "path": "site/references/motion.css",
-      "bytes": 9140,
-      "sha256": "948f2ea36213f231c4d8c17c9034b088f020af8e304171b9c180d4f86c209e77"
+      "bytes": 11490,
+      "sha256": "83b7d832b179eb77a58856f22d8d46aafaa99efdf66c23194db348077fcbb4b4"
     },
     {
       "path": "site/references/motion.html",
-      "bytes": 8462,
-      "sha256": "4cd08c72078d9a9dbfd3f05285192174358bfb4b28a8834466a2c04547d7b0d5"
+      "bytes": 10045,
+      "sha256": "46909ea5f9519e17af73a5118ce291b58f255e549789115e0726269050d67850"
     },
     {
       "path": "site/references/motion.mjs",
-      "bytes": 26703,
-      "sha256": "e2d44df4c9c6f1933cae1d7d50880ad68b01559ce83eb7c13e03b2c6b3cb7134"
+      "bytes": 35000,
+      "sha256": "bb37daed43c368ab3893254a9c150dfb6a5c4a2cef5c051150f7492eeb18c7f5"
     },
     {
       "path": "site/references/reference-copy.mjs",

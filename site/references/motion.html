@@ -30,9 +30,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src 'self'; base-uri 'none'; form-action 'none'">
     <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg">
-  <link rel="stylesheet" href="./motion.css?v=948f2ea36213f231c4d8">
+  <link rel="stylesheet" href="./motion.css?v=83b7d832b179eb77a588">
   <script type="importmap">{"imports":{"three":"../viewer/vendor-r180/three.module.js"}}</script>
-  <script type="module" src="./motion.mjs?v=e2d44df4c9c6f1933cae"></script>
+  <script type="module" src="./motion.mjs?v=bb37daed43c368ab3893"></script>
 </head>
 <body>
 <header>
@@ -51,6 +51,45 @@
   <div id="choose"><label for="pick" data-t="select"></label>
     <select id="pick"><option value="delta">Delta Flyer Refit</option><option value="m9">Duender · MGN9H</option><option value="m12">Duender · MGN12H</option><option value="baby">BabyBelt</option></select>
   </div>
+  <div id="workMode" hidden>
+    <button data-mode="motion" data-build="motion"></button>
+    <button data-mode="parts" data-build="parts"></button>
+    <button data-mode="assembly" data-build="assembly"></button>
+  </div>
+  <section id="work" hidden>
+    <div class="line">
+      <label for="group" data-build="group"></label>
+      <span id="count" aria-live="polite"></span>
+    </div>
+    <div class="groupNav">
+      <button id="prevGroup"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+      <select id="group"></select>
+      <button id="nextGroup"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+    </div>
+    <div id="review">
+      <progress id="complete" value="0"></progress>
+      <label><input id="dim" type="checkbox" checked> <span data-build="dim"></span></label>
+    </div>
+    <input id="findPart" type="search" autocomplete="off">
+    <select id="part"></select>
+    <div class="workPair">
+      <button id="togglePart"></button>
+      <button id="confirmPart"></button>
+    </div>
+    <div class="paint">
+      <label for="paint" data-build="color"></label>
+      <input id="paint" type="color">
+      <button id="original" data-build="original"></button>
+    </div>
+    <div id="swatches"></div>
+    <div class="workPair history">
+      <button id="undo" data-build="undo"></button>
+      <button id="redo" data-build="redo"></button>
+      <button id="resetBuild" data-build="reset"></button>
+    </div>
+    <p id="workNote" class="help" role="status"></p>
+  </section>
+
   <section id="motion">
     <div class="line"><h2 id="moveTitle" data-t="motion"></h2><div id="actions"><button id="play" data-t="play" disabled></button><button id="home" data-t="reset" disabled></button></div></div>
     <div id="flyBox" hidden><svg id="flyPad" viewBox="-67 -67 134 134" tabindex="0" role="group" data-a="pad">
@@ -62,6 +101,10 @@
     <div id="flyShort"><button id="flyHome" data-t="center"></button><button id="flyLow" data-t="low"></button><button id="flyTop" data-t="high"></button></div></div>
     <div id="axes"></div><div id="readout"></div><p id="motionTip"></p>
     <p class="help" data-t="warn"></p>
+  </section>
+  <section id="inspect">
+    <div class="line"><h2 data-t="parts"></h2><div><button id="zoom" disabled data-t="zoom"></button> <button id="clear" disabled data-t="clear"></button></div></div>
+    <strong id="selected" aria-live="polite"></strong><p id="parent"></p><p class="help" data-t="rotate"></p>
   </section>
   <section id="tools">
     <div class="pair">
@@ -82,10 +125,6 @@
       <p id="codeStatus" role="status"></p>
       <p class="help" data-tool="only"></p>
     </details>
-  </section>
-  <section>
-    <div class="line"><h2 data-t="parts"></h2><div><button id="zoom" disabled data-t="zoom"></button> <button id="clear" disabled data-t="clear"></button></div></div>
-    <strong id="selected" aria-live="polite"></strong><p id="parent"></p><p class="help" data-t="rotate"></p>
   </section>
   <section class="foot">
     <strong id="owner"></strong><a id="source" data-t="source" target="_blank" rel="noopener noreferrer"></a><a id="terms" target="_blank" rel="noopener noreferrer"></a>
