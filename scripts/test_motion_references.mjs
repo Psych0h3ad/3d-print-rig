@@ -55,3 +55,151 @@ assert.throws(()=>move([45.1,0,0]));
 move([0,0,0]);
 assert.deepEqual(locations(),origin);
 console.log('Motion references, language coverage, XY limits and independent carriage, gantry and bed transforms checked.');
+
+import {bindPadButton} from '../site/references/motion-touch.mjs';
+import {toolsCopy} from '../site/references/motion-tools-copy.mjs';
+import {compile,example,readPose,atTime} from '../site/references/motion-program.mjs';
+for (const lang of supportedLanguages) {
+  assert.deepEqual(Object.keys(toolsCopy[lang]).sort(),Object.keys(toolsCopy.en).sort());
+  for (const [,key] of page.matchAll(/data-tool="(\w+)"/g)) assert.ok(toolsCopy[lang][key].trim());
+}
+for (const name of ['motion-touch.mjs','motion-program.mjs','motion-tools-copy.mjs']) {
+  const hash = createHash('sha256').update(read('references/'+name)).digest('hex').slice(0,20);
+  assert.ok(app.includes(name+'?v='+hash),name);
+}
+const start=[0,0,0];
+const check=(coords,aligned=true)=>move(coords,aligned,true);
+const script=compile('G21\nG90\nG1 X20 Y10 F1200 ; travel\nG91\nG01X-5Y10Z10', plan,start,check);
+assert.deepEqual(locations(),origin);
+assert.deepEqual(atTime(script,0).coords,start);
+assert.deepEqual(atTime(script,script.segments[0].end/2).coords,[10,5,0]);
+assert.deepEqual(atTime(script,script.duration),{line:5,coords:[15,20,10],done:true});
+assert.equal(atTime(script,script.duration+1).done,true);
+assert.ok(compile(example(plan),plan,start,check).duration>0);
+for (const code of ['G0 X46','G1 Z37','G1 Y-13','G1 X1 X2','G1 X 2','G0 X','G1 Y-','G1 X1M104','G90 G0 X1','G1 A1','G20','G28','G1 X5 F0','G1F-1X2','G1 X2'.repeat(9000),'G1 X1\nM112']) {
+  assert.throws(()=>compile(code,plan,start,check));
+}
+assert.throws(()=>compile('G91\nG1 X1\nG1 X45',plan,start,check),e=>e.line===3&&e.message==='range');
+const belt={roller:[1],limits:[[-20,24],[-8,22],[-90,90]]};
+const r=compile('G1 A90 F60',belt,start,()=>{});
+assert.equal(r.duration,90000);
+assert.deepEqual(atTime(r,45000).coords,[0,0,45]);
+assert.throws(()=>compile('G1 Z10',belt,start,()=>{}));
+assert.throws(()=>compile('G1 A91',belt,start,()=>{}));
+const simulated={links:[],home:[5,2,10],limits:[[-25,20],[-25,20],[-9,25]]};
+const relative=compile('G1 X15 Y2 Z5',simulated,start,()=>{});
+assert.deepEqual(relative.segments[0].to,[10,0,-5]);
+assert.throws(()=>compile('G1 X15',simulated,start,v=>{if (v[0]===4) throw Error('mid');}),
+  e=>e.message==='range'&&e.line===1);
+const saved={format:'3d-print-rig.motion.v1',key:'m9',model:models.m9.sha256,plan:models.m9.planSha256,
+  coords:[2,3,4],aligned:false,part:0,eye:[0,2,0],target:start,view:'front',code:'G91\nG1 X5'};
+const parse=edit=>readPose(JSON.stringify({...saved,...edit}),'m9',models.m9.sha256,models.m9.planSha256,check,id=>id===0);
+assert.equal(parse({}).part,0);
+for(const edit of [{format:'other'},{key:'m12'},{plan:'fake'},{model:'wrong'},{coords:[3,22,999]},{coords:[null,1,2]},
+  {aligned:1},{part:22},{part:'0'},{eye:start},{view:'oops'},{code:'x'.repeat(32769)}]) assert.throws(()=>parse(edit));
+assert.deepEqual(locations(),origin);
+
+
+{
+  const doc = new EventTarget();
+  const calls = [];
+  function preset(name) {
+    const button = Object.assign(new EventTarget(), {
+      ownerDocument: doc,
+      disabled: false,
+      getBoundingClientRect: () => ({left: 10, top: 20, right: 110, bottom: 60})
+    });
+    bindPadButton(button, () => calls.push(name));
+    return button;
+  }
+  const top = preset('flyTop'), low = preset('flyLow'), home = preset('flyHome');
+  function send(target, type, fields = {}) {
+    const event = Object.assign(new Event(type, {cancelable: true}), fields);
+    target.dispatchEvent(event);
+    return event;
+  }
+  function pointer(button, type, fields = {}) {
+    const p = {pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0,
+      clientX: 60, clientY: 40, ...fields};
+    // Node EventTarget has no ancestors. Deliver the document capture phase first.
+    if (type === 'pointerdown') send(doc, type, p);
+    return send(button, type, p);
+  }
+  const click = (button, fields) => send(button, 'click', {detail: 1, ...fields});
+
+  // The first release after a fling may be the last event the button receives.
+  assert.equal(pointer(top, 'pointerdown').defaultPrevented, false);
+  pointer(top, 'pointermove', {clientX: 63, clientY: 44});
+  assert.deepEqual(calls, []);
+  pointer(top, 'pointerup', {clientX: 63, clientY: 44});
+  assert.deepEqual(calls.splice(0), ['flyTop'], 'release without click');
+  assert.equal(click(top, {detail: 0, pointerType: ''}).defaultPrevented, false);
+  assert.deepEqual(calls.splice(0), ['flyTop'], 'keyboard immediately after touch');
+
+  for (const button of [home, low, top, top]) {
+    pointer(button, 'pointerdown');
+    pointer(button, 'pointerup');
+    pointer(button, 'lostpointercapture');
+    assert.equal(click(button, {pointerType: 'touch'}).defaultPrevented, true);
+  }
+  assert.deepEqual(calls.splice(0), ['flyHome', 'flyLow', 'flyTop', 'flyTop']);
+  for (const fields of [{}, {pointerType: 'mouse', sourceCapabilities: {firesTouchEvents: true}}]) {
+    pointer(top, 'pointerdown');
+    pointer(top, 'pointerup');
+    assert.equal(click(top, fields).defaultPrevented, true);
+    assert.deepEqual(calls.splice(0), ['flyTop'], 'legacy compatibility click');
+  }
+
+  function rejected(reason, during, start = {}, end = start) {
+    pointer(top, 'pointerdown', start);
+    during();
+    pointer(top, 'pointerup', end);
+    click(top, {pointerType: 'touch'});
+    assert.deepEqual(calls, [], reason);
+  }
+  for (const type of ['pointerout', 'pointerleave', 'pointercancel', 'lostpointercapture']) {
+    rejected(type, () => pointer(top, type));
+  }
+  rejected('scroll during press', () => send(doc, 'scroll'));
+  rejected('move past threshold and return', () =>
+    pointer(top, 'pointermove', {clientX: 66, clientY: 46}));
+  rejected('coalesced excursion', () =>
+    pointer(top, 'pointermove', {getCoalescedEvents: () => [{clientX: 72, clientY: 40}]}));
+  rejected('large movement on up alone', () => {}, {}, {clientX: 69});
+  rejected('captured move outside and back', () =>
+    pointer(top, 'pointermove', {clientX: 111}), {clientX: 109});
+  rejected('release just outside', () => {}, {clientY: 21}, {clientY: 19});
+  rejected('non-primary touch', () => {}, {isPrimary: false});
+  rejected('disabled before release', () => { top.disabled = true; });
+  top.disabled = false;
+  const second = {pointerId: 8, isPrimary: false};
+  for (const other of [top, low, new EventTarget()]) {
+    rejected('second finger on same button, another preset or elsewhere', () => {
+      pointer(other, 'pointerdown', second);
+      pointer(other, 'pointerup', second);
+      click(other, {pointerType: 'touch'});
+    });
+  }
+
+  pointer(top, 'pointerdown');
+  pointer(top, 'pointerup', {pointerId: 9});
+  pointer(top, 'pointercancel', {pointerId: 9});
+  assert.deepEqual(calls, [], 'unrelated pointer cannot complete a tap');
+  pointer(top, 'pointerup', {clientX: 68});
+  pointer(top, 'pointerup');
+  assert.deepEqual(calls.splice(0), ['flyTop'], 'fresh tap at threshold fires once');
+  for (const pointerType of ['mouse', 'pen']) {
+    pointer(top, 'pointerdown', {pointerType});
+    pointer(top, 'pointerup', {pointerType});
+    assert.deepEqual(calls, [], pointerType + ' waits for click');
+    assert.equal(click(top, {pointerType}).defaultPrevented, false);
+    assert.deepEqual(calls.splice(0), ['flyTop']);
+  }
+  pointer(home, 'pointerdown');
+  pointer(home, 'pointerup');
+  assert.deepEqual(calls.splice(0), ['flyHome']);
+  pointer(home, 'pointerdown', {pointerType: 'mouse'});
+  pointer(home, 'pointerup', {pointerType: 'mouse'});
+  assert.equal(click(home, {}).defaultPrevented, false);
+  assert.deepEqual(calls, ['flyHome'], 'legacy mouse click after touch');
+}
