@@ -277,6 +277,7 @@ function piroReferences(origin,path){
  }
  return {
   ...(path.endsWith('/Main_Body.stl')||path.endsWith('/Main_Body_Monolith.stl')?{printTopDown:true}:{}),
+  sourceLabels:true,
   source_cad_url:origin+(monolith?'STL/Monolith/Main_Body_Monolith_with_Clips.step':'CAD/PIRO-AIR02.step'),
   references:Object.freeze(links.map(link=>Object.freeze(link))),
   ...(clip?{license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/'}:{}),

@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=fae2b8874a432c9cc5bc';
+import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=d3bd5d7c81865d7f4d56';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -40,11 +40,17 @@ function fit(){if(!current)return;const box=visibleBounds(current),size=box.getS
 function resize(){const b=stage.getBoundingClientRect();renderer.setSize(b.width,b.height,false);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();fit();dirty=true}
 new WorkspaceResizeObserver(resize).observe(stage);controls.addEventListener('change',()=>{dirty=true});renderer.setAnimationLoop(()=>{if(dirty){renderer.render(scene,camera);dirty=false}});
 const paragraph=text=>{const p=document.createElement('p');p.textContent=text;return p};
+// Preserve catalog spellings and creator credits without disabling translation
+// on the surrounding controls, status, dimensions or source notes.
+function preserveSourceLabel(element,item){
+ if(item.sourceLabels)element.dataset.i18n='off';
+ return element;
+}
 function componentStatus(label,detail){
  // Translate complete labels independently; a generic status template must
  // not split a source-part collection name into partially translated words.
  const name=document.createElement('span'),part=document.createElement('span');
- name.textContent=label;part.textContent=detail;
+ preserveSourceLabel(name,currentItem).textContent=label;part.textContent=detail;
  $('#componentStatus').replaceChildren(name,document.createTextNode(' · '),part);
 }
 function syncURL(selection){
@@ -87,7 +93,7 @@ function componentOptions(category,selected){
   if(p.sectioned&&p.section!==active.section)continue;
   if(!p.printed||p.sectioned){choices.push(option(p.id,p.sectioned?p.option:p.label));continue}
   if(!groups.has(p.section)){
-   const group=document.createElement('optgroup');group.label=p.section;
+   const group=preserveSourceLabel(document.createElement('optgroup'),p);group.label=p.section;
    groups.set(p.section,group);choices.push(group);
   }
   groups.get(p.section).append(option(p.id,p.option));
@@ -133,16 +139,16 @@ async function install(id,initial=false){return workspaceTask(async()=>{
    componentStatus(item.label,'部品単体');syncURL();fit();
   }
   const representation=item.representation==='3MF'?'3MF原本の印刷部品':item.representation==='STL'?'STL原本の印刷部品':item.representation==='integration_surfaces'?'開いた組込み参照面':'ソリッド数：'+item.solids;
-  const details=$('#componentDetails');details.replaceChildren(paragraph(item.manufacturer),paragraph(`${representation} · ${item.source_version}`));
+  const details=$('#componentDetails');details.replaceChildren(preserveSourceLabel(paragraph(item.manufacturer),item),paragraph(`${representation} · ${item.source_version}`));
   if(item.source_extents_mm)details.append(paragraph('原本XYZ外寸：'+item.source_extents_mm.map(v=>v.toFixed(2)).join(' × ')+' mm'));
   if(item.source_commit)details.append(paragraph('取得commit：'+item.source_commit));details.append(paragraph((item.source_sha256_label||'原本 SHA256')+'：'+item.source_sha256),paragraph(item.license));
-  for(const [label,url] of [['原本の配布元',item.source_url],['STEP / '+item.manufacturer,item.source_cad_url],['配布条件',item.license_url]])if(url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';details.append(a,document.createTextNode('　'))}
+  for(const [label,url] of [['原本の配布元',item.source_url],['STEP / '+item.manufacturer,item.source_cad_url],['配布条件',item.license_url]])if(url){const a=document.createElement('a');if(url===item.source_cad_url)preserveSourceLabel(a,item);a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';details.append(a,document.createTextNode('　'))}
   for(const url of item.source_variants||[]){
    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
    a.textContent=decodeURIComponent(url.split('/STLs/').at(-1));details.append(document.createElement('br'),a,document.createTextNode('　'));
   }
   for(const {label,url} of item.references||[]){
-   const a=document.createElement('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';
+   const a=preserveSourceLabel(document.createElement('a'),item);a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';
    details.append(a,document.createTextNode('　'));
   }
   if(item.guide_url){const a=document.createElement('a');a.href=item.guide_url;a.textContent='README';a.target='_blank';a.rel='noopener noreferrer';details.append(a)}

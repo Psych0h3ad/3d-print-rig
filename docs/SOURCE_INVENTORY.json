@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1424459,
-      "sha256": "5c04afd0b64fac1d43c5d8a99eedff30a5be0e10547c1c65c2e7044f38e4f1e1"
+      "sha256": "a909ca68c134b7486428a4724a13c5ced4b3c2b608bcf02bbd9a0f2bdff46b3b"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2840,8 +2840,8 @@
     },
     {
       "path": "scripts/test_printed_mods.mjs",
-      "bytes": 10298,
-      "sha256": "06d62110281dc3c8441f37d649e3b9c98cd888a5b045ef89971213091b0a11c2"
+      "bytes": 10406,
+      "sha256": "614e68a1feeec2e6f507ff51f1abfd94b71df2864d8bf1cc891bb0e39115956a"
     },
     {
       "path": "scripts/test_printer_gantry.mjs",
@@ -8006,12 +8006,12 @@
     {
       "path": "site/viewer/components.html",
       "bytes": 6350,
-      "sha256": "11996ac78d805a8aa9465a56ac54b0ba1580907057c6f1089598a1fa38314c65"
+      "sha256": "60e4e235e70596f2407a3358418f32de805bfe99cf48692e1c08095d66b5879d"
     },
     {
       "path": "site/viewer/components.js",
-      "bytes": 18071,
-      "sha256": "cd191944c7c1e13fcf97195bdbf47d3ee74ff86e04fe1dd224cfbd846b5a1bbf"
+      "bytes": 18497,
+      "sha256": "db684835bbdb0301dac171b2355bd6fe6bbfa81b40faecaac11b0a761734c5da"
     },
     {
       "path": "site/viewer/configuration-draft.mjs",
@@ -9510,8 +9510,8 @@
     },
     {
       "path": "site/viewer/printed-mods.mjs",
-      "bytes": 37609,
-      "sha256": "fae2b8874a432c9cc5bc6bcd640d118d691cbaab16db8bc410e44b8b5df230ce"
+      "bytes": 37630,
+      "sha256": "d3bd5d7c81865d7f4d56723d968ccc3a589890d05c6c2be37837ff561b508a47"
     },
     {
       "path": "site/viewer/printer-camera-presets.mjs",
