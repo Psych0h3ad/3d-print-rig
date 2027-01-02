@@ -154,7 +154,16 @@ function bindMotion(T,raw,meshes) {
   if(raw.roller){
    apply(raw.gantry,mat([x,0,0]));apply(raw.head,mat(raw.axis.map((v,i)=>v*y+(i===0?x:0))))
    const spin=new T.Quaternion().setFromAxisAngle(vec([1,0,0]),z*Math.PI/180)
-   raw.roller.forEach((n,i)=>set(n,rotate(spin,raw.centers[i],raw.centers[i])))
+   raw.roller.forEach((n,i)=>{
+    const pivot=raw.centers[i],origin=base.get(n)
+    if(pivot.every((value,j)=>value===origin.elements[12+j])){
+     // The shaft passes through the local origin. Rotate the basis only,
+     // keeping the translation exact even at fractional angles.
+     const o=lookup.get(n)
+     o.matrix.makeRotationFromQuaternion(spin).multiply(origin).copyPosition(origin)
+     o.matrixWorldNeedsUpdate=true
+    }else set(n,rotate(spin,pivot,pivot))
+   })
   }else{
    apply(raw.head,mat([x,0,y]));apply(raw.gantry,mat([0,0,y]));apply(raw.bed,mat([0,z,0]))
    for(const update of bands)update(x,y)

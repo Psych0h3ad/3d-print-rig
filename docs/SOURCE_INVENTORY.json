@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1424348,
-      "sha256": "97ac14a79e96c49a86e51bff248a5b393054a10c5f1ccaade9e1a18cb12be04c"
+      "bytes": 1424459,
+      "sha256": "afb4efa00159caf7bf3f5a6488be288bd837decab42c595a86bd4d5851efb494"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2775,8 +2775,8 @@
     },
     {
       "path": "scripts/test_motion_references.mjs",
-      "bytes": 10808,
-      "sha256": "52570430bcfffcb81e0e36568159e363e03f061efc929b354029820ea73db1a7"
+      "bytes": 13519,
+      "sha256": "15c7ca368cb8410b515ce89e6a5c315b93de6aaf3867aa2eb7ae2d6dc3851cdd"
     },
     {
       "path": "scripts/test_mount_validation.mjs",
@@ -7629,14 +7629,19 @@
       "sha256": "71d3a7d564feae635cab086ace6157753d0356d8ec8aa0a64cdf0e9cb4a473e6"
     },
     {
+      "path": "site/references/motion-babybelt.mjs",
+      "bytes": 3111,
+      "sha256": "17f072d252f2510d147809fc29f3923244bd6d8598110c25f52885ea34a13d26"
+    },
+    {
       "path": "site/references/motion-copy.mjs",
       "bytes": 15163,
       "sha256": "a567efa88c47b262b5191a0ac9549ad479315aa53ecb9da65ca04f364ca0eaf1"
     },
     {
       "path": "site/references/motion-engine.mjs",
-      "bytes": 8567,
-      "sha256": "f13b0f5b96f0c671bf2410493d5c6181f29e8dc5672af8a4b6a737b42a4727ca"
+      "bytes": 8965,
+      "sha256": "89ad1601fa5e1679f6553003ba5b1f7f417f31a132d1eb42f50b3d437e94d970"
     },
     {
       "path": "site/references/motion-links.css",
@@ -7671,12 +7676,12 @@
     {
       "path": "site/references/motion.html",
       "bytes": 8462,
-      "sha256": "ac64981085a927914e6edde7ce8783faf125188fdeb41d358075912d603190f6"
+      "sha256": "4cd08c72078d9a9dbfd3f05285192174358bfb4b28a8834466a2c04547d7b0d5"
     },
     {
       "path": "site/references/motion.mjs",
-      "bytes": 26559,
-      "sha256": "e4916b169a87cd81597cba73295a0ae232973fc334acfd714acff57e6641cf6c"
+      "bytes": 26703,
+      "sha256": "e2d44df4c9c6f1933cae1d7d50880ad68b01559ce83eb7c13e03b2c6b3cb7134"
     },
     {
       "path": "site/references/reference-copy.mjs",
