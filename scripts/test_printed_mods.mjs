@@ -8,8 +8,8 @@ const catalog=JSON.parse(read('COMPONENT_LIBRARY.json')),before=JSON.stringify(c
 const merged=withPrintedMods(catalog),rows=merged.items.slice(catalog.items.length);
 assert.equal(JSON.stringify(catalog),before);
 assert.equal(merged.assets,catalog.assets);
-assert.equal(rows.length,671);
-assert.equal(printedGroups.length,111);
+assert.equal(rows.length,683);
+assert.equal(printedGroups.length,112);
 const previews=new Set();
 for(const group of printedGroups){
  const part=rows.find(r=>r.id===group.preview);
@@ -30,6 +30,36 @@ const independent=new Map([
 for(const group of printedGroups.slice(4)){
  const members=rows.filter(r=>componentCategory(r)===group.id);
  assert(members.length);
+ if(group.id==='mod-piro_air02'){
+  const base='https://github.com/VcikeyTheCoder/PIRO-AIR02/blob/69efcd0ef65a26cd0f54bbc2fc14dd6a6d581903/';
+  assert.equal(group.topic,'head');
+  assert.equal(members.length,12);
+  assert.equal(members[0].id,group.preview);
+  assert.equal(members[0].source_url,base+'STL/Toolhead/Main_Body.stl');
+  for(const r of members){
+   const path=r.source_url.slice(base.length),mono=path.startsWith('STL/Monolith/'),proto=path.startsWith('STL/ProtoXtruder/');
+   assert(r.source_url.startsWith(base+'STL/'));
+   assert.equal(r.id,'piro_air02_'+r.source_sha256.slice(0,16));
+   assert.equal(r.guide_url,base+'README.md');
+   const clip=path.startsWith('STL/Monolith/Clip_');
+   assert.equal(r.license_url,clip?'https://creativecommons.org/licenses/by-sa/4.0/':base+'LICENSE');
+   assert.equal(r.license,clip?'CC BY-SA 4.0':'GPL-3.0');
+   assert(!/\/(Duct|Belt_Clip_x2)\.stl$/.test(path));
+   assert.equal(r.source_cad_url,base+(mono?'STL/Monolith/Main_Body_Monolith_with_Clips.step':'CAD/PIRO-AIR02.step'));
+   assert.equal(!!r.printTopDown,path.includes('/Main_Body'));
+   const docs=r.references.map(ref=>ref.url);
+   assert(docs.includes(base+'Assembly/PIRO-AIR_BOM.xlsx'));
+   assert.equal(docs.includes(base+'Assembly/ProtoXtruder_Assembly_Guide.pdf'),proto);
+   assert.equal(docs.includes(base+'Assembly/PIRO-AIR_Assembly_Guide.pdf'),!mono);
+   assert.equal(docs.includes(base+'STL/Monolith/README.md'),mono||/\/(Duct|Fan_Plate)\.stl$/.test(path));
+   if(clip)assert(docs.some(url=>url.startsWith('https://www.printables.com/model/1639728-')));
+   if(!proto)assert(docs.includes(base+'STL/Toolhead/Duct.stl'));
+   assert.equal(docs.includes(base+'STL/Toolhead/Belt_Clip_x2.stl'),!mono&&!proto);
+   if(proto)assert.match(r.manufacturer,/nhchiu/);
+   if(mono&&path.includes('Clip_'))assert.match(r.manufacturer,/WaschBaer/);
+  }
+  continue;
+ }
  if(group.id==='mod-lineux_hotswap'){
   const root='https://github.com/3dfiyMyLife/Lineux-Hotswap/blob/f39bc28c4a563cfc3b396459e01b48810812492f/';
   assert.equal(members.length,133);
@@ -90,6 +120,18 @@ assert.deepEqual(matches('ender-3 standard cw2'),['sb_ender_standard_rear_cw2'])
 assert.deepEqual(matches('Nashuar duct'),['dragon_v0_blower_duct_left','dragon_v0_blower_duct_right']);
 assert.deepEqual(matches('unknownpart01234'),[]);
 assert.deepEqual(matches('AB-BN 4020 rapido'),[]);
+const piro=q=>searchPrintedMods('PIRO AIR02 '+q,'head').flatMap(g=>g.items);
+assert.equal(piro('').length,12);
+assert.equal(piro('standard').length,2);
+assert.equal(piro('Monolith').length,8);
+assert.equal(piro('Monolith 9mm clip').length,6);
+assert.equal(piro('ProtoXtruder').length,3);
+assert.equal(piro('standard clip').length,0);
+assert.equal(piro('left front').length,1);
+assert.equal(piro('right front').length,1);
+assert.deepEqual(piro('Standard 4028'),piro('Monolith 4028'));
+assert.equal(piro('4028').length,1);
+assert.notEqual(piro('Standard main')[0].id,piro('Monolith main')[0].id);
 const lineux=q=>searchPrintedMods('Lineux Hotswap '+q,'head').flatMap(g=>g.items);
 assert.equal(lineux('Toolhead').length,1);
 assert.equal(lineux('Dockslide Trident').length,0);
@@ -106,7 +148,7 @@ assert.equal(lineux('Rapido X wire cover')[0].id,lineux('Rapido UHF wire cover')
 assert.notEqual(lineux('Rapido HF wire cover')[0].id,lineux('Rapido UHF wire cover')[0].id);
 assert.equal(searchPrintedMods('Lineux Hotswap','feed').length,0);
 const pin=createHash('sha256').update(read('viewer/printed-mod-sources.mjs').replaceAll('\r\n','\n')).digest('hex');
-assert.equal(pin,'27f60adf877e19dec661e64f71aa71dc1d2054c53a5286774c70ffc3e75a8ffb');
+assert.equal(pin,'969b737e9e5e40ac85179b82d8b46ee34fec6e25897a63b0b8a8ea525c5cda5f');
 for(const r of rows){
  assert.equal(resolveComponentItem(merged.items,r.id),r);
  assert.equal(r.machine_installation_verified,false);
@@ -116,7 +158,8 @@ for(const r of rows){
  assert.equal(new URL(r.raw).pathname.split('/')[3],r.source_commit);
  assert.equal(new URL(r.raw).href,r.raw);
  assert(r.source_extents_mm.every(v=>v>0&&Number.isFinite(v)));
- assert.match(r.license,/^(CC BY 4\.0|GPL-3\.0)$/);
+ if(r.kind==='mod-piro_air02'&&r.source_url.includes('/STL/Monolith/Clip_'))assert.equal(r.license,'CC BY-SA 4.0');
+ else assert.match(r.license,/^(CC BY 4\.0|GPL-3\.0)$/);
 }
 assert.throws(()=>withPrintedMods(merged),/Duplicate/);
 assert.throws(()=>withPrintedMods({items:[],assets:{[rows[0].module]:{}}}),/Duplicate/);

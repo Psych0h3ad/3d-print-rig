@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1424459,
-      "sha256": "afb4efa00159caf7bf3f5a6488be288bd837decab42c595a86bd4d5851efb494"
+      "sha256": "5c04afd0b64fac1d43c5d8a99eedff30a5be0e10547c1c65c2e7044f38e4f1e1"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -2840,8 +2840,8 @@
     },
     {
       "path": "scripts/test_printed_mods.mjs",
-      "bytes": 7709,
-      "sha256": "512e4093ea86738e69155f4ba8a1024fded6572102e67e1d367259f19037de82"
+      "bytes": 10298,
+      "sha256": "06d62110281dc3c8441f37d649e3b9c98cd888a5b045ef89971213091b0a11c2"
     },
     {
       "path": "scripts/test_printer_gantry.mjs",
@@ -8006,12 +8006,12 @@
     {
       "path": "site/viewer/components.html",
       "bytes": 6350,
-      "sha256": "2f31a0da9d70a6f60c54f63c863c3a533a3ce786dcecbd5f996e0aee8166cb5c"
+      "sha256": "11996ac78d805a8aa9465a56ac54b0ba1580907057c6f1089598a1fa38314c65"
     },
     {
       "path": "site/viewer/components.js",
-      "bytes": 17848,
-      "sha256": "407c91e027d138c1a5dade33bbc1820629f0021846c6cef615e918be6b00e6f2"
+      "bytes": 18071,
+      "sha256": "cd191944c7c1e13fcf97195bdbf47d3ee74ff86e04fe1dd224cfbd846b5a1bbf"
     },
     {
       "path": "site/viewer/configuration-draft.mjs",
@@ -8919,6 +8919,11 @@
       "sha256": "25a48264340e9bb46f5eeb6c34f16e63e974b105580f72b618115f2a15fffd9c"
     },
     {
+      "path": "site/viewer/mod-previews/piro_air02_557906299dc7729d.webp",
+      "bytes": 4494,
+      "sha256": "1da2570916573b886b0682b6a68a9545aa651a69d853b0ebc55b6c44372055dd"
+    },
+    {
       "path": "site/viewer/mod-previews/pocketwatch_17_main_body.webp",
       "bytes": 3664,
       "sha256": "40ac156866ce76471175a0220f120a3ac88983dcccc472dead7bc333997efb2e"
@@ -9495,8 +9500,8 @@
     },
     {
       "path": "site/viewer/printed-mod-sources.mjs",
-      "bytes": 179540,
-      "sha256": "27f60adf877e19dec661e64f71aa71dc1d2054c53a5286774c70ffc3e75a8ffb"
+      "bytes": 182220,
+      "sha256": "969b737e9e5e40ac85179b82d8b46ee34fec6e25897a63b0b8a8ea525c5cda5f"
     },
     {
       "path": "site/viewer/printed-mods.css",
@@ -9505,8 +9510,8 @@
     },
     {
       "path": "site/viewer/printed-mods.mjs",
-      "bytes": 35179,
-      "sha256": "de83ecfd7ff1f3f1339f43c43b5b1c8a00cee2da58a38970df6881d613bb08d7"
+      "bytes": 37609,
+      "sha256": "fae2b8874a432c9cc5bc6bcd640d118d691cbaab16db8bc410e44b8b5df230ce"
     },
     {
       "path": "site/viewer/printer-camera-presets.mjs",
