@@ -37,6 +37,7 @@ for(const group of printedGroups.slice(4)){
   assert.equal(members[0].id,group.preview);
   assert.equal(members[0].source_url,base+'STL/Toolhead/Main_Body.stl');
   for(const r of members){
+   assert.equal(r.sourceLabels,true);
    const path=r.source_url.slice(base.length),mono=path.startsWith('STL/Monolith/'),proto=path.startsWith('STL/ProtoXtruder/');
    assert(r.source_url.startsWith(base+'STL/'));
    assert.equal(r.id,'piro_air02_'+r.source_sha256.slice(0,16));
@@ -151,6 +152,7 @@ const pin=createHash('sha256').update(read('viewer/printed-mod-sources.mjs').rep
 assert.equal(pin,'969b737e9e5e40ac85179b82d8b46ee34fec6e25897a63b0b8a8ea525c5cda5f');
 for(const r of rows){
  assert.equal(resolveComponentItem(merged.items,r.id),r);
+ if(r.kind!=='mod-piro_air02')assert.equal(r.sourceLabels,undefined);
  assert.equal(r.machine_installation_verified,false);
  assert(!r.module.startsWith('v0mod_')&&!catalog.assets[r.module]);
  assert.equal(r.representation,'STL');
