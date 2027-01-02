@@ -159,3 +159,41 @@ html{scroll-padding-top:clamp(265px,44dvh,445px)}
  #tools{padding-block:12px 6px}
  #tools button{font-size:14px}
 }
+
+#workMode:not([hidden]),.workPair,.groupNav,.paint,#swatches{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch
+}
+#workMode:not([hidden]){background:#eef2f8;border-radius:12px;padding:4px;gap:2px}
+#workMode button,#work button{
+  min-width:0;min-height:44px;padding:5px;font-size:13px;line-height:1.28;overflow-wrap:anywhere
+}
+#workMode button:not([aria-pressed=true]){border-color:transparent;background:transparent}
+#workMode button:focus-visible,#work :focus-visible{outline:2px solid #1b46d6;outline-offset:1px}
+#work button:disabled{opacity:.45;cursor:default}
+#work{border:0;min-width:0;padding-top:0}
+#work .line{margin:0;color:#41526d;font-size:12px;font-variant-numeric:tabular-nums}
+#count{text-align:right}
+.groupNav{grid-template-columns:44px minmax(0,1fr) 44px;margin-top:6px}
+.groupNav svg{width:18px;display:block;margin:auto;stroke:#183369;stroke-width:2;fill:none}
+#work select,#findPart{font-weight:500;line-height:1.4;min-width:0;text-overflow:ellipsis;padding:0 8px;min-height:44px;margin-top:7px}
+#work #group{margin:0}
+#work progress{width:100%;display:block;height:9px;margin:10px 0;accent-color:#1943c6}
+#review label{display:flex;align-items:center;color:#465671;gap:6px;font-weight:500;min-height:36px}
+#dim{width:19px;height:19px;accent-color:#1943c6;margin:0}
+#findPart{font:inherit;width:100%;border:1px solid #cfd7e0;border-radius:9px}
+.workPair{grid-template-columns:repeat(2,minmax(0,1fr));margin:9px 0}
+#confirmPart{color:#fff;background:#1943c6;border-color:#1943c6}
+.paint{grid-template-columns:auto 1fr minmax(0,1.1fr);align-items:center;gap:12px;margin:14px 0 7px}
+#paint{width:100%;min-width:0;height:44px;border:1px solid #d5dee8;border-radius:9px;padding:3px 5px;background:white;cursor:pointer}
+#swatches{grid-template-columns:repeat(7,1fr);gap:3px}
+#swatches button{position:relative;padding:0;display:grid;place-items:center;border:0}
+#swatches svg{width:100%;max-width:36px;stroke:#12264433}
+#swatches button[aria-pressed=true]{outline:2px solid #1943c6;outline-offset:-2px;background:#f5f8ff}
+.history{grid-template-columns:1fr 1fr 1.4fr;margin-bottom:0}
+#workNote{line-height:1.5}
+#inspect .line>div{display:flex;gap:5px}
+@media(max-width:760px){
+  #workMode:not([hidden]){margin:8px 12px}
+  #work{padding:8px 16px 10px}
+  #work select,#findPart{font-size:16px}
+}

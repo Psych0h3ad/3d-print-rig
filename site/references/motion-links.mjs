@@ -11,6 +11,16 @@ const titles = {
   'zh-Hant': '動作預覽',
 };
 
+const variants = {
+  en: ['Chassis', 'Axes only', 'Delta', 'Belt'],
+  ja: ['フレームと軸', '軸ユニットのみ', 'デルタ式', 'ベルト式'],
+  es: ['Chasis', 'Solo ejes', 'Delta', 'Cinta'],
+  ko: ['프레임과 축', '축만', '델타', '벨트'],
+  ru: ['Рама и оси', 'Только оси', 'Дельта', 'Ленточный'],
+  de: ['Rahmen und Achsen', 'Nur Achsen', 'Delta', 'Band'],
+  'zh-Hans': ['框架和轴', '仅运动轴', '三角洲式', '传送带式'],
+  'zh-Hant': ['機架與軸', '僅運動軸', '三角洲式', '輸送帶式'],
+};
 const title = document.getElementById('motion-links-title');
 const links = document.querySelectorAll('.motion-links a');
 
@@ -21,7 +31,12 @@ function localize(language) {
   title.textContent = titles[lang];
   const query = new URLSearchParams({lang});
   if (params.getAll('analytics').includes('off')) query.set('analytics', 'off');
-  for (const link of links) link.search = query.toString();
+  const [frame, axes, delta, baby] = variants[lang];
+  const subtitles = {m9: 'MGN9H · ' + frame, m12: 'MGN12H · ' + axes, delta, baby};
+  for (const link of links) {
+    link.search = query.toString();
+    link.querySelector('small').textContent = subtitles[link.dataset.rig];
+  }
 }
 
 localize();
