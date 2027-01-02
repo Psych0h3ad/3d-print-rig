@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1424680,
-      "sha256": "b9a4a608612e4c8bb2e313c0bf82b8c7481c8c4f126f6511f956de86be776d63"
+      "sha256": "2edb752ad67778fe4ce8ccc1214f34fc3fecdf0ed78b87d018d7ff53d81df2db"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -6285,8 +6285,8 @@
     },
     {
       "path": "site/home/home.css",
-      "bytes": 13235,
-      "sha256": "f1f9a24566b0369522d2000dee731e56c18ebd77659d49382c75f60d828a96de"
+      "bytes": 17734,
+      "sha256": "294cefa22da2d4d42c85eef92ea28fb85c07d9c5856880da720e5d062a6ea9ee"
     },
     {
       "path": "site/home/home.mjs",
@@ -6335,8 +6335,8 @@
     },
     {
       "path": "site/index.html",
-      "bytes": 31805,
-      "sha256": "919bdab94a0b2181e83fa2c56779fd39e8ed426efccebc6546e29ad2b54903a2"
+      "bytes": 33332,
+      "sha256": "a432f3a70d27f2d5ab92f833b4c3823909b7d82857e0345d16936ded1ca0de5f"
     },
     {
       "path": "site/layout/assets/equipment/u1-exterior/MOUNT_SPEC.json",
@@ -7670,8 +7670,8 @@
     },
     {
       "path": "site/references/motion-links.css",
-      "bytes": 1646,
-      "sha256": "09c4776b4ea2cffe74eb30f95fa1d543caf6eeb28bdd712da7dc85a8746f28ab"
+      "bytes": 3265,
+      "sha256": "d9609cb3d704233c708acf392ce6d6986123d1f8a334ed322a0f17dab43283f6"
     },
     {
       "path": "site/references/motion-links.mjs",
@@ -8720,8 +8720,8 @@
     },
     {
       "path": "site/viewer/machine-gallery.css",
-      "bytes": 16448,
-      "sha256": "70bba3061be638a23825ddfcde74deb468e10cedc285c289569f516367619516"
+      "bytes": 16537,
+      "sha256": "b8dafb2816de7a47b432d6eadc032495954722cbddaaebe8ff333e9c7652b7c0"
     },
     {
       "path": "site/viewer/machine-gallery.mjs",
@@ -8746,7 +8746,7 @@
     {
       "path": "site/viewer/machines.html",
       "bytes": 10744,
-      "sha256": "9096ff18bd3e0ac1d5598492789b3d2e8f226fbd56db79dfa1a63732e4adcc12"
+      "sha256": "c616edb7fc2564f64abd729ee8ca764542c1a72fc8b3796afa3ca7d2b60f7db2"
     },
     {
       "path": "site/viewer/machines.js",
