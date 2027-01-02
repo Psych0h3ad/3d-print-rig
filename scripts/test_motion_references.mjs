@@ -29,6 +29,53 @@ for (const [key, meta] of Object.entries(models)) {
   for (const field of ['count','tris','bytes','gzBytes','planBytes']) assert.ok(Number.isSafeInteger(meta[field]) && meta[field] > 0);
 }
 assert.match(app, /raw\.githubusercontent\.com\/Psych0h3ad\/3d-print-rig-community-models\/[0-9a-f]{40}\/motion-v1\//);
+// Motion previews are distinct from configurable printer registrations.
+// A model or motion plan change calls for a fresh view of that assembly.
+const thumbnails = {
+  "m9": {
+    "thumbnail": "motion-m9.webp",
+    "sha256": "86684b13a43bc1cf03ca5f0a2847adbf32ab671cc77553dfb0b924169bb9912d",
+    "bytes": 45342,
+    "geometry": "f6358730a7a33edaf229c3c1e4c8b7b39b91ad217880d3a6deace66d1aa162f4",
+    "plan": "de750e471ea029bd3037fe6006f97edcf9f47108384e2b526752c3f481590f52"
+  },
+  "m12": {
+    "thumbnail": "motion-m12.webp",
+    "sha256": "0ab4d972dc775e4ea5747a7534db5c7508956c8aa0b3aca1df896156db3c2458",
+    "bytes": 30264,
+    "geometry": "a05e34a85722d6ef687705bd5db841b24d7ae4475a115961a2380c6da4a49353",
+    "plan": "f64158433c2155117d02a14248d0e4eef28c5e13f09ed94f227bb6057a128471"
+  },
+  "delta": {
+    "thumbnail": "motion-delta.webp",
+    "sha256": "42209be969b06376f491b7a7094b896e2461f4ce1e04a27e1590f400e48eaf76",
+    "bytes": 19262,
+    "geometry": "ec8a66727f992da211837d0bf77a87d1a533d8de6f9fff6a59d29afd76b89f8f",
+    "plan": "df4502ccd035bb75db3717ee89acea25243ac13725d303ab4083d7513e559b64"
+  },
+  "baby": {
+    "thumbnail": "motion-baby.webp",
+    "sha256": "2b0628259749cd601bea02a267f3edeb98cddbf5d4e09c0c64d43b08ebda7122",
+    "bytes": 25148,
+    "geometry": "16550f4571167e1f35c6c6ec1f328cfe1b57944992f023a94eb8b9ce41515f06",
+    "plan": "35b86cac10cf7c2e5fe0ef45697c2ac991dd142e4d8c3eb18b61eb73f1a8ba95"
+  }
+};
+assert.equal((gallery.match(/data-rig="/g) ?? []).length, Object.keys(models).length);
+for (const [key, model] of Object.entries(models)) {
+  const {thumbnail, sha256, bytes, geometry, plan} = thumbnails[key];
+  assert.equal(geometry, model.sha256);
+  assert.equal(plan, model.planSha256);
+  const body = readFileSync(new URL('../site/references/' + thumbnail, import.meta.url));
+  assert.equal(body.length, bytes);
+  assert.equal(createHash('sha256').update(body).digest('hex'), sha256);
+  assert.equal(body.toString('ascii', 8, 16), 'WEBPVP8 ');
+  assert.equal(body.readUInt16LE(26) & 0x3fff, 640);
+  assert.equal(body.readUInt16LE(28) & 0x3fff, 480);
+  const link = gallery.split('href="../references/motion.html?lang=en#' + key + '" data-rig="' + key + '"');
+  assert.equal(link.length, 2, key);
+  assert.ok(link[1].split('</a>')[0].includes('src="../references/' + thumbnail + '?v=' + sha256.slice(0, 20) + '"'));
+}
 assert.equal(copy.ja.angle,'傾斜軸');
 const disk = {radius:57.5};
 const centreX = 43.5 / Math.cos(23 * Math.PI / 180);

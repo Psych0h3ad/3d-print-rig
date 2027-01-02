@@ -286,7 +286,7 @@
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
       "bytes": 1424459,
-      "sha256": "a909ca68c134b7486428a4724a13c5ced4b3c2b608bcf02bbd9a0f2bdff46b3b"
+      "sha256": "747a1e5f00136bf812d711f6f4e437c94adc35fc9a866c3701090f69d434e11a"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -332,6 +332,11 @@
       "path": "docs/MOTION_AUDIT.md",
       "bytes": 8572,
       "sha256": "efd474858b27a7bc4fe689968758db2aa2b04ce96c80f64bd274f42c4d70acf2"
+    },
+    {
+      "path": "docs/MOTION_PREVIEWS.md",
+      "bytes": 1808,
+      "sha256": "03e75a2269d3fe6b0bbbca21f4d87a3848116f3d078120fe70c484e49057f49f"
     },
     {
       "path": "docs/NATIVE_MOTION.md",
@@ -2775,8 +2780,8 @@
     },
     {
       "path": "scripts/test_motion_references.mjs",
-      "bytes": 13519,
-      "sha256": "15c7ca368cb8410b515ce89e6a5c315b93de6aaf3867aa2eb7ae2d6dc3851cdd"
+      "bytes": 15882,
+      "sha256": "f08519d5a83cc659ab09ef30410417bafc2dbdd1261ccd8b44450d937f425dea"
     },
     {
       "path": "scripts/test_mount_validation.mjs",
@@ -7629,6 +7634,11 @@
       "sha256": "71d3a7d564feae635cab086ace6157753d0356d8ec8aa0a64cdf0e9cb4a473e6"
     },
     {
+      "path": "site/references/motion-baby.webp",
+      "bytes": 25148,
+      "sha256": "2b0628259749cd601bea02a267f3edeb98cddbf5d4e09c0c64d43b08ebda7122"
+    },
+    {
       "path": "site/references/motion-babybelt.mjs",
       "bytes": 3111,
       "sha256": "17f072d252f2510d147809fc29f3923244bd6d8598110c25f52885ea34a13d26"
@@ -7639,19 +7649,34 @@
       "sha256": "a567efa88c47b262b5191a0ac9549ad479315aa53ecb9da65ca04f364ca0eaf1"
     },
     {
+      "path": "site/references/motion-delta.webp",
+      "bytes": 19262,
+      "sha256": "42209be969b06376f491b7a7094b896e2461f4ce1e04a27e1590f400e48eaf76"
+    },
+    {
       "path": "site/references/motion-engine.mjs",
       "bytes": 8965,
       "sha256": "89ad1601fa5e1679f6553003ba5b1f7f417f31a132d1eb42f50b3d437e94d970"
     },
     {
       "path": "site/references/motion-links.css",
-      "bytes": 1115,
-      "sha256": "06502cfec6532a0c3a98d2a2c4884a8d1d28fa9a0c290eb56197ec1d56bc4a88"
+      "bytes": 1646,
+      "sha256": "09c4776b4ea2cffe74eb30f95fa1d543caf6eeb28bdd712da7dc85a8746f28ab"
     },
     {
       "path": "site/references/motion-links.mjs",
-      "bytes": 1390,
-      "sha256": "71017c8ea6e5975479ba9ede5c0941c6e82e4e2e9219cf0c69e9faed9e9457e5"
+      "bytes": 2188,
+      "sha256": "357c5cfb9684f6f1acb64db6051c7b16f1b6f64ccdd77895192e2499c4f89b17"
+    },
+    {
+      "path": "site/references/motion-m12.webp",
+      "bytes": 30264,
+      "sha256": "0ab4d972dc775e4ea5747a7534db5c7508956c8aa0b3aca1df896156db3c2458"
+    },
+    {
+      "path": "site/references/motion-m9.webp",
+      "bytes": 45341,
+      "sha256": "dc27f14cecdc28f326e68c1e2ab6d39b86db2f5dfb2d97f698fc7c3699a21ea0"
     },
     {
       "path": "site/references/motion-program.mjs",
@@ -8690,8 +8715,8 @@
     },
     {
       "path": "site/viewer/machine-gallery.mjs",
-      "bytes": 31202,
-      "sha256": "f8fcd97655a9ed07222204eb38b68012e8d75840448cc34ff405e9bd11406709"
+      "bytes": 32672,
+      "sha256": "7cf697fb34dea9b116864847a5f6fdc9a78968517531dcd8a5feca874257ee0f"
     },
     {
       "path": "site/viewer/machine-head-model.mjs",
@@ -8710,8 +8735,8 @@
     },
     {
       "path": "site/viewer/machines.html",
-      "bytes": 9561,
-      "sha256": "3373fd131d13f4c2059cee5a05fd0ad2c7d0ebf799571da50140ac4cb7d405ae"
+      "bytes": 10744,
+      "sha256": "9096ff18bd3e0ac1d5598492789b3d2e8f226fbd56db79dfa1a63732e4adcc12"
     },
     {
       "path": "site/viewer/machines.js",

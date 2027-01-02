@@ -1,64 +1,65 @@
 .motion-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   margin-bottom: clamp(14px, 1.6vw, 22px);
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface);
   line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 
 .motion-links h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
-  margin-inline-end: auto;
-  padding: 8px 10px;
-  font-size: 14px;
+  margin: 0 0 10px;
+  font-size: 16px;
   font-weight: 650;
   letter-spacing: -.015em;
 }
 
 .motion-links svg,
-.motion-links .external-icon {
-  flex: none;
-  color: var(--accent);
-}
+.motion-links .external-icon { flex: none; color: var(--accent); }
 
-.motion-links div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+.motion-links > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
 }
 
 .motion-links a {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  font-weight: 650;
   text-decoration: none;
 }
 
-.motion-links .external-icon {
-  width: 15px;
-  height: 15px;
+.motion-links [hidden] { display: none; }
+.motion-links img {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: block;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #222833;
 }
 
-.motion-links a:is(:hover, :focus-visible) {
-  background: var(--hover);
-  color: var(--accent);
-  outline-offset: -3px;
+.motion-name { padding: 10px 0 10px 13px; overflow-wrap: anywhere; }
+.motion-name small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
 }
 
-@media (max-width: 480px) {
-  .motion-links h2,
-  .motion-links a { padding: 6px 8px; }
+.motion-links .external-icon { width: 16px; height: 16px; margin: 0 12px 0 4px; }
+.motion-links a:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
+.motion-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 740px) {
+  .motion-links > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .motion-name { font-size: 13px; padding: 7px 0 8px 9px; }
+  .motion-name small { font-size: 11px; }
+  .motion-links .external-icon { width: 13px; height: 13px; margin-right: 7px; }
 }

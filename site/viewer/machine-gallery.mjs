@@ -413,6 +413,29 @@ export async function mountGallery({document = globalThis.document, window = glo
     updateEntry();
     render();
   }
+  // Motion studies can be found by name, but have no registered machine ID,
+  // saved build, assembly guide, family filter or layout destination.
+  const previews = $('motionPreviews');
+  function filterPreviews() {
+    if (!previews) return [];
+    const terms = searchText(term).split(/\s+/u).filter(Boolean);
+    const matches = [];
+    for (const link of previews.querySelectorAll('a[data-rig]')) {
+      const fields = [link.textContent, link.dataset.maker, link.dataset.rig].map(searchText);
+      link.hidden = Boolean(savedOnly || family.value || tool) || !terms.every(word =>
+        fields.some(field => field.includes(word) || (compact(word) && compact(field).includes(compact(word)))));
+      if (!link.hidden) matches.push(link);
+    }
+    previews.hidden = !matches.length;
+    // Keep search hits below the input even when filtering from the home page.
+    if (terms.length) {
+      if (previews.nextElementSibling !== grid) grid.before(previews);
+    } else {
+      const intro = document.querySelector('.gallery-intro');
+      if (intro.nextElementSibling !== previews) intro.after(previews);
+    }
+    return matches;
+  }
   function render() {
     const copy = favoriteText[lang.language];
     savedLabel.textContent = copy.saved;
@@ -446,7 +469,8 @@ export async function mountGallery({document = globalThis.document, window = glo
       return item;
     });
     const active = document.activeElement;
-    $('galleryEmpty').hidden = visible.length !== 0;
+    const previewsFound = filterPreviews();
+    $('galleryEmpty').hidden = visible.length !== 0 || previewsFound.length !== 0;
     if (!visible.length) {
       $('galleryEmptyTitle').textContent = savedOnly ? (favorites.size ? copy.none : copy.empty) : message('gallery.empty_title');
       $('galleryEmptyHint').hidden = savedOnly && favorites.size > 0;
@@ -469,7 +493,9 @@ export async function mountGallery({document = globalThis.document, window = glo
     } else if (active === $('galleryEmptyReset') && visible.length) {
       visible[0].children[0].focus();
     }
-    const status = message('gallery.count', {0: filtered.length, 1: rows.length});
+    const status = !filtered.length && previewsFound.length
+      ? previewsFound.map(link => link.querySelector('.motion-name').textContent.replace(/\s+/gu, ' ')).join(' · ')
+      : message('gallery.count', {0: filtered.length, 1: rows.length});
     if ($('galleryStatus').textContent !== status) $('galleryStatus').textContent = status;
     $('galleryReset').disabled = !term && !family.value && !tool && !savedOnly;
     jumps.refresh(visible.length > 1);
@@ -586,7 +612,10 @@ export async function mountGallery({document = globalThis.document, window = glo
   search.addEventListener('input', applySearch);
   $('galleryFilters').addEventListener('submit', event => {
     event.preventDefault();
-    if (!composing && !event.isComposing && document.activeElement === search) grid.children[0]?.children[0].focus();
+    if (!composing && !event.isComposing && document.activeElement === search) {
+      const first = grid.children[0]?.children[0] ?? previews?.querySelector('a:not([hidden])');
+      first?.focus();
+    }
   });
   family.addEventListener('change', filtersChanged);
   $('galleryReset').addEventListener('click', reset); $('galleryEmptyReset').addEventListener('click', reset); $('galleryRetry').addEventListener('click', load);
