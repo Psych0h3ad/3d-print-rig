@@ -1,3 +1,4 @@
+import {placeBabyBelt} from './motion-babybelt.mjs?v=17f072d252f2510d1478'
 import {compile,atTime,readPose,example,maxCodeBytes} from './motion-program.mjs?v=66a2e6f998a6cb577f5e'
 import {bindPadButton} from './motion-touch.mjs?v=188f9ffeeb6e0dd706a8'
 import {toolsCopy} from './motion-tools-copy.mjs?v=6520596f7759e5d3f78f'
@@ -7,7 +8,7 @@ import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js'
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js'
 import {chooseLanguage} from '../viewer/languages.mjs?v=cc941088315db1bd6d22'
 import {copy} from './motion-copy.mjs?v=a567efa88c47b262b519'
-import {bindMotion,flyPath,flyerRadius,flyerPoint,flyerSpan,flyerZ} from './motion-engine.mjs?v=f13b0f5b96f0c671bf24'
+import {bindMotion,flyPath,flyerRadius,flyerPoint,flyerSpan,flyerZ} from './motion-engine.mjs?v=89ad1601fa5e1679f655'
 
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -551,10 +552,11 @@ async function show(k){
  const next=[];let tris=0
  root.traverse(o=>{if(o.isMesh){next.push(o);o.castShadow=!o.material.transparent;o.receiveShadow=true;if(!o.geometry.attributes.normal)o.material.flatShading=true;if(o.material.transparent)o.material.depthWrite=false;tris+=o.geometry.index.count/3}})
  if(next.length!==info.count||tris!==info.tris)throw Error('Assembly count')
+ const plan=k==='baby'?placeBabyBelt(next,plans[k],info.planSha256):plans[k]
  const box=new T.Box3().setFromObject(root,true),cen=box.getCenter(new T.Vector3())
  if(!Number.isFinite(cen.x+cen.y+cen.z))throw Error('Coordinates')
  root.position.sub(cen);root.updateMatrixWorld(true)
- const move=bindMotion(T,plans[k],next)
+ const move=bindMotion(T,plan,next)
  pending=null;floor.visible=pool.visible=true
  model=root;objs=next;current=k;scene.add(model);floor.position.y=box.min.y-cen.y-.0001
  const sole=new T.Box3(),p=new T.Vector3()
@@ -566,7 +568,7 @@ async function show(k){
  const span=sole.getSize(p);pool.scale.set(span.x*1.78,span.z*1.78,1)
 
  $('status').textContent=''
- attach(plans[k],move)
+ attach(plan,move)
  fit('iso')
  renderer.render(scene,camera)
  canvas.dataset.loaded=k

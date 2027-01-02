@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL('../site/' + path, import.meta.url), '
 const app = read('references/motion.mjs');
 const page = read('references/motion.html');
 const gallery = read('viewer/machines.html');
-for (const [parent, files] of [[page, ['motion.css', 'motion.mjs']], [gallery, ['motion-links.css', 'motion-links.mjs']], [app, ['motion-copy.mjs', 'motion-engine.mjs']]]) {
+for (const [parent, files] of [[page, ['motion.css', 'motion.mjs']], [gallery, ['motion-links.css', 'motion-links.mjs']], [app, ['motion-babybelt.mjs', 'motion-copy.mjs', 'motion-engine.mjs']]]) {
   for (const name of files) {
     const hash = createHash('sha256').update(read('references/' + name)).digest('hex').slice(0, 20);
     assert.ok(parent.includes(name + '?v=' + hash), name);
@@ -202,4 +202,55 @@ assert.deepEqual(locations(),origin);
   pointer(home, 'pointerup', {pointerType: 'mouse'});
   assert.equal(click(home, {}).defaultPrevented, false);
   assert.deepEqual(calls, ['flyHome'], 'legacy mouse click after touch');
+}
+
+import {placeBabyBelt} from '../site/references/motion-babybelt.mjs';
+{
+  const {sha256,planSha256} = models.baby;
+  const frame = {sha256, roller:[4,9], centers:[[1,2,3],[4,5,6]]};
+  const objects = Array.from({length:58}, (_,occurrence) => {
+    const o = new T.Object3D();
+    o.userData = {occurrence};
+    o.position.set(occurrence, 12, 5);
+    o.rotateX(.45);
+    o.updateMatrix();
+    return o;
+  });
+  for (const [id,bodyId,sourcePath] of [[4,822,[259,216]],[5,854,[259,217]],[6,854,[259,218]],[7,823,[259,219]],[8,823,[259,220]],[9,822,[260,216]],[10,854,[260,217]],[11,854,[260,218]],[12,823,[260,219]],[13,823,[260,220]],[25,830,[261,237,213,212,209]],[26,831,[261,237,213,212,210]],[27,832,[261,237,213,212,211]],[28,833,[261,238,221]],[29,834,[261,238,222]],[30,835,[261,238,223]],[31,854,[261,238,224]],[32,836,[261,238,225]]]) {
+    Object.assign(objects[id].userData,{bodyId,sourcePath});
+  }
+  const snapshot = () => objects.map(o => o.matrix.toArray());
+  const before = snapshot();
+  const run = () => placeBabyBelt(objects.slice().reverse(),frame,planSha256);
+  assert.throws(() => placeBabyBelt(objects,frame,'wrong'));
+  assert.throws(() => placeBabyBelt(objects,{...frame,sha256:'wrong'},planSha256));
+  objects[32].userData.sourcePath[2] = 224;
+  assert.throws(run);
+  objects[32].userData.sourcePath[2] = 225;
+  assert.deepEqual(snapshot(),before);
+  const plan = run();
+  assert.deepEqual(frame.centers,[[1,2,3],[4,5,6]]);
+  const adapted = snapshot();
+  assert.deepEqual(adapted.flatMap((m,i) => m.some((x,k)=>x!==before[i][k])?[i]:[]),
+                   [4,5,6,7,8,9,10,11,12,13,25,26,27,28,29,30,31,32]);
+  for (const [i,m] of adapted.entries()) assert.deepEqual(m.slice(0,12),before[i].slice(0,12));
+  for (const [i,start] of [4,9].entries()) {
+    const center = plan.centers[i];
+    assert.deepEqual(adapted[start].slice(12,15),center);
+    assert.ok(Math.abs(center[0]+5.8)<1e-9 && Math.abs(center[1]-56.18175589969728)<1e-9);
+    for(let k=1;k<=4;k++) assert.ok(Math.hypot(...center.slice(1).map((v,j)=>v-adapted[start+k][13+j]))<1e-9);
+  }
+  assert.ok(Math.abs(plan.centers[0][2]-169)<1e-9);
+  assert.ok(plan.centers[1][2]>47 && plan.centers[1][2]<48);
+  run();
+  assert.deepEqual(snapshot(),adapted);
+  const use = bindMotion(T,{...plan,head:[14],gantry:[25,26,27],axis:[0,1,0],
+    parked:objects.map(o=>o.userData.occurrence).filter(i=>![4,9,14,25,26,27].includes(i)),
+    limits:[[-20,24],[-8,22],[-90,90]]},objects);
+  for(const angle of [-90,45,90]) {
+    use([12,-2,angle]);
+    for(const i of [4,9]) assert.deepEqual(objects[i].matrix.elements.slice(12),adapted[i].slice(12));
+    use([0,0,0]);
+    assert.deepEqual(snapshot(),adapted);
+  }
 }
