@@ -8,7 +8,7 @@ import {OrbitControls} from './vendor/OrbitControls.js?v=workspace-belts-1';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './model-loader.js?v=319442cce47f582793a9';
 import {loadExternalComponent} from './component-assets.mjs?v=a912f0a87d5f3993e9ad';
-import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=de83ecfd7ff1f3f1339f';
+import {printedGroups,printedTopics,searchPrintedMods,withPrintedMods,loadPrintedMod,releasePrintedMod} from './printed-mods.mjs?v=fae2b8874a432c9cc5bc';
 import {setupPublicInfo} from './public-info.js?v=898d2ee809af7eda7cfd';
 import {setupRenderExport} from './render-export.js?v=736862a3013dbfd9f9ea';
 import {partNodes,selectParts,visibleBounds} from './component-selection.js?v=workspace-belts-1';
@@ -140,6 +140,10 @@ async function install(id,initial=false){return workspaceTask(async()=>{
   for(const url of item.source_variants||[]){
    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
    a.textContent=decodeURIComponent(url.split('/STLs/').at(-1));details.append(document.createElement('br'),a,document.createTextNode('　'));
+  }
+  for(const {label,url} of item.references||[]){
+   const a=document.createElement('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';
+   details.append(a,document.createTextNode('　'));
   }
   if(item.guide_url){const a=document.createElement('a');a.href=item.guide_url;a.textContent='README';a.target='_blank';a.rel='noopener noreferrer';details.append(a)}
   $('#componentScope').textContent=(item.notes||'').replace('複数の候補が同じ原本座標に重なるため、部品を一つずつ選んで表示します。','選んだ原本・バリエーションだけを表示します。');$('#loading').hidden=true;renderProductLinks($('#componentProductLinks'),{component:item.id});

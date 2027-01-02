@@ -1,4 +1,4 @@
-import {printedModSources} from './printed-mod-sources.mjs?v=27f60adf877e19dec661';
+import {printedModSources} from './printed-mod-sources.mjs?v=969b737e9e5e40ac8517';
 import {beginModelLoading,readModelBytes} from './model-progress.mjs?v=beaef781095b6f56b290';
 
 // These independent originals stay on the authors' pinned revisions. They have
@@ -116,9 +116,10 @@ const projects={
  vu_hartk1213_voron0_2_2_8_wavesharedisplay:vu("V0.2 Waveshare 2.8-inch DSI Mount","hartk1213 (mount testing by DragonKitty)","printer_mods/hartk1213/Voron0.2_2.8_WaveshareDisplay/README.md"),
  vu_requ1em00_kirigami_led_bed_front:vu("V0 Kirigami LED Bed Front","reQu1em00 (Kosh42EFG's bed front for christophmuellerorg's Kirigami Bed)","printer_mods/reQu1em00/Kirigami_LED_Bed_Front/README.md"),
  lineux_hotswap:['Lineux Hotswap','3dfiyMyLife','3dfiyMyLife/Lineux-Hotswap','f39bc28c4a563cfc3b396459e01b48810812492f','LICENSE','STLs/README.md'],
+ piro_air02:['PIRO-AIR02','ONBOX_CREATIONS','VcikeyTheCoder/PIRO-AIR02','69efcd0ef65a26cd0f54bbc2fc14dd6a6d581903','LICENSE','README.md'],
 };
 const topics={
- head:["reaper","ab_bn","mini_lgx","dragon_v0","nova_ab","sb_rapido","ab_bmo","sb_crazy_dragon","sb_crazy_mozzie","sb_zodiac","ab_turbo","sb_lizard","sb_ender","mantis_5015","loudowl","lgx_dual_rail","lgx_covers","vu_sammynorway_lgx_stealthburner_connector_cover","vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as","vu_arkeet_magnet_fan_cover","vu_jappaj_fansaver","lineux_hotswap"],
+ head:["reaper","ab_bn","mini_lgx","dragon_v0","nova_ab","sb_rapido","ab_bmo","sb_crazy_dragon","sb_crazy_mozzie","sb_zodiac","ab_turbo","sb_lizard","sb_ender","mantis_5015","loudowl","lgx_dual_rail","lgx_covers","vu_sammynorway_lgx_stealthburner_connector_cover","vu_hhammarstrand_afterburner_connector_cover_42sth20_1004as","vu_arkeet_magnet_fan_cover","vu_jappaj_fansaver","lineux_hotswap","piro_air02"],
  feed:["voron_m4","goshxtruder","pocketwatch_17","lgx_chain","sherpa_dd","jetpack_v0","refill_please","runout_unklicky","btt_sensor","boxturtle","vu_nomsplease_v0_pocket_watch_rear_relocation","vu_elcrni_trident_internal_spool_holder","vu_loganfraser_horseshoespoolholder","vu_al3ph_filament_runout","vu_bobbleheed_filament_runout","vu_bladescraper_designs_cornerpanel_spoolholder","vu_bladescraper_designs_horizontal_spool_holder","vu_bluebear_bowden_fence","vu_galvanic_bowden_tube_guide","vu_jasrags_sw_fee_slot_filament_passthrough","vu_kiloqubit_v0_reverse_bowden_mount","vu_henrikssn_parametric_spool_holder"],
  probe:["miniab_pinda","sw_crtouch","tap_r8","klicky_v2","vu_polar_ted_v0_1_its_not_a_sexbolt_switch","vu_hartk1213_voron2_4_y_endstop_relocation","vu_andre_mini_afterburner_adxl345_mount","vu_3dpandme_thermistor_holder_zero","vu_bladescraper_designs_microswitch_pod_with_conector","vu_padok_chain_anchor_adxl345_mount","vu_teookie_ab_dial_indicator_mount","vu_al3ph_pl05_mount","vu_arkeet_dti_mount"],
  air:["fannypack","tophat_filter","ellis_fan","v24_exhaust","hepa_exhaust","duct_120","sw_dual_fan","vu_ferdi360_2_4_bedfan_backplates","vu_see1807_voron_v0_exhaust_and_led_mod","vu_stvptrsn_side_fan_support_no_tape","vu_khay_v2_200_4020_electronics_fan","vu_obomaker3d_c17_ext_cartridge","vu_falo_magnetic_grill_cover","vu_42bios_exhaust_filter_housing_side"],
@@ -252,8 +253,36 @@ const previews={
  vu_hartk1213_voron0_2_2_8_wavesharedisplay:"vu_hartk1213_voron0_2_2_8_wavesharedisplay_cc5529ed4b33",
  vu_requ1em00_kirigami_led_bed_front:"vu_requ1em00_kirigami_led_bed_front_d311eea0ecee",
  lineux_hotswap:'lineux_hotswap_2771e29e6816a698',
+ piro_air02:'piro_air02_557906299dc7729d',
 };
 export const printedGroups=Object.entries(projects).map(([name,[label]])=>({id:'mod-'+name,label:'MOD · '+label,title:label,topic:topicByProject.get(name),preview:previews[name]}));
+// This revision has two bodies. Only the duct and fan plate are shared
+// between their printed toolhead sets. The Monolith STEP covers the clips
+// and body only. Keep the separate ProtoXtruder instructions with its parts.
+function piroReferences(origin,path){
+ const monolith=path.startsWith('STL/Monolith/'),extruder=path.startsWith('STL/ProtoXtruder/');
+ const shared=path==='STL/Toolhead/Fan_Plate.stl',clip=path.startsWith('STL/Monolith/Clip_');
+ const credit=extruder?'nhchiu · ProtoXtruder':clip?'WaschBaer · Xol Carriage for Monolith':null;
+ const references=[];
+ if(!monolith)references.push(['PIRO-AIR · PDF','Assembly/PIRO-AIR_Assembly_Guide.pdf']);
+ if(extruder)references.unshift(['ProtoXtruder · PDF','Assembly/ProtoXtruder_Assembly_Guide.pdf']);
+ if(monolith||shared)references.push(['Monolith · 9 mm','STL/Monolith/README.md']);
+ references.push(['BOM · XLSX','Assembly/PIRO-AIR_BOM.xlsx']);
+ const links=references.map(([label,file])=>({label,url:origin+file}));
+ if(clip)links.push({label:'WaschBaer · Printables',url:'https://www.printables.com/model/1639728-xol-carriage-for-monolith-9mm-6mm-maybe-better-red'});
+ if(extruder)links.push({label:'nhchiu · ProtoXtruder',url:'https://github.com/nhchiu/VoronMods/blob/761fee1df1b11ed952c167602fe5424485fde640/Extruders/ProtoXtruder/README.md'});
+ if(!extruder){
+  links.push({label:'Orion Hex Drive · Duct',url:origin+'STL/Toolhead/Duct.stl'});
+  if(!monolith)links.push({label:'Xol · Belt clip',url:origin+'STL/Toolhead/Belt_Clip_x2.stl'});
+ }
+ return {
+  ...(path.endsWith('/Main_Body.stl')||path.endsWith('/Main_Body_Monolith.stl')?{printTopDown:true}:{}),
+  source_cad_url:origin+(monolith?'STL/Monolith/Main_Body_Monolith_with_Clips.step':'CAD/PIRO-AIR02.step'),
+  references:Object.freeze(links.map(link=>Object.freeze(link))),
+  ...(clip?{license:'CC BY-SA 4.0',license_url:'https://creativecommons.org/licenses/by-sa/4.0/'}:{}),
+  ...(credit?{manufacturer:'ONBOX_CREATIONS · '+credit}:{})
+ };
+}
 const parts=new Map();
 for(const [id,project,section,option,path,bytes,sha,dimensions,aliases=[]] of printedModSources){
  const [title,manufacturer,repo,commit,license,guide]=projects[project];
@@ -272,6 +301,7 @@ for(const [id,project,section,option,path,bytes,sha,dimensions,aliases=[]] of pr
   source_extents_mm:Object.freeze([...dimensions]),bytes,
   raw:'https://raw.githubusercontent.com/'+repo+'/'+commit+'/'+file,
   license:cc?'CC BY 4.0':'GPL-3.0',license_url:cc?'https://creativecommons.org/licenses/by/4.0/':origin+license,
+  ...(project==='piro_air02'?piroReferences(origin,path):{}),
   notes:'原本の部品資料。機体への取付と完成構成の適合は未検証。'}));
 }
 
@@ -339,7 +369,11 @@ export async function readPrintedMod(THREE,row,bytes){
  const mesh=new THREE.Mesh(geometry,material);
  mesh.name=row.option;mesh.scale.setScalar(.001);mesh.rotation.x=-Math.PI/2;
  mesh.userData.part_key=row.id;mesh.userData.sourceSHA256=hash;
- const root=new THREE.Group();root.add(mesh);return root;
+ const root=new THREE.Group();root.add(mesh);
+ // PIRO bodies print on their top face. Present the fan opening below
+ // the extruder seat as in the guide, keeping the STL and mesh intact.
+ if(row.printTopDown)root.rotation.x=Math.PI;
+ return root;
 }
 
 export async function loadPrintedMod(THREE,row){
