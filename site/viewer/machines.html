@@ -32,6 +32,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg?v=ccb9eb4e380bd27696a2">
 <link rel="stylesheet" href="../assets/brand/brand.css?v=010496cf88fb14936823">
   <link rel="stylesheet" href="../references/shelf.css?v=17072f8b5c66fe0d3251">
+  <link rel="stylesheet" href="../references/motion-links.css?v=06502cfec6532a0c3a98">
 </head>
 <body data-machines-gallery>
   <a class="skip-link" href="#machineSearch" data-i18n-id="gallery.skip">Skip to machines</a>
@@ -59,6 +60,20 @@
       </div>
       <p class="gallery-note" data-i18n-id="gallery.note">Thumbnails come from the actual viewer models. Open a machine to explore its available controls and source credits.</p>
     </section>
+    <nav class="motion-links" aria-labelledby="motion-links-title" data-i18n="off">
+      <h2>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+          <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M8 6.4 14 10 8 13.6Z"/>
+        </svg>
+        <span id="motion-links-title">Motion previews</span>
+      </h2>
+      <div>
+        <a href="../references/motion.html?lang=en#delta">Delta Flyer Refit<span class="external-icon" aria-hidden="true"></span></a>
+        <a href="../references/motion.html?lang=en#m9">Duender<span class="external-icon" aria-hidden="true"></span></a>
+        <a href="../references/motion.html?lang=en#baby">BabyBelt<span class="external-icon" aria-hidden="true"></span></a>
+      </div>
+    </nav>
     <section class="collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle" class="sr-only" data-i18n-id="gallery.collection">Registered printers</h2>
       <form class="gallery-filters" id="galleryFilters" role="search">
@@ -93,5 +108,6 @@
   </footer>
   <script type="module" src="./machine-gallery.mjs?v=f8fcd97655a9ed072222"></script>
   <script type="module" src="../references/shelf.mjs?v=940804a475f2e8ca5ce5"></script>
+  <script type="module" src="../references/motion-links.mjs?v=71017c8ea6e5975479ba"></script>
 </body>
 </html>

@@ -285,8 +285,8 @@
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE.json",
-      "bytes": 1423168,
-      "sha256": "f45e96e07ddde8bab8a11abc1e555342ca38f84d1d1748d1f4ec3bd1e58c87f9"
+      "bytes": 1424017,
+      "sha256": "eac563fb7c19b94e48da96ed5832f22d0b638d22886ff9a16883012341759953"
     },
     {
       "path": "docs/MACHINE_REVIEW_COVERAGE_HISTORY_130.json",
@@ -1100,8 +1100,8 @@
     },
     {
       "path": "scripts/build_seo.py",
-      "bytes": 15888,
-      "sha256": "ec89f8072f11cc7d28117bf8ad87798ae15d579ab8de045d843930336e94f583"
+      "bytes": 16139,
+      "sha256": "787fd1f516d75e0fe3b1ecdd9c29d489850c2b77e27bacfbdc3cac149965326f"
     },
     {
       "path": "scripts/build_site.py",
@@ -2772,6 +2772,11 @@
       "path": "scripts/test_monolith_machine.mjs",
       "bytes": 8909,
       "sha256": "2fe0c38d648e57cc01de07a253109c2b7fae74e2129156b98375b36bc1966f0f"
+    },
+    {
+      "path": "scripts/test_motion_references.mjs",
+      "bytes": 3258,
+      "sha256": "c943df38d107f303ba61534cbe0b9bdb1a10838469d8817e5a1bc4ed2d8fedcb"
     },
     {
       "path": "scripts/test_mount_validation.mjs",
@@ -7624,6 +7629,41 @@
       "sha256": "71d3a7d564feae635cab086ace6157753d0356d8ec8aa0a64cdf0e9cb4a473e6"
     },
     {
+      "path": "site/references/motion-copy.mjs",
+      "bytes": 15163,
+      "sha256": "a567efa88c47b262b5191a0ac9549ad479315aa53ecb9da65ca04f364ca0eaf1"
+    },
+    {
+      "path": "site/references/motion-engine.mjs",
+      "bytes": 8492,
+      "sha256": "7445645545073a47b1ef76dad094b814fed35affb8cf072e9dd8583613530cc7"
+    },
+    {
+      "path": "site/references/motion-links.css",
+      "bytes": 1115,
+      "sha256": "06502cfec6532a0c3a98d2a2c4884a8d1d28fa9a0c290eb56197ec1d56bc4a88"
+    },
+    {
+      "path": "site/references/motion-links.mjs",
+      "bytes": 1390,
+      "sha256": "71017c8ea6e5975479ba9ede5c0941c6e82e4e2e9219cf0c69e9faed9e9457e5"
+    },
+    {
+      "path": "site/references/motion.css",
+      "bytes": 7775,
+      "sha256": "c5dc7df2e18707f07745991e975c834f0752a81a5c6d2c2ab761cce2b31285d9"
+    },
+    {
+      "path": "site/references/motion.html",
+      "bytes": 7166,
+      "sha256": "12d13fa72b26a64e77c08725cf009b7dbc5b2c9b87524485e26a1d51fad25f1f"
+    },
+    {
+      "path": "site/references/motion.mjs",
+      "bytes": 21197,
+      "sha256": "985c855dee37bff392035b470342acc31bc379cdf7db1eb6304d5b10b854cd48"
+    },
+    {
       "path": "site/references/reference-copy.mjs",
       "bytes": 12075,
       "sha256": "00b0f3103e926c2d3837f562ece4074ea95025f98e08c0cfb85b5edc49e93bd7"
@@ -7680,8 +7720,8 @@
     },
     {
       "path": "site/sitemap.xml",
-      "bytes": 2843,
-      "sha256": "c7743cfdc6960def6781346a447ffcc758228d63dbc9b0d08e9e3d3acb74927b"
+      "bytes": 2932,
+      "sha256": "8c8415bf3643c82998ba7355b50988e5fd4bdf66dce0c3ece30d1461ffd9ce51"
     },
     {
       "path": "site/source-assembly-assets/metadata-rebind-e3ng508.json",
@@ -8650,8 +8690,8 @@
     },
     {
       "path": "site/viewer/machines.html",
-      "bytes": 8545,
-      "sha256": "3c6492f6b709e036e930f8568a2c9465b446b0925345390fa0a2393091e36d3a"
+      "bytes": 9561,
+      "sha256": "3373fd131d13f4c2059cee5a05fd0ad2c7d0ebf799571da50140ac4cb7d405ae"
     },
     {
       "path": "site/viewer/machines.js",
