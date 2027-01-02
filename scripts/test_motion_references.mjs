@@ -29,6 +29,7 @@ for (const [key, meta] of Object.entries(models)) {
   for (const field of ['count','tris','bytes','gzBytes','planBytes']) assert.ok(Number.isSafeInteger(meta[field]) && meta[field] > 0);
 }
 assert.match(app, /raw\.githubusercontent\.com\/Psych0h3ad\/3d-print-rig-community-models\/[0-9a-f]{40}\/motion-v1\//);
+assert.equal(copy.ja.angle,'傾斜軸');
 const disk = {radius:57.5};
 const centreX = 43.5 / Math.cos(23 * Math.PI / 180);
 assert.ok(flyerSpan(disk,0,0).every((x,i)=>Math.abs(x-(i?centreX:-centreX))<1e-9));

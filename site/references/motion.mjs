@@ -3,7 +3,7 @@ import {GLTFLoader} from '../viewer/vendor-r180/GLTFLoader.js'
 import {OrbitControls} from '../viewer/vendor-r180/OrbitControls.js'
 import {RoomEnvironment} from '../viewer/vendor-r180/RoomEnvironment.js'
 import {chooseLanguage} from '../viewer/languages.mjs?v=cc941088315db1bd6d22'
-import {copy} from './motion-copy.mjs?v=d498797562741789dbe8'
+import {copy} from './motion-copy.mjs?v=a567efa88c47b262b519'
 import {bindMotion,flyPath,flyerRadius,flyerPoint,flyerSpan,flyerZ} from './motion-engine.mjs?v=7445645545073a47b1ef'
 
 const $=id=>document.getElementById(id)
