@@ -1,0 +1,64 @@
+.motion-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: clamp(14px, 1.6vw, 22px);
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.motion-links h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  margin-inline-end: auto;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+.motion-links svg,
+.motion-links .external-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.motion-links div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.motion-links a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.motion-links .external-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.motion-links a:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--accent);
+  outline-offset: -3px;
+}
+
+@media (max-width: 480px) {
+  .motion-links h2,
+  .motion-links a { padding: 6px 8px; }
+}

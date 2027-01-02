@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+<!-- Generated SEO: scripts/build_seo.py -->
+<title>Printer motion previews · 3D Print Rig</title>
+<meta name="description" content="Move the Delta Flyer Refit nozzle, explore the Duender chassis and turn the BabyBelt roller in interactive 3D models based on the original designs.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Printer motion previews · 3D Print Rig">
+<meta name="twitter:description" content="Move the Delta Flyer Refit nozzle, explore the Duender chassis and turn the BabyBelt roller in interactive 3D models based on the original designs.">
+<meta name="twitter:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta name="twitter:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="3D Print Rig">
+<meta property="og:title" content="Printer motion previews · 3D Print Rig">
+<meta property="og:description" content="Move the Delta Flyer Refit nozzle, explore the Duender chassis and turn the BabyBelt roller in interactive 3D models based on the original designs.">
+<meta property="og:url" content="https://psych0h3ad.github.io/3d-print-rig/references/motion.html">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://psych0h3ad.github.io/3d-print-rig/assets/social/3d-print-rig-preview.png?v=dd2c533cbc398ca72616">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D Print Rig, a browser CAD configurator, alongside original VORON Trident technical drawings.">
+<link rel="canonical" href="https://psych0h3ad.github.io/3d-print-rig/references/motion.html">
+<link rel="sitemap" type="application/xml" href="https://psych0h3ad.github.io/3d-print-rig/sitemap.xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://psych0h3ad.github.io/3d-print-rig/references/motion.html#page","name":"Printer motion previews \u00b7 3D Print Rig","description":"Move the Delta Flyer Refit nozzle, explore the Duender chassis and turn the BabyBelt roller in interactive 3D models based on the original designs.","url":"https://psych0h3ad.github.io/3d-print-rig/references/motion.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://psych0h3ad.github.io/3d-print-rig/#website","name":"3D Print Rig","url":"https://psych0h3ad.github.io/3d-print-rig/"}}</script>
+<!-- End generated SEO -->
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/rig-mark.svg">
+  <link rel="stylesheet" href="./motion.css?v=c5dc7df2e18707f07745">
+  <script type="importmap">{"imports":{"three":"../viewer/vendor-r180/three.module.js"}}</script>
+  <script type="module" src="./motion.mjs?v=8f56c4647c6783f74ecc"></script>
+</head>
+<body>
+<header>
+  <a id="gallery" href="../viewer/machines.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg><img src="../assets/brand/rig-mark.svg" width="28" height="28" alt="3D Print Rig"><span data-t="gallery">Printers</span></a>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="ko">한국어</option><option value="es">Español</option><option value="ru">Русский</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select>
+</header>
+<main>
+<div id="stage">
+  <canvas id="scene" data-a="rotate"></canvas>
+  <div id="caption"><p id="type"></p><h1 id="name"></h1><div id="summary"></div></div>
+  <div id="status" role="status">Loading…</div>
+  <div id="alert" role="alert" hidden><span data-t="error"></span><button id="retry" data-t="retry"></button></div>
+  <nav data-a="view"><button data-dir="iso" data-t="iso"></button><button data-dir="front" data-t="front"></button><button data-dir="side" data-t="side"></button><button data-dir="top" data-t="top"></button><button data-dir="fit" data-t="fit"></button></nav>
+</div>
+<aside>
+  <div id="choose"><label for="pick" data-t="select"></label>
+    <select id="pick"><option value="delta">Delta Flyer Refit</option><option value="m9">Duender · MGN9H</option><option value="m12">Duender · MGN12H</option><option value="baby">BabyBelt</option></select>
+  </div>
+  <section id="motion">
+    <div class="line"><h2 id="moveTitle" data-t="motion"></h2><div id="actions"><button id="play" data-t="play" disabled></button><button id="home" data-t="reset" disabled></button></div></div>
+    <div id="flyBox" hidden><svg id="flyPad" viewBox="-67 -67 134 134" tabindex="0" role="group" data-a="pad">
+<circle r="57.5" fill="#eef2f8" stroke="#92a4be" stroke-dasharray="2.5 2"/><polygon id="flyBoundary" stroke="#3165dd" stroke-width="1.1" fill="#dfeaff"/>
+<path d="M-57.5 0h115M0 -57.5v115" stroke="#8ea6ca" stroke-width=".8"/><circle r="25" fill="none" stroke="#a3bce9" stroke-width=".8"/>
+<g id="flyDot"><circle r="9" fill="#2057e3" opacity=".18"/><circle r="5" fill="#1649d5" stroke="white" stroke-width="1.7"/></g>
+    </svg><div id="flightInfo"><b data-t="nozzle"></b><small data-t="drag"></small>
+    <div><span data-t="radius"></span><strong id="flyRadius"></strong></div><div><span data-t="limit"></span><strong id="zCap"></strong></div></div>
+    <div id="flyShort"><button id="flyHome" data-t="center"></button><button id="flyLow" data-t="low"></button><button id="flyTop" data-t="high"></button></div></div>
+    <div id="axes"></div><div id="readout"></div><p id="motionTip"></p>
+    <p class="help" data-t="warn"></p>
+  </section>
+  <section>
+    <div class="line"><h2 data-t="parts"></h2><div><button id="zoom" disabled data-t="zoom"></button> <button id="clear" disabled data-t="clear"></button></div></div>
+    <strong id="selected" aria-live="polite"></strong><p id="parent"></p><p class="help" data-t="rotate"></p>
+  </section>
+  <section class="foot">
+    <strong id="owner"></strong><a id="source" data-t="source" target="_blank" rel="noopener noreferrer"></a><a id="terms" target="_blank" rel="noopener noreferrer"></a>
+    <p id="credit" data-t="credit"></p>
+  </section>
+  <section id="local"><p data-t="localNote"></p><input type="file" id="file" hidden accept=".html"><button id="pack" data-t="local"></button><p id="localMessage" role="status"></p></section>
+</aside>
+</main>
+</body>
+</html>
